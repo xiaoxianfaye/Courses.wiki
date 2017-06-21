@@ -397,6 +397,7 @@ Factors有两种计算方法：一种是步进式(Step-Factors)，一种是基�
 1 OZ = 2 TBSP，1 TBSP = 3 TSP -> 
     Step-Factors: (0x7fffffff, 2, 3)T
     Base-Factors: (2 * 3, 3, 1)T
+```
 
 这里的T是Transpose(转置)的首字母。
 
