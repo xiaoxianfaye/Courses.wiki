@@ -346,7 +346,7 @@ Can we unify and simplify this process?
 
 我们在做领域驱动设计时，首先考虑是否能将问题领域映射到一个熟悉的同构领域。如果能，就可以借用那个领域的机制来表达问题领域的概念，而不是重新发明。如果能找到这样一种同构领域，应该是一个最好的结果，如果实在找不到，再自己发明。但一般来说，最终一定能在数学层面上找到一个同构领域，有可能只是没找到而已。
 
-###　4.3.1　What does Quantity mean?
+### 4.3.1 What does Quantity mean?
 ```
 In Imperial Length Measurement System,
     1 Mile 2 Yard 3 Feet 4 Inch
