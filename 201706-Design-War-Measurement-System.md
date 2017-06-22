@@ -158,9 +158,13 @@ Why? How? 仔细体会一下大脑的计算过程，慢下来。
 
 方法二：
 ```
-1 Mile 2 Yard 3 Feet 4 Inch -> (1 * 1760 * 3 * 12) Inch + (2 * 3 * 12) Inch + (3 * 12) Inch + 4 Inch -> 63472 Inch
+1 Mile 2 Yard 3 Feet 4 Inch 
+-> (1 * 1760 * 3 * 12) Inch + (2 * 3 * 12) Inch + (3 * 12) Inch + 4 Inch 
+-> 63472 Inch
 
-1 Mile 3 Yard 0 Feet 4 Inch -> (1 * 1760 * 3 * 12) Inch + (3 * 3 * 12) Inch + (0 * 12) Inch + 4 Inch -> 63472 Inch
+1 Mile 3 Yard 0 Feet 4 Inch 
+-> (1 * 1760 * 3 * 12) Inch + (3 * 3 * 12) Inch + (0 * 12) Inch + 4 Inch 
+-> 63472 Inch
 ```
 
 以上都是单位层级相同的情况。下面再看一下单位层级不同的情况。
@@ -205,11 +209,15 @@ Why? How? 仔细体会一下大脑的计算过程，慢下来。
 
 方法二：
 ```
-1 Mile 2 Yard 3 Feet 4 Inch -> (1 * 1760 * 3 * 12) Inch + (2 * 3 * 12) Inch + (3 * 12) Inch + 4 Inch -> 63472 Inch
+1 Mile 2 Yard 3 Feet 4 Inch 
+-> (1 * 1760 * 3 * 12) Inch + (2 * 3 * 12) Inch + (3 * 12) Inch + 4 Inch 
+-> 63472 Inch
 
 1765 Yard 40 Inch -> (1765 * 3 * 12) Inch + 40 Inch -> 63580 Inch
 
-1 Mile 6 Yard 4 Inch -> (1 * 1760 * 3 * 12) Inch + (6 * 3 * 12) Inch + 4 Inch -> 63580 Inch
+1 Mile 6 Yard 4 Inch 
+-> (1 * 1760 * 3 * 12) Inch + (6 * 3 * 12) Inch + 4 Inch 
+-> 63580 Inch
 ```
 
 ##### 4.1.2.2 Equaling Process
@@ -261,7 +269,9 @@ Why? How? 仔细体会一下大脑的计算过程，慢下来。
 
 1 Yard 1 Feet + 2 Yard 2 Feet = 3 Yard 3 Feet -> 4 Yard
 
-1 Mile 2 Yard 1 Feet 13 Inch + 1 Mile 2 Yard 1 Feet 11 Inch = 2 Mile 4 Yard 2 Feet 24 Inch -> 2 Mile 5 Yard 1 Feet
+1 Mile 2 Yard 1 Feet 13 Inch + 1 Mile 2 Yard 1 Feet 11 Inch 
+= 2 Mile 4 Yard 2 Feet 24 Inch 
+-> 2 Mile 5 Yard 1 Feet
 ```
 
 以上都是单位层级相同的情况。下面再看一下单位层级不同的情况。
@@ -582,7 +592,8 @@ Quantity向量2：(0, 3, 3) ，base后的基准值为12
 ### 4.4.1 Conversion of Units
 **System Units:** <*u1, …, un*> **System Unit Level:** <*ul1, …, uln*>
 ```
-Both <*u1, …, un*> and <*ul1, …, uln*> are not vectors, and not belong to the core semantics domain. 
+Both <*u1, …, un*> and <*ul1, …, uln*> are not vectors, 
+and not belong to the core semantics domain. 
 The elements of <*u1, …, un*> are mapped to the elements of <*ul1, …, uln*> one by one.
 The n is the number of system unit levels.
 uli > ulj   (i < j, 1 ≤ i, j ≤ n)
@@ -593,7 +604,7 @@ uli > ulj   (i < j, 1 ≤ i, j ≤ n)
 The n is the number of system unit levels.
 The first component of the step-factors is 0x7fffffff.
 The sfvci is the ith component of the step-factors vector. 
-The components are mapped to the elements of <ul1, …uln> one by one.
+The components are mapped to the elements of <ul1, …, uln> one by one.
 ```
 
 **Base-Factors Vector:** *(bfvc1, … , bfvcn-1, 1)T*
@@ -601,7 +612,7 @@ The components are mapped to the elements of <ul1, …uln> one by one.
 The n is the number of system unit levels.
 The last component of the base-factors is 1.
 The bfvci is the ith component of the base-factors vector.
-The components are mapped to the elements of <ul1, …uln> one by one.
+The components are mapped to the elements of <ul1, …, uln> one by one.
 ```
 
 ### 4.4.2 Quantity Vector
@@ -609,7 +620,7 @@ The components are mapped to the elements of <ul1, …uln> one by one.
 ```
 The n is the number of system unit levels.
 The qvci is the ith component of the quantity vector.
-The components are mapped to the elements of <ul1, …uln> one by one.
+The components are mapped to the elements of <ul1, …, uln> one by one.
 ```
 
 ### 4.4.3 Base
@@ -815,7 +826,7 @@ OZ 2 TBSP 3 TSP
 ## 6.5 How to improve Design Capability?
 **提升设计能力**的根本在于提升计算模型构造和语义定义能力。
 ```
-Thinking, thinking, thinking …
+Thinking, thinking and thinking …
 Practice, practice and practice … 
 No shortcuts.
 ```
