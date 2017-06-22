@@ -340,7 +340,7 @@ Can we unify and simplify this process?
 其中equal和add来自于外部功能需求，normalize和base是为了满足外部功能需求而抽取的内部概念。这里的base当作动词用。
 
 ## 4.3 Semantics
-设计的第一步：找到合适的语义。
+**设计的第一步：找到合适的语义。**
 
 如何找到合适的语义呢？
 
@@ -387,7 +387,9 @@ In Imperial Volume Measurement System,
 
 **Factors**可以映射为**列向量(Column Vector)**。列向量的维数设计为计量系统的单位层级数。列向量的分量自上向下对应的单位层级从大到小。
 
-Factors有两种计算方法：一种是步进式(Step-Factors)，一种是基准式(Base-Factors)。
+Factors有两种计算方法：
+* 步进式(Step-Factors)
+* 基准式(Base-Factors)
 
 ```
 1 Mile = 1760 Yard，1 Yard = 3 Feet，1 Feet = 12 Inch ->
@@ -402,10 +404,446 @@ Factors有两种计算方法：一种是步进式(Step-Factors)，一种是基�
 这里的T是Transpose(转置)的首字母。
 
 ### 4.3.3 What does Base mean?
+对Quantity向量进行**base(基准化)**操作是指：根据Quantity所属计量系统的单位换算体系，将Quantity向量的分量自左向右(从最大单位向最小单位)换算到最小单位(基准单位)的过程。
 
+对Quantity向量进行base操作可以映射为**Quantity行向量与Base-Factors列向量的点积**。
+
+向量的**点积(Dot Product，也叫内积)公式**为：
+
+![Vector dot product](https://github.com/xiaoxianfaye/Courses/blob/master/Design%20War%20Measurement%20System/Images/vector_dot_product.jpg)
+
+对“1 Mile 2 Yard 3 Feet 4 Inch”进行base操作： 
+```
+Quantity行向量：(1, 2, 3, 4)
+Base-Factors列向量：(1760 * 3 * 12, 3 * 12, 12, 1)T
+(1, 2, 3, 4)·(1760 * 3 * 12, 3 * 12, 12, 1)T
+= 1 * (1760 * 3 * 12) + 2 * (3 * 12) + 3 * 12 + 4 * 1
+= 63472
+```
+对“1 Mile 2 Yard 3 Feet 4 Inch”进行base操作的结果是63472。
+
+对“1 OZ 0 TBSP 1 TSP”进行base操作： 
+```
+Quantity行向量：(1, 0, 1)
+Base-Factors列向量：(2 * 3, 3, 1)T
+(1, 0, 1)·(2 * 3, 3, 1)T
+= 1 * (2 * 3) + 0 * 3 + 1 * 1
+= 7
+```
+对“1 OZ 0 TBSP 1 TSP”进行base操作的结果是7。
+
+### 4.3.4 What does Normalize mean?
+对Quantity向量进行**normalize(规格化)**操作是指：根据Quantity所属计量系统的单位换算体系，将Quantity向量的分量自右向左(从最小单位向最大单位)逐级“进位”的过程。
+
+对Quantity向量进行normalize操作有**两种映射方法**。
+
+* 方法一：映射为**Quantity向量与Step-Factors向量的除法(divide)**。
+
+在数学领域中，向量的除法是没有定义的。我们可以根据问题领域的需要增加向量除法这个语义，只要和已有的语义不矛盾就可以。
+
+**向量除法**的计算要点：不区分行向量和列向量。以两个行向量相除为例。自右向左，将两个向量的分量逐个相除，将余数自右向左存放到结果向量中，将商作为进位(Carry)和紧邻的左边的分量相加，作为被除数继续向左计算。
+
+使用方法一对“24 Inch”进行normalize操作：
+```
+Quantity向量：(0, 0, 0, 24)
+Step-Factors向量： (0x7fffffff, 1760, 3, 12)
+ (0, 0, 0, 24) / (0x7fffffff, 1760, 3, 12) = (0, 0, 2, 0)
+```
+对“24 Inch”进行normalize(规格化)操作的结果是(0, 0, 2, 0)。
+
+使用方法一对“2 TBSP 1 TSP”进行normalize操作： 
+```
+Quantity向量：(0, 2, 1)
+Step-Factors向量：(0x7fffffff, 2, 3)
+ (0, 2, 1) / (0x7fffffff, 2, 3) = (1, 0, 1)
+```
+对“2 TBSP 1 TSP”进行normalize操作的结果是(1, 0, 1)。
+
+* 方法二：映射为**Quantity向量的基准值(Value)与Base-Factors向量的点除(Dot Divide)**。
+
+Quantity向量的基准值是指Quantity向量经过base操作以后得到的数值。
+
+在数学领域中，向量的点除是没有定义的。我们可以根据问题领域的需要增加点除这个语义，只要和已有的语义不矛盾就可以。
+
+**向量点除**的计算要点：自左向右，用数值逐个除以向量的分量，将商自左向右存放到结果向量中，将余数作为被除数继续向右计算。
+
+使用方法二对“24 Inch”进行normalize操作：
+```
+Quantity向量：(0, 0, 0, 24)，基准值为24
+Base-Factors向量：(1760 * 3 * 12, 3 * 12, 12, 1)
+24 ·/ (1760 * 3 * 12, 3 * 12, 12, 1) = (0, 0, 2, 0)
+```
+对“24 Inch”进行normalize操作的结果是(0, 0, 2, 0)。
+
+使用方法二对“2 TBSP 1 TSP”进行normalize操作： 
+```
+Quantity向量：(0, 2, 1)，基准值为7
+Base-Factors向量：(2 * 3, 3, 1)
+7 ·/ (2 * 3, 3, 1) = (1, 0, 1)
+```
+对“2 TBSP 1 TSP”进行normalize操作的结果是(1, 0, 1)。
+
+### 4.3.5 What does Equal mean?
+有**两种方法**判断两个Quantity向量的相等性。
+
+* 方法一：映射为**判断Quantity向量normalize(规格化)后的向量的相等性**。
+
+使用方法一判断“1765 Yard 40 Inch”和“1 Mile 5 Yard 3 Feet 4 Inch”的相等性：
+```
+Quantity向量1：(0, 1765, 0, 40)，normalize后的向量为(1, 6, 0, 4)
+Quantity向量2：(1, 5, 3, 4)，normalize后的向量为(1, 6, 0, 4)
+∵ (1, 6, 0, 4) == (1, 6, 0, 4)
+∴ 1765 Yard 40 Inch == 1 Mile 5 Yard 3 Feet 4 Inch
+```
+
+使用方法一判断“2 TBSP 1 TSP”和“1 OZ 1 TSP”的相等性：
+```
+Quantity向量1：(0, 2, 1)，normalize后的向量为(1, 0, 1)
+Quantity向量2：(1, 0, 1)，normalize后的向量还是(1, 0, 1)
+∵ (1, 0, 1) == (1, 0, 1)
+∴ 2 TBSP 1 TSP == 1 OZ 1 TSP
+```
+
+* 方法二：映射为**判断Quantity向量base(基准化)后的基准值(Value)的相等性**。
+
+映射为判断Quantity向量base(基准化)后的基准值(Value)的相等性。
+
+使用方法二判断“1765 Yard 40 Inch”和“1 Mile 5 Yard 3 Feet 4 Inch”的相等性：
+```
+Quantity向量1：(0, 1765, 0, 40)，base后的基准值为63580
+Quantity向量2：(1, 5, 3, 4)，base后的基准值为63580
+∵ 63580 == 63580
+∴ 1765 Yard 40 Inch == 1 Mile 5 Yard 3 Feet 4 Inch
+```
+
+使用方法二判断“2 TBSP 1 TSP”和“1 OZ 1 TSP” 的相等性：
+```
+Quantity向量1：(0, 2, 1)，base后的基准值为7
+Quantity向量2：(1, 0, 1)，base后的基准值为7
+∵ 7 == 7
+∴ 2 TBSP 1 TSP == 1 OZ 1 TSP
+```
+
+### 4.3.6 What does Add mean?
+有**两种方法**对两个Quantity向量进行相加操作。
+
+* 方法一：映射为**两个向量相加，并将相加后的向量normalize(规格化)**。
+
+向量的**加法公式**为：
+
+![Vector add](https://github.com/xiaoxianfaye/Courses/blob/master/Design%20War%20Measurement%20System/Images/vector_add.jpg)
+
+使用方法一对“13 Inch”和“11 Inch”进行相加操作：
+```
+Quantity向量1：(0, 0, 0, 13)
+Quantity向量2：(0, 0, 0, 11)
+(0, 0, 0, 13) + (0, 0, 0, 11) = (0, 0, 0, 24)，normalize后的向量为(0, 0, 2, 0)
+13 Inch + 11 Inch = 2 Feet
+```
+
+使用方法一对“1 OZ”和“3 TBSP 3 TSP”进行相加操作：
+```
+Quantity向量1：(1, 0, 0)
+Quantity向量2：(0, 3, 3)
+(1, 0, 0) + (0, 3, 3) = (1, 3, 3)，normalize后的向量为(3, 0, 0)
+1 OZ + 3 TBSP 3 TSP = 3 OZ
+```
+
+* 方法二：映射为**Quantity向量base(基准化)后的基准值(Value)相加，并将相加后的值normalize(规格化)**。
+
+使用方法二对“13 Inch”和“11 Inch”进行相加操作：
+```
+Quantity向量1：(0, 0, 0, 13)，base后的基准值为13
+Quantity向量2：(0, 0, 0, 11) ，base后的基准值为11
+13 + 11 = 24，normalize后的向量为(0, 0, 2, 0)
+13 Inch + 11 Inch = 2 Feet
+```
+
+使用方法二对“1 OZ”和“3 TBSP 3 TSP”进行相加操作：
+```
+Quantity向量1：(1, 0, 0)，base后的基准值为6
+Quantity向量2：(0, 3, 3) ，base后的基准值为12
+6 + 12 = 18，normalize后的向量为(3, 0, 0)
+1 OZ + 3 TBSP 3 TSP = 3 OZ
+```
+
+### 4.3.7 Core Semantics Domain
+**这样，我们就可以把计量系统问题领域映射到“向量空间”的语义领域，或者映射到“向量空间+算术运算”的语义领域。**
+
+![Core semantics domain vector](https://github.com/xiaoxianfaye/Courses/blob/master/Design%20War%20Measurement%20System/Images/core_semantics_domain_vector.jpg)
+
+![Core semantics domain vector arithmetic](https://github.com/xiaoxianfaye/Courses/blob/master/Design%20War%20Measurement%20System/Images/core_semantics_domain_vector_arithmetic.jpg)
+
+## 4.4 Formalization
+**设计的第二步：形式化地表达语义。**
+
+语义(Semantics)需要形式化地表达(Formalize)，否则没法可计算化。一旦要表达，就必须选择一种记法，用符号来表达。可能有很多种表达方式，选择的记法一定要是可计算的，可以教给计算机去做的，而且语义层次还要高。注意先不要考虑如何实现。
+
+### 4.4.1 Conversion of Units
+**System Units:** <*u1, …, un*> **System Unit Level:** <*ul1, …, uln*>
+```
+Both <*u1, …, un*> and <*ul1, …, uln*> are not vectors, and not belong to the core semantics domain. 
+The elements of <*u1, …, un*> are mapped to the elements of <*ul1, …, uln*> one by one.
+The n is the number of system unit levels.
+uli > ulj   (i < j, 1 ≤ i, j ≤ n)
+```
+
+**Step-Factors Vector:** *(0x7fffffff, sfvc2,… , sfvcn)T*
+```
+The n is the number of system unit levels.
+The first component of the step-factors is 0x7fffffff.
+The sfvci is the ith component of the step-factors vector. 
+The components are mapped to the elements of <ul1, …uln> one by one.
+```
+
+**Base-Factors Vector:** *(bfvc1, … , bfvcn-1, 1)T*
+```
+The n is the number of system unit levels.
+The last component of the base-factors is 1.
+The bfvci is the ith component of the base-factors vector.
+The components are mapped to the elements of <ul1, …uln> one by one.
+```
+
+### 4.4.2 Quantity Vector
+**Quantity Vector:** *(qvc1, qvc2, …, qvcn)*
+```
+The n is the number of system unit levels.
+The qvci is the ith component of the quantity vector.
+The components are mapped to the elements of <ul1, …uln> one by one.
+```
+
+### 4.4.3 Base
+*(qvc1, qvc2, …, qvcn)·(bfvc1, … , bfvcn-1, 1)T*
+
+### 4.4.4 Normalize
+Vector Space: *(qvc1, qvc2, …, qvcn) / (0x7fffffff, sfvc2,… , sfvcn)*
+
+Vector Space + Arithmetic: *base (qvc1, qvc2, …, qvcn) ·/ (bfvc1, … , bfvcn-1, 1)*
+
+### 4.4.5 Equal
+Quantity Vector 1: *(qvc1, qvc2, …, qvcn)1*
+
+Quantity Vector 2: *(qvc1, qvc2, …, qvcn)2*
+
+Vector Space: *normalize ((qvc1, qvc2, …, qvcn)1) == normalize ((qvc1, qvc2, …, qvcn)2)*
+
+Vector Space + Arithmetic: *base ((qvc1, qvc2, …, qvcn)1) == base ((qvc1, qvc2, …, qvcn)2)*
+
+### 4.4.6 Add
+Quantity Vector 1: *(qvc1, qvc2, …, qvcn)1*
+
+Quantity Vector 2: *(qvc1, qvc2, …, qvcn)2*
+
+Vector Space: *normalize ((qvc1, qvc2, …, qvcn)1 + (qvc1, qvc2, …, qvcn)2)*
+
+Vector Space + Arithmetic: *normalize (base (qvc1, qvc2, …, qvcn)1 + base (qvc1, qvc2, …, qvcn)2)*
+
+## 4.5 Measurement System (Formalized Semantics)
+
+![Formalized semantics vector](https://github.com/xiaoxianfaye/Courses/blob/master/Design%20War%20Measurement%20System/Images/formalized_semantics_vector.jpg)
+
+![Formalized semantics vector arithmetic](https://github.com/xiaoxianfaye/Courses/blob/master/Design%20War%20Measurement%20System/Images/formalized_semantics_vector_arithmetic.jpg)
+
+做个小结：
+
+* 以上都是语义层面的，不涉及到任何实现，也是系统的核心。
+
+* 可以看到，通过这样一种方式，不用考虑实现，只需要考虑语义。将计量系统问题领域映射到了“向量空间”或者“向量空间+算术运算”的数学领域。用“向量空间”或者“向量空间+算术运算”的语言形式化地表达问题领域的整个语义模型。还可以根据问题领域的需要增加映射领域中没有的语义，只要和已有的语义不矛盾就可以。
+
+* 两个步骤：
+1. 找到合适的同构语义领域；
+2. 用同构语义领域的语言精确地形式化地表达语义； 
+这就是“建模”的本质。
+
+* 思考一下，这两种映射有何异同？
+
+两种映射都比OO好太多。例如，如果想新增一个单位，两种映射都只需要改一下“Conversion of Units”即可，可如果是OO呢，……。根本原因是两种映射对应的计算模型的语义与计量系统问题领域的根本需求相匹配，而OO则不然。
+
+比较两种映射，映射到“向量空间”的语义层次更高一些。在实现映射到“向量空间和算术运算”语义的时候，需要在两个层次之间上上下下。比如，我们的大脑在计算“1 Mile 2 Yard + 1 Mile 2 Yard ”可能会直接得出 “2 Mile 4 Yard”的结果，而不会说先基准化为Inch，再相加，再规格化。
+
+## 4.6 Measure System UI
+计量系统的核心计算模型已经有了，现在再来看一下计量系统的外围部分，即计量系统和用户的交互部分**Measure System UI (UI：User Interface)**。
+
+我们可以为用户提供一套**小语言**。
+
+用户可以这样告诉我们计量系统的**名字**和**单位换算体系**：
+```
+Imperial Length
+Mile 1760 Yard 3 Feet 12 Inch
+
+Imperial Volume
+OZ 2 TBSP 3 TSP
+```
+
+说明：
+* 计量系统的名字目前暂时没有用到，只是作为一个系统标识。如果后续继续开发跨计量系统的功能时就会用到了。
+* 单位换算体系的格式特点是：按层级从高到低、自左向右排列单位，在单位排列间隔中放置换算因子，中间均以空格分隔。
+* 前后或者中间不小心多敲了空格没有关系。
+
+用户可以这样告诉我们计量系统中的**数量**：
+```
+1 Mile 6 Yard 4 Inch
+2 OZ 1 TBSP 1 TSP
+```
+
+说明：
+* 数量的格式特点是：按层级从高到低、自左向右排列单位，单位的左边放置该单位的量值，中间均以空格分隔。
+* 前后或者中间不小心多敲了空格没有关系。
+
+所以，Measure System UI需要提供**parse**和**format**功能。
+* parse：负责将用户输入的小语言解析成系统核心内部数据结构。
+    * 将用户输入的“单位换算体系”解析成System Units和Step-Factors Vector
+    * 将用户输入的“数量”解析成Quantity Vector
+* format：负责将系统核心数据结构格式化为满足需求、便于用户理解的小语言。
+    * 将Quantity Vector格式化
+    * 将Quantity Vector基准格式化
+* System Units只需要保存在Measure System UI中。在Measure System中只需要Step-Factors和Base-Factors。可以将System Units理解为“Labels”，只用于显示，不参与核心计算。
+
+## 4.7 Layered System
+计量系统问题领域 ->“向量空间”语义领域。
+
+![Layered system vector](https://github.com/xiaoxianfaye/Courses/blob/master/Design%20War%20Measurement%20System/Images/layered_system_vector.jpg)
+
+计量系统问题领域 ->“向量空间+算术运算”语义领域。
+
+![Layered system vector arithmetic](https://github.com/xiaoxianfaye/Courses/blob/master/Design%20War%20Measurement%20System/Images/layered_system_vector_arithmetic.jpg)
+
+因为系统分了层，所以即使两种映射不一样，Measurement System UI和User都不会受到任何影响，一模一样。
+
+时序图。
+
+![Measurement system seq](https://github.com/xiaoxianfaye/Courses/blob/master/Design%20War%20Measurement%20System/Images/measurement_system_seq.jpg)
+
+![Measurement system seq vector](https://github.com/xiaoxianfaye/Courses/blob/master/Design%20War%20Measurement%20System/Images/measurement_system_seq_vector.jpg)
+
+![Measurement system seq vector arithmetic](https://github.com/xiaoxianfaye/Courses/blob/master/Design%20War%20Measurement%20System/Images/measurement_system_seq_vector_arithmetic.jpg)
 
 # 5 Implementation
+**实现**：选择实现技术把逻辑框架的软件模型实现出来。
+
+在课堂上，我们一起来实现将计量系统问题领域映射到“向量空间”语义领域。将计量系统问题领域映射到“向量空间+算术运算”语义领域实现留作课后作业。
+
+![Layered system vector](https://github.com/xiaoxianfaye/Courses/blob/master/Design%20War%20Measurement%20System/Images/layered_system_vector.jpg)
+
+按照系统层次，从下往上实现。这里选用Java语言实现并详细讲解实现过程。其他语言的实现过程是一样的。
+
+## 5.1 Vector Space: VecOp
+
+* 有的语言已经提供了向量操作的库，比如Python的numpy包。Java和Erlang语言没有提供，需要我们打造自己的工具箱。
+* 向量的英文应该是Vector，但这样命名容易和java.util.Vector混淆，所以命名为Vec。
+* 用Java语言实现的话，Vector用List数据结构是比较合适的。
+* VecOp作为向量操作的工具类，应该是需要考虑参数校验的，但因为不是我们这次课程的重点，这里就不加了。
+* 虽然两种映射需要的向量操作不太一样，但都可以在VecOp中统一实现。
+
+### 5.1.1 equal
+
+### 5.1.2 add
+
+### 5.1.3 dotProduct
+
+### 5.1.4 div
+
+### 5.1.5 dotDiv
+
+### 5.1.6 Refactoring
+
+
+## 5.2 Measurement System: MeasureSystem
+
+### 5.2.1 makeBaseFactors
+
+### 5.2.2 base
+
+### 5.2.3 equal
+
+### 5.2.4 normalize
+
+### 5.2.5 add
+
+
+## 5.3 Measurement System UI: MeasureSystemUI
+
+### 5.3.1 parseUnitConversionDesc
+
+
+### 5.3.2 parseQuantity
+
+### 5.3.3 equal
+
+### 5.3.4 format
+
+### 5.3.5 add
+
+### 5.3.6 baseFormat
+
+## 5.4 User
 
 # 6 Summary
+## 6.1 What is Design?
+**设计**就是把问题变成可计算的。
+
+![Design computable](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/design_computable.jpg)
+
+## 6.2 What is Good Design?
+设计出的计算模型所提供的语义和问题领域的根本需求是否匹配，匹配就是**好的设计**，不匹配就是不好的设计。
+
+![Good design](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/good_design.jpg)
+
+## 6.3 How to do Design?
+![How to do design](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/how_to_do_design.jpg)
+
+* 对问题领域进行深入分析，发现问题领域的核心需求；
+* 通过核心需求驱动出计算模型和语义；
+* 再围绕这个计算模型提供一套语言，给外面的人使用这个计算模型提供一个接口，这个接口可以是API、可以是数据表达、也可以是语言；
+* 最终要实现这个计算模型，实现的方法有解释器和编译器两种。
+
+这就是DDD！这才是DDD！
+这就是DSL！这才是DSL！
+
+## 6.4 Design & Programming
+![Design and programming](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/design_and_programming.jpg)
+
+* 从问题领域导出核心需求，得到领域的计算模型(通用计算机器)，在上面可以包装一个DSL语言或者数据或者API，基于这些开发程序和应用。
+* 领域的计算模型和通用语言的计算模型之间存在鸿沟，可以用解释器或者编译器来填补。
+* 解释器和编译器听起来很复杂，其实思想很简单，而且我们没有必要实现一个工业级别的、非常全面的解释器和编译器，只要借鉴这个思想实现我们的计算模型就够了。
+
+“Common Languages(Java/C) UML”对应Java通用语言。
+
+“Common Languages(Java/C) UM”对应Java通用语言提供的计算模型(通用计算机器)。
+
+## 6.5 How to improve Design Capability?
+**提升设计能力**的根本在于提升计算模型构造和语义定义能力。
+```
+Thinking, thinking, thinking …
+Practice, practice and practice … 
+No shortcuts.
+```
 
 # 7 Homework
+1. 【必选】增加时间的单位换算体系“1 Day = 24 Hour，1 Hour = 60 Minute，1 Minute = 60 Second”，以下表达式的计算结果是什么？
+```
+7 Hour 59 Minute 60 Second == 8 Hour ?
+1 Day 23 Hour 59 Minute 59 Second + 1 Second = ?
+```
+
+2. 【必选】假设英制长度的单位换算体系由“1 Mile = 1760 Yard，1 Yard = 3 Feet，1 Feet = 12 Inch”改为“1 Mile = 4 Miya，1 Miya = 440 Yard，1 Yard = 3 Feet，1 Feet = 12 Inch”，以下表达式的计算结果是什么？
+```
+4 Miya 446 Yard 40 Inch == 1 Mile 1 Miya 7 Yard 4 Inch ?
+3 Miya 13 Inch + 445 Yard 11 Inch = ?
+2 * 3 Miya 13 Inch + 445 Yard 11 Inch = ?
+```
+
+3. 【必选】任意长度对象或容量对象可以被放大N倍，其中N为大于等于0的整数，放大以后还可以和其它任意长度或容量对象进行加法运算。例如：
+```
+2 * 2 Yard 3 Feet = 6 Yard 0 Inch
+3 * 1 OZ 10 TSP = 8 OZ 0 TSP
+2 * 2 Yard 3 Feet + 13 Inch = 6 Yard 1 Feet 1 Inch
+3 * 1 OZ 10 TSP + 3 TBSP 1 TSP = 9 OZ 1 TBSP 1 TSP
+```
+提示：这里会用到向量的标量乘法(scale)，公式如下：
+
+![Vector scale](https://github.com/xiaoxianfaye/Courses/blob/master/Design%20War%20Measurement%20System/Images/vector_scale.jpg)
+
+其中，c为任意常数。
+
+4. 【可选】实现将计量系统问题领域映射到“向量空间+算术运算”领域的设计。
