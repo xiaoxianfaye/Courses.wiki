@@ -4,7 +4,7 @@
 数学求解步骤是：
 * 将n个自然数逐个分解质因数；
 * 从这n个自然数的质因数中取出**共同**质因数，将这些质因数的**最小**次幂运算的结果乘起来得到这n个自然数的**最大公因数**；
-* 从这n个自然数的质因数中取出不重复的**所有**质因数，将这些质因数的**最大**次幂运算的结果乘起来得到这n个自然数的**最小公倍数**。
+* 从这n个自然数的质因数中取出**所有不重复的**质因数，将这些质因数的**最大**次幂运算的结果乘起来得到这n个自然数的**最小公倍数**。
 
 # 2 Showcase & Discuss
 请学员展示自己之前的设计思路和实现方式，大家可以互相点评、讨论。以学员为主，讲师为辅。
@@ -49,7 +49,7 @@
 
 3. 求最小公倍数 (LCM: Least Common Multiple)
 
-从这n个自然数的质因数中取出不重复的**所有**质因数，将这些质因数的**最大**次幂运算的结果乘起来得到这n个自然数的**最小公倍数**。
+从这n个自然数的质因数中取出**所有不重复的**质因数，将这些质因数的**最大**次幂运算的结果乘起来得到这n个自然数的**最小公倍数**。
 
 在这个例子中，一共有2、3、5、7四个不重复的质因数。2的最大次幂是2, 3的最大次幂是3，5的最大次幂是2, 7的最大次幂是1。所以三个自然数“90、420、9450”的最小公倍数为：
 ```
@@ -62,7 +62,7 @@
 ## 4.1 Computing
 **设计**就是把问题变成可计算的。这个问题的可计算化比较简单。输入一组自然数，输出它们的最大公因数**或/和**最小公倍数。“或/和”在这里并不重要，先“或”，再“和”也很容易。
 
-![Design Computing](https://github.com/xiaoxianfaye/Courses/blob/master/Design%20War%20GCD%20%26%20LCM%20of%20Natural%20Numbers/Images/design_computing.jpg)
+![Design computing](https://github.com/xiaoxianfaye/Courses/blob/master/Design%20War%20GCD%20%26%20LCM%20of%20Natural%20Numbers/Images/design_computing.jpg)
 
 形式化地表达如下：
 ```
@@ -80,13 +80,35 @@ gcd_lcm: [90, 420, 9450] -> {30, 18900}
 **核心概念**包括：
 * Prime Factor (质因数)
 * 围绕Prime Factor(质因数)有以下操作：
-    * Prime Factorize (质因数分解) 
-    * Extract Common Prime Factors (取出共同质因数)
-    * Product Of Minimum Power Operation on Common Prime Factors (求共同质因数的最小次幂运算结果的乘积)
-    * Extract Non-repetitive All Prime Factors (取出不重复的所有质因数)
-    * Product Of Maximum Power Operation on Non-repetitive All Prime Factors (求不重复的所有质因数的最大次幂运算结果的乘积)
+    * Prime factorize (质因数分解) 
+    * Extract common prime factors (提取共同质因数)
+    * Product of minimum power operation on common prime factors (求共同质因数的最小次幂运算结果的乘积)
+    * Extract all non-repetitive prime factors (提取所有不重复的质因数)
+    * Product of maximum power operation on all non-repetitive prime factors (求所有不重复的质因数的最大次幂运算结果的乘积)
 
-## 4.3 Semantics and Formalization 
+## 4.3 Unified Process
+其实，求最大公因数和求最小公倍数的过程是可以**统一**的。
+
+**统一过程**如下：
+1. Prime factorize (质因数分解)
+2. Extract prime factors according to the specification (按规格说明提取质因数)
+3. Power operation on the extracted prime factors according to the specification (按规格说明对提取出的质因数做幂运算)
+4. Product of power results (幂运算结果的乘积)
+
+## 4.4 Specification
+统一过程中的某些步骤需要按照**规格说明**执行。
+
+目前，规格说明主要涉及到两处：**提取质因数**和**幂运算**，可形式化地表达如下：
+```
+{
+    gcd: {extract: common, power: minimum}}
+    lcm: {extract: all_nonrepetitive, power: maximum}
+}
+
+{key:value}: key mapping value
+```
+
+## 4.5 Semantics and Formalization
 **设计**或者说**建模**，一般分为两个步骤：
 1. 找到合适的同构语义领域；
 2. 用同构语义领域的语言精确地形式化地表达语义。
@@ -95,18 +117,21 @@ gcd_lcm: [90, 420, 9450] -> {30, 18900}
 
 语义(Semantics)需要形式化地表达(Formalize)，否则没法可计算化。一旦要表达，就必须选择一种记法，用符号来表达。可能有很多种表达方式，选择的记法一定要是可计算的，可以教给计算机去做的，而且语义层次还要高。注意先不要考虑如何实现。
 
-### 4.3.1 Prime Factorize
-**质因数分解**本身就是一个数学领域问题，不用再映射到数学领域了。
+接下来对**统一过程**的4个步骤逐一进行**设计**。
 
-#### 4.3.1.1 Algorithm
+### 4.5.1 Prime Factorize
+**质因数分解**本身是一个很基本的数学领域问题，不用再映射到其他数学领域了。
+
+#### 4.5.1.1 Algorithm
 回顾前面描述的“短除法”。
+
 人脑对90进行质因数分解：90除以2得到45, 45再除以3得到15, 15再除以3得到5, 5是质数，无法再分解。所有的除数和最后的商就是90的质因数。
 
-让计算机对90进行质因数分解：从最小的质数2开始尝试整除，90可以被2整除得到45，分解出第一个质因数2。但接下来，计算机不会像人脑一样一下子跳到质因数3，它还是要从最小的质数2开始尝试整除，45不能被2整除，尝试下一个质数3，45可以被3整除得到15，分解出第二个质因数3，……，直到整除的结果为1。
+让计算机对90进行质因数分解：从最小的质数2开始尝试整除，90可以被2整除得到45，分解出第一个质因数2。但接下来，计算机不会像人脑一样一下子跳到质因数3，它还是要从最小的质数2开始尝试整除，45不能被2整除，尝试下一个质数3，45可以被3整除得到15，分解出第二个质因数3，……，直到整除的商为1。
 
 其实人脑也是这么计算的，只不过人脑运转得太快了，不容易感觉到。
 
-#### 4.3.1.2 Data Structure
+#### 4.5.1.2 Data Structure
 这里有一个问题需要仔细考虑，如何表达对一个自然数进行质因数分解后的结果？
 
 一般情况下，一个自然数会被分解成多个质因数。以“90”为例，质因数分解的结果可以表达为：
@@ -120,28 +145,21 @@ gcd_lcm: [90, 420, 9450] -> {30, 18900}
 ```
 90 => (2, 3^2, 5) => ({2, 1}, {3, 2}, {5, 1})
 
-(): set
-{}: tuple
-{pf, p}: {prime factor, power}
+(): set, {}: tuple, pf: prime factor, p: power
 ```
 
 一个自然数的质因数分解，可以形式化地表达如下：
 ```
 prime_factorize: number -> ({pf, p})
 
-(): set
-{}: tuple
-{pf, p}: {prime factor, power}
+(): set, {}: tuple, pf: prime factor, p: power
 ```
 
 根据前面描述的数学求解过程，为了方便后续计算，n个自然数的质因数分解结果，可以形式化地表达如下：
 ```
 prime_factorize_list: [number] -> {[(pf)], [({pf, p})]}
 
-{}: tuple
-[]: list
-(): set
-{pf, p}: {prime factor, power}
+{}: tuple, []: list, (): set, pf: prime factor, p: power
 ```
 这里的输出包括两个部分：质因数集合的列表、由质因数和幂构成的元组的集合的列表。
 
@@ -156,111 +174,95 @@ prime_factorize_list: [90, 420, 9450] -> {
                         }
 ```
 
-### 4.3.2 Extract Common Prime Factors
-从这n个自然数的质因数中取出不重复的**共同**质因数，可以映射为数学领域的**求集合的交集**。
+### 4.5.2 Extract Prime Factors According to the Specification
+#### 4.5.2.1 Extract Common Prime Factors
+从这n个自然数的质因数中取出**共同**质因数，可以映射为数学领域的**求集合的交集**。
 
 形式化地表达如下：
 ```
 extract_common_prime_factors: [(pf)] -> (pf)
 
-[]: list
-(): set
-pf: prime factor
+[]: list, (): set, pf: prime factor
 ```
 
-### 4.3.3 Extract All Prime Factors
-从这n个自然数的质因数中取出不重复的**所有**质因数，可以映射为数学领域的**求数学集合的并集**。
+### 4.5.2.2 Extract All Non-repetitive Prime Factors
+从这n个自然数的质因数中取出**所有不重复的**质因数，可以映射为数学领域的**求数学集合的并集**。
 
 形式化地表达如下：
 ```
-extract_all_prime_factors: [(pf)] -> (pf)
+extract_all_np_prime_factors: [(pf)] -> (pf)
 
-[]: list
-(): set
-pf: prime factor
+[]: list, (): set, np: non-repetitive, pf: prime factor
 ```
 
-这样，我们就把问题领域的**求共同质因数和所有质因数**映射到了数学领域的**求集合交集和并集**的语义领域。
+这样，我们就把问题领域的**提取共同质因数和所有非不重复的质因数**映射到了数学领域的**求集合交集和并集**的语义领域。
 
-??? 图：待补充
+### 4.5.3 Power operation According to the Specification
+**幂运算**本身是一个很基本的数学领域问题，不用再映射到其他数学领域了。
 
-### 4.3.4 Product of Power Operation on Prime Factors
+第一步**质因数分解**的输出包括两个部分：质因数集合的列表、由质因数和幂构成的元组的集合的列表，即{[(pf)], [({pf, p})]}。
 
-Product Of Minimum Power operation on Common Prime Factors (共同质因数的最小次幂运算结果的乘积)
+第二步**提取质因数**的输出是满足规格说明的质因数集合，即(pf)。
 
-从这n个自然数的质因数中取出不重复的**共同**质因数，这些质因数均选择**最小**次幂，将它们乘起来得到这n个自然数的**最大公因数**。
+从由质因数和幂构成的元组的集合的列表中取出每个质因数的幂列表，根据规格说明求最小次幂或最大次幂，最终输出一个列表，列表中的每个元素是质因数和它的最小次幂或最大次幂。
 
-Product Of Maximum Power operation on All Prime Factors (所有质因数的最大次幂运算结果的乘积)
+形式化的表达如下：
+```
+power_of_prime_factors: ((pf), [({pf, p})]) -> [{pf, mp}]
 
-从这n个自然数的质因数中取出不重复的**所有**质因数，这些质因数均选择**最大**次幂，将它们乘起来得到这n个自然数的**最小公倍数**。
+( , ) ->: input parameters
+(): set, {}: tuple, []: list
+pf: prime factor, p: power, mp: mininum or maximum of power
+```
 
-可以看到求GCD和LCM的过程是统一的，只是集合操作、取幂指数的最小值和最大值操作不一样。可以描述出来，然后解释执行？
+### 4.5.4 Product of Power Results
+**求积**本身是一个很基本的数学领域问题，不用再映射到其他数学领域了。
 
-* 通过函数式编程统一数学解题步骤中的第2步和第3步。
+第三步**幂运算**的输出是一个列表，列表的每个元素由质因数和它的幂组成，作为这一步的输入，输出是一个数。
 
+形式化地表达如下：
+```
+product_prime_powers: [{pf, p}] -> result
+```
+
+## 4.6 Summary
+
+![Design unified process](https://github.com/xiaoxianfaye/Courses/blob/master/Design%20War%20GCD%20%26%20LCM%20of%20Natural%20Numbers/Images/design_unified_process.jpg)
 
 # 5 Implementation
 **实现**：选择实现技术把逻辑框架的软件模型实现出来。
 
-落实到实现语言层面：用list表示set
+这里选用Erlang语言实现并详细讲解实现过程。其他语言的实现过程是一样的，只是落实到实现语言层面的语言细节略有不同。
+
+## 5.1 Specification
+先来定义一下规格说明。
+
+
+统一过程中的某些步骤需要按照**规格说明**执行。
+
+目前，规格说明主要涉及到两处：**提取质因数**和**幂运算**，可形式化地表达如下：
+```
+{
+    gcd: {extract: common, power: minimum}}
+    lcm: {extract: all_nonrepetitive, power: maximum}
+}
+
+{key:value}: key mapping value
+```
+
+
+## 5.2 Unified Process
+接下来对**统一过程**的4个步骤逐一进行**实现**。
+
+### 5.2.1 Prime Factorize
+
+### 5.2.2 Extract Prime Factors According to the Specification
+
+### 5.2.3 Power operation According to the Specification
+
+### 5.2.4 Product of Power Results
+
 
 # 6 Summary
 
-
-
-# Reference
-
-1.选题
-    本题选自于小学四年级奥数课程“因数与倍数”。
-    求任意n个自然数的最大公因数和最小公倍数。
-
-2.解题
-    解题步骤如下：
-    （1）把这n个自然数逐个分解质因数。
-    例如给定的自然数是：90,420,9450，逐个分解质因数得到：
-    90 = 2*3*3*5 = 2*(3^2)*5 (^表示次方，3^2表示3的2次方)
-    420= 2*2*3*5*7 = (2^2)*3*5*7    
-    9450 = 2*3*3*3*5*5*7 = 2*(3^3)*(5^2)*7
-    分解质因数的过程采用短除法，比如对90分解质因数，90除以2得到45, 45再除以3得到15, 15再除以3得到5, 5是质数，无法再分解。所有的除数和最后的商就是90的质因数。
-    2|90
-    3|45
-    3|15
-      5  
-    最终分解质因数得到2*3*3*5
-    
-    （2）求最大公因数
-    取这n个自然数的公共质因数，并选择最低次方，乘起来得到最大公因数。
-    例如上例中，2是公共质因数，最低次方是1。3是公共质因数，最低次方是1。5是公共质因数，最低次方是1。7不是公共质因数。所以最大公因数为：
-    2*3*5 = 30
-    
-    （3）求最小公倍数
-    取这n个自然数的所有质因数，相同的质因数选择最高次方，乘起来得到最小公倍数。
-    例如上例中，有2、3、5、7这几个质因数，2的最高次方为2, 3的最高次方为3，5的最高次方为2, 7的最高次方为1。所以最小公倍数为：
-    (2^2)*(3^3)*(5^2)*7 = 18900
-    
-    如何让计算机来解决这个问题呢？
-    第一步，把问题变成可计算的。这个问题的可计算化比较简单，输入一组自然数，输出最大公因数和最小公倍数（可根据需要分别输出）。
-    第二步，分析解题过程。
-    把n个自然数分别分解质因数，得到n组质因数，可以映射为一个map操作，把n个自然数mapping到n组质因数上。
-    分解质因数的过程，计算机无法像人脑那样一下就识别出90可以先分解出2，得到的45可以继续分解出3，这是基于人脑中已有的知识储备才能一步就做到的。
-    所以，计算机分解质因数可以采用试除法，从最小的质数依次尝试，如果能整除该自然数，那么就是质因数，把得到的商继续分解（递归）。
-    
-    继续分析求最大公因数和最小公倍数的过程，n组质因数也就是n个集合，求最大公因数时，取公共质因数也就是取n个集合中的公共元素，选择最低次方仍然可以理解为取公共元素，
-    某个质因数m在所有的集合中都出现了两次，那么这两个m就都是集合的公共元素。可以把求最大公因数的过程映射到集合操作上，映射为求n个集合的交集。
-    同理，求最小公倍数的过程也可以映射到集合操作上，映射为求n个集合的并集。
-    
-    第三步，解题过程分析清楚后，对问题进行抽象，得到计算模型。
-    模型的下层为集合操作SetOp，包括求交集intersect和求并集union。SetOp是个通用的集合操作，和求最大公因数、最小公倍数问题本身无关，也可以为其他问题服务。
-    模型的上层为自然数操作NaturalNumberOp，包括求最大公因数getGreatestCommonFactor和求最小公倍数getLowestCommonMultiple两个操作。操作中把传入的n个自然数map到n个质因数集合，
-    调用SetOp求交集或并集，再把得到的集合中的所有数乘起来，得到最大公因数或最小公倍数。这个过程可以映射为ListOper的foldl操作，把集合元素用乘法收缩为一个数。
-    计算模型中用到了之前已经抽象出来的ListOper，使用了map和foldl操作，可以视为该问题的计算模型中还包括了ListOper。
-    
-    第四步，在计算模型上包装一个DSL语言或数据或API。
-    在抽象出计算模型的过程中，实际上已经包装好了一套API。集合操作SetOp包括求交集intersect和求并集union。
-    自然数操作NaturalNumberOp包括求最大公因数getGreatestCommonFactor和求最小公倍数getLowestCommonMultiple。
-    ListOper包括map和foldl。
-    
-    第五步，使用Java语言来实现这个计算模型。
-    具体参见代码。
-    
     

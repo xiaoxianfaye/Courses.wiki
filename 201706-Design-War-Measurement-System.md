@@ -736,7 +736,7 @@ OZ 2 TBSP 3 TSP
 
 ![Layered system vector](https://github.com/xiaoxianfaye/Courses/blob/master/Design%20War%20Measurement%20System/Images/layered_system_vector.jpg)
 
-按照系统层次，从下往上实现。这里选用Java语言实现并详细讲解实现过程。其他语言的实现过程是一样的。
+按照系统层次，从下往上实现。这里选用Java语言实现并详细讲解实现过程。其他语言的实现过程是一样的，只是落实到实现语言层面的语言细节略有不同。
 
 ## 5.1 Vector Space: VecOp
 
