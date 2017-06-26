@@ -201,7 +201,7 @@ extract_prime_factors(common|all_nonrepetitive, [(pf)]) -> (pf)
 ```
 
 #### 4.3.5.1 Extract Common Prime Factors
-从这n个自然数的质因数中取出**共同**质因数，可以映射为数学领域的**求集合的交集**。
+从这n个自然数的质因数中取出**共同**质因数，可以映射为数学领域的**求数学集合的交集**。
 
 求数学集合的交集，可形式化地表达如下：
 ```
@@ -216,12 +216,12 @@ intersect: [(pf)] -> (pf)
 union: [(pf)] -> (pf)
 ```
 
-这样，我们就把问题领域的**提取共同质因数和所有非不重复的质因数**映射到了数学领域的**求集合交集和并集**的语义领域。
+这样，我们就把问题领域的**提取共同质因数和所有非不重复的质因数**映射到了数学领域的**求数学集合交集和并集**的语义领域。
 
-### 4.3.6 Extract Powers of the Extracted Prime Factors According to the Specification
-第一步**质因数分解**的输出包括两个部分：质因数集合的列表、由质因数和幂构成的元组的集合的列表，即{[(pf)], [({pf, p})]}。
+### 4.3.6 Extract Powers According to the Specification
+第二步**质因数分解**的输出包括两个部分：质因数集合的列表、由质因数和幂构成的元组的集合的列表，即{[(pf)], [({pf, p})]}。
 
-第二步**提取质因数**的输出是满足规格说明的质因数集合，即(pf)。
+第三步**提取质因数**的输出是满足规格说明的质因数集合，即(pf)。
 
 从由质因数和幂构成的元组的集合的列表中取出每个质因数的幂列表，根据规格说明求最小次幂或最大次幂，最终输出一个列表，列表中的每个元素是质因数和它的最小次幂或最大次幂。
 
@@ -233,7 +233,7 @@ mp: mininum or maximum of power
 ```
 
 ### 4.3.7 Product of Power Results
-第三步**幂运算**的输出是一个列表，列表的每个元素由质因数和它的幂组成，作为这一步的输入，输出是一个数。
+第四步**提取幂**的输出是一个列表，列表的每个元素由质因数和它的幂组成，作为这一步的输入，输出是一个数。
 
 形式化地表达如下：
 ```
@@ -247,7 +247,7 @@ product_powers: [{pf, p}] -> result
 # 5 Implementation
 **实现**：选择实现技术把逻辑框架的软件模型实现出来。
 
-这里选用Erlang语言实现并详细讲解实现过程。其他语言的实现过程是一样的，只是落实到实现语言层面的语言细节略有不同。
+这里选用**Erlang**语言实现并详细讲解实现过程。其他语言的实现过程是一样的，只是落实到实现语言层面的语言细节略有不同。
 
 ## 5.1 Specification
 定义一下**规格说明**。
@@ -260,9 +260,9 @@ spec() ->
     ].
 ```
 
+## 5.2 Unified Process
 接下来实现**统一过程**。
 
-## 5.2 Unified Process
 ### 5.2.1 Unified Process Framework
 先把**统一过程**的框架写出来，再逐一实现框架中的具体步骤。
 
@@ -294,7 +294,7 @@ test_extract_spec_items() ->
 ```
 
 ### 5.2.2 Prime Factorize
-在Erlang中，没有**集合(set)**这种数据结构，在这里可以用List。
+在Erlang中，没有**集合(set)**这种数据结构，在这里可以用List，可以满足语义要求。
 
 ```erlang
 % Prime Factorize
@@ -449,7 +449,7 @@ test_extract_prime_factors() ->
     test_extract_prime_factors_ok.
 ```
 
-### 5.2.4 Extract Powers of the Extracted Prime Factors According to the Specification
+### 5.2.4 Extract Powers According to the Specification
 ```erlang
 extract_powers(_SpecItem, [], _ListOfPfPs) ->
     [];
@@ -523,17 +523,35 @@ test_lcm() ->
 ```
 
 # 6 Summary
-## 6.1 What is Design?
+## 6.1 Separation of Computational Description and Execution
+在前面的实现里，语义的表达、执行方式、执行时机三者彻底解耦，实现了计算描述与执行的分离。
+
+计算描述与执行分离这种设计思想非常强大。它带来的好处是：一方面在描述层面可以很自由，可以任意组装，不受限于执行层面；另一方面在执行层面可以做很多优化，比如并发，或者解释成其他的结果。需求变化的复杂性和代码修改的复杂性是线性关系，重要的是还不影响描述层面。
+
+前提是先要有语义，解耦到什么程度，看具体问题和你的选择，但作为设计者要知道可能存在的耦合。
+
+设计模式里最后一个模式是Interpreter模式，但这个模式很少有人提，但其实是最重要的。
+
+## 6.2 Switch/case is not always a devil
+switch/case一般会认为是一种bad smell，但switch/case并不总是魔鬼。其实switch/case是一种非常好的语言构造。代码有switch/case不能说好，但好的代码一定存在switch/case，说明程序中存在层次。
+
+解释器的核心就是switch/case，switch/case的上面是Spec，switch/case下面是通用语言(Java/C)，switch/case把两者隔离开了。 
+
+所以，如果switch/case是用来解决层次问题的话，就是好的switch/case，千万不要把它改掉。一个好的程序一定是一个语义层次分明的程序，里面一定有switch/case，一层一层的，下层解释上层。 
+
+当然把程序写得很糟糕，也会有很多switch/case。 
+
+## 6.3 What is Design?
 **设计**就是把问题变成可计算的。
 
 ![Design computable](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/design_computable.jpg)
 
-## 6.2 What is Good Design?
+## 6.4 What is Good Design?
 设计出的计算模型所提供的语义和问题领域的根本需求是否匹配，匹配就是**好的设计**，不匹配就是不好的设计。
 
 ![Good design](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/good_design.jpg)
 
-## 6.3 How to do Design?
+## 6.5 How to do Design?
 ![How to do design](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/how_to_do_design.jpg)
 
 * 对问题领域进行深入分析，发现问题领域的核心需求；
@@ -545,22 +563,24 @@ test_lcm() ->
 
 这就是DSL！这才是DSL！
 
-## 6.4 Design & Programming
+## 6.6 Design & Programming
 ![Design and programming](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/design_and_programming.jpg)
 
 * 从问题领域导出核心需求，得到领域的计算模型(通用计算机器)，在上面可以包装一个DSL语言或者数据或者API，基于这些开发程序和应用。
 * 领域的计算模型和通用语言的计算模型之间存在鸿沟，可以用解释器或者编译器来填补。
 * 解释器和编译器听起来很复杂，其实思想很简单，而且我们没有必要实现一个工业级别的、非常全面的解释器和编译器，只要借鉴这个思想实现我们的计算模型就够了。
 
-“Common Languages(Java/C) UML”对应Java通用语言。
+**Common Languages(Java/C) UML**对应Java通用语言。
 
-“Common Languages(Java/C) UM”对应Java通用语言提供的计算模型(通用计算机器)。
+**Common Languages(Java/C) UM**对应Java通用语言提供的计算模型(通用计算机器)。
 
-## 6.5 How to improve Design Capability?
+## 6.7 How to improve Design Capability?
 **提升设计能力**的根本在于提升计算模型构造和语义定义能力。
 ```
 Thinking, thinking and thinking …
 Practice, practice and practice … 
 No shortcuts.
 ```
-    
+
+# 7 Homework
+请用函数式编程实现，并比较解释器和函数式这两种实现方式的差异。
