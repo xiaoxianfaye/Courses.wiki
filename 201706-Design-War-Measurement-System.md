@@ -747,47 +747,783 @@ OZ 2 TBSP 3 TSP
 * 虽然两种映射需要的向量操作不太一样，但都可以在VecOp中统一实现。
 
 ### 5.1.1 equal
+```java
+VecOp.java
+
+public static boolean equal(List<Integer> firstVec, List<Integer> secondVec)
+{
+    if(firstVec.size() != secondVec.size())
+    {
+        return false;
+    }
+    
+    for(int i = 0; i < firstVec.size(); i++)
+    {
+        if(firstVec.get(i) != secondVec.get(i))
+        {
+            return false;
+        }
+    }
+    
+    return true;
+}
+
+VecOpTest.java
+
+public void test_equal()
+{
+    assertTrue(equal(asList(1, 2, 3), asList(1, 2, 3)));
+    assertFalse(equal(asList(1, 2), asList(1, 2, 3)));
+}
+```
 
 ### 5.1.2 add
+```java
+VecOp.java
+
+public static List<Integer> add(List<Integer> augendVec, List<Integer> addendVec)
+{
+    List<Integer> result = new ArrayList<>();
+    for(int i = 0; i < augendVec.size(); i++)
+    {
+        result.add(augendVec.get(i) + addendVec.get(i));
+    }
+    
+    return result;
+}
+
+VecOpTest.java
+
+public void test_add()
+{
+    assertEquals(asList(5, 7, 9), add(asList(1, 2, 3), asList(4, 5, 6)));
+    assertEquals(asList(), add(asList(), asList()));
+}
+```
 
 ### 5.1.3 dotProduct
+```java
+VecOp.java
+
+public static int dotProduct(List<Integer> rowVec, List<Integer> colVec)
+{    
+    int result = 0;        
+    for(int i = 0; i < rowVec.size(); i++)
+    {
+        result += rowVec.get(i) * colVec.get(i);
+    }
+    return result;
+}
+
+VecOpTest.java
+
+public void test_dotProduct()
+{
+    assertEquals(102, dotProduct(asList(1, 0, 2), asList(100, 10, 1)));
+    assertEquals(0, dotProduct(asList(), asList()));
+}
+```
 
 ### 5.1.4 div
+```java
+VecOp.java
+
+public static List<Integer> div(List<Integer> dividendVec, List<Integer> divisorVec)
+{
+    List<Integer> result = zeroList(dividendVec.size());
+    int carry = 0;
+    
+    for(int i = dividendVec.size() - 1; i > 0; i--)
+    {
+        int dividend = dividendVec.get(i) + carry;
+        int divisor = divisorVec.get(i);
+        int remainder = dividend % divisor;
+        result.set(i, remainder);
+        carry = dividend / divisor;
+    }
+    result.set(0, carry + dividendVec.get(0));
+
+    return result;
+}
+
+private static List<Integer> zeroList(int size)
+{
+    List<Integer> result = new ArrayList<>();
+    for(int i = 0; i < size; i++)
+    {
+        result.add(0);
+    }
+    return result;
+}
+
+VecOpTest.java
+
+public void test_div()
+{
+    assertEquals(asList(0, 0, 2, 0), div(asList(0, 0, 0, 24), asList(Integer.MAX_VALUE, 1760, 3, 12)));
+    assertEquals(asList(2, 6, 0, 4), div(asList(1, 1765, 0, 40), asList(Integer.MAX_VALUE, 1760, 3, 12)));
+}
+```
 
 ### 5.1.5 dotDiv
+```java
+VecOp.java
+
+public static List<Integer> dotDiv(int baseValue, List<Integer> divisorVec)
+{
+    List<Integer> result = new ArrayList<>();
+    int remainder = baseValue;
+    for(int component : divisorVec)
+    {
+        int quotient = remainder / component;
+        remainder = remainder % component;
+        result.add(quotient);
+    }
+    return result;
+}
+
+VecOpTest.java
+
+public void test_dotDiv()
+{   
+    assertEquals(asList(1, 0, 2), dotDiv(102, asList(100, 10, 1)));    
+}
+```
 
 ### 5.1.6 Refactoring
+注意观察equal、add和dotProduct三个方法中的重复：
 
+* 一样的循环控制；
+* 每次循环都是对两个List中的元素进行计算；
+* 最后都要聚合成一个结果。
+
+如果我们把“两个List中的元素进行的计算”和“聚合成一个结果”抽取成函数作为一个operate函数的参数，就可以消除这些重复。
+
+operate()方法：
+```java
+private static <R1, A, R2> R2 operate(List<Integer> firstVec, List<Integer> secondVec, 
+        BiFunction<Integer, Integer, R1> biFunction, Collector<? super R1, A, R2> collector)
+{
+    List<R1> list = new ArrayList<>();
+    
+    for(int i = 0; i < firstVec.size(); i++)
+    {
+        list.add(biFunction.apply(firstVec.get(i), secondVec.get(i)));
+    }
+    
+    return list.stream().collect(collector);
+}
+```
+
+equal、add和dotProduct三个方法重构如下：
+```java
+public static boolean equal(List<Integer> firstVec, List<Integer> secondVec)
+{
+    if(firstVec.size() != secondVec.size())
+    {
+        return false;
+    }
+    
+    return operate(firstVec, secondVec, (x, y) -> x == y, Collectors.reducing(true, (b1, b2) -> b1 && b2));
+}
+
+public static List<Integer> add(List<Integer> augendVec, List<Integer> addendVec)
+{
+    validate(augendVec, addendVec);
+    
+    return operate(augendVec, addendVec, (x, y) -> x + y,  Collectors.toList());
+}
+
+public static int dotProduct(List<Integer> rowVec, List<Integer> colVec)
+{
+    validate(rowVec, colVec);
+    
+    return operate(rowVec, colVec, (x, y) -> x * y, Collectors.reducing(0, Integer::sum));
+}
+```
 
 ## 5.2 Measurement System: MeasureSystem
-
 ### 5.2.1 makeBaseFactors
+根据之前的设计，MeasureSystemUI构造MeasureSystem时，会传入stepFactors，但在MeasureSystem内部还会用到baseFactors，所以在构造MeasureSystem时，要将stepFactors转换成baseFactors，并将两者都保存为成员变量，供其它方法使用。
+
+```java
+MeasurementSystem.java
+
+private MeasureSystem ms;
+
+protected void setUp()
+{
+    this.ms = new MeasureSystem(asList(Integer.MAX_VALUE, 1760, 3, 12));
+}
+
+public void test_makeBaseFactors()
+{
+    assertEquals(asList(1760 * 3 * 12, 3 * 12, 12, 1), ms.getBaseFactors());
+}
+
+
+MeasurementSystemTest.java
+
+private List<Integer> stepFactors;
+private List<Integer> baseFactors;
+
+public MeasureSystem(List<Integer> stepFactors)
+{
+    this.stepFactors = stepFactors;
+    this.baseFactors = makeBaseFactors(stepFactors);
+}
+
+private List<Integer> makeBaseFactors(List<Integer> stepFactors)
+{
+    List<Integer> result = new ArrayList<>();
+    for(int i = 1; i < stepFactors.size(); i++)
+    {
+        List<Integer> tail = stepFactors.subList(i, stepFactors.size());
+        result.add(tail.stream().reduce(1, (x, y) -> x * y));
+    }
+    result.add(1);
+    return result;
+}
+```
 
 ### 5.2.2 base
+```java
+MeasurementSystem.java
+
+public int base(List<Integer> quantityVec)
+{
+    return VecOp.dotProduct(quantityVec, baseFactors);
+}
+
+
+MeasurementSystemTest.java
+
+public void test_base()
+{
+    assertEquals(63472, ms.base(asList(1, 2, 3, 4)));
+    assertEquals(63396, ms.base(asList(1, 0, 3, 0)));
+}
+```
 
 ### 5.2.3 equal
+```java
+MeasurementSystem.java
+
+public boolean equal(List<Integer> quantityVec1, List<Integer> quantityVec2)
+{
+    return VecOp.equal(normalize(quantityVec1), normalize(quantityVec2));
+}
+
+
+MeasurementSystemTest.java
+
+public void test_equal()
+{
+    assertTrue(ms.equal(asList(1, 2, 3, 4), asList(0, 0, 0, 63472)));
+    assertTrue(ms.equal(asList(0, 1765, 0, 40), asList(1, 6, 0, 4)));
+    assertFalse(ms.equal(asList(0, 1765, 0, 41), asList(1, 6, 0, 4)));
+}
+```
 
 ### 5.2.4 normalize
+```java
+MeasurementSystem.java
+
+public List<Integer> normalize(List<Integer> quantityVec)
+{
+    return VecOp.div(quantityVec, stepFactors);
+}
+
+
+MeasurementSystemTest.java
+
+public void test_normalize()
+{
+    assertEquals(asList(1, 4, 0, 1), ms.normalize(asList(0, 1762, 5, 13)));
+}
+```
 
 ### 5.2.5 add
+```java
+MeasurementSystem.java
 
+public List<Integer> add(List<Integer> quantityVec1, List<Integer> quantityVec2)
+{
+    return normalize(VecOp.add(quantityVec1, quantityVec2));
+}
+
+
+MeasurementSystemTest.java
+
+public void test_add()
+{
+    assertEquals(asList(0, 0, 2, 0), ms.add(asList(0, 0, 0, 13), asList(0, 0, 0, 11)));
+    assertEquals(asList(0, 3, 0, 0), ms.add(asList(0, 0, 3, 0), asList(0, 2, 0, 0)));
+}
+```
 
 ## 5.3 Measurement System UI: MeasureSystemUI
-
 ### 5.3.1 parseUnitConversionDesc
+根据之前的设计，用户在构造MeasureSystemUI时，会传入(Conversion of Units)单位换算体系的描述，所以在构造MeasureSystemUI时，要从传入的unitConversionDesc中解析出sysUnits和stepFactors，并将两者都保存为成员变量，供其它方法使用。
 
+```java
+MeasureSystemUI.java
+
+@SuppressWarnings("unused")
+private String sysName;
+private MeasureSystem ms;
+private List<String> sysUnits;
+
+public MeasureSystemUI(String sysName, String unitConversionDesc)
+{
+    this.sysName = sysName;
+    UnitConversion unitConversion = parseUnitConversionDesc(unitConversionDesc);
+    this.sysUnits = unitConversion.getSysUnits();
+    this.ms = new MeasureSystem(unitConversion.getStepFactors());
+}
+
+private UnitConversion parseUnitConversionDesc(String desc)
+{
+    validateConversionDesc(desc);
+            
+    String[] tokens = desc.trim().split(" +");
+    List<String> parsedSysUnits = parseSysUnits(tokens);
+    List<Integer> parsedStepFactors = parseStepFactors(tokens);
+
+    return new UnitConversion(parsedStepFactors, parsedSysUnits);
+}
+
+private void validateConversionDesc(String desc)
+{
+    if(desc == null)
+    {
+        throw new IllegalParametersException("The unit conversion description is null.");
+    }
+    
+    if(!Pattern.matches("\\s*([a-zA-Z]+\\s+[0-9]+\\s+)+[a-zA-Z]+\\s*", desc))
+    {
+        throw new IllegalParametersException("The unit conversion description is illegal.");
+    }
+}
+
+private List<String> parseSysUnits(String[] tokens)
+{
+    List<String> result = new ArrayList<>();
+    result.add(tokens[0]);
+    for(int i = 1; i < tokens.length; i += 2)
+    {
+        result.add(tokens[i + 1]);
+    }
+    return result;
+}
+
+private List<Integer> parseStepFactors(String[] tokens)
+{
+    List<Integer> result = new ArrayList<>();
+    result.add(Integer.MAX_VALUE);
+    for(int i = 1; i < tokens.length; i += 2)
+    {
+        result.add(Integer.parseInt(tokens[i]));
+    }
+    return result;
+}
+
+
+UnitConversion Class
+class UnitConversion
+{
+    private List<Integer> stepFactors;
+    private List<String> sysUnits;
+    
+    public UnitConversion(List<Integer> stepFactors, List<String> sysUnits)
+    {
+        this.stepFactors = stepFactors;
+        this.sysUnits = sysUnits;
+    }
+    public List<Integer> getStepFactors()
+    {
+        return stepFactors;
+    }
+
+    public List<String> getSysUnits()
+    {
+        return sysUnits;
+    }
+}
+
+MeasureSystemUITest.java
+
+private MeasureSystemUI ui;
+
+protected void setUp()
+{
+    ui = new MeasureSystemUI("Imperial Length", "Mile 1760 Yard 3 Feet 12 Inch");
+}
+
+public void test_parseUnitConversionDesc()
+{
+    MeasureSystemUI actual = new MeasureSystemUI("", " Mile  1760 Yard 3 Feet 12 Inch  ");
+    
+    assertEquals(asList(Integer.MAX_VALUE, 1760, 3, 12), actual.getStepFactors());
+    assertEquals(asList("Mile", "Yard", "Feet", "Inch"), actual.getSysUnits());
+}
+
+public void test_parseUnitConversionDesc_when_validating_failed()
+{
+    try
+    {
+        new MeasureSystemUI("Imperial Length", " ");
+        assertTrue(false);
+    }
+    catch(IllegalParametersException e)
+    {
+        assertEquals("The unit conversion description is illegal.", e.getMessage());
+    }
+}
+
+public void test_validateConversionDesc()
+{
+    try
+    {
+        new MeasureSystemUI("", " Mile 1760  Yard 3 Feet 12 Inch  ");
+        assertTrue(true);
+    }
+    catch(IllegalParametersException e)
+    {
+        assertTrue(false);
+    }
+    
+    try
+    {
+        new MeasureSystemUI("", " Mile 1760  Yard  ");
+        assertTrue(true);
+    }
+    catch(IllegalParametersException e)
+    {
+        assertTrue(false);
+    }
+    
+    try
+    {
+        new MeasureSystemUI("", null);
+        assertTrue(false);
+    }
+    catch(IllegalParametersException e)
+    {
+        assertEquals("The unit conversion description is null.", e.getMessage());
+    }
+    
+    try
+    {
+        new MeasureSystemUI("", "");
+        assertTrue(false);
+    }
+    catch(IllegalParametersException e)
+    {
+        assertEquals("The unit conversion description is illegal.", e.getMessage());
+    }
+    
+    try
+    {
+        new MeasureSystemUI("", "  ");
+        assertTrue(false);
+    }
+    catch(IllegalParametersException e)
+    {
+        assertEquals("The unit conversion description is illegal.", e.getMessage());
+    }
+    
+    try
+    {
+        new MeasureSystemUI("", "Mile Yard 3 Feet 12 Inch");
+        assertTrue(false);
+    }
+    catch(IllegalParametersException e)
+    {
+        assertEquals("The unit conversion description is illegal.", e.getMessage());
+    }
+    
+    try
+    {
+        new MeasureSystemUI("", "Mile 1760Yard 3 Feet 12 Inch");
+        assertTrue(false);
+    }
+    catch(IllegalParametersException e)
+    {
+        assertEquals("The unit conversion description is illegal.", e.getMessage());
+    }
+}
+```
 
 ### 5.3.2 parseQuantity
+根据之前的设计，用户在调用MeasureSystemUI提供的equal、add等方法时，会传入数量的描述，需要先解析为Quantity Vector。
+
+```java
+MeasureSystemUI.java
+List<Integer> parseQuantity(String quantity)
+{
+    validateQuantity(quantity);
+    
+    String[] tokens = quantity.trim().split(" +");
+    List<Integer> values = parseQuantityValues(tokens);
+    List<String> units = parseQuantityUnits(tokens);
+    return makeQuantityVecFrom(values, units);
+}
+
+void validateQuantity(String quantity)
+{
+    if(quantity == null)
+    {
+        throw new IllegalParametersException("The quantity is null.");
+    }
+    
+    if(!Pattern.matches("\\s*[0-9]+\\s+([a-zA-Z]+\\s+[0-9]+\\s+)*[a-zA-Z]+\\s*", quantity))
+    {
+        throw new IllegalParametersException("The quantity is illegal.");
+    }
+}
+
+private List<Integer> parseQuantityValues(String[] tokens)
+{
+    List<Integer> result = new ArrayList<>();
+    for(int i = 0; i < tokens.length; i += 2)
+    {
+        result.add(Integer.parseInt(tokens[i]));
+    }
+    return result;
+}
+
+private List<String> parseQuantityUnits(String[] tokens)
+{
+    List<String> result = new ArrayList<>();
+    for(int i = 1; i < tokens.length; i += 2)
+    {
+        if(isIllegalUnit(tokens[i]))
+        {
+            throw new IllegalParametersException("The unit of the quantity is illegal.");
+        }
+        result.add(tokens[i]);
+    }
+    return result;
+}
+
+private boolean isIllegalUnit(String unit)
+{
+    return !sysUnits.contains(unit);
+}
+
+private List<Integer> makeQuantityVecFrom(List<Integer> values, List<String> units)
+{
+    return sysUnits.stream()
+                   .map(sysUnit -> units.contains(sysUnit) ? 
+                                       values.get(units.indexOf(sysUnit)) : 0)
+                   .collect(toList());
+}
+
+
+MeasureSystemUITest.java
+
+public void test_parseQuantity()
+{
+    assertEquals(asList(1, 2, 3, 4), ui.parseQuantity(" 1 Mile  2 Yard 3 Feet 4 Inch  "));
+    assertEquals(asList(1, 2, 0, 4), ui.parseQuantity("1 Mile 4 Inch 2 Yard"));
+}
+
+public void test_parseQuantity_when_illegal_unit()
+{
+    try
+    {
+        ui.parseQuantity("1 Meter 2 Decimeter");
+        assertTrue(false);
+    }
+    catch(IllegalParametersException e)
+    {
+        assertEquals("The unit of the quantity is illegal.", e.getMessage());
+    }
+}
+
+public void test_validateQuantity()
+{
+    try
+    {
+        ui.validateQuantity(" 1 Mile 1760  Yard 3 Feet 12 Inch  ");
+        assertTrue(true);
+    }
+    catch(IllegalParametersException e)
+    {
+        assertTrue(false);
+    }
+    
+    try
+    {
+        ui.validateQuantity(" 16 Inch  ");
+        assertTrue(true);
+    }
+    catch(IllegalParametersException e)
+    {
+        assertTrue(false);
+    }
+    
+    try
+    {
+        ui.validateQuantity(null);
+        assertTrue(false);
+    }
+    catch(IllegalParametersException e)
+    {
+        assertEquals("The quantity is null.", e.getMessage());
+    }
+    
+    try
+    {
+        ui.validateQuantity("");
+        assertTrue(false);
+    }
+    catch(IllegalParametersException e)
+    {
+        assertEquals("The quantity is illegal.", e.getMessage());
+    }
+    
+    try
+    {
+        ui.validateQuantity("  ");
+        assertTrue(false);
+    }
+    catch(IllegalParametersException e)
+    {
+        assertEquals("The quantity is illegal.", e.getMessage());
+    }
+    
+    try
+    {
+        ui.validateQuantity("Mile 2 Yard 3 Feet 12 Inch");
+        assertTrue(false);
+    }
+    catch(IllegalParametersException e)
+    {
+        assertEquals("The quantity is illegal.", e.getMessage());
+    }
+    
+    try
+    {
+        ui.validateQuantity("1 Mile 2Yard 3 Feet 12 Inch");
+        assertTrue(false);
+    }
+    catch(IllegalParametersException e)
+    {
+        assertEquals("The quantity is illegal.", e.getMessage());
+    }
+}
+```
 
 ### 5.3.3 equal
+```java
+MeasureSystemUI.java
+
+public boolean equal(String quantity1, String quantity2)
+{
+    return ms.equal(parseQuantity(quantity1), parseQuantity(quantity2));
+}
+
+
+MeasureSystemUITest.java
+
+public void test_equal()
+{
+    assertTrue(ui.equal("1 Mile 2 Yard 3 Feet 4 Inch", "63472 Inch"));
+    assertTrue(ui.equal("1765 Yard 40 Inch", "1 Mile 6 Yard 4 Inch"));
+    assertFalse(ui.equal("1765 Yard 41 Inch", "1 Mile 6 Yard 4 Inch"));
+}
+```
 
 ### 5.3.4 format
+```java
+MeasureSystemUI.java
+
+public String format(List<Integer> quantityVec)
+{
+    String result = "";
+    for(int i = 0; i < quantityVec.size(); i++)
+    {
+        int value = quantityVec.get(i);
+        if(value != 0 || i == quantityVec.size() - 1)
+        {
+            String valueAndUnit = String.join(" ", String.valueOf(value), sysUnits.get(i));
+            result = String.join(" ", result, valueAndUnit);
+        }
+    }
+   
+    return result.substring(1, result.length());
+}
+
+
+MeasureSystemUITest.java
+
+public void test_format()
+{
+    assertEquals("1 Mile 3 Yard 4 Inch", ui.format(asList(1, 3, 0, 4)));
+    assertEquals("2 Feet 0 Inch", ui.format(asList(0, 0, 2, 0)));
+}
+```
 
 ### 5.3.5 add
+```java
+MeasureSystemUI.java
+
+public String add(String quantity1, String quantity2)
+{
+    return format(ms.add(parseQuantity(quantity1), parseQuantity(quantity2)));
+}
+
+
+MeasureSystemUITest.java
+
+public void test_add()
+{
+    assertEquals("2 Feet 0 Inch", ui.add("13 Inch", "11 Inch"));
+    assertEquals("3 Yard 0 Inch", ui.add("3 Feet", "2 Yard"));
+}
+```
 
 ### 5.3.6 baseFormat
+```java
+MeasureSystemUI.java
+
+public String baseFormat(List<Integer> quantityVec)
+{
+    int basedValue = ms.base(quantityVec);
+    return String.join(" ", String.valueOf(basedValue), sysUnits.get(sysUnits.size() - 1));
+}
+
+
+MeasureSystemUITest.java
+
+public void test_baseFormat()
+{
+    assertEquals("63472 Inch", ui.baseFormat(asList(1, 3, 0, 4)));
+    assertEquals("2 Feet 0 Inch", ui.add("13 Inch", "11 Inch"));
+}
+```
 
 ## 5.4 User
+```java
+MeasureSystemUI.java
+
+public static void main(String[] args)
+{
+    MeasureSystemUI impLen = new MeasureSystemUI("Imperial Length", "Mile 1760 Yard 3 Feet 12 Inch");
+    System.out.println("1765 Yard 40 Inch == 1 Mile 6 Yard 4 Inch ? " + impLen.equal("1765 Yard 40 Inch", "1 Mile 6 Yard 4 Inch"));
+    System.out.println("13 Inch + 11 Inch = " + impLen.add("13 Inch", "11 Inch"));
+    
+    MeasureSystemUI impVol = new MeasureSystemUI("Imperial Volume", "OZ 2 TBSP 3 TSP");
+    System.out.println("1 OZ 10 TSP == 2 OZ 1 TBSP 1 TSP ? " + impVol.equal("1 OZ 10 TSP", "2 OZ 1 TBSP 1 TSP"));
+    System.out.println("1 OZ + 3 TBSP 3 TSP = " + impVol.add("1 OZ", "3 TBSP 3 TSP"));
+    
+    MeasureSystemUI time = new MeasureSystemUI("Time", "Day 24 Hour 60 Minute 60 Second");
+    System.out.println("7 Hour 59 Minute 60 Second == 8 Hour ? " + time.equal("7 Hour 59 Minute 60 Second", "8 Hour"));
+    System.out.println("1 Day 23 Hour 59 Minute 59 Second + 1 Second = " + time.add("1 Day 23 Hour 59 Minute 59 Second", "1 Second"));
+}
+```
 
 # 6 Summary
 ## 6.1 What is Design?
