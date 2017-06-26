@@ -81,13 +81,13 @@ lcm: [90, 420, 9450] -> 18900
 
 ## 4.2 Core Concepts
 **核心概念**包括：
-* Prime Factor (质因数)
-* 围绕Prime Factor(质因数)有以下操作：
+* Prime factor (质因数)
+* Operations around the prime factor (围绕质因数有以下操作)：
     * Prime factorize (质因数分解) 
-    * 如果是求最大公因数 (GCD: Greatest Common Divisor)
+    * GCD
         * Extract common prime factors (提取共同质因数)
         * Product of minimum power operation on common prime factors (求共同质因数的最小次幂运算结果的乘积)
-    * 如果是求最小公倍数 (LCM: Least Common Multiple)
+    * LCM
         * Extract all non-repetitive prime factors (提取所有不重复的质因数)
         * Product of maximum power operation on all non-repetitive prime factors (求所有不重复的质因数的最大次幂运算结果的乘积)
 
@@ -110,7 +110,7 @@ unified_proc: (gcd|lcm, [number]) -> result
 ( , ) ->: input parameters, |: optional, []: list, result: gcd or lcm
 ```
 
-**统一过程**的主要步骤：
+Main Steps of Unified Process (统一过程**的主要步骤)：
 1. Prime factorize (质因数分解)
 2. Extract prime factors according to the specification (按规格说明提取质因数)
 3. Extract powers of the extracted prime factors according to the specification (按规格说明提取这些质因数的幂)
@@ -197,7 +197,7 @@ prime_factorize_list: [90, 420, 9450] -> {
 ### 4.3.5 Extract Prime Factors According to the Specification
 按规格说明提取质因数，可形式化地表达如下：
 ```
-extract_prime_factors(common|all_nonrepetitive, [(pf)]) -> (pf)
+extract_prime_factors: (common|all_nonrepetitive, [(pf)]) -> (pf)
 ```
 
 #### 4.3.5.1 Extract Common Prime Factors
@@ -229,7 +229,7 @@ union: [(pf)] -> (pf)
 ```
 extract_powers: ((pf), [({pf, p})]) -> [{pf, mp}]
 
-mp: mininum or maximum of power
+mp: mininum or maximum of the powers
 ```
 
 ### 4.3.7 Product of Power Results
@@ -293,7 +293,7 @@ test_extract_spec_items() ->
     test_extract_spec_items_ok.
 ```
 
-### 5.2.2 Prime Factorize
+### 5.2.3 Prime Factorize
 在Erlang中，没有**集合(set)**这种数据结构，在这里可以用List，可以满足语义要求。
 
 ```erlang
@@ -367,7 +367,9 @@ test_prime_factorize_list() ->
     test_prime_factorize_list_ok.
 ```
 
-### 5.2.3 Extract Prime Factors According to the Specification
+### 5.2.4 Extract Prime Factors According to the Specification
+Erlang没有专门的集合操作的工具库，需要我们打造自己的工具箱。
+
 ```erlang
 % Extract Prime Factors According to the Specification
 extract_prime_factors(common, ListOfPfs) ->
@@ -449,7 +451,7 @@ test_extract_prime_factors() ->
     test_extract_prime_factors_ok.
 ```
 
-### 5.2.4 Extract Powers According to the Specification
+### 5.2.5 Extract Powers According to the Specification
 ```erlang
 extract_powers(_SpecItem, [], _ListOfPfPs) ->
     [];
@@ -478,7 +480,7 @@ test_extract_powers() ->
     test_extract_powers_ok.
 ```
 
-### 5.2.5 Product of Power Results
+### 5.2.6 Product of Power Results
 ```erlang
 % Product of Power Results
 product_powers(PfPs) ->
@@ -501,7 +503,7 @@ test_product_powers() ->
     test_product_powers_ok.    
 ```
 
-### 5.2.6 gcd lcm
+### 5.2.7 gcd lcm
 ```erlang
 %% gcd lcm
 gcd(Ns) ->
@@ -584,3 +586,11 @@ No shortcuts.
 
 # 7 Homework
 请用函数式编程实现，并比较解释器和函数式这两种实现方式的差异。
+
+**Solving Problem with Design, Not with the implementation language construction.**
+
+在前面的语义实现里，Spec是用我们自己设计的DSL写的程序，Interpreter是我们自己写的解释器，解释执行Spec。没有用到Erlang语言的函数式编程等高级特性，只用了最基本的语言特性。
+
+通过设计来解决问题，而不是用你选择的实现语言的构造来解决问题。先有设计，再选择合适的语言构造来表达，一定要强迫自己使用最简单的语言构造解决问题，除非实在没有办法，再选择高级的语言特性解决问题。
+
+语言越强，复杂性越高，而控制复杂性是软件工程里要解决的唯一问题。
