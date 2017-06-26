@@ -66,14 +66,17 @@
 
 形式化地表达如下：
 ```
-gcd_lcm: [number] -> {gcd, lcm}
+gcd: [number] -> gcd
+lcm: [number] -> lcm
 
-[]: list, {}: tuple
+[]: list, number: natural number, 
+gcd: greatest common divisor, lcm: least common multiple
 ```
 
 仍以三个自然数“90、420、9450”为例：
 ```
-gcd_lcm: [90, 420, 9450] -> {30, 18900}
+gcd: [90, 420, 9450] -> 30
+lcm: [90, 420, 9450] -> 18900
 ```
 
 ## 4.2 Core Concepts
@@ -81,34 +84,14 @@ gcd_lcm: [90, 420, 9450] -> {30, 18900}
 * Prime Factor (质因数)
 * 围绕Prime Factor(质因数)有以下操作：
     * Prime factorize (质因数分解) 
-    * Extract common prime factors (提取共同质因数)
-    * Product of minimum power operation on common prime factors (求共同质因数的最小次幂运算结果的乘积)
-    * Extract all non-repetitive prime factors (提取所有不重复的质因数)
-    * Product of maximum power operation on all non-repetitive prime factors (求所有不重复的质因数的最大次幂运算结果的乘积)
+    * 如果是求最大公因数 (GCD: Greatest Common Divisor)
+        * Extract common prime factors (提取共同质因数)
+        * Product of minimum power operation on common prime factors (求共同质因数的最小次幂运算结果的乘积)
+    * 如果是求最小公倍数 (LCM: Least Common Multiple)
+        * Extract all non-repetitive prime factors (提取所有不重复的质因数)
+        * Product of maximum power operation on all non-repetitive prime factors (求所有不重复的质因数的最大次幂运算结果的乘积)
 
-## 4.3 Unified Process
-其实，求最大公因数和求最小公倍数的过程是可以**统一**的。
-
-**统一过程**如下：
-1. Prime factorize (质因数分解)
-2. Extract prime factors according to the specification (按规格说明提取质因数)
-3. Power operation on the extracted prime factors according to the specification (按规格说明对提取出的质因数做幂运算)
-4. Product of power results (幂运算结果的乘积)
-
-## 4.4 Specification
-统一过程中的某些步骤需要按照**规格说明**执行。
-
-目前，规格说明主要涉及到两处：**提取质因数**和**幂运算**，可形式化地表达如下：
-```
-{
-    gcd: {extract: common, power: minimum}}
-    lcm: {extract: all_nonrepetitive, power: maximum}
-}
-
-{key:value}: key mapping value
-```
-
-## 4.5 Semantics and Formalization
+## 4.3 Semantics and Formalization
 **设计**或者说**建模**，一般分为两个步骤：
 1. 找到合适的同构语义领域；
 2. 用同构语义领域的语言精确地形式化地表达语义。
@@ -117,12 +100,53 @@ gcd_lcm: [90, 420, 9450] -> {30, 18900}
 
 语义(Semantics)需要形式化地表达(Formalize)，否则没法可计算化。一旦要表达，就必须选择一种记法，用符号来表达。可能有很多种表达方式，选择的记法一定要是可计算的，可以教给计算机去做的，而且语义层次还要高。注意先不要考虑如何实现。
 
-接下来对**统一过程**的4个步骤逐一进行**设计**。
+## 4.3.1 Unified Process
+深入思考一下，求最大公因数和求最小公倍数的过程是可以**统一**的。
 
-### 4.5.1 Prime Factorize
+**统一过程**可形式化地表达如下：
+```
+unified_proc: (gcd|lcm, [number]) -> result
+
+( , ) ->: input parameters, |: optional, []: list, result: gcd or lcm
+```
+
+**统一过程**的主要步骤：
+1. Prime factorize (质因数分解)
+2. Extract prime factors according to the specification (按规格说明提取质因数)
+3. Extract powers of the extracted prime factors according to the specification (按规格说明提取这些质因数的幂)
+4. Product of power results (做幂运算并求乘积)
+
+## 4.3.2 Specification
+统一过程中的某些步骤需要按照**规格说明**执行。
+
+目前，规格说明主要涉及到两处：**提取质因数**和**幂运算**，可形式化地表达如下：
+```
+{
+    gcd: {extract_pf: common, extract_power: min}
+    lcm: {extract_pf: all_np, extract_power: max}
+}
+
+{key: value}: key mapping value
+pf: prime factor, all_np: all non-repetitive
+```
+
+接下来对**统一过程**的主要步骤逐一进行**设计**。
+
+### 4.3.3 Extract Specification Items
+在执行统一过程的主要步骤之前，首先要从总的规格说明中根据输入是gcd还是lcm提取相应的规格说明项，作为后续步骤的输入参数。
+
+形式化地表达如下：
+```
+extract_spec_items: (gcd|lcm, spec) -> 
+                        {extract_pf_spec_item, extract_power_spec_item}
+
+{}: tuple
+```
+
+### 4.3.4 Prime Factorize
 **质因数分解**本身是一个很基本的数学领域问题，不用再映射到其他数学领域了。
 
-#### 4.5.1.1 Algorithm
+#### 4.3.4.1 Algorithm
 回顾前面描述的“短除法”。
 
 人脑对90进行质因数分解：90除以2得到45, 45再除以3得到15, 15再除以3得到5, 5是质数，无法再分解。所有的除数和最后的商就是90的质因数。
@@ -131,35 +155,31 @@ gcd_lcm: [90, 420, 9450] -> {30, 18900}
 
 其实人脑也是这么计算的，只不过人脑运转得太快了，不容易感觉到。
 
-#### 4.5.1.2 Data Structure
+#### 4.3.4.2 Data Structure
 这里有一个问题需要仔细考虑，如何表达对一个自然数进行质因数分解后的结果？
 
 一般情况下，一个自然数会被分解成多个质因数。以“90”为例，质因数分解的结果可以表达为：
 ```
 90 => [2, 3, 3, 5]
-
-[]: list
 ```
 
 根据前面描述的数学求解过程，为了方便后续计算，质因数分解的结果可以进一步表达为：
 ```
 90 => (2, 3^2, 5) => ({2, 1}, {3, 2}, {5, 1})
 
-(): set, {}: tuple, pf: prime factor, p: power
+(): set
 ```
 
 一个自然数的质因数分解，可以形式化地表达如下：
 ```
 prime_factorize: number -> ({pf, p})
 
-(): set, {}: tuple, pf: prime factor, p: power
+pf: prime factor, p: power
 ```
 
 根据前面描述的数学求解过程，为了方便后续计算，n个自然数的质因数分解结果，可以形式化地表达如下：
 ```
 prime_factorize_list: [number] -> {[(pf)], [({pf, p})]}
-
-{}: tuple, []: list, (): set, pf: prime factor, p: power
 ```
 这里的输出包括两个部分：质因数集合的列表、由质因数和幂构成的元组的集合的列表。
 
@@ -174,32 +194,31 @@ prime_factorize_list: [90, 420, 9450] -> {
                         }
 ```
 
-### 4.5.2 Extract Prime Factors According to the Specification
-#### 4.5.2.1 Extract Common Prime Factors
+### 4.3.5 Extract Prime Factors According to the Specification
+按规格说明提取质因数，可形式化地表达如下：
+```
+extract_prime_factors(common|all_nonrepetitive, [(pf)]) -> (pf)
+```
+
+#### 4.3.5.1 Extract Common Prime Factors
 从这n个自然数的质因数中取出**共同**质因数，可以映射为数学领域的**求集合的交集**。
 
-形式化地表达如下：
+求数学集合的交集，可形式化地表达如下：
 ```
-extract_common_prime_factors: [(pf)] -> (pf)
-
-[]: list, (): set, pf: prime factor
+intersect: [(pf)] -> (pf)
 ```
 
-### 4.5.2.2 Extract All Non-repetitive Prime Factors
+### 4.3.5.2 Extract All Non-repetitive Prime Factors
 从这n个自然数的质因数中取出**所有不重复的**质因数，可以映射为数学领域的**求数学集合的并集**。
 
-形式化地表达如下：
+求数学集合的并集，可形式化地表达如下：
 ```
-extract_all_np_prime_factors: [(pf)] -> (pf)
-
-[]: list, (): set, np: non-repetitive, pf: prime factor
+union: [(pf)] -> (pf)
 ```
 
 这样，我们就把问题领域的**提取共同质因数和所有非不重复的质因数**映射到了数学领域的**求集合交集和并集**的语义领域。
 
-### 4.5.3 Power operation According to the Specification
-**幂运算**本身是一个很基本的数学领域问题，不用再映射到其他数学领域了。
-
+### 4.3.6 Extract Powers of the Extracted Prime Factors According to the Specification
 第一步**质因数分解**的输出包括两个部分：质因数集合的列表、由质因数和幂构成的元组的集合的列表，即{[(pf)], [({pf, p})]}。
 
 第二步**提取质因数**的输出是满足规格说明的质因数集合，即(pf)。
@@ -208,24 +227,20 @@ extract_all_np_prime_factors: [(pf)] -> (pf)
 
 形式化的表达如下：
 ```
-power_of_prime_factors: ((pf), [({pf, p})]) -> [{pf, mp}]
+extract_powers: ((pf), [({pf, p})]) -> [{pf, mp}]
 
-( , ) ->: input parameters
-(): set, {}: tuple, []: list
-pf: prime factor, p: power, mp: mininum or maximum of power
+mp: mininum or maximum of power
 ```
 
-### 4.5.4 Product of Power Results
-**求积**本身是一个很基本的数学领域问题，不用再映射到其他数学领域了。
-
+### 4.3.7 Product of Power Results
 第三步**幂运算**的输出是一个列表，列表的每个元素由质因数和它的幂组成，作为这一步的输入，输出是一个数。
 
 形式化地表达如下：
 ```
-product_prime_powers: [{pf, p}] -> result
+product_powers: [{pf, p}] -> result
 ```
 
-## 4.6 Summary
+## 4.4 Summary
 
 ![Design unified process](https://github.com/xiaoxianfaye/Courses/blob/master/Design%20War%20GCD%20%26%20LCM%20of%20Natural%20Numbers/Images/design_unified_process.jpg)
 
@@ -235,34 +250,317 @@ product_prime_powers: [{pf, p}] -> result
 这里选用Erlang语言实现并详细讲解实现过程。其他语言的实现过程是一样的，只是落实到实现语言层面的语言细节略有不同。
 
 ## 5.1 Specification
-先来定义一下规格说明。
-
-
-统一过程中的某些步骤需要按照**规格说明**执行。
-
-目前，规格说明主要涉及到两处：**提取质因数**和**幂运算**，可形式化地表达如下：
-```
-{
-    gcd: {extract: common, power: minimum}}
-    lcm: {extract: all_nonrepetitive, power: maximum}
-}
-
-{key:value}: key mapping value
+定义一下**规格说明**。
+```erlang
+%% Specification
+spec() -> 
+    [
+        {gcd, [{extract_pf, common}, {extract_power, min}]},
+        {lcm, [{extract_pf, all_np}, {extract_power, max}]}
+    ].
 ```
 
+接下来实现**统一过程**。
 
 ## 5.2 Unified Process
-接下来对**统一过程**的4个步骤逐一进行**实现**。
+### 5.2.1 Unified Process Framework
+先把**统一过程**的框架写出来，再逐一实现框架中的具体步骤。
 
-### 5.2.1 Prime Factorize
+```erlang
+%% Unified Process
+unified_proc(SpecKey, Ns) ->
+    {ExtractPfSpecItem, ExtractPowerSpecItem} = extract_spec_items(SpecKey, spec()),
+    {ListOfPfs, ListOfPfPs} = prime_factorize_list(Ns),
+    Pfs = extract_prime_factors(ExtractPfSpecItem, ListOfPfs),
+    PfPs = extract_powers(ExtractPowerSpecItem, Pfs, ListOfPfPs),
+    product_powers(PfPs).
+```
 
-### 5.2.2 Extract Prime Factors According to the Specification
+### 5.2.2 Extract Specification Items
+```erlang
+% Extract Specification Items
+extract_spec_items(SpecKey, Spec) ->
+    {_, SpecItems} = lists:keyfind(SpecKey, 1, Spec),
+    {_, ExtractPfSpecItem} = lists:keyfind(extract_pf, 1, SpecItems),
+    {_, ExtractPowerSpecItem} = lists:keyfind(extract_power, 1, SpecItems),
+    {ExtractPfSpecItem, ExtractPowerSpecItem}.
 
-### 5.2.3 Power operation According to the Specification
 
-### 5.2.4 Product of Power Results
+test_extract_spec_items() ->
+    {common, min} = extract_spec_items(gcd, spec()),
+    {all_np, max} = extract_spec_items(lcm, spec()),
 
+    test_extract_spec_items_ok.
+```
+
+### 5.2.2 Prime Factorize
+在Erlang中，没有**集合(set)**这种数据结构，在这里可以用List。
+
+```erlang
+% Prime Factorize
+prime_factorize_list(Ns) ->
+    ListOfPfPs = [prime_factorize(N) || N <- Ns],
+    ListOfPfsAndPs = [lists:unzip(PfPs) || PfPs <- ListOfPfPs],
+    {ListOfPfs, _} = lists:unzip(ListOfPfsAndPs),
+    {ListOfPfs, ListOfPfPs}.
+
+prime_factorize(N) ->
+    prime_factorize(N, 2, []).
+
+prime_factorize(1, _C, PfPs) ->
+    lists:reverse(PfPs);
+prime_factorize(N, C, PfPs) ->
+    case is_prime(C) andalso N rem C =:= 0 of
+        true ->
+            NewPfPs = acc_prime_factors(C, PfPs),
+            prime_factorize(N div C, 2, NewPfPs);
+        false ->
+            prime_factorize(N, C + 1, PfPs)
+    end.
+
+acc_prime_factors(Pf, PfPs) ->
+    case lists:keyfind(Pf, 1, PfPs) of
+        false ->
+            [{Pf, 1} | PfPs];
+        {Pf, P} ->
+            lists:keyreplace(Pf, 1, PfPs, {Pf, P + 1})
+    end.
+
+is_prime(N) -> is_prime(2, N).
+
+is_prime(I, N) when I =:= N -> 
+    true;
+is_prime(I, N) ->
+    if
+        N rem I =:= 0 ->
+            false;
+        true ->
+            is_prime(I + 1, N)
+    end.
+
+
+test_is_prime() ->
+    true = is_prime(2),
+    true = is_prime(3),
+    false = is_prime(4),
+    true = is_prime(5),
+    test_is_prime_ok.
+
+test_prime_factorize() ->
+    [{2, 1}] = prime_factorize(2),
+    [{2, 1}, {3, 1}] = prime_factorize(6),
+
+    [{2, 1}, {3, 2}, {5, 1}] = prime_factorize(90),
+    [{2, 2}, {3, 1}, {5, 1}, {7, 1}] = prime_factorize(420),
+    [{2, 1}, {3, 3}, {5, 2}, {7, 1}] = prime_factorize(9450),
+
+    test_prime_factorize_ok.
+
+test_prime_factorize_list() ->
+    {[[2, 3, 5], [2, 3, 5, 7], [2, 3, 5, 7]],
+                            
+     [[{2, 1}, {3, 2}, {5, 1}], 
+      [{2, 2}, {3, 1}, {5, 1}, {7, 1}], 
+      [{2, 1}, {3, 3}, {5, 2}, {7, 1}]]
+    } = prime_factorize_list([90, 420, 9450]),
+
+    test_prime_factorize_list_ok.
+```
+
+### 5.2.3 Extract Prime Factors According to the Specification
+```erlang
+% Extract Prime Factors According to the Specification
+extract_prime_factors(common, ListOfPfs) ->
+    intersect(ListOfPfs);
+extract_prime_factors(all_np, ListOfPfs) ->
+    union(ListOfPfs).
+
+%% Set Operations
+intersect(Ss) ->
+    reduce(fun intersect/2, Ss).
+
+union(Ss) ->
+    reduce(fun union/2, Ss).
+
+reduce(_F, []) ->
+    [];
+reduce(_F, [S]) ->
+    S;
+reduce(F, [H1, H2|T]) ->
+    reduce(F, [F(H1, H2)|T]).
+
+intersect([], _S2) ->
+    [];
+intersect([H1|T1], S2) ->
+    case lists:member(H1, S2) of
+        true ->
+            [H1|intersect(T1, S2)];
+        false ->
+            intersect(T1, S2)
+    end.
+
+union([], S2) ->
+    lists:sort(lists:reverse(S2));
+union([H1|T1], S2) ->
+    case lists:member(H1, S2) of
+        false ->
+            union(T1, [H1|S2]);
+        true ->
+            union(T1, S2)
+    end.
+
+
+test_intersect() ->
+    [] = intersect([], []),
+    [] = intersect([1], []),
+    [] = intersect([], [1]),
+    [2, 3] = intersect([1, 2, 3, 5], [2, 3, 4]),
+    [] = intersect([1, 2, 3], [4, 5]),
+
+    [] = intersect([]),
+    [1] = intersect([[1]]),
+    [2, 3] = intersect([[1, 2, 3, 5], [2, 3, 4]]),
+    [] = intersect([[1, 2, 3], [4, 5]]),
+    [3, 4] = intersect([[1, 2, 3, 4], [3, 4, 5], [3, 4, 5, 6]]),
+
+    test_intersect_ok.
+
+test_union() ->
+    [] = union([], []),
+    [1] = union([1], []),
+    [1] = union([], [1]),
+    [1, 2, 3, 4] = union([1, 3], [2, 4]),
+    [1, 2, 3, 4] = union([1, 2, 3], [3, 4]),
+    [1, 2, 3, 4, 5] = union([1, 2, 3], [2, 3, 4, 5]),
+
+    [] = union([]),
+    [1] = union([[1]]),
+    [1, 2, 3, 4] = union([[1, 3], [2, 4]]),
+    [1, 2, 3, 4] = union([[1, 2, 3], [3, 4]]),
+    [1, 2, 3, 4, 5] = union([[1, 2, 3], [2, 3, 4, 5]]),
+    [1, 2, 3, 4, 5, 6] = union([[1, 2, 3], [3, 4], [4, 5, 6]]),
+
+    test_union_ok.
+
+test_extract_prime_factors() ->
+    [2, 3, 5] = extract_prime_factors(common, [[2, 3, 5], [2, 3, 5, 7], [2, 3, 5, 7]]),
+    [2, 3, 5, 7] = extract_prime_factors(all_np, [[2, 3, 5], [2, 3, 5, 7], [2, 3, 5, 7]]),
+
+    test_extract_prime_factors_ok.
+```
+
+### 5.2.4 Extract Powers of the Extracted Prime Factors According to the Specification
+```erlang
+extract_powers(_SpecItem, [], _ListOfPfPs) ->
+    [];
+extract_powers(SpecItem, [H|T], ListOfPfPs) ->
+    Ps = [begin
+            case lists:keyfind(H, 1, PfPs) of
+                {H, P} -> P;
+                false -> 0
+            end
+          end || PfPs <- ListOfPfPs],
+    ExtractedP = extract_power(SpecItem, Ps),
+    [{H, ExtractedP} | extract_powers(SpecItem, T, ListOfPfPs)].
+
+extract_power(min, Ps) -> lists:min(Ps);
+extract_power(max, Ps) -> lists:max(Ps).
+
+
+test_extract_powers() ->
+    Pfs = [2, 3, 5],
+    ListOfPfPs = [[{2, 1}, {3, 2}, {5, 1}], 
+                  [{2, 2}, {3, 1}, {5, 1}, {7, 1}], 
+                  [{2, 1}, {3, 3}, {5, 2}, {7, 1}]],
+    [{2, 1}, {3, 1}, {5, 1}] = extract_powers(min, Pfs, ListOfPfPs),
+    [{2, 2}, {3, 3}, {5, 2}] = extract_powers(max, Pfs, ListOfPfPs),
+
+    test_extract_powers_ok.
+```
+
+### 5.2.5 Product of Power Results
+```erlang
+% Product of Power Results
+product_powers(PfPs) ->
+    lists:foldl(fun({Pf, P}, Acc) -> pow(Pf, P) * Acc end, 1, PfPs).
+
+pow(_N, 0) ->
+    1;
+pow(N, P) ->
+    N * pow(N, P - 1).
+
+test_pow() ->
+    1 = pow(1, 0),
+    8 = pow(2, 3),
+    test_pow_ok.    
+
+test_product_powers() ->
+    30 = product_powers([{2, 1}, {3, 1}, {5, 1}]),
+    18900 = product_powers([{2, 2}, {3, 3}, {5, 2}, {7, 1}]),
+
+    test_product_powers_ok.    
+```
+
+### 5.2.6 gcd lcm
+```erlang
+%% gcd lcm
+gcd(Ns) ->
+    unified_proc(gcd, Ns).
+
+lcm(Ns) ->
+    unified_proc(lcm, Ns).
+
+
+test_gcd() ->
+    30 = gcd([90, 420, 9450]),
+
+    test_gcd_ok.
+
+test_lcm() ->
+    18900 = lcm([90, 420, 9450]),
+
+    test_lcm_ok.
+```
 
 # 6 Summary
+## 6.1 What is Design?
+**设计**就是把问题变成可计算的。
 
+![Design computable](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/design_computable.jpg)
+
+## 6.2 What is Good Design?
+设计出的计算模型所提供的语义和问题领域的根本需求是否匹配，匹配就是**好的设计**，不匹配就是不好的设计。
+
+![Good design](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/good_design.jpg)
+
+## 6.3 How to do Design?
+![How to do design](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/how_to_do_design.jpg)
+
+* 对问题领域进行深入分析，发现问题领域的核心需求；
+* 通过核心需求驱动出计算模型和语义；
+* 再围绕这个计算模型提供一套语言，给外面的人使用这个计算模型提供一个接口，这个接口可以是API、可以是数据表达、也可以是语言；
+* 最终要实现这个计算模型，实现的方法有解释器和编译器两种。
+
+这就是DDD！这才是DDD！
+
+这就是DSL！这才是DSL！
+
+## 6.4 Design & Programming
+![Design and programming](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/design_and_programming.jpg)
+
+* 从问题领域导出核心需求，得到领域的计算模型(通用计算机器)，在上面可以包装一个DSL语言或者数据或者API，基于这些开发程序和应用。
+* 领域的计算模型和通用语言的计算模型之间存在鸿沟，可以用解释器或者编译器来填补。
+* 解释器和编译器听起来很复杂，其实思想很简单，而且我们没有必要实现一个工业级别的、非常全面的解释器和编译器，只要借鉴这个思想实现我们的计算模型就够了。
+
+“Common Languages(Java/C) UML”对应Java通用语言。
+
+“Common Languages(Java/C) UM”对应Java通用语言提供的计算模型(通用计算机器)。
+
+## 6.5 How to improve Design Capability?
+**提升设计能力**的根本在于提升计算模型构造和语义定义能力。
+```
+Thinking, thinking and thinking …
+Practice, practice and practice … 
+No shortcuts.
+```
     
