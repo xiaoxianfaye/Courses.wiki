@@ -594,3 +594,11 @@ No shortcuts.
 通过设计来解决问题，而不是用你选择的实现语言的构造来解决问题。先有设计，再选择合适的语言构造来表达，一定要强迫自己使用最简单的语言构造解决问题，除非实在没有办法，再选择高级的语言特性解决问题。
 
 语言越强，复杂性越高，而控制复杂性是软件工程里要解决的唯一问题。
+
+# 8 Code
+## 8.1 Erlang
+* gcd_lcm.erl: Specification & Interpreter
+* gcd_lcm_f.erl: Functional
+
+## 8.2 Java
+* fayelab.ddd.gcdlcm.interpreter: Specification & interpreter
