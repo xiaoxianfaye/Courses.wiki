@@ -602,3 +602,8 @@ No shortcuts.
 
 ## 8.2 Java
 * fayelab.ddd.gcdlcm.interpreter: Specification & interpreter
+* fayelab.ddd.gcdlcm.functional: Functional
+
+## 8.3 Python
+* gcd_lcm.py: Specification & Interpreter
+* gcd_lcm_f.py: Functional

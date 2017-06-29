@@ -1595,3 +1595,13 @@ No shortcuts.
 其中，c为任意常数。
 
 4. 【可选】实现将计量系统问题领域映射到“向量空间+算术运算”领域的设计。
+
+# 8 Code
+## 8.1 Erlang
+measure.erl
+
+## 8.2 Java
+fayelab.ddd.measure
+
+## 8.3 Python
+measure.py
