@@ -110,7 +110,7 @@ unified_proc: (gcd|lcm, [number]) -> result
 ( , ) ->: input parameters, |: optional, []: list, result: gcd or lcm
 ```
 
-Main Steps of Unified Process (统一过程**的主要步骤)：
+Main Steps of Unified Process (**统一过程**的主要步骤)：
 1. Prime factorize (质因数分解)
 2. Extract prime factors according to the specification (按规格说明提取质因数)
 3. Extract powers of the extracted prime factors according to the specification (按规格说明提取这些质因数的幂)
