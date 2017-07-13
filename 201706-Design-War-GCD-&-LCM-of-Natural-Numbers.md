@@ -255,8 +255,8 @@ product_powers: [{pf, p}] -> result
 %% Specification
 spec() -> 
     [
-        {gcd, [{extract_pf, common}, {extract_power, min}]},
-        {lcm, [{extract_pf, all_np}, {extract_power, max}]}
+        {gcd, [{extraction_type_pf, common}, {extraction_type_power, min}]},
+        {lcm, [{extraction_type_pf, all_np}, {extraction_type_power, max}]}
     ].
 ```
 
@@ -268,11 +268,11 @@ spec() ->
 
 ```erlang
 %% Unified Process
-unified_proc(SpecKey, Ns) ->
-    {ExtractPfSpecItem, ExtractPowerSpecItem} = extract_spec_items(SpecKey, spec()),
+unified_proc(SolutionType, Ns) ->
+    {ExtractionTypePf, ExtractionTypePower} = extract_spec_items(SolutionType, spec()),
     {ListOfPfs, ListOfPfPs} = prime_factorize_list(Ns),
-    Pfs = extract_prime_factors(ExtractPfSpecItem, ListOfPfs),
-    PfPs = extract_powers(ExtractPowerSpecItem, Pfs, ListOfPfPs),
+    Pfs = extract_prime_factors(ExtractionTypePf, ListOfPfs),
+    PfPs = extract_powers(ExtractionTypePower, Pfs, ListOfPfPs),
     product_powers(PfPs).
 ```
 
@@ -310,7 +310,7 @@ prime_factorize(N) ->
 prime_factorize(1, _C, PfPs) ->
     lists:reverse(PfPs);
 prime_factorize(N, C, PfPs) ->
-    case is_prime(C) andalso N rem C =:= 0 of
+    case is_prime(C) andalso is_factor(C, N) of
         true ->
             NewPfPs = acc_prime_factors(C, PfPs),
             prime_factorize(N div C, 2, NewPfPs);
@@ -326,26 +326,32 @@ acc_prime_factors(Pf, PfPs) ->
             lists:keyreplace(Pf, 1, PfPs, {Pf, P + 1})
     end.
 
-is_prime(N) -> is_prime(2, N).
+%% Math Operations
+is_prime(N) -> 
+    lists:all(fun(I) -> N rem I =/= 0 end, lists:seq(2, N - 1)).
 
-is_prime(I, N) when I =:= N -> 
-    true;
-is_prime(I, N) ->
-    if
-        N rem I =:= 0 ->
-            false;
-        true ->
-            is_prime(I + 1, N)
-    end.
+is_factor(N1, N2) ->
+    N2 rem N1 =:= 0.
 
 
+% Math Operation Tests
 test_is_prime() ->
     true = is_prime(2),
     true = is_prime(3),
     false = is_prime(4),
     true = is_prime(5),
+
     test_is_prime_ok.
 
+test_is_factor() ->
+    true = is_factor(1, 3),
+    false = is_factor(2, 3),
+    true = is_factor(3, 3),
+    true = is_factor(2, 6),
+    
+    test_is_factor_ok.
+
+% GCD and LCM Tests
 test_prime_factorize() ->
     [{2, 1}] = prime_factorize(2),
     [{2, 1}, {3, 1}] = prime_factorize(6),
@@ -379,17 +385,27 @@ extract_prime_factors(all_np, ListOfPfs) ->
 
 %% Set Operations
 intersect(Ss) ->
-    reduce(fun intersect/2, Ss).
+    if
+        Ss =:= [] -> 
+            [];
+        length(Ss) =:= 1 ->
+            [];
+        true ->
+            [H|T] = Ss,
+            lists:foldl(fun(S, Acc) -> intersect(S, Acc) end, H, T)
+    end.
 
 union(Ss) ->
-    reduce(fun union/2, Ss).
-
-reduce(_F, []) ->
-    [];
-reduce(_F, [S]) ->
-    S;
-reduce(F, [H1, H2|T]) ->
-    reduce(F, [F(H1, H2)|T]).
+    if
+        Ss =:= [] -> 
+            [];
+        length(Ss) =:= 1 ->
+            [H|_T] = Ss,
+            H;
+        true ->
+            [H|T] = Ss,
+            lists:foldl(fun(S, Acc) -> union(S, Acc) end, H, T)
+    end.
 
 intersect([], _S2) ->
     [];
@@ -412,6 +428,7 @@ union([H1|T1], S2) ->
     end.
 
 
+% Set Operation Tests
 test_intersect() ->
     [] = intersect([], []),
     [] = intersect([1], []),
@@ -420,7 +437,7 @@ test_intersect() ->
     [] = intersect([1, 2, 3], [4, 5]),
 
     [] = intersect([]),
-    [1] = intersect([[1]]),
+    [] = intersect([[1]]),
     [2, 3] = intersect([[1, 2, 3, 5], [2, 3, 4]]),
     [] = intersect([[1, 2, 3], [4, 5]]),
     [3, 4] = intersect([[1, 2, 3, 4], [3, 4, 5], [3, 4, 5, 6]]),
@@ -444,6 +461,7 @@ test_union() ->
 
     test_union_ok.
 
+% GCD and LCM Tests
 test_extract_prime_factors() ->
     [2, 3, 5] = extract_prime_factors(common, [[2, 3, 5], [2, 3, 5, 7], [2, 3, 5, 7]]),
     [2, 3, 5, 7] = extract_prime_factors(all_np, [[2, 3, 5], [2, 3, 5, 7], [2, 3, 5, 7]]),
@@ -453,17 +471,18 @@ test_extract_prime_factors() ->
 
 ### 5.2.5 Extract Powers According to the Specification
 ```erlang
-extract_powers(_SpecItem, [], _ListOfPfPs) ->
-    [];
-extract_powers(SpecItem, [H|T], ListOfPfPs) ->
-    Ps = [begin
-            case lists:keyfind(H, 1, PfPs) of
-                {H, P} -> P;
-                false -> 0
-            end
-          end || PfPs <- ListOfPfPs],
-    ExtractedP = extract_power(SpecItem, Ps),
-    [{H, ExtractedP} | extract_powers(SpecItem, T, ListOfPfPs)].
+% Extract Powers of the Extracted Prime Factors According to the Specification
+extract_powers(ExtractionTypePower, Pfs, ListOfPfPs) ->
+    [{Pf, extract_power(ExtractionTypePower, extract_pf_powers(Pf, ListOfPfPs))} || Pf <- Pfs].
+
+extract_pf_powers(Pf, ListOfPfPs) ->
+    [extract_pf_power(Pf, PfPs) || PfPs <- ListOfPfPs].
+
+extract_pf_power(Pf, PfPs) ->
+    case lists:keyfind(Pf, 1, PfPs) of
+            {Pf, P} -> P;
+            false -> 0
+    end.
 
 extract_power(min, Ps) -> lists:min(Ps);
 extract_power(max, Ps) -> lists:max(Ps).
@@ -486,21 +505,26 @@ test_extract_powers() ->
 product_powers(PfPs) ->
     lists:foldl(fun({Pf, P}, Acc) -> pow(Pf, P) * Acc end, 1, PfPs).
 
+% Math Operations
 pow(_N, 0) ->
     1;
 pow(N, P) ->
-    N * pow(N, P - 1).
+    lists:foldl(fun(_I, Acc) -> N * Acc end, 1, lists:seq(1, P)).
 
+
+% Math Operation Tests
 test_pow() ->
     1 = pow(1, 0),
     8 = pow(2, 3),
-    test_pow_ok.    
 
+    test_pow_ok.  
+
+% GCD and LCM Tests
 test_product_powers() ->
     30 = product_powers([{2, 1}, {3, 1}, {5, 1}]),
     18900 = product_powers([{2, 2}, {3, 3}, {5, 2}, {7, 1}]),
 
-    test_product_powers_ok.    
+    test_product_powers_ok.   
 ```
 
 ### 5.2.7 gcd lcm
