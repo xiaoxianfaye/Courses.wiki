@@ -7,7 +7,7 @@
 * Refactoring
 * JUnit
 
-![dev and test](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20TDD/Images/dev_and_test.jpg)
+![dev and test](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/Let's%20Talk%20About%20TDD/Images/dev_and_test.jpg)
 
 # Problems We Currently Face
 * 糟糕的代码质量
@@ -33,11 +33,11 @@
 # Conventional Development vs. TDD Development
 * Conventional Development
 
-![conventional development](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20TDD/Images/conventional_development.jpg)
+![conventional development](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/Let's%20Talk%20About%20TDD/Images/conventional_development.jpg)
 
 * TDD Development
 
-![TDD development](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20TDD/Images/tdd_development.jpg)
+![TDD development](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/Let's%20Talk%20About%20TDD/Images/tdd_development.jpg)
 
 # Three Standard Steps of TDD
 1. 新增**一个**测试用例
@@ -46,7 +46,7 @@
 
 **小步**
 
-![three standard steps](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20TDD/Images/three_standard_steps.jpg)
+![three standard steps](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/Let's%20Talk%20About%20TDD/Images/three_standard_steps.jpg)
 
 # F.I.R.S.T Principles of TDD ——《Clean Code》Written by Robert C. Martin
 * **F**ast  
@@ -69,7 +69,7 @@
 * 重构时不仅不能引入缺陷，也不能添加新功能
 * Clean code matters more
 
-![red green refactor](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20TDD/Images/red_green_refactor.jpg)
+![red green refactor](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/Let's%20Talk%20About%20TDD/Images/red_green_refactor.jpg)
 
 # JUnit
 * [https://en.wikipedia.org/wiki/JUnit](https://en.wikipedia.org/wiki/JUnit)  
@@ -79,6 +79,6 @@ JUnit is a unit testing framework for the Java programming language. JUnit has b
 
 * JUnit 3
 
-![junit](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20TDD/Images/junit.jpg)
+![junit](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/Let's%20Talk%20About%20TDD/Images/junit.jpg)
 
 
