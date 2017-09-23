@@ -332,13 +332,13 @@ Can we unify and simplify this process?
 ## 4.2 Core Concepts
 经过上述的思考，问题领域中的核心概念如下图所示：
 
-![Core concepts imperial length](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/core_concepts_imperial_length.jpg)
+![Core concepts imperial length](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/core_concepts_imperial_length.jpg)
 
-![Core concepts imperial volume](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/core_concepts_imperial_volume.jpg)
+![Core concepts imperial volume](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/core_concepts_imperial_volume.jpg)
 
 上面两张图可以“抽象”为：
 
-![Core concepts imperial volume](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/core_concepts_abstraction.jpg)
+![Core concepts imperial volume](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/core_concepts_abstraction.jpg)
 
 **核心概念**包括：
 * Quantity (数量)
@@ -420,7 +420,7 @@ Factors有两种计算方法：
 
 向量的**点积(Dot Product，也叫内积)公式**为：
 
-![Vector dot product](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/vector_dot_product.jpg)
+![Vector dot product](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/vector_dot_product.jpg)
 
 对“1 Mile 2 Yard 3 Feet 4 Inch”进行base操作： 
 ```
@@ -541,7 +541,7 @@ Quantity向量2：(1, 0, 1)，base后的基准值为7
 
 向量的**加法公式**为：
 
-![Vector add](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/vector_add.jpg)
+![Vector add](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/vector_add.jpg)
 
 使用方法一对“13 Inch”和“11 Inch”进行相加操作：
 ```
@@ -580,9 +580,9 @@ Quantity向量2：(0, 3, 3) ，base后的基准值为12
 ### 4.3.7 Core Semantics Domain
 **这样，我们就可以把计量系统问题领域映射到“向量空间”的语义领域，或者映射到“向量空间+算术运算”的语义领域。**
 
-![Core semantics domain vector](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/core_semantics_domain_vector.jpg)
+![Core semantics domain vector](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/core_semantics_domain_vector.jpg)
 
-![Core semantics domain vector arithmetic](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/core_semantics_domain_vector_arithmetic.jpg)
+![Core semantics domain vector arithmetic](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/core_semantics_domain_vector_arithmetic.jpg)
 
 ## 4.4 Formalization
 **设计的第二步：形式化地表达语义。**
@@ -651,9 +651,9 @@ Vector Space + Arithmetic: *normalize (base (qvc1, qvc2, …, qvcn)1 + base (qvc
 
 ## 4.5 Measurement System (Formalized Semantics)
 
-![Formalized semantics vector](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/formalized_semantics_vector.jpg)
+![Formalized semantics vector](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/formalized_semantics_vector.jpg)
 
-![Formalized semantics vector arithmetic](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/formalized_semantics_vector_arithmetic.jpg)
+![Formalized semantics vector arithmetic](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/formalized_semantics_vector_arithmetic.jpg)
 
 做个小结：
 
@@ -713,28 +713,28 @@ OZ 2 TBSP 3 TSP
 ## 4.7 Layered System
 计量系统问题领域 ->“向量空间”语义领域。
 
-![Layered system vector](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/layered_system_vector.jpg)
+![Layered system vector](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/layered_system_vector.jpg)
 
 计量系统问题领域 ->“向量空间+算术运算”语义领域。
 
-![Layered system vector arithmetic](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/layered_system_vector_arithmetic.jpg)
+![Layered system vector arithmetic](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/layered_system_vector_arithmetic.jpg)
 
 因为系统分了层，所以即使两种映射不一样，Measurement System UI和User都不会受到任何影响，一模一样。
 
 时序图。
 
-![Measurement system seq](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/measurement_system_seq.jpg)
+![Measurement system seq](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/measurement_system_seq.jpg)
 
-![Measurement system seq vector](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/measurement_system_seq_vector.jpg)
+![Measurement system seq vector](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/measurement_system_seq_vector.jpg)
 
-![Measurement system seq vector arithmetic](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/measurement_system_seq_vector_arithmetic.jpg)
+![Measurement system seq vector arithmetic](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/measurement_system_seq_vector_arithmetic.jpg)
 
 # 5 Implementation
 **实现**：选择实现技术把逻辑框架的软件模型实现出来。
 
 在课堂上，我们一起来实现将计量系统问题领域映射到“向量空间”语义领域。将计量系统问题领域映射到“向量空间+算术运算”语义领域实现留作课后作业。
 
-![Layered system vector](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/layered_system_vector.jpg)
+![Layered system vector](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/layered_system_vector.jpg)
 
 按照系统层次，从下往上实现。这里选用**Java**语言实现并详细讲解实现过程。其他语言的实现过程是一样的，只是落实到实现语言层面的语言细节略有不同。
 
