@@ -19,7 +19,7 @@
 ## 2.2 What on earth is Design?
 **设计**就是把问题变成可计算的。
 
-![Design computable](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/design_computable.jpg)
+![Design computable](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_computable.jpg)
 
 有一个领域问题，编写软件在计算机上运行来解决这个领域问题。不管用什么方法做设计，结果一定是可计算的。
 
@@ -41,22 +41,22 @@
 ### 3.2.1 Area of a Triangle in Coordinate System
 有这样一个领域问题，在坐标系中计算三角形的面积。
 
-![Area triangle coordinate](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/area_triangle_coordinate.jpg)
+![Area triangle coordinate](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/area_triangle_coordinate.jpg)
 
 #### 3.2.1.1 Area of a Triangle in Coordinate System - Cartesian Coordinates
 用直角坐标计算三角形的面积，方法如下：
 
-![Area triangle cartesian](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/area_triangle_cartesian.jpg)
+![Area triangle cartesian](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/area_triangle_cartesian.jpg)
 
 #### 3.2.1.2 Area of a Triangle in Coordinate System - Vector Coordinates
 用向量坐标计算三角形的面积，方法如下：
 
-![Area triangle vector](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/area_triangle_vector.jpg)
+![Area triangle vector](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/area_triangle_vector.jpg)
 
 ### 3.2.3 If the triangle is moved or rotated …
 如果把三角形移动或者旋转一下呢？
 
-![Area triangle rotated](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/area_triangle_rotated.jpg)
+![Area triangle rotated](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/area_triangle_rotated.jpg)
 
 ### 3.2.4 Which method is simpler?
 从解决“在坐标系中计算三角形面积”这个问题的角度，哪种方法更“简单”？
@@ -70,7 +70,7 @@
 
 设计出的计算模型所提供的语义和问题领域的根本需求是否匹配，匹配就是**好的设计**，不匹配就是不好的设计。
 
-![Good design](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/good_design.jpg)
+![Good design](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/good_design.jpg)
 
 软件复杂性是软件开发的敌人。软件复杂性分为本质复杂性和非本质复杂性。本质复杂性是问题本身内在的复杂性、没办法克服。但是对于现在大部分的软件系统来讲，我们认为的那些本质复杂性其实都是非本质复杂性，这些非本质复杂性的产生是因为我们采用的工具和思考问题的方式造成的。
 
@@ -91,7 +91,7 @@
 我们不能只停留在C、C++、Java等通用语言的语义，通用语言虽然提供了比汇编更丰富的语义构造，但和我们的问题领域还是有很大差距的。
 
 # 4 How to do Design?
-![How to do design](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/how_to_do_design.jpg)
+![How to do design](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/how_to_do_design.jpg)
 
 * 对问题领域进行深入分析，发现问题领域的核心需求；
 * 通过核心需求驱动出计算模型和语义；
@@ -144,7 +144,7 @@
 这只是对我们每天都在干的事情的重新认识，并不是新的东西。
 
 # 7 Design & Programming
-![Design and programming](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/design_and_programming.jpg)
+![Design and programming](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_and_programming.jpg)
 
 * 从问题领域导出核心需求，得到领域的计算模型(通用计算机器)，在上面可以包装一个DSL语言或者数据或者API，基于这些开发程序和应用。
 * 领域的计算模型和通用语言的计算模型之间存在鸿沟，可以用解释器或者编译器来填补。
