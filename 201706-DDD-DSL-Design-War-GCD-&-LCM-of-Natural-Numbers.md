@@ -62,7 +62,7 @@
 ## 4.1 Computing
 **设计**就是把问题变成可计算的。这个问题的可计算化比较简单。输入一组自然数，输出它们的最大公因数**或/和**最小公倍数。“或/和”在这里并不重要，先“或”，再“和”也很容易。
 
-![Design computing](https://github.com/xiaoxianfaye/Courses/blob/master/Design%20War%20GCD%20%26%20LCM%20of%20Natural%20Numbers/Images/design_computing.jpg)
+![Design computing](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20GCD%20%26%20LCM%20of%20Natural%20Numbers/Images/design_computing.jpg)
 
 形式化地表达如下：
 ```
@@ -242,7 +242,7 @@ product_powers: [{pf, p}] -> result
 
 ## 4.4 Summary
 
-![Design unified process](https://github.com/xiaoxianfaye/Courses/blob/master/Design%20War%20GCD%20%26%20LCM%20of%20Natural%20Numbers/Images/design_unified_process.jpg)
+![Design unified process](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20GCD%20%26%20LCM%20of%20Natural%20Numbers/Images/design_unified_process.jpg)
 
 # 5 Implementation
 **实现**：选择实现技术把逻辑框架的软件模型实现出来。
@@ -570,15 +570,15 @@ switch/case一般会认为是一种bad smell，但switch/case并不总是魔鬼�
 ## 6.3 What is Design?
 **设计**就是把问题变成可计算的。
 
-![Design computable](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/design_computable.jpg)
+![Design computable](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_computable.jpg)
 
 ## 6.4 What is Good Design?
 设计出的计算模型所提供的语义和问题领域的根本需求是否匹配，匹配就是**好的设计**，不匹配就是不好的设计。
 
-![Good design](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/good_design.jpg)
+![Good design](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/good_design.jpg)
 
 ## 6.5 How to do Design?
-![How to do design](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/how_to_do_design.jpg)
+![How to do design](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/how_to_do_design.jpg)
 
 * 对问题领域进行深入分析，发现问题领域的核心需求；
 * 通过核心需求驱动出计算模型和语义；
@@ -590,7 +590,7 @@ switch/case一般会认为是一种bad smell，但switch/case并不总是魔鬼�
 这就是DSL！这才是DSL！
 
 ## 6.6 Design & Programming
-![Design and programming](https://github.com/xiaoxianfaye/Courses/blob/master/Let's%20Talk%20About%20Design/Images/design_and_programming.jpg)
+![Design and programming](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_and_programming.jpg)
 
 * 从问题领域导出核心需求，得到领域的计算模型(通用计算机器)，在上面可以包装一个DSL语言或者数据或者API，基于这些开发程序和应用。
 * 领域的计算模型和通用语言的计算模型之间存在鸿沟，可以用解释器或者编译器来填补。
