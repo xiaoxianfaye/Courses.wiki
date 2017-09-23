@@ -47,7 +47,7 @@ A：操作数栈的MaxSize是3，操作符栈的MaxSize是2。
 # 4 Design
 **设计**：问题分析清楚以后，提出解决问题的逻辑框架。
 
-![design](https://github.com/xiaoxianfaye/Courses/blob/master/TDD%20Coding%20Practice%20Arithmetic/Double%20Stack%20Algorithm/Images/design.jpg)
+![design](https://github.com/xiaoxianfaye/Courses/tree/master/TDD/TDD%20Coding%20Practice%20Arithmetic/Double%20Stack%20Algorithm/Images/design.jpg)
 
 * 输入：表达式“字符串”、输出：“整型”结果。
 * 分层：
