@@ -1,2 +1,264 @@
-# 1 Problem
+[TOC]
 
+# 1 Problem
+编写一个简单的计算器，该计算器目前只需要支持单位正整数的加、减、乘、除运算，并支持用括号表示优先级别。和我们小学时学过的算术规则一致，乘法和除法的优先级一样，加法和减法的优先级一样。乘除法的优先级高于加减法。括号的优先级最高。同一优先级的运算顺序为自左向右。几个简单的例子如下：
+```
+1+2 = 3
+3-(2+1) = 0
+4-(3-1) = 2
+1+2*3 = 7
+4/2*2 = 4
+(1+2)*2+3 = 9
+```
+要求实现者提供一个名为eval的API，输入参数类型为字符串，返回值类型为整数。
+
+# 2 Showcase & Discuss
+请学员展示自己之前的设计思路和实现方式，大家可以互相点评、讨论。以学员为主，讲师为辅。
+
+# 3 Analysis
+**分析**：定义清楚问题是什么。
+
+## 3.1 Problem Domain
+### 3.1.1 Concepts
+* 表达式：Expression、括号(子表达式)
+* 操作数：Operand，单位正整数
+* 操作符：Operator，+  -  *  /
+
+### 3.1.2 Domain Rules
+* 操作符优先级：+ 和 - 同级， * 和 / 同级， * 和 / 优先级高于 + 和 -。
+* 优先级相同的情况下，“+ - * /”操作符都是左结合 (自左向右进行运算)。
+* 先看优先级、再看结合性。
+
+## 3.2 Double-stack Algorithm
+用以下几个表达式讲解双栈算法，可以让学员来讲。
+```
+1+2
+3+2-1
+1+2*3
+1+2*3-1
+```
+
+* 当前字符为操作数时，直接压栈；
+* 当前字符为操作符时，如果操作符栈为空或当前操作符的优先级高于栈顶操作符时，压栈；如果当前操作符的优先级低于或等于栈顶操作符时，从操作数栈弹出两个操作数(注意顺序)，从操作符栈弹出一个操作符，进行运算，并将运算结果压入操作数栈；
+* 当到达表达式末尾时，依次弹出两个操作数和一个操作符进行运算，并将运算结果压入操作数栈，如此反复，直到操作符栈为空，此时操作数栈应该只有一个最终的运算结果。
+
+Quiz (向学员提问，看看是否真的理解了双栈算法)
+Q：操作数栈和操作符栈的大小是否有最大值？如果有，分别是多少？  
+A：操作数栈的MaxSize是3，操作符栈的MaxSize是2。  
+
+# 4 Design
+**设计**：问题分析清楚以后，提出解决问题的逻辑框架。
+
+![design](https://github.com/xiaoxianfaye/Courses/blob/master/Coding%20Practice%20Arithmetic/Images/design.jpg)
+
+* 输入：表达式“字符串”、输出：“整型”结果。
+* 分层：
+    - Expression：将表达式字符串解析成单个字符。
+    - DoubleStackProcessor：接收Expression解析出的单个字符进行双栈算法的处理。
+
+# 5 Implementation
+## 5.1 Instructions
+1. TDD三步军规、小步。
+2. 测试：  
+    * 始终选择当前最有价值的测试用例；  
+    * 测试三步曲：Environment、Action、Verify；  
+    * 不要忘了测试代码也需要重构；  
+    * 合理使用TestSuite。
+3. 规范：  
+    * 代码目录规范：testsrc、src；  
+    * 类名命名规范：XyzTest、Xyz。
+4. 每次修改代码，都运行一下测试用例，注意**红绿绿**的节奏。
+5. 写代码应做到：  
+    * 简洁明了：概念定义清晰、准确；简明清晰地表达语义；  
+    * 表达到位：层次分明、表现意图；跟问题领域的概念、规则相吻合；  
+    * 安全可靠：状态、时序管理得当；具有必要的测试安全网络。
+6. 开始写一个测试用例前，先让学员思考如何写测试、如何验证。
+
+## 5.2 DoubleStackProcessor
+### 5.2.1 Test Cases
+让学员思考DoubleStackProcessor的测试用例该如何设计。
+```
+1.  3      (驱动出Operand Stack相关代码)
+2.  3+     (驱动出Operator Stack相关代码)
+3.  3+2+   (驱动出calcOnce和加法计算)
+4.  3+2*   (驱动出当前操作符+和栈顶操作符*的条件判断)
+5.  3*2*   (驱动出apply和乘法计算)
+6.  3*2+   (测试直接通过，按照双栈算法描述重构代码)
+7.  3+2*3+ (驱动出while{calcOnce})
+8.  3+2-   (驱动出“-”的优先级映射)
+9.  3-2+   (驱动出“-”的计算函数映射)
+10. 4-2/   (驱动出“/”的优先级映射)
+11. 4/2+   (驱动出“/”的计算函数映射)
+```
+
+### 5.2.2 Coding
+#### 5.2.2.1 Test Case 1：3
+驱动出Operand Stack相关代码。
+
+##### 5.2.2.1.1 Add a Test
+
+##### 5.2.2.1.2 Write the Code
+
+##### 5.2.2.1.3 Refactor the Code
+
+#### 5.2.2.2 Test Case 2：3+
+驱动出Operator Stack相关代码。
+
+##### 5.2.2.2.1 Add a Test
+
+##### 5.2.2.2.2 Write the Code
+
+##### 5.2.2.2.3 Refactor the Code
+
+#### 5.2.2.3 Test Case 3：3+2+
+驱动出calcOnce和加法计算。
+
+##### 5.2.2.3.1 Add a Test
+
+##### 5.2.2.3.2 Write the Code
+
+##### 5.2.2.3.3 Refactor the Code
+
+#### 5.2.2.4 Test Case 4：3+2*
+驱动出当前操作符+和栈顶操作符*的条件判断。
+
+##### 5.2.2.4.1 Add a Test
+
+##### 5.2.2.4.2 Write the Code
+
+##### 5.2.2.4.3 Refactor the Code
+
+#### 5.2.2.5 Test Case 5：3*2*
+驱动出apply和乘法计算。
+
+##### 5.2.2.5.1 Add a Test
+
+##### 5.2.2.5.2 Write the Code
+
+##### 5.2.2.5.3 Refactor the Code
+
+#### 5.2.2.6 Test Case 6：3*2+
+测试直接通过，按照双栈算法描述重构代码。
+
+##### 5.2.2.6.1 Add a Test
+
+##### 5.2.2.6.2 Write the Code
+
+##### 5.2.2.6.3 Refactor the Code
+
+#### 5.2.2.7 Test Case 7：3+2*3+
+驱动出while{calcOnce}。
+
+##### 5.2.2.7.1 Add a Test
+
+##### 5.2.2.7.2 Write the Code
+
+##### 5.2.2.7.3 Refactor the Code
+
+#### 5.2.2.8 Test Case 8：3+2-
+驱动出“-”的优先级映射。
+
+##### 5.2.2.8.1 Add a Test
+
+##### 5.2.2.8.2 Write the Code
+
+##### 5.2.2.8.3 Refactor the Code
+
+#### 5.2.2.9 Test Case 9：3-2+
+驱动出“-”的计算函数映射。
+
+##### 5.2.2.9.1 Add a Test
+
+##### 5.2.2.9.2 Write the Code
+
+##### 5.2.2.9.3 Refactor the Code
+
+#### 5.2.2.10 Test Case 10：4-2/
+驱动出“/”的优先级映射。
+
+##### 5.2.2.10.1 Add a Test
+
+##### 5.2.2.10.2 Write the Code
+
+##### 5.2.2.10.3 Refactor the Code
+
+#### 5.2.2.11 Test Case 11：4/2+
+驱动出“/”的计算函数映射。
+
+##### 5.2.2.11.1 Add a Test
+
+##### 5.2.2.11.2 Write the Code
+
+##### 5.2.2.11.3 Refactor the Code
+
+
+## 5.3 Expression
+### 5.3.1 Test Cases
+让学员思考Expression的测试用例该如何设计。
+```
+1. “3”       (驱动出Expression的主体代码和dsp.result()方法)
+2. “1+2”     (驱动出dsp.result()方法中关于Operator Stack非空的条件判断)
+3. “1+2*3”   (驱动出while{calcOnce})
+4. “2*(1+2)” (驱动出Context和括号相关的代码)
+```
+
+### 5.3.2 Coding
+#### 5.3.2.1 Test Case 1：“3”
+驱动出Expression的主体代码和dsp.result()方法。
+
+##### 5.3.2.1.1 Add a Test
+
+##### 5.3.2.1.2 Write the Code
+
+##### 5.3.2.1.3 Refactor the Code
+
+#### 5.3.2.2 Test Case 2：“1+2”
+驱动出dsp.result()方法中关于Operator Stack非空的条件判断。
+
+##### 5.3.2.2.1 Add a Test
+
+##### 5.3.2.2.2 Write the Code
+
+##### 5.3.2.2.3 Refactor the Code
+
+#### 5.3.2.3 Test Case 3：“1+2*3”
+驱动出while{calcOnce}。
+
+##### 5.3.2.3.1 Add a Test
+
+##### 5.3.2.3.2 Write the Code
+
+##### 5.3.2.3.3 Refactor the Code
+
+#### 5.3.2.4 Test Case 4：“2*(1+2)”
+驱动出Context和括号相关的代码。
+
+##### 5.3.2.4.1 Add a Test
+
+##### 5.3.2.4.2 Write the Code
+
+##### 5.3.2.4.3 Refactor the Code
+
+# 6. Summary
+1. TDD三步军规、小步。
+2. 测试：  
+    * 始终选择当前最有价值的测试用例；  
+    * 测试三步曲：Environment、Action、Verify；  
+    * 不要忘了测试代码也需要重构；  
+    * 合理使用TestSuite。
+3. 规范：  
+    * 代码目录规范：testsrc、src；  
+    * 类名命名规范：XyzTest、Xyz。
+4. 每次修改代码，都运行一下测试用例，注意**红绿绿**的节奏。
+5. 写代码应做到：  
+    * 简洁明了：概念定义清晰、准确；简明清晰地表达语义；  
+    * 表达到位：层次分明、表现意图；跟问题领域的概念、规则相吻合；  
+    * 安全可靠：状态、时序管理得当；具有必要的测试安全网络。
+
+# 7. Homework
+1. 【必选】表达式支持“取余”操作符“%”，优先级与“*、/”一样。
+2. 【可选】表达式支持多位正整数。
+3. 【可选】表达式支持“幂”操作符“\*\*”，优先级比“*、/”高。
+4. 【可选】表达式支持负整数。
+
+# 8. My Homework
