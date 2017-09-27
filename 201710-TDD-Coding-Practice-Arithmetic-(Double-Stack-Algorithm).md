@@ -385,7 +385,7 @@ import java.util.List;
     }
 ```
 
-dumpOperandStack()和dumpOperatorStack()之间有重复代码，可以引入Java8的新特性————流，减少重复代码。
+dumpOperandStack()和dumpOperatorStack()之间有重复代码，可以引入Java8的新特性——流，减少重复代码。
 ```java
 import java.util.stream.IntStream;
 import static java.util.stream.Collectors.toList;
@@ -405,46 +405,419 @@ import static java.util.stream.Collectors.toList;
 驱动出calcOnce和加法计算。
 
 ##### 5.2.2.3.1 Add a Test
+```java
+    public void test_num_plus_num_plus()
+    {        
+        dsp.process('3');
+        dsp.process('+');
+        dsp.process('2');
+        dsp.process('+');
+        
+        assertEquals(asList(5), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
+```
 
 ##### 5.2.2.3.2 Write the Code
+```java
+    public void process(char c)
+    {
+        if(isDigit(c))
+        {
+            pushOperand(toInt(c));
+        }
+        else
+        {
+            if(idxOfOperators != 0)
+            {
+                int rOperand = operands[--idxOfOperands];
+                int lOperand = operands[--idxOfOperands];
+                char operator = operators[--idxOfOperators];
+                pushOperand(lOperand + rOperand);
+            }
+            
+            pushOperator(c);
+        }
+    }
+```
 
 ##### 5.2.2.3.3 Refactor the Code
+1. 抽取notEmptyOperatorStack()方法。
+```java
+    public void process(char c)
+    {
+        if(isDigit(c))
+        {
+            pushOperand(toInt(c));
+        }
+        else
+        {
+            if(notEmptyOperatorStack())
+            {
+                int rOperand = operands[--idxOfOperands];
+                int lOperand = operands[--idxOfOperands];
+                char operator = operators[--idxOfOperators];
+                pushOperand(lOperand + rOperand);
+            }
+            
+            pushOperator(c);
+        }
+    }
+
+    private boolean notEmptyOperatorStack()
+    {
+        return idxOfOperators != 0;
+    }
+```
+
+2. 抽取calcOnce()方法。
+```java
+    public void process(char c)
+    {
+        if(isDigit(c))
+        {
+            pushOperand(toInt(c));
+        }
+        else
+        {
+            if(notEmptyOperatorStack())
+            {
+                calcOnce();
+            }
+            
+            pushOperator(c);
+        }
+    }
+
+    private void calcOnce()
+    {
+        int rOperand = operands[--idxOfOperands];
+        int lOperand = operands[--idxOfOperands];
+        char operator = operators[--idxOfOperators];
+        pushOperand(lOperand + rOperand);
+    }
+```
+
+3. 抽取popOperand()方法和popOperator()。
+```java
+    private void calcOnce()
+    {
+        int rOperand = popOperand();
+        int lOperand = popOperand();
+        char operator = popOperator();
+        pushOperand(lOperand + rOperand);
+    }
+
+    private int popOperand()
+    {
+        return operands[--idxOfOperands];
+    }
+
+    private char popOperator()
+    {
+        return operators[--idxOfOperators];
+    }
+```
+
+4. 抽取processOperator()和processOperand()方法，使代码更清晰并处于同一层次。
+```java
+    public void process(char c)
+    {
+        if(isDigit(c))
+        {
+            processOperand(c);
+        }
+        else
+        {
+            processOperator(c);
+        }
+    }
+
+    private void processOperand(char c)
+    {
+        pushOperand(toInt(c));
+    }
+
+    private void processOperator(char c)
+    {
+        if(notEmptyOperatorStack())
+        {
+            calcOnce();
+        }
+        
+        pushOperator(c);
+    }
+```
 
 #### 5.2.2.4 Test Case 4：3+2*
-驱动出当前操作符+和栈顶操作符*的条件判断。
+驱动出当前操作符“+”和栈顶操作符“*”的条件判断。
 
 ##### 5.2.2.4.1 Add a Test
+```java
+    public void test_num_plus_num_multiply()
+    {        
+        dsp.process('3');
+        dsp.process('+');
+        dsp.process('2');
+        dsp.process('*');
+        
+        assertEquals(asList(3, 2), dsp.dumpOperandStack());
+        assertEquals(asList('+', '*'), dsp.dumpOperatorStack());
+    }
+```
 
 ##### 5.2.2.4.2 Write the Code
+```java
+    private void processOperator(char c)
+    {
+        if(notEmptyOperatorStack())
+        {
+            if(c == '*' && operators[idxOfOperators - 1] == '+')
+            {
+                
+            }
+            else
+            {
+                calcOnce();
+            }
+        }
+        
+        pushOperator(c);
+    }
+```
 
 ##### 5.2.2.4.3 Refactor the Code
+抽取topOperator()方法。
+
+```java
+    private void processOperator(char c)
+    {
+        if(notEmptyOperatorStack())
+        {
+            if(c == '*' && topOperator() == '+')
+            {
+                
+            }
+            else
+            {
+                calcOnce();
+            }
+        }
+        
+        pushOperator(c);
+    }
+
+    private char topOperator()
+    {
+        return operators[idxOfOperators - 1];
+    }
+```
 
 #### 5.2.2.5 Test Case 5：3*2*
 驱动出apply和乘法计算。
 
 ##### 5.2.2.5.1 Add a Test
+```java
+    public void test_num_multiply_num_multiply()
+    {        
+        dsp.process('3');
+        dsp.process('*');
+        dsp.process('2');
+        dsp.process('*');
+        
+        assertEquals(asList(6), dsp.dumpOperandStack());
+        assertEquals(asList('*'), dsp.dumpOperatorStack());
+    }
+```
 
 ##### 5.2.2.5.2 Write the Code
+```java
+    private void calcOnce()
+    {
+        int rOperand = popOperand();
+        int lOperand = popOperand();
+        char operator = popOperator();
+        int result = 0; //TODO
+        switch(operator)
+        {
+            case '+':
+                result = lOperand + rOperand;
+                break;
+            case '*':
+                result = lOperand * rOperand;
+                break;                
+
+            default:
+                break;
+        }
+        pushOperand(result);
+    }
+```
 
 ##### 5.2.2.5.3 Refactor the Code
+1. 抽取apply()方法。
+```java
+    private void calcOnce()
+    {
+        int rOperand = popOperand();
+        int lOperand = popOperand();
+        char operator = popOperator();
+        int result = apply(operator, lOperand, rOperand);
+        pushOperand(result);
+    }
+
+    private int apply(char operator, int lOperand, int rOperand)
+    {
+        int result = 0; //TODO
+        switch(operator)
+        {
+            case '+':
+                result = lOperand + rOperand;
+                break;
+            case '*':
+                result = lOperand * rOperand;
+                break;                
+
+            default:
+                break;
+        }
+        return result;
+    }
+```
+
+2. 内联calcOnce()中的result局部变量。
+```java
+    private void calcOnce()
+    {
+        int rOperand = popOperand();
+        int lOperand = popOperand();
+        char operator = popOperator();
+        pushOperand(apply(operator, lOperand, rOperand));
+    }
+```
+
+3. 改进apply()方法内部实现。定义一个操作符和操作函数的Map。
+```java
+import java.util.Map;
+import java.util.HashMap;
+import java.util.function.BiFunction;
+
+    private static Map<Character, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap= null;
+    
+    static
+    {
+        operatorAndFuncMap = new HashMap<>();
+        operatorAndFuncMap.put('+', (x, y) -> x + y);
+        operatorAndFuncMap.put('*', (x, y) -> x * y);
+    }
+
+    private int apply(char operator, int lOperand, int rOperand)
+    {
+        return operatorAndFuncMap.get(operator).apply(lOperand, rOperand);
+    }
+```
 
 #### 5.2.2.6 Test Case 6：3*2+
 测试直接通过，按照双栈算法描述重构代码。
 
 ##### 5.2.2.6.1 Add a Test
+以目前的产品代码，这个测试用例是可以直接测试通过的。
+
+```java
+    public void test_num_multiply_num_plus()
+    {        
+        dsp.process('3');
+        dsp.process('*');
+        dsp.process('2');
+        dsp.process('+');
+        
+        assertEquals(asList(6), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
+```
 
 ##### 5.2.2.6.2 Write the Code
+无。
 
 ##### 5.2.2.6.3 Refactor the Code
+双栈算法描述中有一句话：如果操作符栈不为空且当前操作符的优先级不高于栈顶操作符优先级时，计算一次。按照双栈算法描述重构processOperator()方法。
+
+定义一个操作符和优先级的Map，将操作符优先级的比较转化为数的大小比较。
+
+```java
+    private static Map<Character, Integer> operatorAndPriorityMap = null;
+    
+    static
+    {
+        operatorAndPriorityMap = new HashMap<>();
+        operatorAndPriorityMap.put('+', 1);
+        operatorAndPriorityMap.put('*', 2);
+    }
+
+    private void processOperator(char c)
+    {
+        if(notEmptyOperatorStack() && notPriorTo(c, topOperator()))
+        {
+            calcOnce();
+        }
+        
+        pushOperator(c);
+    }
+
+    private boolean notPriorTo(char operator1, char operator2)
+    {
+        return operatorAndPriorityMap.get(operator1) <= operatorAndPriorityMap.get(operator2);
+    }
+```
+
+继续改进notPriorTo()方法。
+
+```java
+    private boolean notPriorTo(char operator1, char operator2)
+    {
+        return priority(operator1) <= priority(operator2);
+    }
+
+    private int priority(char operator)
+    {
+        return operatorAndPriorityMap.get(operator);
+    }
+```
 
 #### 5.2.2.7 Test Case 7：3+2*3+
 驱动出while{calcOnce}。
 
 ##### 5.2.2.7.1 Add a Test
+```java
+    public void test_num_plus_num_multiply_num_plus()
+    {        
+        dsp.process('3');
+        dsp.process('+');
+        dsp.process('2');
+        dsp.process('*');
+        dsp.process('3');
+        dsp.process('+');
+        
+        assertEquals(asList(9), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
+```
 
 ##### 5.2.2.7.2 Write the Code
+```java
+    private void processOperator(char c)
+    {
+        while(notEmptyOperatorStack() && notPriorTo(c, topOperator()))
+        {
+            calcOnce();
+        }
+        
+        pushOperator(c);
+    }
+```
 
 ##### 5.2.2.7.3 Refactor the Code
+无。
 
 #### 5.2.2.8 Test Case 8：3+2-
 驱动出“-”的优先级映射。
