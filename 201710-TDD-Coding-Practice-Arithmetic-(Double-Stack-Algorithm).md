@@ -40,7 +40,7 @@
 * 当前字符为操作符时，如果操作符栈为空或当前操作符的优先级高于栈顶操作符时，压栈；如果当前操作符的优先级低于或等于栈顶操作符时，从操作数栈弹出两个操作数(注意顺序)，从操作符栈弹出一个操作符，进行运算，并将运算结果压入操作数栈；
 * 当到达表达式末尾时，依次弹出两个操作数和一个操作符进行运算，并将运算结果压入操作数栈，如此反复，直到操作符栈为空，此时操作数栈应该只有一个最终的运算结果。
 
-Quiz (向学员提问，看看是否真的理解了双栈算法)
+Quiz (向学员提问，看看是否真的理解了双栈算法)  
 Q：操作数栈和操作符栈的大小是否有最大值？如果有，分别是多少？  
 A：操作数栈的MaxSize是3，操作符栈的MaxSize是2。  
 
@@ -79,7 +79,7 @@ A：操作数栈的MaxSize是3，操作符栈的MaxSize是2。
 1.  3      (驱动出Operand Stack相关代码)
 2.  3+     (驱动出Operator Stack相关代码)
 3.  3+2+   (驱动出calcOnce和加法计算)
-4.  3+2*   (驱动出当前操作符+和栈顶操作符*的条件判断)
+4.  3+2*   (驱动出当前操作符“+”和栈顶操作符“*”的条件判断)
 5.  3*2*   (驱动出apply和乘法计算)
 6.  3*2+   (测试直接通过，按照双栈算法描述重构代码)
 7.  3+2*3+ (驱动出while{calcOnce})
@@ -94,19 +94,305 @@ A：操作数栈的MaxSize是3，操作符栈的MaxSize是2。
 驱动出Operand Stack相关代码。
 
 ##### 5.2.2.1.1 Add a Test
+新增一个测试用例。要注意：
+
+* 测试方法名要有含义，能体现测试场景；
+* Wishful Thinking。此时编译不通过是正常的，不要着急让代码编译通过。
+
+```java
+public class DoubleStackProcessorTest extends TestCase
+{
+    public void test_num()
+    {
+        DoubleStackProcessor dsp = new DoubleStackProcessor();
+        
+        dsp.process('3');
+        
+        assertEquals(1, dsp.getOperandStackSize());
+        assertEquals(3, dsp.getOperandFromStack(0));
+    }
+}
+```
 
 ##### 5.2.2.1.2 Write the Code
+添加恰好足够的代码使所有(含新增)测试用例快速通过。要注意：
+
+* 分两个步骤：补齐代码编译通过，再让测试通过；
+* 补齐代码时，注意Eclipse自动生成的代码有时不一定是我们想要的，一定要仔细看，修改成我们想要的；
+* 用最直白的方式让代码尽快通过测试；
+* 测试失败时，注意仔细查看JUnit的提示，根据提示分析解决问题，不要着急。
+* getOperandStackSize()和getOperandFromStack(int idx)只供测试代码调用，因此访问属性是包可访问，而不是public。
+
+```java
+public class DoubleStackProcessor
+{
+    private static final int OPERAND_STACK_MAX_SIZE = 3;
+    
+    private int[] operands = new int[OPERAND_STACK_MAX_SIZE];
+    private int idxOfOperands = 0;
+    
+    public void process(char c)
+    {
+        operands[idxOfOperands++] = c - '0'; 
+    }
+
+    int getOperandStackSize()
+    {
+        return idxOfOperands;
+    }
+
+    int getOperandFromStack(int idx)
+    {
+        return operands[idx];
+    }
+}
+```
 
 ##### 5.2.2.1.3 Refactor the Code
+1) 抽取toInt()方法。
+
+```java
+    public void process(char c)
+    {
+        operands[idxOfOperands++] = toInt(c); 
+    }
+
+    private int toInt(char c)
+    {
+        return c - '0';
+    }
+```
+
+2) 抽取pushOperands()方法。
+
+首先，将toInt(c)提取为局部变量。
+
+```java
+    public void process(char c)
+    {
+        int operand = toInt(c);
+        operands[idxOfOperands++] = operand; 
+    }
+```
+
+然后，再提取pushOperand()方法。
+
+```java
+    public void process(char c)
+    {
+        int operand = toInt(c);
+        pushOperand(operand); 
+    }
+
+    private void pushOperand(int operand)
+    {
+        operands[idxOfOperands++] = operand;
+    }
+```
+
+最后，将局部变量operand内联入pushOperand()方法。
+
+```java
+    public void process(char c)
+    {
+        pushOperand(toInt(c)); 
+    }
+```
 
 #### 5.2.2.2 Test Case 2：3+
 驱动出Operator Stack相关代码。
 
 ##### 5.2.2.2.1 Add a Test
+```java
+    public void test_num_plus()
+    {
+        DoubleStackProcessor dsp = new DoubleStackProcessor();
+        
+        dsp.process('3');
+        dsp.process('+');
+        
+        assertEquals(1, dsp.getOperandStackSize());
+        assertEquals(3, dsp.getOperandFromStack(0));
+        assertEquals(1, dsp.getOperatorStackSize());
+        assertEquals('+', dsp.getOperatorFromStack(0));
+    }
+```
 
 ##### 5.2.2.2.2 Write the Code
+getOperatorStackSize()和getOperatorFromStack(int idx)只供测试代码调用，因此访问属性是包可访问，而不是public。
+
+```java
+    private static final int OPERATOR_STACK_MAX_SIZE = 2;
+
+    private char[] operators = new char[OPERATOR_STACK_MAX_SIZE];
+    private int idxOfOperators = 0;
+
+    public void process(char c)
+    {
+        if('0' <= c && c <= '9')
+        {
+            pushOperand(toInt(c));
+        }
+        else
+        {
+            operators[idxOfOperators++] = c;
+        }
+    }
+
+    int getOperatorStackSize()
+    {
+        return idxOfOperators;
+    }
+
+    char getOperatorFromStack(int idx)
+    {
+        return operators[idx];
+    }
+```
 
 ##### 5.2.2.2.3 Refactor the Code
+重构产品代码。
+
+1) 抽取isDigit()方法。
+```java
+    public void process(char c)
+    {
+        if(isDigit(c))
+        {
+            pushOperand(toInt(c));
+        }
+        else
+        {
+            operators[idxOfOperators++] = c;
+        }
+    }
+
+    private boolean isDigit(char c)
+    {
+        return '0' <= c && c <= '9';
+    }
+```
+
+2) 抽取pushOperator()方法。
+```java
+    public void process(char c)
+    {
+        if(isDigit(c))
+        {
+            pushOperand(toInt(c));
+        }
+        else
+        {
+            pushOperator(c);
+        }
+    }
+
+    private void pushOperator(char c)
+    {
+        operators[idxOfOperators++] = c;
+    }
+```
+
+重构测试代码。
+
+1) 将dsp提升为成员变量，增加setUp()方法，在setUp()方法中初始化dsp。
+```java
+    private DoubleStackProcessor dsp;
+    
+    @Override
+    protected void setUp()
+    {
+        dsp = new DoubleStackProcessor();
+    }
+
+    public void test_num()
+    {        
+        dsp.process('3');
+        
+        assertEquals(1, dsp.getOperandStackSize());
+        assertEquals(3, dsp.getOperandFromStack(0));
+    }
+    
+    public void test_num_plus()
+    {        
+        dsp.process('3');
+        dsp.process('+');
+        
+        assertEquals(1, dsp.getOperandStackSize());
+        assertEquals(3, dsp.getOperandFromStack(0));
+        assertEquals(1, dsp.getOperatorStackSize());
+        assertEquals('+', dsp.getOperatorFromStack(0));
+    }
+```
+
+2) 改进Stack的assert。
+```java
+import static java.util.Arrays.asList;
+
+    public void test_num()
+    {        
+        dsp.process('3');
+        
+        assertEquals(asList(3), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
+    
+    public void test_num_plus()
+    {        
+        dsp.process('3');
+        dsp.process('+');
+        
+        assertEquals(asList(3), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
+```
+
+产品代码增加dumpOperandStack()和dumpOperatorStack()方法，删除getOperandStackLength()、getOperandFromStack()、getOperatorStackLength()和getOperatorFromStack()方法。
+
+```java
+import java.util.ArrayList;
+import java.util.List;
+
+    List<Integer> dumpOperandStack()
+    {
+        List<Integer> dumped = new ArrayList<>();
+        
+        for(int i = 0; i < idxOfOperands; i++)
+        {
+            dumped.add(operands[i]);
+        }
+        
+        return dumped;
+    }
+
+    List<Character> dumpOperatorStack()
+    {
+        List<Character> dumped = new ArrayList<>();
+        
+        for(int i = 0; i < idxOfOperators; i++)
+        {
+            dumped.add(operators[i]);
+        }
+        
+        return dumped;
+    }
+```
+
+dumpOperandStack()和dumpOperatorStack()之间有重复代码，可以引入Java8的新特性————流，减少重复代码。
+```java
+import java.util.stream.IntStream;
+import static java.util.stream.Collectors.toList;
+
+    List<Integer> dumpOperandStack()
+    {
+        return IntStream.range(0, idxOfOperands).mapToObj(i -> operands[i]).collect(toList());
+    }
+
+    List<Character> dumpOperatorStack()
+    {
+        return IntStream.range(0, idxOfOperators).mapToObj(i -> operators[i]).collect(toList());
+    }
+```
 
 #### 5.2.2.3 Test Case 3：3+2+
 驱动出calcOnce和加法计算。
