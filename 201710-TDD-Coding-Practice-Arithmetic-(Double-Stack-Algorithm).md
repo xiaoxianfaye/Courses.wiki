@@ -18,14 +18,23 @@
 
 ## 3.1 Problem Domain
 ### 3.1.1 Concepts
-* 表达式：Expression、括号(子表达式)
-* 操作数：Operand，单位正整数
-* 操作符：Operator，+  -  *  /
+* 表达式：Expression
+* 操作数：Operand
+* 操作符：Operator
+* 子表达式：SubExpression
 
-### 3.1.2 Domain Rules
+### 3.1.2 Boundries
+* 进入系统的表达式是规格化后合法的表达式。
+* 表达式的规格化和合法性校验放在系统边界以外。
+* 操作数均为单位正整数。
+* 操作符只包括：+  -  *  /。
+* 子表达式用圆括号()括起来，可嵌套。
+
+### 3.1.3 Domain Rules
 * 操作符优先级：+ 和 - 同级， * 和 / 同级， * 和 / 优先级高于 + 和 -。
 * 优先级相同的情况下，“+ - * /”操作符都是左结合 (自左向右进行运算)。
 * 先看优先级、再看结合性。
+* ()优先级最高。
 
 ## 3.2 Double-stack Algorithm
 用以下几个表达式讲解双栈算法，可以让学员来讲。
@@ -95,7 +104,6 @@ A：操作数栈的MaxSize是3，操作符栈的MaxSize是2。
 
 ##### 5.2.2.1.1 Add a Test
 新增一个测试用例。要注意：
-
 * 测试方法名要有含义，能体现测试场景；
 * Wishful Thinking。此时编译不通过是正常的，不要着急让代码编译通过。
 
@@ -116,9 +124,8 @@ public class DoubleStackProcessorTest extends TestCase
 
 ##### 5.2.2.1.2 Write the Code
 添加恰好足够的代码使所有(含新增)测试用例快速通过。要注意：
-
 * 分两个步骤：补齐代码编译通过，再让测试通过；
-* 补齐代码时，注意Eclipse自动生成的代码有时不一定是我们想要的，一定要仔细看，修改成我们想要的；
+* 补齐代码时，注意IDE自动生成的代码有时不一定是我们想要的，一定要仔细看，修改成我们想要的；
 * 用最直白的方式让代码尽快通过测试；
 * 测试失败时，注意仔细查看JUnit的提示，根据提示分析解决问题，不要着急。
 * getOperandStackSize()和getOperandFromStack(int idx)只供测试代码调用，因此访问属性是包可访问，而不是public。
@@ -149,7 +156,7 @@ public class DoubleStackProcessor
 ```
 
 ##### 5.2.2.1.3 Refactor the Code
-1) 抽取toInt()方法。
+1. 抽取toInt()方法。
 
 ```java
     public void process(char c)
@@ -163,9 +170,9 @@ public class DoubleStackProcessor
     }
 ```
 
-2) 抽取pushOperands()方法。
+2. 抽取pushOperands()方法。
 
-首先，将toInt(c)提取为局部变量。
+首先，将toInt(c)提取为局部变量operand。
 
 ```java
     public void process(char c)
@@ -253,7 +260,7 @@ getOperatorStackSize()和getOperatorFromStack(int idx)只供测试代码调用�
 ##### 5.2.2.2.3 Refactor the Code
 重构产品代码。
 
-1) 抽取isDigit()方法。
+1. 抽取isDigit()方法。
 ```java
     public void process(char c)
     {
@@ -273,7 +280,7 @@ getOperatorStackSize()和getOperatorFromStack(int idx)只供测试代码调用�
     }
 ```
 
-2) 抽取pushOperator()方法。
+2. 抽取pushOperator()方法。
 ```java
     public void process(char c)
     {
@@ -295,7 +302,7 @@ getOperatorStackSize()和getOperatorFromStack(int idx)只供测试代码调用�
 
 重构测试代码。
 
-1) 将dsp提升为成员变量，增加setUp()方法，在setUp()方法中初始化dsp。
+1. 将dsp提升为成员变量，增加setUp()方法，在setUp()方法中初始化dsp。
 ```java
     private DoubleStackProcessor dsp;
     
@@ -325,7 +332,7 @@ getOperatorStackSize()和getOperatorFromStack(int idx)只供测试代码调用�
     }
 ```
 
-2) 改进Stack的assert。
+2. 改进Stack的assert。
 ```java
 import static java.util.Arrays.asList;
 
