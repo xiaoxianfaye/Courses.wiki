@@ -90,7 +90,7 @@ A：操作数栈的MaxSize是3，操作符栈的MaxSize是2。
 3.  3+2+   (驱动出calcOnce和加法计算)
 4.  3+2*   (驱动出当前操作符“+”和栈顶操作符“*”的条件判断)
 5.  3*2*   (驱动出apply和乘法计算)
-6.  3*2+   (测试直接通过，按照双栈算法描述重构代码)
+6.  3*2+   (测试用例直接测试通过，按照双栈算法描述重构代码)
 7.  3+2*3+ (驱动出while{calcOnce})
 8.  3+2-   (驱动出“-”的优先级映射)
 9.  3-2+   (驱动出“-”的计算函数映射)
@@ -718,7 +718,7 @@ import java.util.function.BiFunction;
 ```
 
 #### 5.2.2.6 Test Case 6：3*2+
-测试直接通过，按照双栈算法描述重构代码。
+测试用例直接测试通过，按照双栈算法描述重构代码。
 
 ##### 5.2.2.6.1 Add a Test
 以目前的产品代码，这个测试用例是可以直接测试通过的。
@@ -956,10 +956,10 @@ import java.util.function.BiFunction;
 ### 5.3.1 Test Cases
 让学员思考Expression的测试用例该如何设计。
 ```
-1. “3”       (驱动出Expression的主体代码和dsp.result()方法)
-2. “1+2”     (驱动出dsp.result()方法中关于Operator Stack非空的条件判断)
-3. “1+2*3”   (驱动出while{calcOnce})
-4. “2*(1+2)” (驱动出Context和括号相关的代码)
+1. "3"       (驱动出Expression的主体代码和dsp.result()方法)
+2. "1+2"     (驱动出dsp.result()方法中关于Operator Stack非空的条件判断)
+3. "1+2*3"   (驱动出while{calcOnce})
+4. "2*(1+2)" (驱动出Context和括号相关的代码)
 ```
 
 ### 5.3.2 Coding
@@ -1328,6 +1328,8 @@ public class AllTests
     * 表达到位：层次分明、表现意图；跟问题领域的概念、规则相吻合；  
     * 安全可靠：状态、时序管理得当；具有必要的测试安全网络。
 
+代码包路径：fayelab.tdd.arithmetic.doublestack.original
+
 # 7. Homework
 1. 【必选】表达式支持“取余”操作符“%”，优先级与“*、/”一样。
 2. 【可选】表达式支持多位正整数。
@@ -1335,3 +1337,754 @@ public class AllTests
 4. 【可选】表达式支持负整数。
 
 # 8. My Homework
+## 8.1 Rem %
+表达式支持“取余”操作符“%”，优先级与“*、/”一样。
+
+代码包路径：fayelab.tdd.arithmetic.doublestack.rem
+
+### 8.1.1 Test Cases
+测试用例如下：
+```
+1. 3+2% (驱动出“%”的优先级映射)
+2. 3%2+ (驱动出“%”的计算函数映射)
+```
+
+### 8.1.2 Coding
+#### 8.1.2.1 Test Case 1：3+2%
+驱动出“%”的优先级映射。
+
+##### 8.1.2.1.1 Add a Test
+```java
+    public void test_num_plus_num_rem()
+    {
+        dsp.process('3');
+        dsp.process('+');
+        dsp.process('2');
+        dsp.process('%');
+                
+        assertEquals(asList(3, 2), dsp.dumpOperandStack());
+        assertEquals(asList('+', '%'), dsp.dumpOperatorStack());
+    }
+```
+
+##### 8.1.2.1.2 Write the Code
+```java
+    private static Map<Character, Integer> operatorAndPriorityMap = null;
+    
+    static
+    {
+        operatorAndPriorityMap = new HashMap<>();
+        operatorAndPriorityMap.put('+', 1);
+        operatorAndPriorityMap.put('-', 1);
+        operatorAndPriorityMap.put('*', 2);
+        operatorAndPriorityMap.put('/', 2);
+        operatorAndPriorityMap.put('%', 2);
+    }
+```
+
+##### 8.1.2.1.3 Refactor the Code
+无。
+
+#### 8.1.2.2 Test Case 2：3%2+
+驱动出“%”的计算函数映射。
+
+##### 8.1.2.2.1 Add a Test
+```java
+    public void test_num_rem_num_plus()
+    {
+        dsp.process('3');
+        dsp.process('%');
+        dsp.process('2');
+        dsp.process('+');
+                
+        assertEquals(asList(1), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
+```
+
+##### 8.1.2.2.2 Write the Code
+```java
+    private static Map<Character, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap= null;
+    
+    static
+    {
+        operatorAndFuncMap = new HashMap<>();
+        operatorAndFuncMap.put('+', (x, y) -> x + y);
+        operatorAndFuncMap.put('-', (x, y) -> x - y);
+        operatorAndFuncMap.put('*', (x, y) -> x * y);
+        operatorAndFuncMap.put('/', (x, y) -> x / y);
+        operatorAndFuncMap.put('%', (x, y) -> x % y);
+    }
+```
+
+##### 8.1.2.2.3 Refactor the Code
+无。
+
+## 8.2 Multi-digit Positive Integer
+表达式支持多位正整数。
+
+代码包路径：fayelab.tdd.arithmetic.doublestack.multidigit
+
+由Expression类完成“多位正整数”操作数的解析。  
+DoubleStackProcessor类的process()方法不能只接受一个字符，改为接受字符串。
+
+先后分别修改DoubleStackProcessor和Expression的测试代码和产品代码。
+
+### 8.2.1 DoubleStackProcessor
+### 8.2.1.1 Test Cases
+为了做到小步，先把DoubleStackProcessorTest类中原有的测试用例方法名都加“_2”，等全部改好了以后，再删掉这些不再有用的测试用例。
+
+测试用例如下：
+```
+1.  12        (新增process(String item)方法和toInt(String str)方法)
+2.  12+       (process(String item)增加allDigits判断分支。  
+              新增allDigits()方法和toChar()方法)  
+3.  12+34+    (新增processOperand(String item)和processOperator(String item)方法。
+              其中processsOperator()中增加操作符栈是否为空的判断分支。)
+4.  12+34*    (processOperator()方法增加notPriorTo()判断分支。)
+5.  12*10*    (测试用例直接测试通过)
+6.  12*10+    (测试用例直接测试通过)
+7.  12+34-    (测试用例直接测试通过)
+8.  34-12+    (测试用例直接测试通过)
+9.  34-12/    (测试用例直接测试通过)
+10. 24/12+    (测试用例直接测试通过)
+11. 12+34%    (测试用例直接测试通过)
+12. 34%12+    (测试用例直接测试通过)
+13. 12+10*34+ (驱动出while{calcOnce})
+```
+
+#### 8.2.1.2 Coding
+##### 8.2.1.2.1 Test Case 1：12
+###### 8.2.1.2.1.1 Add a Test
+DoubleStackProcessor类中先保留process(char c)方法，新增process(String item)方法，等全部改好了以后，再删掉process(char c)方法。这样对Expression的影响也比较小。
+
+```java
+    public void test_num()
+    {        
+        dsp.process("12");
+        
+        assertEquals(asList(12), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
+```
+
+###### 8.2.1.2.1.2 Write the Code
+新增process(String item)方法和toInt(String str)方法。
+
+```java
+    public void process(String item)
+    {
+        pushOperand(toInt(item));
+    }
+
+    private int toInt(String str)
+    {
+        return Integer.parseInt(str);
+    }
+```
+
+###### 8.2.1.2.1.3 Refactor the Code
+无。
+
+##### 8.2.1.2.2 Test Case 2：12+
+###### 8.2.1.2.2.1 Add a Test
+```java
+    public void test_num_plus()
+    {        
+        dsp.process("12");
+        dsp.process("+"); //not operator char but string
+        
+        assertEquals(asList(12), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
+```
+
+###### 8.2.1.2.2.2 Write the Code
+process(String item)增加allDigits判断分支。新增allDigits()方法和toChar()方法。
+
+```java
+    public void process(String item)
+    {
+        if(allDigits(item))
+        {
+            pushOperand(toInt(item));
+        }
+        else
+        {
+            pushOperator(toChar(item));
+        }
+    }
+
+    private boolean allDigits(String str)
+    {
+        return Pattern.matches("\\d+", str);
+    }
+
+    private char toChar(String oneCharStr)
+    {
+        return oneCharStr.charAt(0);
+    }
+```
+
+###### 8.2.1.2.2.3 Refactor the Code
+无。
+
+##### 8.2.1.2.3 Test Case 3：12+34+
+###### 8.2.1.2.3.1 Add a Test
+```java
+    public void test_num_plus_num_plus()
+    {        
+        dsp.process("12");
+        dsp.process("+");
+        dsp.process("34");
+        dsp.process("+");
+        
+        assertEquals(asList(46), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
+```
+
+###### 8.2.1.2.3.2 Write the Code
+新增processOperand(String item)和processOperator(String item)方法。其中processsOperator()中增加操作符栈是否为空的判断分支。
+
+```java
+    public void process(String item)
+    {
+        if(allDigits(item))
+        {
+            processOperand(item);
+        }
+        else
+        {
+            processOperator(item);
+        }
+    }
+
+    private void processOperand(String item)
+    {
+        pushOperand(toInt(item));
+    }
+
+    private void processOperator(String item)
+    {
+        if(notEmptyOperatorStack())
+        {
+            calcOnce();
+        }
+        
+        pushOperator(toChar(item));
+    }
+```
+
+###### 8.2.1.2.3.3 Refactor the Code
+无。
+
+##### 8.2.1.2.4 Test Case 4：12+34*
+###### 8.2.1.2.4.1 Add a Test
+```java
+    public void test_num_plus_num_multiple()
+    {        
+        dsp.process("12");
+        dsp.process("+");
+        dsp.process("34");
+        dsp.process("*");
+        
+        assertEquals(asList(12, 34), dsp.dumpOperandStack());
+        assertEquals(asList('+', '*'), dsp.dumpOperatorStack());
+    }    
+```
+
+###### 8.2.1.2.4.2 Write the Code
+processOperator()方法增加notPriorTo()判断分支。
+
+```java
+    private void processOperator(String item)
+    {
+        char curChar = toChar(item);
+        
+        if(notEmptyOperatorStack() && notPriorTo(curChar, topOperator()))
+        {
+            calcOnce();
+        }
+        
+        pushOperator(curChar);
+    }    
+```
+
+###### 8.2.1.2.4.3 Refactor the Code
+无。
+
+##### 8.2.1.2.5 Test Case 5-12
+到这里，以下测试用例全部可以直接通过。
+```
+5.  12*10*
+6.  12*10+
+7.  12+34-
+8.  34-12+
+9.  34-12/
+10. 24/12+
+11. 12+34%
+12. 34%12+
+```
+
+```java
+    public void test_num_multiply_num_multiply()
+    {
+        dsp.process("12");
+        dsp.process("*");
+        dsp.process("10");
+        dsp.process("*");
+        
+        assertEquals(Arrays.asList(120), dsp.dumpOperandStack());
+        assertEquals(Arrays.asList('*'), dsp.dumpOperatorStack());
+    }
+
+    public void test_num_multiply_num_plus()
+    {
+        dsp.process("12");
+        dsp.process("*");
+        dsp.process("10");
+        dsp.process("+");
+        
+        assertEquals(Arrays.asList(120), dsp.dumpOperandStack());
+        assertEquals(Arrays.asList('+'), dsp.dumpOperatorStack());
+    }
+
+    public void test_num_plus_num_subtract()
+    {
+        dsp.process("12");
+        dsp.process("+");
+        dsp.process("34");
+        dsp.process("-");
+        
+        assertEquals(Arrays.asList(46), dsp.dumpOperandStack());
+        assertEquals(Arrays.asList('-'), dsp.dumpOperatorStack());
+    }
+
+    public void test_num_subtract_num_plus()
+    {
+        dsp.process("34");
+        dsp.process("-");
+        dsp.process("12");
+        dsp.process("+");
+        
+        assertEquals(Arrays.asList(22), dsp.dumpOperandStack());
+        assertEquals(Arrays.asList('+'), dsp.dumpOperatorStack());
+    }
+
+    public void test_num_subtract_num_divide()
+    {
+        dsp.process("34");
+        dsp.process("-");
+        dsp.process("12");
+        dsp.process("/");
+        
+        assertEquals(Arrays.asList(34, 12), dsp.dumpOperandStack());
+        assertEquals(Arrays.asList('-', '/'), dsp.dumpOperatorStack());
+    }
+
+    public void test_num_divide_num_plus()
+    {
+        dsp.process("24");
+        dsp.process("/");
+        dsp.process("12");
+        dsp.process("+");
+        
+        assertEquals(Arrays.asList(2), dsp.dumpOperandStack());
+        assertEquals(Arrays.asList('+'), dsp.dumpOperatorStack());
+    }
+
+    public void test_num_plus_num_rem()
+    {
+        dsp.process("12");
+        dsp.process("+");
+        dsp.process("34");
+        dsp.process("%");
+        
+        assertEquals(Arrays.asList(12, 34), dsp.dumpOperandStack());
+        assertEquals(Arrays.asList('+', '%'), dsp.dumpOperatorStack());
+    }
+
+    public void test_num_rem_num_plus()
+    {
+        dsp.process("34");
+        dsp.process("%");
+        dsp.process("12");
+        dsp.process("+");
+                
+        assertEquals(asList(10), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
+```
+
+##### 8.2.1.2.6 Test Case 13：12+10*34+
+###### 8.2.1.2.6.1 Add a Test
+```java
+    public void test_num_plus_num_multiply_num_plus()
+    {
+        dsp.process("12");
+        dsp.process("+");
+        dsp.process("10");
+        dsp.process("*");
+        dsp.process("34");
+        dsp.process("+");
+        
+        assertEquals(Arrays.asList(352), dsp.dumpOperandStack());
+        assertEquals(Arrays.asList('+'), dsp.dumpOperatorStack());
+    }
+```
+
+###### 8.2.1.2.6.2 Write the Code
+驱动出while{calcOnce}。
+
+```java
+    private void processOperator(String item)
+    {
+        char curChar = toChar(item);
+        
+        while(notEmptyOperatorStack() && notPriorTo(curChar, topOperator()))
+        {
+            calcOnce();
+        }
+        
+        pushOperator(curChar);
+    }
+```
+
+###### 8.2.1.2.6.3 Refactor the Code
+无。
+
+##### 8.2.1.2.7 Delete All Useless TestCases
+删除DoubleStackProcessorTest类中所有不再有用的测试用例，即方法名以“_2”结尾的测试用例。  
+
+由于Expression类尚未修改，DoubleStackProcess类中的process(char c)方法暂时不能删除。
+
+### 8.2.2 Expression
+### 8.2.2.1 Test Cases
+为了做到小步，先把ExpressionTest类中原有的测试用例方法名都加“_2”，等全部改好了以后，再删掉这些不再有用的测试用例。同时，把Expression类原有的eval()方法改名为eval2()。
+
+测试用例如下：
+```
+1.  "12"          (驱动出eval()中的数字缓存逻辑)
+2.  "12+34"       (eval()中增加字符是数字或操作符号的判断分支)
+3.  "12+34*10"    (测试用例直接测试通过)
+4.  "(12+34)*10"  (eval()中增加右括号后面紧跟着操作符的处理逻辑)
+5.  "10*(12+34)"  (eval()中增加表达式以右括号结尾的处理逻辑)
+6.  "(48-(12+34))*10" "10*(48-(12+34))"  (eval()中增加右括号紧跟右括号的处理逻辑)
+```
+
+#### 8.2.2.2 Coding
+##### 8.2.2.2.1 Test Case 1："12"
+驱动出eval()中的数字缓存逻辑。
+
+###### 8.2.2.2.1.1 Add a Test
+```java
+    public void test_num()
+    {
+        Expression expr = new Expression("12");
+        assertEquals(12, expr.eval());
+    }
+```
+
+###### 8.2.2.2.1.2 Write the Code
+
+```java
+    public int eval()
+    {
+        StringBuffer digitBuffer = new StringBuffer();
+        
+        while(ctx.exprNotEnd())
+        {
+            digitBuffer.append(ctx.nextChar());
+        }
+        
+        dsp.process(digitBuffer.toString());
+        
+        return dsp.result();
+    }
+```
+
+###### 8.2.2.2.1.3 Refactor the Code
+无。
+
+##### 8.2.2.2.2 Test Case 2："12+34"
+eval()中增加字符是数字或操作符号的判断分支。
+
+###### 8.2.2.2.1.1 Add a Test
+```java
+    public void test_expr_has_one_operator()
+    {
+        Expression expr = new Expression("12+34");
+        assertEquals(46, expr.eval());
+    }
+```
+
+###### 8.2.2.2.1.2 Write the Code
+操作数出现在操作符之前和表达式结尾。
+
+```java
+    public int eval()
+    {
+        StringBuffer digitBuffer = new StringBuffer();
+        
+        while(ctx.exprNotEnd())
+        {
+            char c = ctx.nextChar();
+            if(isDigit(c))
+            {
+                digitBuffer.append(c);
+            }
+            else
+            {
+                dsp.process(digitBuffer.toString());
+                digitBuffer = new StringBuffer();
+                
+                dsp.process(String.valueOf(c));
+            }
+        }
+        
+        dsp.process(digitBuffer.toString());
+        return dsp.result();
+    }
+
+    private boolean isDigit(char c)
+    {
+        return '0' <= c && c <= '9';
+    }
+```
+
+###### 8.2.2.2.1.3 Refactor the Code
+无。
+
+##### 8.2.2.2.3 Test Case 3："12+34*10"
+###### 8.2.2.2.3.1 Add a Test
+以目前的产品代码，这个测试用例是可以直接测试通过的。
+
+```java
+    public void test_expr_has_multiple_operators()
+    {
+        Expression expr = new Expression("12+34*10");
+        assertEquals(352, expr.eval());
+    }
+```
+
+###### 8.2.2.2.3.2 Write the Code
+无。
+
+###### 8.2.2.2.3.3 Refactor the Code
+无。
+
+##### 8.2.2.2.4 Test Case 4："(12+34)*10"
+eval()中增加右括号后面紧跟着操作符的处理逻辑。此时digitBuffer长度为0。
+
+操作数除了出现在操作符之前和表达式结尾，还可以出现在子表达式结尾，即“)”之前。
+
+###### 8.2.2.2.4.1 Add a Test
+```java
+    public void test_expr_with_right_parenthesis_followed_by_an_operator()
+    {
+        Expression expr = new Expression("(12+34)*10");
+        assertEquals(460, expr.eval());
+    }
+```
+
+###### 8.2.2.2.4.2 Write the Code
+```java
+    public int eval()
+    {
+        StringBuffer digitBuffer = new StringBuffer();
+        
+        while(ctx.exprNotEnd())
+        {
+            char c = ctx.nextChar();
+            if('(' == c)
+            {
+                dsp.pushOperand(new Expression(ctx).eval());
+            }
+            else if(')' == c)
+            {
+                dsp.process(digitBuffer.toString());
+                return dsp.result();
+            }
+            else
+            {
+                if(isDigit(c))
+                {
+                    digitBuffer.append(c);
+                }
+                else
+                {
+                    if(digitBuffer.length() != 0)
+                    {
+                        dsp.process(digitBuffer.toString());
+                        digitBuffer = new StringBuffer();
+                    } //else digitBuffer.length() == 0 when right parenthesis followed by an operator
+                    
+                    dsp.process(String.valueOf(c));
+                }
+            }
+        }
+        
+        dsp.process(digitBuffer.toString());
+        return dsp.result();
+    }
+```
+
+###### 8.2.2.2.4.3 Refactor the Code
+无。
+
+##### 8.2.2.2.5 Test Case 5："10*(12+34)"
+eval()中增加表达式以右括号结尾的处理逻辑。此时digitBuffer长度为0。
+
+###### 8.2.2.2.5.1 Add a Test
+```java
+    public void test_expr_ends_with_right_parenthesis()
+    {
+        Expression expr = new Expression("10*(12+34)");
+        assertEquals(460, expr.eval());
+    }
+```
+
+###### 8.2.2.2.5.2 Write the Code
+```java
+    public int eval()
+    {
+        StringBuffer digitBuffer = new StringBuffer();
+        
+        while(ctx.exprNotEnd())
+        {
+            char c = ctx.nextChar();
+            if('(' == c)
+            {
+                dsp.pushOperand(new Expression(ctx).eval());
+            }
+            else if(')' == c)
+            {
+                dsp.process(digitBuffer.toString());
+                return dsp.result();
+            }
+            else
+            {
+                if(isDigit(c))
+                {
+                    digitBuffer.append(c);
+                }
+                else
+                {
+                    if(digitBuffer.length() != 0)
+                    {
+                        dsp.process(digitBuffer.toString());
+                        digitBuffer = new StringBuffer();
+                    } //else digitBuffer.length() == 0 when right parenthesis followed by an operator
+                    
+                    dsp.process(String.valueOf(c));
+                }
+            }
+        }
+        
+        if(digitBuffer.length() != 0)
+        {
+            dsp.process(digitBuffer.toString());
+        } //else digitBuffer.length() == 0 when expr ends with right parenthesis
+        
+        return dsp.result();
+    }
+```
+
+###### 8.2.2.2.5.3 Refactor the Code
+无。
+
+##### 8.2.2.2.6 Test Case 6："(48-(12+34))\*10"、"10*(48-(12+34))"
+eval()中增加右括号紧跟右括号的处理逻辑。此时digitBuffer长度为0。
+
+###### 8.2.2.2.6.1 Add a Test
+```java
+    public void test_expr_with_right_parenthesis_followed_by_right_parenthesis()
+    {
+        Expression expr = new Expression("(48-(12+34))*10");
+        assertEquals(20, expr.eval());
+        
+        Expression expr2 = new Expression("10*(48-(12+34))");
+        assertEquals(20, expr2.eval());
+    }
+```
+
+###### 8.2.2.2.6.2 Write the Code
+```java
+    public int eval()
+    {
+        StringBuffer digitBuffer = new StringBuffer();
+        
+        while(ctx.exprNotEnd())
+        {
+            char c = ctx.nextChar();
+            if('(' == c)
+            {
+                dsp.pushOperand(new Expression(ctx).eval());
+            }
+            else if(')' == c)
+            {
+                if(digitBuffer.length() != 0)
+                {
+                    dsp.process(digitBuffer.toString());
+                } //else digitBuffer.length() == 0 when right parenthesis followed by right parenthesis
+                
+                return dsp.result();
+            }
+            else
+            {
+                if(isDigit(c))
+                {
+                    digitBuffer.append(c);
+                }
+                else
+                {
+                    if(digitBuffer.length() != 0)
+                    {
+                        dsp.process(digitBuffer.toString());
+                        digitBuffer = new StringBuffer();
+                    } //else digitBuffer.length() == 0 when right parenthesis followed by an operator
+                    
+                    dsp.process(String.valueOf(c));
+                }
+            }
+        }
+        
+        if(digitBuffer.length() != 0)
+        {
+            dsp.process(digitBuffer.toString());
+        } //else digitBuffer.length() == 0 when expr ends with right parenthesis
+        
+        return dsp.result();
+    }
+```
+
+###### 8.2.2.2.6.3 Refactor the Code
+无。
+
+##### 8.2.2.2.7 Test Case 7：Final
+至此多位正整数相关代码已全部实现。这里只是用一些复杂的测试用例验证一下。
+
+```java
+    public void test_expr_with_nested_parentheses()
+    {
+        Expression expr = new Expression("((10+21)+34)*20");
+        assertEquals(1300, expr.eval());
+        
+        Expression expr2 = new Expression("(50-(12+34))*20");
+        assertEquals(80, expr2.eval());
+        
+        Expression expr3 = new Expression("((11+23)%11)*20");
+        assertEquals(20, expr3.eval());
+                
+        Expression expr4 = new Expression("(12-(15-12))*10/(24-(12+10))/3");
+        assertEquals(15, expr4.eval());
+        
+        Expression expr5 = new Expression("(100-(1920-1900))*2/(24-(12+10))/2");
+        assertEquals(40, expr5.eval());
+    }
+```
+
+##### 8.2.2.2.8 Delete All Useless TestCases and Product Code
+先删除ExpressionTest类中所有不再有用的测试用例，即方法名以“_2”结尾的测试用例。  
+再删除Expression、DoubleStackProcess类中所有不再有用的产品代码。
