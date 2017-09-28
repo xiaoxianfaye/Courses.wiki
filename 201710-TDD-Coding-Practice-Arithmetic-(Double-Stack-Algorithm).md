@@ -294,9 +294,9 @@ getOperatorStackSize()和getOperatorFromStack(int idx)只供测试代码调用�
         }
     }
 
-    private void pushOperator(char c)
+    private void pushOperator(char operator)
     {
-        operators[idxOfOperators++] = c;
+        operators[idxOfOperators++] = operator;
     }
 ```
 
@@ -2088,3 +2088,213 @@ eval()中增加右括号紧跟右括号的处理逻辑。此时digitBuffer长度
 ##### 8.2.2.2.8 Delete All Useless TestCases and Product Code
 先删除ExpressionTest类中所有不再有用的测试用例，即方法名以“_2”结尾的测试用例。  
 再删除Expression、DoubleStackProcess类中所有不再有用的产品代码。
+
+## 8.3 Pow **
+表达式支持“幂”操作符“\*\*”，优先级比“*、/”高。
+
+代码包路径：fayelab.tdd.arithmetic.doublestack.pow
+
+由Expression类完成类似“**”这种字符长度超过1的操作符的解析。  
+DoubleStackProcessor类的操作符堆栈的元素类型需要由char改为String。
+
+先后分别修改DoubleStackProcessor和Expression的测试代码和产品代码。
+
+### 8.3.1 DoubleStackProcessor
+### 8.3.1.1 Test Cases
+为了做到小步，先把DoubleStackProcessorTest类中原有的测试用例方法名都加“_2”，等全部改好了以后，再删掉这些不再有用的测试用例。
+
+先将DoubleStackProcessor类的操作符堆栈的元素类型由char改为String，保证已有的测试用例能够测试通过，再增加“幂”操作符功能。
+
+测试用例如下：
+```
+1.  12        (新增process(String item)方法)
+2.  12+       (process(String item)增加allDigits判断分支。  
+               操作符堆栈的元素类型需要由char改为String)
+
+3.  12+34+    (新增processOperand(String item)和processOperator(String item)方法。
+              其中processsOperator()中增加操作符栈是否为空的判断分支。)
+4.  12+34*    (processOperator()方法增加notPriorTo()判断分支。)
+5.  12*10*    (测试用例直接测试通过)
+6.  12*10+    (测试用例直接测试通过)
+7.  12+34-    (测试用例直接测试通过)
+8.  34-12+    (测试用例直接测试通过)
+9.  34-12/    (测试用例直接测试通过)
+10. 24/12+    (测试用例直接测试通过)
+11. 12+34%    (测试用例直接测试通过)
+12. 34%12+    (测试用例直接测试通过)
+13. 12+10*34+ (驱动出while{calcOnce})
+```
+
+#### 8.3.1.2 Coding
+##### 8.3.1.2.1 Test Case 1：12
+###### 8.3.1.2.1.1 Add a Test
+先把DoubleStackProcessor类的process(String item)方法改名为process2(String item)，等全部改好了以后，再删掉process2(String item)方法。这样对Expression的影响也比较小。
+
+```java
+    public void test_num()
+    {        
+        dsp.process("12");
+        
+        assertEquals(asList(12), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
+```
+
+###### 8.3.1.2.1.2 Write the Code
+新增process(String item)方法。因为操作数相关的逻辑不用修改，所以在process(String item)方法中直接调用processOperand()方法即可。
+
+```java
+    public void process(String item)
+    {
+        processOperand(item);
+    }
+```
+
+###### 8.3.1.2.1.3 Refactor the Code
+无。
+
+##### 8.3.1.2.2 Test Case 2：12+
+###### 8.3.1.2.2.1 Add a Test
+```java
+    public void test_num_plus()
+    {        
+        dsp.process("12");
+        dsp.process("+"); //not operator char but string
+        
+        assertEquals(asList(12), dsp.dumpOperandStack());
+        assertEquals(asList("+"), dsp.dumpOperatorStack());
+    }
+```
+
+###### 8.3.1.2.2.2 Write the Code
+先在process(String item)中增加allDigits判断分支。
+
+```java
+    public void process(String item)
+    {
+        if(allDigits(item))
+        {
+            processOperand(item);
+        }
+        else
+        {
+            processOperator(item);
+        }
+    }
+```
+
+再将操作符堆栈的元素类型由char改为String。
+
+将DoubleStackProcessor类的成员变量operatorAndFuncMap重命名为operatorAndFuncMap2，operatorAndPrioritiyMap重命名为operatorAndPrioritiyMap2。新增操作符数据类型为字符串的operatorAndFuncMap和operatorAndPrioritiyMap。
+
+```java
+    private static Map<String, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap= null;
+    
+    static
+    {
+        operatorAndFuncMap = new HashMap<>();
+        operatorAndFuncMap.put("+", (x, y) -> x + y);
+        operatorAndFuncMap.put("-", (x, y) -> x - y);
+        operatorAndFuncMap.put("*", (x, y) -> x * y);
+        operatorAndFuncMap.put("/", (x, y) -> x / y);
+        operatorAndFuncMap.put("%", (x, y) -> x % y);
+    }
+
+    private static Map<String, Integer> operatorAndPriorityMap = null;
+    
+    static
+    {
+        operatorAndPriorityMap = new HashMap<>();
+        operatorAndPriorityMap.put("+", 1);
+        operatorAndPriorityMap.put("-", 1);
+        operatorAndPriorityMap.put("*", 2);
+        operatorAndPriorityMap.put("/", 2);
+        operatorAndPriorityMap.put("%", 2);
+    }
+```
+
+将DoubleStackProcessor类的成员变量operators重命名为operators2，新增操作符数据类型为字符串的operators。
+
+```java
+    private String[] operators = new String[OPERATOR_STACK_MAX_SIZE];
+```
+
+将原来的processOperator()方法重命名为processOperator2()，notPriorTo()方法重命名为notPriorTo2()，priority()方法重命名为priority2()，topOperator()方法重命名为topOperator2()，calcOnce()方法重命名为calcOnce2()，popOperator()方法重命名为popOperator2()，apply()方法重命名为apply2()，pushOperator()方法重命名为pushOperator2()。
+
+新增processOperator()方法，并在process(String item)方法中调用新增的processOperator()方法。新增的processOperator()方法的主要逻辑和原来的一致，只是原来调用toChar()地方不用再调用toChar()方法。另外，还需要新增notPriorTo()、priority()方法、topOperator()方法、calcOnce()、popOperator()方法、apply()方法和pushOperator()方法。
+
+```java
+    public void process(String item)
+    {
+        if(allDigits(item))
+        {
+            processOperand(item);
+        }
+        else
+        {
+            processOperator(item);
+        }
+    }
+
+    private void processOperator(String item)
+    {
+        while(notEmptyOperatorStack() && notPriorTo(item, topOperator()))
+        {
+            calcOnce();
+        }
+        
+        pushOperator(item);
+    }
+
+    private boolean notPriorTo(String operator1, String operator2)
+    {
+        return priority(operator1) <= priority(operator2);
+    }
+
+    private int priority(String operator)
+    {
+        return operatorAndPriorityMap.get(operator);
+    }
+
+    private String topOperator()
+    {
+        return operators[idxOfOperators - 1];
+    }
+
+    private void calcOnce()
+    {
+        int rOperand = popOperand();
+        int lOperand = popOperand();
+        String operator = popOperator();
+        pushOperand(apply(operator, lOperand, rOperand));
+    }
+
+    private int apply(String operator, int lOperand, int rOperand)
+    {
+        return operatorAndFuncMap.get(operator).apply(lOperand, rOperand);
+    }
+
+    private String popOperator()
+    {
+        return operators[--idxOfOperators];
+    }
+
+    private void pushOperator(String operator)
+    {
+        operators[idxOfOperators++] = operator;
+    }    
+```
+
+将原来的dumpOperatorStack ()方法重命名为dumpOperatorStack2()。新增dumpOperatorStack ()方法，并在新的测试方法中调用新增的dumpOperatorStack ()方法。
+
+```java
+    List<String> dumpOperatorStack()
+    {
+        return IntStream.range(0, idxOfOperators).mapToObj(i -> operators[i]).collect(toList());
+    }
+```
+
+
+
+
+###### 8.3.1.2.2.3 Refactor the Code
