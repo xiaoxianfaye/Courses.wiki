@@ -27,7 +27,7 @@
 * 进入系统的表达式是规格化后合法的表达式。
 * 表达式的规格化和合法性校验放在系统边界以外。
 * 操作数均为单位正整数。
-* 操作符只包括：+  -  *  /。
+* 操作符只包括：+  -  *  /，其中除法均为整除。
 * 子表达式用圆括号()括起来，可嵌套。
 
 ### 3.1.3 Domain Rules
@@ -823,38 +823,134 @@ import java.util.function.BiFunction;
 驱动出“-”的优先级映射。
 
 ##### 5.2.2.8.1 Add a Test
+```java
+    public void test_num_plus_num_subtract()
+    {        
+        dsp.process('3');
+        dsp.process('+');
+        dsp.process('2');
+        dsp.process('-');
+        
+        assertEquals(asList(5), dsp.dumpOperandStack());
+        assertEquals(asList('-'), dsp.dumpOperatorStack());
+    }
+```
 
 ##### 5.2.2.8.2 Write the Code
+```java
+    private static Map<Character, Integer> operatorAndPriorityMap = null;
+    
+    static
+    {
+        operatorAndPriorityMap = new HashMap<>();
+        operatorAndPriorityMap.put('+', 1);
+        operatorAndPriorityMap.put('-', 1);
+        operatorAndPriorityMap.put('*', 2);
+    }
+```
 
 ##### 5.2.2.8.3 Refactor the Code
+无。
 
 #### 5.2.2.9 Test Case 9：3-2+
 驱动出“-”的计算函数映射。
 
 ##### 5.2.2.9.1 Add a Test
+```java
+    public void test_num_subtract_num_plus()
+    {        
+        dsp.process('3');
+        dsp.process('-');
+        dsp.process('2');
+        dsp.process('+');
+        
+        assertEquals(asList(1), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
+```
 
 ##### 5.2.2.9.2 Write the Code
+```java
+    private static Map<Character, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap= null;
+    
+    static
+    {
+        operatorAndFuncMap = new HashMap<>();
+        operatorAndFuncMap.put('+', (x, y) -> x + y);
+        operatorAndFuncMap.put('-', (x, y) -> x - y);
+        operatorAndFuncMap.put('*', (x, y) -> x * y);
+    }
+```
 
 ##### 5.2.2.9.3 Refactor the Code
+无。
 
 #### 5.2.2.10 Test Case 10：4-2/
 驱动出“/”的优先级映射。
 
 ##### 5.2.2.10.1 Add a Test
+```java
+    public void test_num_subtract_num_divide()
+    {        
+        dsp.process('4');
+        dsp.process('-');
+        dsp.process('2');
+        dsp.process('/');
+        
+        assertEquals(asList(4, 2), dsp.dumpOperandStack());
+        assertEquals(asList('-', '/'), dsp.dumpOperatorStack());
+    }
+```
 
 ##### 5.2.2.10.2 Write the Code
+```java
+    private static Map<Character, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap= null;
+    
+    static
+    {
+        operatorAndFuncMap = new HashMap<>();
+        operatorAndFuncMap.put('+', (x, y) -> x + y);
+        operatorAndFuncMap.put('-', (x, y) -> x - y);
+        operatorAndFuncMap.put('*', (x, y) -> x * y);
+    }
+```
 
 ##### 5.2.2.10.3 Refactor the Code
+无。
 
 #### 5.2.2.11 Test Case 11：4/2+
 驱动出“/”的计算函数映射。
 
 ##### 5.2.2.11.1 Add a Test
+```java
+    public void test_num_divide_num_plus()
+    {        
+        dsp.process('4');
+        dsp.process('/');
+        dsp.process('2');
+        dsp.process('+');
+        
+        assertEquals(asList(2), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
+```
 
 ##### 5.2.2.11.2 Write the Code
+```java
+    private static Map<Character, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap= null;
+    
+    static
+    {
+        operatorAndFuncMap = new HashMap<>();
+        operatorAndFuncMap.put('+', (x, y) -> x + y);
+        operatorAndFuncMap.put('-', (x, y) -> x - y);
+        operatorAndFuncMap.put('*', (x, y) -> x * y);
+        operatorAndFuncMap.put('/', (x, y) -> x / y);
+    }
+```
 
 ##### 5.2.2.11.3 Refactor the Code
-
+无。
 
 ## 5.3 Expression
 ### 5.3.1 Test Cases
@@ -871,39 +967,352 @@ import java.util.function.BiFunction;
 驱动出Expression的主体代码和dsp.result()方法。
 
 ##### 5.3.2.1.1 Add a Test
+因为最终要实现括号相关的需求，括号中间的表达式称为“子表达式”。所以表达式字符串作为Expression的构造参数。
+
+```java
+public class ExpressionTest extends TestCase
+{
+    public void test_num()
+    {
+        Expression expr = new Expression("3");
+        assertEquals(3, expr.eval());
+    }
+}
+```
 
 ##### 5.3.2.1.2 Write the Code
+从构造函数传入的表达式字符串expr作为Expression的成员变量。每个表达式或子表达式都应该拥有自己的DoubleStackProcessor对象实例，所以DoubleStackProcessor dsp对象实例也作为Expression的成员变量。另外，还需要记住读取表达式字符串的当前位置，所以curIdx也作为Expression的成员变量。
+
+Expression.java
+```java
+public class Expression
+{
+    private String expr;
+    private int curIdx;
+    private DoubleStackProcessor dsp;
+
+    public Expression(String expr)
+    {
+        this.expr = expr;
+        this.curIdx = 0;
+
+        this.dsp = new DoubleStackProcessor();
+    }
+
+    public int eval()
+    {
+        while(curIdx < expr.length())
+        {
+            dsp.process(expr.charAt(curIdx++));
+        }
+        
+        return dsp.result();
+    }
+}
+```
+
+DoubleStackProcessor.java
+```java
+    public int result()
+    {
+        return popOperand();
+    }
+```
 
 ##### 5.3.2.1.3 Refactor the Code
+重构Expression类。
+
+1. 抽取exprNotEnd()方法。
+
+```java
+    public int eval()
+    {
+        while(exprNotEnd())
+        {
+            dsp.process(expr.charAt(curIdx++));
+        }
+        
+        return dsp.result();
+    }
+
+    private boolean exprNotEnd()
+    {
+        return curIdx < expr.length();
+    }
+```
+
+2. 抽取nextChar()方法。
+
+```java
+    public int eval()
+    {
+        while(exprNotEnd())
+        {
+            dsp.process(nextChar());
+        }
+        
+        return dsp.result();
+    }
+
+    private char nextChar()
+    {
+        return expr.charAt(curIdx++);
+    }
+```
 
 #### 5.3.2.2 Test Case 2：“1+2”
 驱动出dsp.result()方法中关于Operator Stack非空的条件判断。
 
 ##### 5.3.2.2.1 Add a Test
+```java
+    public void test_expr_has_one_operator()
+    {
+        Expression expr = new Expression("1+2");
+        assertEquals(3, expr.eval());
+    }
+```
 
 ##### 5.3.2.2.2 Write the Code
+修改DoubleStackProcessor类的result()方法：
+
+```java
+    public int result()
+    {
+        if(notEmptyOperatorStack())
+        {
+            calcOnce();
+        }
+        
+        return popOperand();
+    }
+```
 
 ##### 5.3.2.2.3 Refactor the Code
+抽取calc()方法。
+
+```java
+    public int result()
+    {
+        calc();
+        return popOperand();
+    }
+
+    private void calc()
+    {
+        if(notEmptyOperatorStack())
+        {
+            calcOnce();
+        }
+    }
+```
 
 #### 5.3.2.3 Test Case 3：“1+2*3”
 驱动出while{calcOnce}。
 
 ##### 5.3.2.3.1 Add a Test
+```java
+
+```
 
 ##### 5.3.2.3.2 Write the Code
+修改DoubleStackProcessor类的calc()方法。
+
+```java
+    private void calc()
+    {
+        while(notEmptyOperatorStack())
+        {
+            calcOnce();
+        }
+    }
+```
 
 ##### 5.3.2.3.3 Refactor the Code
+无。
 
 #### 5.3.2.4 Test Case 4：“2*(1+2)”
 驱动出Context和括号相关的代码。
 
-##### 5.3.2.4.1 Add a Test
+##### 5.3.2.4.1 Add a Test (Context)
+```java
+    public void test_expr_has_parentheses()
+    {
+        Expression expr = new Expression("2*(1+2)");
+        assertEquals(6, expr.eval());
+    }
+```
 
-##### 5.3.2.4.2 Write the Code
+表达式中有括号就意味着表达式可以嵌套，实现中肯定会包含递归调用。  
+首先，在整个递归调用中，需要一直准确地记录读取表达式字符串的当前位置(curIdx)。但在Java语言中int值是无法在递归调用中传递的，所以引入一个Context对象，包含curIdx。  
+其次，递归调用时Expression的构造方法肯定要传入子表达式字符串(expr)，所以把expr和curIdx封装为Context对象。
 
-##### 5.3.2.4.3 Refactor the Code
+暂时注释掉上面的测试用例，增加Context相关的测试用例。
+
+```java
+    public void test_expr_context()
+    {
+        Expression expr = new Expression(new Context("3", 0));
+        assertEquals(3, expr.eval());
+    }
+```
+
+##### 5.3.2.4.2 Write the Code (Context)
+增加Context类。
+
+```java
+class Context
+{
+    private String expr;
+    private int curIdx;
+    
+    Context(String expr, int curIdx)
+    {
+        this.expr = expr;
+        this.curIdx = curIdx;
+    }
+    
+    boolean exprNotEnd()
+    {
+        return curIdx < expr.length();
+    }
+
+    char nextChar()
+    {
+        return expr.charAt(curIdx++);
+    }
+}
+```
+
+围绕Context修改Expression类。
+
+```java
+public class Expression
+{
+    private Context ctx;
+    private DoubleStackProcessor dsp;
+
+    public Expression(String expr)
+    {
+        this(new Context(expr, 0));
+    }
+
+    Expression(Context ctx)
+    {
+        this.ctx = ctx;
+        this.dsp = new DoubleStackProcessor();
+    }
+
+    public int eval()
+    {
+        while(ctx.exprNotEnd())
+        {
+            dsp.process(ctx.nextChar());
+        }
+        
+        return dsp.result();
+    }
+}
+```
+
+##### 5.3.2.4.3 Refactor the Code (Context)
+无。
+
+##### 5.3.2.4.4 Add a Test (Parentheses)
+放开之前注释的括号相关的测试用例。
+
+```java
+    public void test_expr_has_parentheses()
+    {
+        Expression expr = new Expression("2*(1+2)");
+        assertEquals(6, expr.eval());
+    }
+```
+
+##### 5.3.2.4.2 Write the Code (Parentheses)
+修改Expression类的eval()方法。
+
+* 当前字符为“(”时，说明接下来是一个子表达式，把上下文ctx传给子表达式对应的新的Expression对象，eval()出的结果是子表达式的计算结果，入当前表达式操作数栈。
+* 当前字符为“)”时，说明子表达式即将结束，此时的dsp是子表达式的dsp，调用dsp.result()得到子表达式的计算结果并返回。
+* 其他情况下，属于一个表达式内部处理，交给自己的dsp处理即可。
+* 代码表面上在一个平面，但运行起来其实是立体的，注意仔细体会。
+
+```java
+    public int eval()
+    {
+        while(ctx.exprNotEnd())
+        {
+            char c = ctx.nextChar();
+            
+            if('(' == c)
+            {
+                dsp.pushOperand(new Expression(ctx).eval());
+            }
+            else if(')' == c)
+            {
+                return dsp.result();
+            }
+            else
+            {
+                dsp.process(c);
+            }
+        }
+        
+        return dsp.result();
+    }
+```
+
+注意，要修改DoubleStackProcessor类pushOperand()方法的可见性，由private改为包可访问。
+
+```java
+    void pushOperand(int operand)
+    {
+        operands[idxOfOperands++] = operand;
+    }
+```
+
+##### 5.3.2.4.3 Refactor the Code (Parentheses)
+无。
+
+#### 5.3.2.5 Test Case 5：Final
+至此四则运算的代码已全部实现。这里只是用一些复杂的测试用例验证一下。
+
+```java
+    public void test_expr_final()
+    {
+        Expression expr = new Expression("((1+2)+1)*2");
+        assertEquals(8, expr.eval());
+        
+        expr = new Expression("(1+(1+2))*2");
+        assertEquals(8, expr.eval());
+                
+        expr = new Expression("(2-(1-2))*3+(2-(2+1))*3");
+        assertEquals(6, expr.eval());
+    }
+```
+
+## 5.4 Test Suites
+```java
+import junit.framework.Test;
+import junit.framework.TestSuite;
+
+public class AllTests
+{
+    public static Test suite()
+    {
+        TestSuite suite = new TestSuite(AllTests.class.getName());
+        //$JUnit-BEGIN$
+        suite.addTestSuite(DoubleStackProcessorTest.class);
+        suite.addTestSuite(ExpressionTest.class);
+        //$JUnit-END$
+        return suite;
+    }
+}
+
+```
 
 # 6. Summary
+请学员先总结一下。
+
 1. TDD三步军规、小步。
 2. 测试：  
     * 始终选择当前最有价值的测试用例；  
