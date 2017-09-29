@@ -3321,3 +3321,6 @@ delete操作修改的是两个对象引用共同指向的内存。operatorBuffer
         } 
     }
 ```
+
+## 8.4 negative integer
+表达式支持负整数。
