@@ -1431,7 +1431,7 @@ DoubleStackProcessor类的process()方法不能只接受一个字符，改为接
 先后分别修改DoubleStackProcessor和Expression的测试代码和产品代码。
 
 ### 8.2.1 DoubleStackProcessor
-### 8.2.1.1 Test Cases
+#### 8.2.1.1 Test Cases
 为了做到小步，先把DoubleStackProcessorTest类中原有的测试用例方法名都加“_2”，等全部改好了以后，再删掉这些不再有用的测试用例。
 
 测试用例如下：
@@ -2099,7 +2099,7 @@ DoubleStackProcessor类的操作符堆栈的元素类型需要由char改为Strin
 先后分别修改DoubleStackProcessor和Expression的测试代码和产品代码。
 
 ### 8.3.1 DoubleStackProcessor
-### 8.3.1.1 Test Cases
+#### 8.3.1.1 Test Cases
 为了做到小步，先把DoubleStackProcessorTest类中原有的测试用例方法名都加“_2”，等全部改好了以后，再删掉这些不再有用的测试用例。
 
 先将DoubleStackProcessor类的操作符堆栈的元素类型由char改为String，保证已有的测试用例能够测试通过，再增加“幂”操作符功能。
@@ -3322,5 +3322,212 @@ delete操作修改的是两个对象引用共同指向的内存。operatorBuffer
     }
 ```
 
-## 8.4 negative integer
+## 8.5 negative integer
 表达式支持负整数。
+
+代码包路径：fayelab.tdd.arithmetic.doublestack.negint
+
+由Expression完成负数的解析。负号的判断方法是，首先它是一个“-”，其次，“-”是表达式的开头或者“-”前面是左括号。  
+因为操作数要支持负号，DoubleStackProcessor类中的allDigits()方法需要修改。
+
+先后分别修改DoubleStackProcessor和Expression的测试代码和产品代码。
+
+### 8.5.1 DoubleStackProcessor
+操作数支持负号。
+
+#### 8.5.1.1 Test Cases
+测试用例如下：
+```
+16. -10  (操作数支持负号)
+```
+
+#### 8.5.1.2 Coding
+##### 8.5.1.2.1 Test Case 16：-10
+操作数支持负号。
+
+###### 8.5.1.2.1.1 Add a Test
+```java
+    public void test_negative_num()
+    {
+        dsp.process("-10");
+        
+        assertEquals(asList(-10), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
+```
+
+###### 8.5.1.2.1.2 Write the Code
+allDigits()方法命名不再合适，改为isInteger()。
+
+```java
+    public void process(String item)
+    {
+        if(isInteger(item))
+        {
+            processOperand(item);
+        }
+        else
+        {
+            processOperator(item);
+        }
+    }
+
+    private boolean isInteger(String str)
+    {
+        return Pattern.matches("-?+\\d+", str);
+    }
+```
+
+###### 8.5.1.2.1.3 Refactor the Code
+无。
+
+### 8.5.2 Expression
+完成负数的解析。负号的判断方法是，首先它是一个“-”，其次，“-”是表达式的开头或者“-”前面是左括号。
+
+#### 8.5.2.1 Test Cases
+测试用例如下：
+```
+10. "-12"   (eval()中增加表达式以负号开头的处理逻辑)
+11. "(-12)" (eval()中增加负号前面是左括号的处理逻辑)
+```
+
+#### 8.5.2.2 Coding
+##### 8.5.2.2.1 Test Case 16："-12"
+eval()中增加表达式以负号开头的处理逻辑。
+
+###### 8.5.2.2.1.1 Add a Test
+```java
+    public void test_negative_num()
+    {
+        dsp.process("-10");
+        
+        assertEquals(asList(-10), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
+```
+
+###### 8.5.2.2.1.2 Write the Code
+Expression类：
+```java
+    public int eval()
+    {
+        StringBuffer digitBuffer = new StringBuffer();
+        StringBuffer operatorBuffer = new StringBuffer();
+        
+        while(ctx.exprNotEnd())
+        {
+            char c = ctx.nextChar();
+            if('(' == c)
+            {
+                //else operatorBuffer.length() == 0 when operator followed by left parenthesis
+                processOperator(operatorBuffer);
+                dsp.pushOperand(new Expression(ctx).eval());
+            }
+            else if(')' == c)
+            {
+                //else digitBuffer.length() == 0 when right parenthesis followed by right parenthesis
+                processOperand(digitBuffer);
+                return dsp.result();
+            }
+            else
+            {
+                if(isDigit(c))
+                {
+                    //else operatorBuffer.length() == 0 when operator followed by digit
+                    processOperator(operatorBuffer);
+                    digitBuffer.append(c);
+                }
+                else if(isMinusLeadingExpr(c))
+                {
+                    digitBuffer.append(c);
+                }
+                else
+                {
+                    //else digitBuffer.length() == 0 when right parenthesis followed by an operator
+                    processOperand(digitBuffer);
+                    operatorBuffer.append(c);
+                }
+            }
+        }
+        
+        //else digitBuffer.length() == 0 when expr ends with right parenthesis
+        processOperand(digitBuffer);
+        return dsp.result();
+    }
+
+    private boolean isMinusLeadingExpr(char c)
+    {
+        return c == '-' && ctx.isCurCharLeadingExpr();
+    }
+```
+
+Context类：
+```java
+    boolean isCurCharLeadingExpr()
+    {
+        return curIdx == 1;
+    }
+```
+
+###### 8.5.2.2.1.3 Refactor the Code
+无。
+
+##### 8.5.2.2.2 Test Case 17："(-12)"
+eval()中增加负号前面是左括号的处理逻辑。
+
+###### 8.5.2.2.2.1 Add a Test
+```java
+    public void test_expr_with_minus_when_negative_num_wrapped_with_parentheses()
+    {
+        Expression expr = new Expression("(-12)");
+        assertEquals(-12, expr.eval());
+    }
+```
+
+###### 8.5.2.2.2.2 Write the Code
+Expression类：
+```java
+    private boolean isMinusLeadingExpr(char c)
+    {
+        return c == '-' && (ctx.isCurCharLeadingExpr() || '(' == ctx.prevChar());
+    }
+```
+
+Context类：
+```java
+    public char prevChar()
+    {
+        return expr.charAt(curIdx - 2);
+    }
+```
+
+###### 8.5.2.2.2.3 Refactor the Code
+无。
+
+#### 8.5.2.3 Test Case：Final
+至此支持负整数的代码已全部实现。这里只是用一些复杂的测试用例验证一下。
+```java
+    public void test_expr_with_minus()
+    {
+        Expression expr = new Expression("((12))");
+        assertEquals(12, expr.eval());
+        
+        Expression expr2 = new Expression("-10+20");
+        assertEquals(10, expr2.eval());
+        
+        Expression expr3 = new Expression("(-10)+20");
+        assertEquals(10, expr3.eval());
+        
+        Expression expr4 = new Expression("20+(-10)");
+        assertEquals(10, expr4.eval());
+        
+        Expression expr5 = new Expression("(-11+12)*1-15+12/2");
+        assertEquals(-8, expr5.eval());
+        
+        Expression expr6 = new Expression("(11+12)*(-1)-(15+12/2)");
+        assertEquals(-44, expr6.eval());
+        
+        Expression expr7 = new Expression("((12+(-11))*2-11)*3");
+        assertEquals(-27, expr7.eval());
+    }
+```
