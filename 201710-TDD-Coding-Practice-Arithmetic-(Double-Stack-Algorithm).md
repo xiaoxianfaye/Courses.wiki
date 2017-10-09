@@ -1142,7 +1142,7 @@ DoubleStackProcessor.java
 首先，在整个递归调用中，需要一直准确地记录读取表达式字符串的当前位置(curIdx)。但在Java语言中int值是无法在递归调用中传递的，所以引入一个Context对象，包含curIdx。  
 其次，递归调用时Expression的构造方法肯定要传入子表达式字符串(expr)，所以把expr和curIdx封装为Context对象。
 
-暂时注释掉上面的测试用例，增加Context相关的测试用例。
+暂时注释掉上面的括号相关的测试用例，增加Context相关的测试用例。
 ```java
     public void test_expr_context()
     {
