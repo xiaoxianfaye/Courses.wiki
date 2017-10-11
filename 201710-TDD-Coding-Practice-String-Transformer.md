@@ -226,6 +226,6 @@ public class PresenterTest extends TestCase
     * 表达到位：层次分明、表现意图；跟问题领域的概念、规则相吻合；  
     * 安全可靠：状态、时序管理得当；具有必要的测试安全网络。
 
-代码包路径：fayelab.tdd.transformer.original
+代码包路径：fayelab.tdd.stringtransformer.original
 
 # 8 Homework
