@@ -92,7 +92,6 @@ A：操作数栈的最大长度是3，操作符栈的最大长度是2。
 
 ## 5.2 DoubleStackProcessor
 ### 5.2.1 Test Cases
-让学员思考DoubleStackProcessor的测试用例该如何设计。
 ```
 1.  3      (驱动出Operand Stack相关代码)
 2.  3+     (驱动出Operator Stack相关代码)
@@ -952,7 +951,6 @@ import java.util.function.BiFunction;
 
 ## 5.3 Expression
 ### 5.3.1 Test Cases
-让学员思考Expression的测试用例该如何设计。
 ```
 1. "3"       (驱动出Expression的主体代码和dsp.result()方法)
 2. "1+2"     (驱动出dsp.result()方法中关于Operator Stack非空的条件判断)

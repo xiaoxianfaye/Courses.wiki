@@ -95,15 +95,137 @@ Robert C. Martin也是《Clean Code》、《Agile Software Development, Principl
 # 4 Analysis
 **分析**：定义清楚问题是什么。
 
-字符串转换器：String Transformer
+Problem Domain：String Transformer based on UI
 
-
+* 字符串转换器：String Transformer
+* 源字符串：Source String
+* 结果字符串：Result String
+* 可用转换器：Available Transformers，Upper|Lower|TrimPrefixSpaces，单选
+* 转换器链：Transformer Chain，从上到下的顺序，单选
+* 构造转换器链：  
+    * Add：在可用转换器中选择一个转换器，点击Add按钮，转换器链增加选中的转换器到列表末尾，可用转换器保持不变。如果添加了转换器链中已存在的转换器，不做任何反应。
+    * Remove：在转换器链中选择一个转换器，点击Remove按钮，转换器链中去除选中的转换器，可用转换器保持不变。
+    * Remove All：直接从转换器链中去除所有转换器，可用转换器保持不变。
+    * 以上操作方式只是当前的选择，可以根据项目统一界面风格或规范做出别的选择，保证用户操作友好和逻辑严密即可。
+* 应用转换器链：Apply，当源字符串不为空且转换器链不为空时，点击Apply按钮，按照转换器链中从上到下的顺序依次应用转换器到源字符串上，得到最终的结果字符串。
 
 # 5 Design
 **设计**：问题分析清楚以后，提出解决问题的逻辑框架。
 
+## 5.1 Layered System
+根据《测试总线势在必行》“Bypassing the UI”一节中的Figure 2，设计如下：
+
+![design layered system](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20Transformer/Images/design_layered_system.jpg)
+
+* View(视图层)：Layout、Accept User Input / Output to User
+* Presenter(表示层)：Client-side Presentation、Validation、Calculation
+* Business Logic(业务逻辑层)：Business Logic
+
+## 5.2 OOD
+### 5.2.1 Presenter
+#### 5.2.1.1 Test Scenario
+![design presenter test scenario](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20Transformer/Images/design_presenter_test_scenario.jpg)
+
+#### 5.2.1.2 Product Scenario
+![design presenter product scenario](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20Transformer/Images/design_presenter_product_scenario.jpg)
+
+### 5.2.2 BusinessLogic
+![design businesslogic](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20Transformer/Images/design_businesslogic.jpg)
+
+### 5.2.3 Global View
+![design global view](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20Transformer/Images/design_global_view.jpg)
+
 # 6 Implementation
+## 6.1 Instructions
+1. TDD三步军规、小步。
+2. 测试：  
+    * 始终选择当前最有价值的测试用例；  
+    * 测试三步曲：Environment、Action、Verify；  
+    * 不要忘了测试代码也需要重构；  
+    * 合理使用TestSuite。
+3. 规范：  
+    * 代码目录规范：testsrc、src；  
+    * 类名命名规范：XyzTest、Xyz。
+4. 每次修改代码，都运行一下测试用例，注意**红绿绿**的节奏。
+5. 写代码应做到：  
+    * 简洁明了：概念定义清晰、准确；简明清晰地表达语义；  
+    * 表达到位：层次分明、表现意图；跟问题领域的概念、规则相吻合；  
+    * 安全可靠：状态、时序管理得当；具有必要的测试安全网络。
+6. 开始写一个测试用例前，先让学员思考如何写测试、如何验证。
+
+## 6.2 Presenter
+### 6.2.1 Test Cases
+```
+1. test_init
+2. test_add_a_transformer 
+3. test_remove_a_transformer
+4. test_apply_a_transformer
+5. test_remove_all_transformers 
+6. test_add_two_same_transformers
+7. test_apply_when_source_string_is_empty
+8. test_apply_when_chain_is_empty
+```
+
+### 6.2.2 Coding
+#### 6.2.2.1 Test Case 1：test_init
+由BusinessLogic提供的AllTransIds经由Presenter推送给View。在View这一层验证View拿到的availableTransIds是否和BusinessLogic提供的AllTransIds一样。
+
+##### 6.2.2.1.1 Add a Test
+```java
+import junit.framework.TestCase;
+
+import static java.util.Arrays.asList;
+
+public class PresenterTest extends TestCase
+{
+    public void test_init()
+    {
+        ViewStub viewStub = new ViewStub();
+        BusinessLogicStub businessLogicStub = new BusinessLogicStub();
+        Presenter presenter = new Presenter(viewStub, businessLogicStub);
+        
+        presenter.init();
+        
+        assertEquals(asList("Upper", "Lower", "TrimPrefixSpaces"), viewStub.getAvailableTransIds());
+    }
+}
+```
+
+* 根据之前的设计，在测试场景下，用viewStub和businessLogicStub构造Presenter。
+* 要在view这一层验证availableTransIds是否正确，如果只在Presenter这一层判断，无法验证Presenter和View是否正确地进行了交互。
+* viewStub.getAvailableTransIds()是测试辅助方法，不是View接口方法。可以这样思考，假设viewStub.getAvailableTransIds()是View接口方法，View接口是给Presenter使用的，那么站在Presenter的角度是否需要使用View接口的这个方法呢？Presenter需要从View获取availableTransIds吗？不需要。
+
+##### 6.2.2.1.2 Write the Code
+
+
+##### 6.2.2.1.3 Refactor the Code
+
+#### 6.2.2.2 Test Case 2：test_add_a_transformer
+#### 6.2.2.3 Test Case 3：test_remove_a_transformer
+#### 6.2.2.4 Test Case 4：test_apply_a_transformer
+#### 6.2.2.5 Test Case 5：test_remove_all_transformers
+#### 6.2.2.6 Test Case 6：test_add_two_same_transformers
+#### 6.2.2.7 Test Case 7：test_apply_when_source_string_is_empty
+#### 6.2.2.8 Test Case 8：test_apply_when_chain_is_empty
 
 # 7 Summary
+请学员先总结一下。
+
+1. TDD三步军规、小步。
+2. 测试：  
+    * 始终选择当前最有价值的测试用例；  
+    * 测试三步曲：Environment、Action、Verify；  
+    * 不要忘了测试代码也需要重构；  
+    * 合理使用TestSuite。
+3. 规范：  
+    * 代码目录规范：testsrc、src；  
+    * 类名命名规范：XyzTest、Xyz。
+4. 每次修改代码，都运行一下测试用例，注意**红绿绿**的节奏。
+5. 写代码应做到：  
+    * 简洁明了：概念定义清晰、准确；简明清晰地表达语义；  
+    * 表达到位：层次分明、表现意图；跟问题领域的概念、规则相吻合；  
+    * 安全可靠：状态、时序管理得当；具有必要的测试安全网络。
+
+代码包路径：fayelab.tdd.transformer.original
 
 # 8 Homework
