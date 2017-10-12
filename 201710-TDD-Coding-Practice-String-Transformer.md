@@ -854,7 +854,7 @@ ViewStub测试桩类需要实现View接口的新方法onEmptyChainInput()。如�
 到这里，Presenter类已完成。
 
 ## 6.3 BusinessLogicImpl
-实现转换业务逻辑。
+实现字符串转换业务逻辑。
 
 ### 6.3.1 Test Cases
 ```
@@ -1106,7 +1106,7 @@ public class BusinessLogicImplTest extends TestCase
 ```
 
 ##### 6.3.2.4.3 Refactor the Code
-用Java8的Stream特性重构transform()方法代码。
+用Java8的Stream特性重构transform()方法。
 ```java
     public String transform(String sourceStr, List<String> transIds)
     {
@@ -1115,9 +1115,215 @@ public class BusinessLogicImplTest extends TestCase
     }
 ```
 
+#### 6.3.2.5 Test Case 5：test_get_all_transIds
+获得所有转换器ID。
 
+##### 6.3.2.5.1 Add a Test
+```java
+    public void test_get_all_transIds()
+    {
+        assertEquals(asList("Upper", "Lower", "TrimPrefixSpaces"), impl.getAllTransIds());
+    }
+```
 
+##### 6.3.2.5.2 Write the Code
+```java
+    public List<String> getAllTransIds()
+    {
+        return transIdAndFuncMap.keySet().stream().collect(toList());
+    }
+```
 
+##### 6.3.2.5.3 Refactor the Code
+无。
+
+#### 6.3.2.6 Let BusinessLogicImpl Implement BusinessLogic Interface
+让BusinessLogicImp实现BusinessLogic接口，是为了把BusinessLogicImpl和Presenter联系起来。在transform()和getAllTransIds()方法签名上方加上“@Override”即可。
+
+```java
+public class BusinessLogicImpl implements BusinessLogic
+{
+    ...
+
+    @Override
+    public String transform(String sourceStr, List<String> transIds)
+    {
+        return transIds.stream().reduce(sourceStr, 
+                (resultStr, transId) -> transIdAndFuncMap.get(transId).apply(resultStr));
+    }
+
+    @Override
+    public List<String> getAllTransIds()
+    {
+        return transIdAndFuncMap.keySet().stream().collect(toList());
+    }
+
+    ...
+}
+```
+
+到这里，BusinessLogicImpl类已完成。
+
+## 6.4 Test Suite
+```java
+import junit.framework.Test;
+import junit.framework.TestSuite;
+
+public class AllTests
+{
+    public static Test suite()
+    {
+        TestSuite suite = new TestSuite(AllTests.class.getName());
+        //$JUnit-BEGIN$
+        suite.addTestSuite(BusinessLogicImplTest.class);
+        suite.addTestSuite(PresenterTest.class);
+        //$JUnit-END$
+        return suite;
+    }
+}
+```
+
+## 6.5 ViewImpl
+### 6.5.1 ViewImpl containing layout only
+代码详见[ViewImpl(Only Layout, Modify Package).java](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Reference/ViewImpl(Only%20Layout%2C%20Modify%20Package).java)。注意可能需要修改包路径。运行起来，如下图所示：
+
+![viewimpl only layout](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/viewimpl_only_layout.jpg)
+
+### 6.5.2 Let ViewImpl Implement View Interface
+```java
+public class ViewImpl extends JFrame implements View
+{
+    ...
+
+    @Override
+    public void presentAvailableTransIds(List<String> transIds)
+    {
+        lstAvailableTransformers.setListData(transIds.toArray(new String[] {}));
+    }
+
+    @Override
+    public String getSelectedAvailableTransId()
+    {
+        return lstAvailableTransformers.getSelectedValue();
+    }
+
+    @Override
+    public void presentChainTransIds(List<String> transIds)
+    {
+        lstTransformerChain.setListData(transIds.toArray(new String[] {}));
+    }
+
+    @Override
+    public String getSelectedChainTransId()
+    {
+        return lstTransformerChain.getSelectedValue();
+    }
+
+    @Override
+    public String getSourceStr()
+    {
+        return txtSourceStr.getText();
+    }
+
+    @Override
+    public void presentResultStr(String str)
+    {
+        txtResultStr.setText(str);
+    }
+
+    @Override
+    public void onEmptySourceStrInput()
+    {
+        JOptionPane.showMessageDialog(this, "Enter a source string, please.");
+        txtSourceStr.requestFocus();
+    }
+
+    @Override
+    public void onEmptyChainInput()
+    {
+        JOptionPane.showMessageDialog(this, "Specify the transformer chain, please.");
+    }
+
+    ...
+}
+```
+
+### 6.5.3 Implement Event Action Methods of ViewImpl
+ViewImpl的各个事件响应方法的实现都是简单委托给Presenter来做。  
+
+通过set方式将Presenter注入到ViewImpl中。之所以不直接在ViewImpl的构造方法中创建Presenter，是因为创建Presenter对象需要有View和BusinessLogic。如果直接在ViewImpl的构造方法中创建Presenter，View就要知道BusinessLogic，而View本来是不需要知道BusinessLogic的。
+
+在Presenter的构造方法中调用view.setPresenter()方法，真正建立Presenter和View的联系。而Presenter只知道View接口，因此setPresenter()是View的接口方法。ViewStub也需要增加一个setPresenter()接口方法的空实现。
+
+在ViewImpl类中增加setPresenter()方法注入Presenter，并实现各个事件响应方法。
+```java
+    private Presenter presenter;
+
+    @Override
+    public void setPresenter(Presenter presenter)
+    {
+        this.presenter = presenter;
+    }
+
+    private void btnAdd_actionPerformed(ActionEvent e)
+    {
+        presenter.addTransformer();
+    }
+
+    private void btnRemove_actionPerformed(ActionEvent e)
+    {
+        presenter.removeTransformer();
+    }
+
+    private void btnRemoveAll_actionPerformed(ActionEvent e)
+    {
+        presenter.removeAllTransformers();
+    }
+
+    private void btnApply_actionPerformed(ActionEvent e)
+    {
+        presenter.applyTransformerChain();
+    }
+```
+
+在View接口中增加setPresenter()方法。
+```java
+    void setPresenter(Presenter presenter);
+```
+
+ViewStub测试桩类需要实现View接口的新方法setPresenter()，实现为空方法即可。
+```java
+    @Override
+    public void setPresenter(Presenter presenter)
+    {
+    }
+```
+
+在Presenter类的构造方法中调用View接口的setPresenter()方法，把自己注入到View中，真正建立Presenter和View的联系。
+```java
+    public Presenter(View view, BusinessLogic businessLogic)
+    {
+        this.view = view;
+        this.businessLogic = businessLogic;
+        
+        this.view.setPresenter(this);
+    }
+```
+
+### 6.5.4 Assembly
+```java
+    public static void main(String[] args)
+    {
+        ViewImpl viewImpl = new ViewImpl();
+        BusinessLogic businessLogicImpl = new BusinessLogicImpl();
+        Presenter presenter = new Presenter(viewImpl, businessLogicImpl);
+        presenter.init();
+        
+        centerShow(viewImpl);
+    }
+```
+
+到这里，ViewImpl类已完成。整个字符串转换器也全部完成。
 
 # 7 Summary
 请学员先总结一下。
@@ -1140,3 +1346,8 @@ public class BusinessLogicImplTest extends TestCase
 代码包路径：fayelab.tdd.stringtransformer.original
 
 # 8 Homework
+1. 【必选】字符串转换器支持“Reverse”转换。举个例子：
+    ```
+    “Hello, world!”-- Reverse -->“!dlrow , olleH”。
+    ```
+2. 【必选】增加“Add All”(添加所有转换器)功能。不需要在界面上添加按钮，只需要添加逻辑即可。

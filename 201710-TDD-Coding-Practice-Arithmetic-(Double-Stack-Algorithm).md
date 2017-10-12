@@ -1277,7 +1277,7 @@ public class Expression
     }
 ```
 
-## 5.4 Test Suites
+## 5.4 Test Suite
 ```java
 import junit.framework.Test;
 import junit.framework.TestSuite;
