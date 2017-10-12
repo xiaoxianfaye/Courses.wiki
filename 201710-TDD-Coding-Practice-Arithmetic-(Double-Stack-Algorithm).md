@@ -702,7 +702,7 @@ import java.util.Map;
 import java.util.HashMap;
 import java.util.function.BiFunction;
 
-    private static Map<Character, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap= null;
+    private static Map<Character, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap = null;
     
     static
     {
@@ -868,7 +868,7 @@ import java.util.function.BiFunction;
 
 ##### 5.2.2.9.2 Write the Code
 ```java
-    private static Map<Character, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap= null;
+    private static Map<Character, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap = null;
     
     static
     {
@@ -901,7 +901,7 @@ import java.util.function.BiFunction;
 
 ##### 5.2.2.10.2 Write the Code
 ```java
-    private static Map<Character, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap= null;
+    private static Map<Character, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap = null;
     
     static
     {
@@ -934,7 +934,7 @@ import java.util.function.BiFunction;
 
 ##### 5.2.2.11.2 Write the Code
 ```java
-    private static Map<Character, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap= null;
+    private static Map<Character, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap = null;
     
     static
     {
@@ -1391,7 +1391,7 @@ public class AllTests
 
 ##### 8.1.2.2.2 Write the Code
 ```java
-    private static Map<Character, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap= null;
+    private static Map<Character, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap = null;
     
     static
     {
@@ -2169,7 +2169,7 @@ DoubleStackProcessor类的操作符堆栈的元素类型需要由char改为Strin
 
 新增操作符数据类型为字符串的operatorAndFuncMap和operatorAndPrioritiyMap。
 ```java
-    private static Map<String, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap= null;
+    private static Map<String, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap = null;
     
     static
     {
@@ -2842,7 +2842,7 @@ eval()中增加右括号紧跟右括号的处理逻辑。此时digitBuffer长度
 
 ####### 8.3.2.1.2.2.2 Write the Code
 ```java
-    private static Map<String, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap= null;
+    private static Map<String, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap = null;
     
     static
     {

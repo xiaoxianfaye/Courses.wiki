@@ -159,11 +159,11 @@ Problem Domain：String Transformer based on UI
 1. test_init
 2. test_add_a_transformer 
 3. test_remove_a_transformer
-4. test_apply_a_transformer
+4. test_apply_transformer_chain
 5. test_remove_all_transformers 
 6. test_add_two_same_transformers
-7. test_apply_when_source_string_is_empty
-8. test_apply_when_chain_is_empty
+7. test_apply_transformer_chain_when_source_string_is_empty
+8. test_apply_transformer_chain_when_chain_is_empty
 ```
 
 ### 6.2.2 Coding
@@ -171,6 +171,9 @@ Problem Domain：String Transformer based on UI
 由BusinessLogic提供的AllTransIds经由Presenter推送给View。在View这一层验证View拿到的availableTransIds是否和BusinessLogic提供的AllTransIds一样。
 
 ##### 6.2.2.1.1 Add a Test
+1. 根据之前的设计，在测试场景下，用viewStub和businessLogicStub构造Presenter。
+2. 要在view这一层验证availableTransIds是否正确，如果只在Presenter这一层判断，无法验证Presenter和View是否正确地进行了交互。
+
 ```java
 import junit.framework.TestCase;
 
@@ -191,22 +194,930 @@ public class PresenterTest extends TestCase
 }
 ```
 
-* 根据之前的设计，在测试场景下，用viewStub和businessLogicStub构造Presenter。
-* 要在view这一层验证availableTransIds是否正确，如果只在Presenter这一层判断，无法验证Presenter和View是否正确地进行了交互。
-* viewStub.getAvailableTransIds()是测试辅助方法，不是View接口方法。可以这样思考，假设viewStub.getAvailableTransIds()是View接口方法，View接口是给Presenter使用的，那么站在Presenter的角度是否需要使用View接口的这个方法呢？Presenter需要从View获取availableTransIds吗？不需要。
-
 ##### 6.2.2.1.2 Write the Code
+首先，让代码编译通过。
 
+1. 增加ViewStub、BusinessLogicStub测试桩类。
+2. 增加Presenter类。
+3. 增加Presenter类的构造方法，注意构造参数应该是“View view”和“BusinessLogic businessLogic”，而不是“ViewStub viewStub”和“BusinessLogicStub businessLogicStub”。可以从两个方面来思考这个问题。一方面，Presenter其实是不知道自己身处测试场景还是产品场景，它看到的只是View和BusinessLogic；另一方面，Presenter是产品代码，不能引用测试代码。
+4. 增加View和BusinessLogic接口类。
+5. 让ViewStub测试桩类实现View接口，让BusinessLogicStub测试桩类实现BusinessLogic接口。
+6. 在Presenter类中增加init()方法。
+7. getAvailableTransIds()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。可以这样思考，假设viewStub.getAvailableTransIds()是View接口方法，View接口是给Presenter使用的，那么站在Presenter的角度是否需要使用View接口的这个方法呢？Presenter需要从View获取availableTransIds吗？不需要。
+
+ViewStub测试桩类：
+```java
+import java.util.List;
+
+public class ViewStub implements View
+{
+    public List<String> getAvailableTransIds()
+    {
+        return null;
+    }
+}
+```
+
+BusinessLogicStub测试桩类：
+```java
+public class BusinessLogicStub implements BusinessLogic
+{
+
+}
+```
+
+Presenter类：
+```java
+public class Presenter
+{
+    public Presenter(View view, BusinessLogic businessLogic)
+    {
+        
+    }
+
+    public void init()
+    {
+        
+    }
+}
+```
+
+View接口：
+```java
+public interface View
+{
+
+}
+```
+
+BusinessLogic接口：
+```java
+public interface BusinessLogic
+{
+
+}
+```
+
+再让测试快速通过。
+
+Presenter类，由BusinessLogic提供的AllTransIds经由Presenter推送给View。
+```java
+public class Presenter
+{
+    private View view;
+    private BusinessLogic businessLogic;
+
+    public Presenter(View view, BusinessLogic businessLogic)
+    {
+        this.view = view;
+        this.businessLogic = businessLogic;
+    }
+
+    public void init()
+    {
+        view.presentAvailableTransIds(businessLogic.getAllTransIds());
+    }
+}
+```
+
+View接口增加presentAvailableTransIds()方法。
+```java
+public interface View
+{
+    void presentAvailableTransIds(List<String> transIds);
+}
+```
+
+ViewStub测试桩类需要实现View接口的新方法presentAvailableTransIds()，把该方法传入的transIds保存到availableTransIds，并在getAvailableTransIds()方法中直接返回availableTransIds。这是一种打桩的方法，证明presentAvailableTransIds()方法确实被presenter产品代码调用过。
+```java
+public class ViewStub implements View
+{
+    private List<String> availableTransIds;
+
+    @Override
+    public void presentAvailableTransIds(List<String> transIds)
+    {
+        availableTransIds = transIds;
+    }
+    
+    public List<String> getAvailableTransIds()
+    {
+        return availableTransIds;
+    }
+}
+```
+
+BusinessLogic接口增加getAllTransIds()方法。
+```java
+import java.util.List;
+
+public interface BusinessLogic
+{
+    List<String> getAllTransIds();
+}
+```
+
+BusinessLogicStub测试桩类需要实现BusinessLogic接口的新方法getAllTransIds()。看上去BusinessLogicStub.getAllTransIds()似乎做了产品代码要做的事情。但这里其实还是打桩。因为allTransId有可能来自于分布式的服务端、数据库或者文件。在TDD开发时，这些耦合都要解除，否则无法测试。
+```java
+import java.util.List;
+
+import static java.util.Arrays.asList;
+
+public class BusinessLogicStub implements BusinessLogic
+{
+    @Override
+    public List<String> getAllTransIds()
+    {
+        return asList("Upper", "Lower", "TrimPrefixSpaces");
+    }
+}
+```
 
 ##### 6.2.2.1.3 Refactor the Code
+无。
 
 #### 6.2.2.2 Test Case 2：test_add_a_transformer
+模拟用户在“Available Transformers”中选中了“Upper”条目，并点击了“Add>>”按钮，在“Transformer Chain”中应该出现一个“Upper”条目。
+
+##### 6.2.2.2.1 Add a Test
+```java
+    public void test_add_a_transformer()
+    {
+        ViewStub viewStub = new ViewStub();
+        BusinessLogicStub businessLogicStub = new BusinessLogicStub();
+        Presenter presenter = new Presenter(viewStub, businessLogicStub);
+        presenter.init();
+        
+        viewStub.setSelectedAvailableTransId("Upper");
+
+        presenter.addTransformer();
+        
+        assertEquals(asList("Upper"), viewStub.getChainTransIds());
+    }
+```
+
+setSelectedAvailableTransId()和getChainTransIds()都是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
+
+##### 6.2.2.2.2 Write the Code
+Presenter类，增加addTransformer()方法，增加chainTransIds成员变量，将选中的availableTransId加入其中，并将chainTransIds推送给View显示。
+```java
+    private List<String> chainTransIds = new ArrayList<>();
+
+    public void addTransformer()
+    {
+        chainTransIds.add(view.getSelectedAvailableTransId());
+        view.presentChainTransIds(chainTransIds);
+    }
+```
+
+View接口增加getSelectedAvailableTransId()和presentChainTransIds()方法。
+```java
+    String getSelectedAvailableTransId();
+
+    void presentChainTransIds(List<String> transIds);
+```
+
+ViewStub测试桩类需要实现View接口的新方法getSelectedAvailableTransId()和presentChainTransIds()。在getSelectedAvailableTransId()方法中返回在setSelectedAvailableTransId()方法中保存下来的selectedAvailableTransId成员变量。在getChainTransIds()中返回在presentChainTransIds()方法中保存下来的chainTransIds成员变量。这还是一种打桩的方法，证明getSelectedAvailableTransId()方法和presentChainTransIds()方法确实被presenter产品代码调用过。
+```java
+    private String selectedAvailableTransId;
+    private List<String> chainTransIds;
+
+    @Override
+    public String getSelectedAvailableTransId()
+    {
+        return selectedAvailableTransId;
+    }
+
+    public void setSelectedAvailableTransId(String transId)
+    {
+        selectedAvailableTransId = transId;
+    }
+
+    @Override
+    public void presentChainTransIds(List<String> transIds)
+    {
+        chainTransIds = transIds;
+    }
+
+    public List<String> getChainTransIds()
+    {
+        return chainTransIds;
+    }
+```
+
+##### 6.2.2.2.3 Refactor the Code
+重构测试代码。PresenterTest类抽取setUp()方法。
+```java
+public class PresenterTest extends TestCase
+{
+    private ViewStub viewStub;
+    private BusinessLogicStub businessLogicStub;
+    private Presenter presenter;
+
+    @Override
+    protected void setUp()
+    {
+        viewStub = new ViewStub();
+        businessLogicStub = new BusinessLogicStub();
+        presenter = new Presenter(viewStub, businessLogicStub);
+
+        presenter.init();
+    }
+    
+    public void test_init()
+    {
+        assertEquals(asList("Upper", "Lower", "TrimPrefixSpaces"), viewStub.getAvailableTransIds());
+    }
+    
+    public void test_add_a_transformer()
+    {
+        viewStub.setSelectedAvailableTransId("Upper");
+        
+        presenter.addTransformer();
+        
+        assertEquals(asList("Upper"), viewStub.getChainTransIds());
+    }
+}
+```
+
 #### 6.2.2.3 Test Case 3：test_remove_a_transformer
-#### 6.2.2.4 Test Case 4：test_apply_a_transformer
+首先要Add一个Transformer到Transformer Chain中，然后模拟用户在“Transformer Chain”中选中了“Upper”条目，并点击了“Remove<<”按钮，“Transformer Chain”应该为空。
+
+##### 6.2.2.3.1 Add a Test
+```java
+    public void test_remove_a_transformer()
+    {
+        viewStub.setSelectedAvailableTransId("Upper");
+        presenter.addTransformer();
+        
+        viewStub.setSelectedChainTransId("Upper");
+        
+        presenter.removeTransformer();
+        
+        assertEquals(asList(), viewStub.getChainTransIds());
+    }
+```
+
+setSelectedChainTransId()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
+
+##### 6.2.2.3.2 Write the Code
+Presenter类，增加removeTransformer()方法，从chainTransIds中去除选中的chainTransId，并将chainTransIds推送给View显示。
+```java
+    public void removeTransformer()
+    {
+        chainTransIds.remove(view.getSelectedChainTransId());
+        view.presentChainTransIds(chainTransIds);
+    }
+```
+
+View接口增加getSelectedChainTransId()方法。
+```java
+    String getSelectedChainTransId();
+```
+
+ViewStub测试桩类需要实现View接口的新方法getSelectedChainTransId()。在getSelectedChainTransId()方法中返回在setSelectedChainTransId()方法中保存下来的selectedChainTransId成员变量，证明getSelectedChainTransId()方法和presentChainTransIds()方法确实被presenter产品代码调用过。
+```java
+    private String selectedChainTransId;
+
+    @Override
+    public String getSelectedChainTransId()
+    {
+        return selectedChainTransId;
+    }
+
+    public void setSelectedChainTransId(String transId)
+    {
+        selectedChainTransId = transId;
+    }
+```
+
+##### 6.2.2.3.3 Refactor the Code
+无。
+
+#### 6.2.2.4 Test Case 4：test_apply_transformer_chain
+首先要Add一个Transformer到Transformer Chain中，然后模拟用户输入源字符串，点击“Apply”按钮，View中应该可以看到转换后的结果字符串。
+
+##### 6.2.2.4.1 Add a Test
+```java
+    public void test_apply_transformer_chain()
+    {
+        viewStub.setSelectedAvailableTransId("Upper");
+        presenter.addTransformer();
+        viewStub.setSourceStr("Hello, world!");
+        
+        presenter.applyTransformerChain();
+        
+        assertEquals("HELLO, WORLD!", viewStub.getResultStr());
+    }
+```
+
+setSourceStr()和getResultStr()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
+
+##### 6.2.2.4.2 Write the Code
+Presenter类，增加applyTransformerChain()方法，从View获取源字符串，跟chainTransIds一起传给businessLogic进行转换，并将转换后的结果字符串推送给View显示。
+```java
+    public void applyTransformerChain()
+    {
+        view.presentResultStr(businessLogic.transform(view.getSourceStr(), chainTransIds));
+    }
+```
+
+View接口增加getSourceStr()和presentResultStr()方法。
+```java
+    String getSourceStr();
+
+    void presentResultStr(String str);
+```
+
+ViewStub测试桩需要实现View接口的新方法getSourceStr()和presentResultStr()。在getSourceStr()方法中返回在setSourceStr()方法中保存下来的sourceStr成员变量。在getResultStr()方法中返回在presentResultStr()方法中保存下来的resultStr成员变量。证明getSourceStr()方法和presentResultStr()方法确实被presenter产品代码调用过。
+```java
+    private String sourceStr;
+    private String resultStr;
+
+    @Override
+    public String getSourceStr()
+    {
+        return sourceStr;
+    }
+    
+    public void setSourceStr(String str)
+    {
+        sourceStr = str;
+    }
+
+    @Override
+    public void presentResultStr(String str)
+    {
+        resultStr = str;
+    }
+
+    public String getResultStr()
+    {
+        return resultStr;
+    }
+```
+
+BusinessLogic接口增加transform()方法。
+```java
+    String transform(String sourceStr, List<String> chainTransIds);
+```
+
+BusinessLogicStub测试桩类需要实现BusinessLogic接口的新方法transform()。这里容易出现两类问题：  
+第一类：把转换逻辑写在了Presenter中。这是不对的，因为根据前面的设计，真正的转换逻辑应该在BusinessLogicImpl中实现。但此时也不应该在BusinessLogicImpl中写转换逻辑，因为现在是在测试驱动开发Presenter，所以只需要在BusinessLogicStub中打桩就可以了，不需要实现真正的转换逻辑。而且转换逻辑有可能在分布式的服务端实现。在TDD开发时，这些耦合都要解除，否则无法测试。  
+第二类：把转换逻辑写在了BusinessLogicStub中。这也是不对的。因为真正的转换逻辑是产品代码，不应该写在测试代码中。
+```java
+    @Override
+    public String transform(String sourceStr, List<String> chainTransIds)
+    {
+        return "HELLO, WORLD!";
+    }
+```
+
+##### 6.2.2.4.3 Refactor the Code
+无。
+
 #### 6.2.2.5 Test Case 5：test_remove_all_transformers
+首先要Add一个或多个Transformer到Transformer Chain中，然后模拟用户点击了“Remove All”按钮，“Transformer Chain”应该为空。
+
+##### 6.2.2.5.1 Add a Test
+```java
+    public void test_remove_all_transformers()
+    {
+        viewStub.setSelectedAvailableTransId("Upper");
+        presenter.addTransformer();
+        viewStub.setSelectedAvailableTransId("Lower");
+        presenter.addTransformer();
+        
+        presenter.removeAllTransformers();
+        
+        assertEquals(asList(), viewStub.getChainTransIds());
+    }
+```
+
+##### 6.2.2.5.2 Write the Code
+Presenter类，增加removeAllTransformers()方法，清空chainTransIds，并将chainTransIds推送给View显示。
+```java
+    public void removeAllTransformers()
+    {
+        chainTransIds.clear();
+        view.presentChainTransIds(chainTransIds);
+    }
+```
+
+##### 6.2.2.5.3 Refactor the Code
+无。
+
+到这里，Presenter的主要、正常逻辑已完成。下面来看一些异常处理逻辑。
+
 #### 6.2.2.6 Test Case 6：test_add_two_same_transformers
-#### 6.2.2.7 Test Case 7：test_apply_when_source_string_is_empty
-#### 6.2.2.8 Test Case 8：test_apply_when_chain_is_empty
+先Add一个Transformer到Transformer Chain中，再Add一个同样的Transformer到Transformer Chain中，“Transformer Chain”应该保持不变。
+
+##### 6.2.2.6.1 Add a Test
+```java
+    public void test_add_two_same_transformers()
+    {
+        viewStub.setSelectedAvailableTransId("Upper");
+        presenter.addTransformer();
+        viewStub.setSelectedAvailableTransId("Upper");
+        
+        presenter.addTransformer();
+        
+        assertEquals(asList("Upper"), viewStub.getChainTransIds());
+    }
+```
+
+##### 6.2.2.6.2 Write the Code
+```java
+    public void addTransformer()
+    {
+        String selectedAvailableTransId = view.getSelectedAvailableTransId();
+        if(!chainTransIds.contains(selectedAvailableTransId))
+        {
+            chainTransIds.add(selectedAvailableTransId);
+        }
+        view.presentChainTransIds(chainTransIds);
+    }
+```
+
+##### 6.2.2.6.3 Refactor the Code
+提取notExistedInChain()方法。
+```java
+    public void addTransformer()
+    {
+        String selectedAvailableTransId = view.getSelectedAvailableTransId();
+        if(notExistedInChain(selectedAvailableTransId))
+        {
+            chainTransIds.add(selectedAvailableTransId);
+        }
+        
+        view.presentChainTransIds(chainTransIds);
+    }
+
+    private boolean notExistedInChain(String selectedAvailableTransId)
+    {
+        return !chainTransIds.contains(selectedAvailableTransId);
+    }
+```
+
+#### 6.2.2.7 Test Case 7：test_apply_transformer_chain_when_source_string_is_empty
+首先要Add一个Transformer到Transformer Chain中，但未输入源字符串，点击“Apply”按钮，View中应该收到源字符串为空的通知消息，结果字符串为空。
+
+##### 6.2.2.7.1 Add a Test
+```java
+    public void test_apply_transformer_chain_when_source_string_is_empty()
+    {
+        viewStub.setSelectedAvailableTransId("Upper");
+        presenter.addTransformer();
+        viewStub.setSourceStr("");
+        
+        presenter.applyTransformerChain();
+        
+        assertTrue(viewStub.isEmptySourceStrInputNotified());
+        assertNull(viewStub.getResultStr());
+    }
+```
+
+isEmptySourceStrInputNotified()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
+
+##### 6.2.2.7.2 Write the Code
+Presenter类，如果源字符串为空，调用View的onEmptySourceStrInput()方法通知View。
+```java
+    public void applyTransformerChain()
+    {
+        String sourceStr = view.getSourceStr();
+        if(sourceStr.isEmpty())
+        {
+            view.onEmptySourceStrInput();
+            return;
+        }
+        
+        view.presentResultStr(businessLogic.transform(sourceStr, chainTransIds));
+    }
+```
+
+View接口增加onEmptySourceStrInput()方法。
+```java
+    void onEmptySourceStrInput();
+```
+
+ViewStub测试桩类需要实现View接口的新方法onEmptySourceStrInput()。如果Presenter产品代码调用过view.onEmptySourceStrInput()方法，isEmptySourceStrNotified会被设置为true，否则就是false。
+```java
+    private boolean isEmptySourceStrInputNotified;
+
+    @Override
+    public void onEmptySourceStrInput()
+    {
+        isEmptySourceStrInputNotified = true;
+    }
+
+    public boolean isEmptySourceStrInputNotified()
+    {
+        return isEmptySourceStrInputNotified;
+    }
+```
+
+##### 6.2.2.7.3 Refactor the Code
+无。
+
+#### 6.2.2.8 Test Case 8：test_apply_transformer_chain_when_chain_is_empty
+Transformer Chain为空，输入源字符串，点击“Apply”按钮，View中应该收到转换器链为空的通知消息，结果字符串为空。
+
+##### 6.2.2.8.1 Add a Test
+```java
+    public void test_apply_transformer_chain_when_chain_is_empty()
+    {
+        viewStub.setSourceStr("Hello, world!");
+        
+        presenter.applyTransformerChain();
+        
+        assertTrue(viewStub.isEmptyChainInputNotified());
+        assertNull(viewStub.getResultStr());
+    }
+```
+
+isEmptyChainInputNotified()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
+
+##### 6.2.2.8.2 Write the Code
+Presenter类，如果转换器链为空，调用View的onEmptyChainInput()方法通知View。
+```java
+    public void applyTransformerChain()
+    {
+        String sourceStr = view.getSourceStr();
+        if(sourceStr.isEmpty())
+        {
+            view.onEmptySourceStrInput();
+            return;
+        }
+        
+        if(chainTransIds.isEmpty())
+        {
+            view.onEmptyChainInput();
+            return;
+        }
+        
+        view.presentResultStr(businessLogic.transform(sourceStr, chainTransIds));
+    }
+```
+
+View接口增加onEmptyChainInput()方法。
+```java
+    void onEmptyChainInput();
+```
+
+ViewStub测试桩类需要实现View接口的新方法onEmptyChainInput()。如果Presenter产品代码调用过view.onEmptyChainInput()方法，isEmptyChainInputNotified会被设置为true，否则就是false。
+```java
+    private boolean isEmptyChainInputNotified;
+
+    @Override
+    public void onEmptyChainInput()
+    {
+        isEmptyChainInputNotified = true;
+    }
+
+    public boolean isEmptyChainInputNotified()
+    {
+        return isEmptyChainInputNotified;
+    }
+```
+
+##### 6.2.2.8.3 Refactor the Code
+重构Presenter类的applyTransformerChain()方法，抽取checkInput()方法。
+```java
+    public void applyTransformerChain()
+    {
+        String sourceStr = view.getSourceStr();
+        if(!checkInput(sourceStr, chainTransIds))
+        {
+            return;
+        }
+        
+        view.presentResultStr(businessLogic.transform(sourceStr, chainTransIds));
+    }
+
+    private boolean checkInput(String sourceStr, List<String> chain)
+    {
+        return checkSourceStr(sourceStr) && checkChain(chain);
+    }
+
+    private boolean checkSourceStr(String str)
+    {
+        if(str.isEmpty())
+        {
+            view.onEmptySourceStrInput();
+            return false;
+        }
+        
+        return true;
+    }
+
+    private boolean checkChain(List<String> chain)
+    {
+        if(chain.isEmpty())
+        {
+            view.onEmptyChainInput();
+            return false;
+        }
+        
+        return true;
+    }
+```
+
+进一步用Java8的函数式编程特性重构checkInput代码。
+```java
+    private boolean checkInput(String sourceStr, List<String> chain)
+    {
+        return checkSourceStr(sourceStr) && checkChain(chain);
+    }
+
+    private boolean checkSourceStr(String str)
+    {
+        return checkParam(str, s -> s.isEmpty(), () -> view.onEmptySourceStrInput());
+    }
+
+    private boolean checkChain(List<String> chain)
+    {
+        return checkParam(chain, c -> c.isEmpty(), () -> view.onEmptyChainInput());
+    }
+    
+    private <T> boolean checkParam(T param, Predicate<T> pred, Runnable notify)
+    {
+        if(pred.test(param))
+        {
+            notify.run();
+            return false;
+        }
+        
+        return true;
+    }
+```
+
+到这里，Presenter类已完成。
+
+## 6.3 BusinessLogicImpl
+实现转换业务逻辑。
+
+### 6.3.1 Test Cases
+```
+1. test_transform_upper
+2. test_transform_lower
+3. test_transform_trimPrefixSpaces
+4. test_transform
+5. test_get_all_transIds
+```
+
+### 6.3.2 Coding
+#### 6.3.2.1 Test Case 1：test_transform_upper
+字符串转大写。
+
+##### 6.3.2.1.1 Add a Test
+```java
+import junit.framework.TestCase;
+
+import static java.util.Arrays.asList;
+
+public class BusinessLogicImplTest extends TestCase
+{
+    public void test_transform_upper()
+    {
+        BusinessLogicImpl impl = new BusinessLogicImpl();
+        assertEquals("HELLO, WORLD!", impl.transform("Hello, world!", asList("Upper")));
+    }
+}
+```
+
+##### 6.3.2.1.2 Write the Code
+```java
+import java.util.List;
+
+public class BusinessLogicImpl
+{
+    public String transform(String sourceStr, List<String> transIds)
+    {
+        return sourceStr.toUpperCase();
+    }
+}
+```
+
+##### 6.3.2.1.3 Refactor the Code
+无。
+
+#### 6.3.2.2 Test Case 2：test_transform_lower
+字符串转小写。
+
+##### 6.3.2.2.1 Add a Test
+```java
+    public void test_transform_lower()
+    {
+        BusinessLogicImpl impl = new BusinessLogicImpl();
+        assertEquals("hello, world!", impl.transform("Hello, world!", asList("Lower")));
+    }
+```
+
+##### 6.3.2.2.2 Write the Code
+```java
+    public String transform(String sourceStr, List<String> transIds)
+    {
+        String resultStr = sourceStr;
+        
+        String transId = transIds.get(0);
+        if("Upper".equals(transId))
+        {
+            resultStr = sourceStr.toUpperCase();
+        }
+        else if("Lower".equals(transId))
+        {
+            resultStr = sourceStr.toLowerCase();
+        }
+            
+        return resultStr;
+    }
+```
+
+##### 6.3.2.2.3 Refactor the Code
+重构测试代码。BusinessLogicImplTest类抽取setUp()方法。
+
+```java
+public class BusinessLogicImplTest extends TestCase
+{
+    private BusinessLogicImpl impl;
+
+    @Override
+    protected void setUp()
+    {
+        impl = new BusinessLogicImpl();
+    }
+    
+    public void test_transform_upper()
+    {
+        assertEquals("HELLO, WORLD!", impl.transform("Hello, world!", asList("Upper")));
+    }
+    
+    public void test_transform_lower()
+    {
+        assertEquals("hello, world!", impl.transform("Hello, world!", asList("Lower")));
+    }
+}
+```
+
+#### 6.3.2.3 Test Case 3：test_transform_trimPrefixSpaces
+字符串去除前缀空格。
+
+##### 6.3.2.3.1 Add a Test
+```java
+    public void test_transform_trimPrefixSpaces()
+    {
+        assertEquals("Hello, world!  ", impl.transform("  Hello, world!  ", asList("TrimPrefixSpaces")));
+    }
+```
+
+##### 6.3.2.3.2 Write the Code
+```java
+    public String transform(String sourceStr, List<String> transIds)
+    {
+        String resultStr = sourceStr;
+        
+        String transId = transIds.get(0);
+        if("Upper".equals(transId))
+        {
+            resultStr = sourceStr.toUpperCase();
+        }
+        else if("Lower".equals(transId))
+        {
+            resultStr = sourceStr.toLowerCase();
+        }
+        else if("TrimPrefixSpaces".equals(transId))
+        {
+            int firstNonSpaceCharIdx = -1;
+            for(int i = 0; i < sourceStr.length(); i++)
+            {
+                if(sourceStr.charAt(i) != ' ')
+                {
+                    firstNonSpaceCharIdx = i;
+                    break;
+                }
+            }
+            
+            resultStr = firstNonSpaceCharIdx == -1 ? sourceStr : sourceStr.substring(firstNonSpaceCharIdx);
+        }
+            
+        return resultStr;
+    }
+```
+
+##### 6.3.2.3.3 Refactor the Code
+1. 先抽取upper()、lower()和trimPrefixSpaces()三个转换方法，以及findFirstNonSpaceCharIdx()方法。
+
+```java
+    public String transform(String sourceStr, List<String> transIds)
+    {
+        String resultStr = sourceStr;
+        
+        String transId = transIds.get(0);
+        if("Upper".equals(transId))
+        {
+            resultStr = upper(sourceStr);
+        }
+        else if("Lower".equals(transId))
+        {
+            resultStr = lower(sourceStr);
+        }
+        else if("TrimPrefixSpaces".equals(transId))
+        {
+            resultStr = trimPrefixSpaces(sourceStr);
+        }
+            
+        return resultStr;
+    }
+
+    private String lower(String str)
+    {
+        return str.toLowerCase();
+    }
+
+    private String upper(String str)
+    {
+        return str.toUpperCase();
+    }
+
+    private String trimPrefixSpaces(String str)
+    {
+        int firstNonSpaceCharIdx = findFirstNonSpaceCharIdx(str);
+        return firstNonSpaceCharIdx == -1 ? str : str.substring(firstNonSpaceCharIdx);
+    }
+
+    private int findFirstNonSpaceCharIdx(String str)
+    {
+        int firstNonSpaceCharIdx = -1;
+        for(int i = 0; i < str.length(); i++)
+        {
+            if(str.charAt(i) != ' ')
+            {
+                firstNonSpaceCharIdx = i;
+                break;
+            }
+        }
+        return firstNonSpaceCharIdx;
+    }
+```
+
+2. 再定义一个transId和转换方法的Map，upper()、lower()和trimPrefixSpaces()三个转换方法以及findFirstNonSpaceCharIdx()方法都要改为static的。transform()方法代码变得非常简洁。
+```java
+    private static Map<String, Function<String, String>> transIdAndFuncMap = null;
+    
+    static
+    {
+        transIdAndFuncMap = new HashMap<>();
+        transIdAndFuncMap.put("Upper", str -> upper(str));
+        transIdAndFuncMap.put("Lower", str -> lower(str));
+        transIdAndFuncMap.put("TrimPrefixSpaces", str -> trimPrefixSpaces(str));
+    }
+
+    public String transform(String sourceStr, List<String> transIds)
+    {
+        return transIdAndFuncMap.get(transIds.get(0)).apply(sourceStr);
+    }
+```
+
+#### 6.3.2.4 Test Case 4：test_transform
+根据转换器链进行转换。
+
+##### 6.3.2.4.1 Add a Test
+```java
+    public void test_transform()
+    {
+        assertEquals("hello, world!  ", 
+                     impl.transform("  Hello, world!  ", asList("Upper", "Lower", "TrimPrefixSpaces")));
+    }
+```
+
+##### 6.3.2.4.2 Write the Code
+```java
+    public String transform(String sourceStr, List<String> transIds)
+    {
+        String resultStr = sourceStr;
+        
+        for(String transId : transIds)
+        {
+            resultStr = transIdAndFuncMap.get(transId).apply(resultStr);
+        }
+        
+        return resultStr;
+    }
+```
+
+##### 6.3.2.4.3 Refactor the Code
+用Java8的Stream特性重构transform()方法代码。
+```java
+    public String transform(String sourceStr, List<String> transIds)
+    {
+        return transIds.stream().reduce(sourceStr, 
+                (resultStr, transId) -> transIdAndFuncMap.get(transId).apply(resultStr));
+    }
+```
+
+
+
+
 
 # 7 Summary
 请学员先总结一下。
