@@ -1351,3 +1351,93 @@ ViewStub测试桩类需要实现View接口的新方法setPresenter()，实现为
     “Hello, world!”-- Reverse -->“!dlrow , olleH”。
     ```
 2. 【必选】增加“Add All”(添加所有转换器)功能。不需要在界面上添加按钮，只需要添加逻辑即可。
+
+# 9 My Homework
+## 9.1 Reverse
+字符串转换器支持“Reverse”转换。
+
+只需要修改BusinessLogicImpl即可。
+
+代码包路径：fayelab.tdd.stringtransformer.reverse
+
+### 9.1.1 Test Code
+```java
+    public void test_transform_reverse()
+    {
+        assertEquals("  !dlrow ,olleH  ", impl.transform("  Hello, world!  ", asList("Reverse")));
+    }
+
+    public void test_get_all_transIds()
+    {
+        assertEquals(asList("Upper", "Lower", "Reverse", "TrimPrefixSpaces"), impl.getAllTransIds());
+    }
+```
+
+注意test_get_all_transIds()中期望值的顺序是HashMap的内建顺序，不是put的顺序。
+
+### 9.1.2 Product Code
+```java
+    private static Map<String, Function<String, String>> transIdAndFuncMap = null;
+    
+    static
+    {
+        transIdAndFuncMap = new HashMap<>();
+        transIdAndFuncMap.put("Upper", str -> upper(str));
+        transIdAndFuncMap.put("Lower", str -> lower(str));
+        transIdAndFuncMap.put("TrimPrefixSpaces", str -> trimPrefixSpaces(str));
+        transIdAndFuncMap.put("Reverse", str -> reverse(str));
+    }
+
+    private static String reverse(String str)
+    {
+        return new StringBuffer(str).reverse().toString();
+    }
+```
+
+### 9.1.3 Run
+运行效果如下图所示：
+
+![viewimpl reverse](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/viewimpl_reverse.jpg)
+
+## 9.2 Add All
+增加“Add All”(添加所有转换器)功能。不需要在界面上添加按钮，只需要添加逻辑即可。
+
+只需要修改Presenter即可。
+
+代码包路径：fayelab.tdd.stringtransformer.addall
+
+### 9.2.1 Test Code
+```java
+    public void test_add_all_transformers_when_chain_is_empty()
+    {
+        presenter.addAllTransformers();
+        assertEquals(asList("Upper", "Lower", "TrimPrefixSpaces"), viewStub.getChainTransIds());
+    }
+    
+    public void test_add_all_transformers_when_chain_is_not_empty()
+    {
+        viewStub.setSelectedAvailableTransId("Upper");
+        presenter.addTransformer();
+        
+        presenter.addAllTransformers();
+        assertEquals(asList("Upper", "Lower", "TrimPrefixSpaces"), viewStub.getChainTransIds());
+    }
+```
+
+### 9.2.2 Product Code
+```java
+    private List<String> availableTransIds;
+    
+    public void init()
+    {
+        availableTransIds = businessLogic.getAllTransIds();
+        view.presentAvailableTransIds(availableTransIds);
+    }
+
+    public void addAllTransformers()
+    {
+        chainTransIds.clear();
+        chainTransIds.addAll(availableTransIds);
+        view.presentChainTransIds(chainTransIds);
+    }
+```
