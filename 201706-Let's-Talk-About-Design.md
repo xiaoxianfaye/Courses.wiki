@@ -26,7 +26,7 @@
 # 3 What is Good Design?
 用不同的语言、不同的方法写程序，都是在做设计，都是在把问题变成可计算的。那么，什么是好的设计呢？
 
-## 3.1 Programming Java vs. Programming Assembly
+## 3.1 Programming in Java vs. Programming in Assembly
 用Java语言写程序，用汇编语言写程序，区别在哪里？
 
 用这两种语言写程序时，大脑中想的东西是不一样的。用Java编程时大脑中想到比较多的可能是类、接口、变量、方法等，用汇编语言编程时大脑中想到的比较多的可能是ADD、MOV、JMP等指令和寻址方式等。
