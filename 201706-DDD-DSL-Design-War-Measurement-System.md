@@ -1353,28 +1353,35 @@ public static void main(String[] args)
 * 再围绕这个计算模型提供一套语言，给外面的人使用这个计算模型提供一个接口，这个接口可以是API、可以是数据表达、也可以是语言；
 * 最终要实现这个计算模型，实现的方法有解释器和编译器两种。
 
-这就是DDD！这才是DDD！
-
+这就是DDD！这才是DDD！  
 这就是DSL！这才是DSL！
 
-## 6.4 Design & Programming
+## 6.4 What is Programming?
+* “编程”不过是在某个计算模型上用某种语言去表达计算。  
+  用DSL编程不过是在问题领域的计算模型上用DSL来表达计算。
+* 计算模型是相应领域中的“通用机器”。  
+  问题领域的计算模型是问题领域的通用机器。
+* 编程语言不过是描述计算机器的一种方法。  
+  DSL描述的是DSL语言的计算机器。
+* 程序是对特定机器的描述，这个特定机器可以被通用机器仿真。
+  用DSL程序实现了问题领域中的某个功能，这个DSL程序就是对这个功能(特定机器)的描述。
+
+## 6.5 Design & Programming
 ![Design and programming](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_and_programming.jpg)
 
 * 从问题领域导出核心需求，得到领域的计算模型(通用计算机器)，在上面可以包装一个DSL语言或者数据或者API，基于这些开发程序和应用。
 * 领域的计算模型和通用语言的计算模型之间存在鸿沟，可以用解释器或者编译器来填补。
 * 解释器和编译器听起来很复杂，其实思想很简单，而且我们没有必要实现一个工业级别的、非常全面的解释器和编译器，只要借鉴这个思想实现我们的计算模型就够了。
 
-“Common Languages(Java/C) UML”对应Java通用语言。
+**Common Languages(Java/C) UML**对应Java通用语言。  
+**Common Languages(Java/C) UM**对应Java通用语言提供的计算模型(通用计算机器)。
 
-“Common Languages(Java/C) UM”对应Java通用语言提供的计算模型(通用计算机器)。
-
-## 6.5 How to improve Design Capability?
+## 6.6 How to improve Design Capability?
 **提升设计能力**的根本在于提升计算模型构造和语义定义能力。
-```
-Thinking, thinking and thinking …
-Practice, practice and practice … 
+
+Thinking, thinking and thinking …  
+Practice, practice and practice …   
 No shortcuts.
-```
 
 # 7 Homework
 1. 【必选】增加时间的单位换算体系“1 Day = 24 Hour，1 Hour = 60 Minute，1 Minute = 60 Second”，以下表达式的计算结果是什么？

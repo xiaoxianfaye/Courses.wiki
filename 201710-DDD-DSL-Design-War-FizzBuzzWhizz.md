@@ -1,15 +1,15 @@
 # 1 Problem
 你是一名体育老师，在某次课距离下课还有五分钟时，你决定搞一个游戏。此时有100名学生在上课。游戏的规则是：
 
-1.设定三个不同的特殊数：3、5、7。
+1. 设定三个不同的特殊数：3、5、7。
 
-2.让所有学生排成一队，然后按顺序报数。
+2. 让所有学生排成一队，然后按顺序报数。
 
-3.学生报数时，如果所报数字是第一个特殊数(3)的倍数，那么不能说该数字，而要说Fizz；如果所报数字是第二个特殊数(5)的倍数，那么要说Buzz；如果所报数字是第三个特殊数(7)的倍数，那么要说Whizz。
+3. 学生报数时，如果所报数字是第一个特殊数(3)的倍数，那么不能说该数字，而要说Fizz；如果所报数字是第二个特殊数(5)的倍数，那么要说Buzz；如果所报数字是第三个特殊数(7)的倍数，那么要说Whizz。
 
-4.学生报数时，如果所报数字同时是两个特殊数的倍数情况下，也要特殊处理，比如第一个特殊数和第二个特殊数的倍数，那么不能说该数字，而是要说FizzBuzz, 以此类推。如果同时是三个特殊数的倍数，那么要说FizzBuzzWhizz。
+4. 学生报数时，如果所报数字同时是两个特殊数的倍数情况下，也要特殊处理，比如第一个特殊数和第二个特殊数的倍数，那么不能说该数字，而是要说FizzBuzz, 以此类推。如果同时是三个特殊数的倍数，那么要说FizzBuzzWhizz。
 
-5.学生报数时，如果所报数字包含了第一个特殊数，那么也不能说该数字，而是要说相应的单词，比如本例中第一个特殊数是3，那么要报13的同学应该说Fizz。 如果数字中包含了第一个特殊数，那么忽略规则3和规则4，比如要报35的同学只报Fizz，不报BuzzWhizz。
+5. 学生报数时，如果所报数字包含了第一个特殊数，那么也不能说该数字，而是要说相应的单词，比如本例中第一个特殊数是3，那么要报13的同学应该说Fizz。 如果数字中包含了第一个特殊数，那么忽略规则3和规则4，比如要报35的同学只报Fizz，不报BuzzWhizz。
 
 请编写一个程序来模拟这个游戏。
 
@@ -19,25 +19,25 @@
 # 3 Analysis
 **分析**：定义清楚问题是什么。
 
-1. 根据题目的第1点，特殊数需要作为输入条件吗？
+1. 根据题目的第1点，特殊数需要作为输入条件吗？  
    不需要，至少现在不需要，不是核心问题。
 
-2. 根据题目的第2点，程序要做什么？输入是什么？输出是什么？
-   报数，整数到字符串的转换。输入1到100的整数，分别输出对应的字符串。
+2. 根据题目的第2点，程序要做什么？输入是什么？输出是什么？  
+   报数，整数到字符串的转换。输入1到100的整数，输出各自对应的字符串。
 
-3. 题目的第3点中描述的是什么？
+3. 题目的第3点中描述的是什么？  
    规则。定义为规则1。
 
-4. 题目的第4点中描述的规则定义为规则2。在“两个特殊数的倍数”的情况中，只有同时是3和5的倍数要处理吗？
-   还要处理3和7、5和7。
+4. 题目的第4点中描述的规则定义为规则2。在“两个特殊数的倍数”的情况中，只有同时是3和5的倍数要处理吗？  
+   还要处理同时是3和7的倍数、同时是5和7的倍数。
 
-5. 题目的第5点中描述的规则定义为规则3。
+5. 题目的第5点中描述的规则定义为规则3。  
 
-6. 除了规则1、规则2、规则3，还有没有其它规则？
-   默认规则。
+6. 除了规则1、规则2、规则3，还有没有其它规则？  
+   默认规则。如果规则1、规则2、规则3都不满足，直接报数本身。
 
-7. 规则1、规则2和规则3和默认规则之间是什么关系？
-   or(r3, r2, r1, rd)，其中or是带短路运算的或。
+7. 规则1、规则2和规则3和默认规则之间是什么关系？  
+   按优先级由高到低：Rule3 -> Rule2 -> Rule1 -> Default Rule。
 
 # 4 Design
 **设计**：问题分析清楚以后，提出解决问题的逻辑框架。
@@ -92,7 +92,7 @@ Rule 1: or(r1_3, r1_5, r1_7)
 
 Rule2有4个子Rule，均为Atom Rule。4个子Rule之间是“AND”的关系，可以映射到布尔代数里的“AND”。“AND”以后的子Rule还要“OR”一下，构成Rule2。  
 
-需要注意的是，这里的Relation实际上隐含了两层意思：一层就是布尔代数中的“真/假”，另一层是多个Rule的Action之间的关系。Rule2的子Rule之间的“AND”的关系，可以映射到布尔代数里的“AND”，只不过“AND”之后还有一个操作，操作多个子Rule的应用结果，这里的操作就是String的concat。
+需要注意的是，这里的Relation实际上包含了两层意思：一层就是布尔代数中的“真/假”，另一层是多个Rule的Action之间的关系。Rule2的子Rule之间的“AND”的关系，可以映射到布尔代数里的“AND”，只不过“AND”之后还有一个操作，操作多个子Rule的应用结果，这里的操作就是String的concat。
 ```
 Rule 2： or(and(r1_3, r1_5, r1_7), 
             and(r1_3, r1_5),
@@ -116,7 +116,7 @@ Rule 2： or(and(r1_3, r1_5, r1_7),
 
 ![design combination rule](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20FizzBuzzWhizz/Images/design_combination_rule.jpg)
 
-两个Rule用 “OR”或者“AND”组合以后还是一个Rule，就可以和其它的Rule再次组合，也就是说 “OR”和“AND”组合子是封闭的。整个Rule世界是封闭的。
+两个Rule用 “OR”或者“AND”组合以后还是一个Rule，就可以和其它的Rule再次组合，也就是说“OR”和“AND”组合子是封闭的。整个Rule世界是封闭的。
 
 组合子满足封闭性非常重要，因为只有满足封闭性，组合子才能和其它原子或者组合子再组合……。可以想象，如果一个语言提供的组合手段是能够封闭的，那么它就能够高效地帮助你构建出非常复杂的东西。
 
@@ -136,7 +136,7 @@ Rule 2： or(and(r1_3, r1_5, r1_7),
 http://baike.baidu.com/link?url=6ZY_zvS8sPclyKvA1LDAZIFsY5bz6W-7N0WPV_5Xkdg4Ntqws6fYmX9lPLKA5bZqfEJmmSyU4di0hbdLGuUHlq
 
 ## 4.4 Representation
-有了Atom Rule(Predication、Action、Result)和Combination Rule(or、and)，计算模型就有了，接下来就可以基于这个计算模型来考虑如何表述(represent)这些规则和规则之间的关系。
+有了Atom Rule(Predication、Action、Result)和Combination Rule(Or、And)，计算模型就有了，接下来就可以基于这个计算模型来考虑如何表述(represent)这些规则和规则之间的关系。
 
 ### 4.4.1 Atom Rules
 ```
@@ -145,14 +145,14 @@ r1_5 atom times 5 to_Buzz
 r1_7 atom times 7 to_Whizz
 ```
 
-以Rule 1的第1个子规则为例，名字为r1_3，它是一个原子Rule(atom)。构造原子Rule需要Predication和Action。times是Predication，参数为3，to_Fizz是Action，不带参数。r1_5、r1_7同理。
+以Rule1的第1个子规则为例，名字为r1_3，它是一个原子Rule(atom)。构造原子Rule需要Predication和Action。times是Predication，参数为3，to_Fizz是Action，不带参数。r1_5、r1_7同理。
 
 ### 4.4.2 Rule 1
 ```
 r1 or r1_3 r1_5 r1_7
 ```
 
-Rule 1的名字为r1，它是一个or组合子Rule，由r1_3、r1_5、r1_7这3个子Rule“or”组合而成。
+Rule1的名字为r1，它是一个or组合子Rule，由r1_3、r1_5、r1_7这3个子Rule“or”组合而成。
 
 ### 4.4.3 Rule 2
 ```
@@ -164,26 +164,26 @@ r1_57 and r1_5 r1_7
 r2 or r1_357 r1_35 r1_37 r1_57
 ```
 
-要构造Rule 2，先要构造4个子规则。以第1个子规则为例，名字r1_357，它是一个and组合子Rule，由r1_3、r1_5、r1_7这3个子Rule“and”组合而成。r1_35、r1_37、r1_57同理。
+要构造Rule2，先要构造4个子规则。以第1个子规则为例，名字为r1_357，它是一个and组合子Rule，由r1_3、r1_5、r1_7这3个子Rule“and”组合而成。r1_35、r1_37、r1_57同理。
 
-Rule 2的名字为r2，它由r1_357、r1_35、r1_37、r1_57这4个子Rule“and”组合而成。
+Rule2的名字为r2，它由r1_357、r1_35、r1_37、r1_57这4个子Rule“and”组合而成。
 
 ### 4.4.4 Rule 3
 ```
 r3 atom contains 3 to_Fizz
 ```
 
-Rule 3名字为r3，它是一个原子Rule(atom)。构造原子Rule需要Predication和Action。contains是Predication，参数为3，to_Fizz是Action，不带参数。
+Rule3名字为r3，它是一个原子Rule(atom)。构造原子Rule需要Predication和Action。contains是Predication，参数为3，to_Fizz是Action，不带参数。
 
 ### 4.4.5 Default Rule
 ```
-rd atom always_true, to_Str
+rd atom always_true to_Str
 ```
 
 Default Rule的名字为rd，它是一个原子Rule(atom)。构造原子Rule需要Predication和Action。always_true是Predication，不带参数，to_Str是Action，不带参数。
 
 ### 4.4.6 Relations among Rule 1 Rule 2 Rule 3 and Default Rule
-最后，Rule 1、Rule 2、Rule 3和Default Rule之间的关系表达如下：
+最后，Rule1、Rule2、Rule3和Default Rule之间的关系表达如下：
 ```
 spec or r3 r2 r1 rd
 ```
@@ -238,11 +238,13 @@ atom、and、or、times、contains、always_true、to_Fizz、to_Buzz、to_Whizz�
     }
 ```
 
-无论使用DSL还是API编写的Spec都是精确无二义、清晰、和需求对应的。
+无论是用DSL还是API编写的Spec都是精确无二义、清晰、和需求对应的。
 
-以上内容就是“设计”的结果。通过前面的分析和定义，把问题转换成上面的表述，把问题需求变成规格说明，变成一个设计。
+以上内容就是**设计**的结果。通过前面的分析和定义，把问题转换成上面的表述，把问题需求变成规格说明，变成一个**设计**。
 
-## 4.5 Summary
+## 4.5 Design Summary
+做一个设计小结。
+
 ### 4.5.1 Mapping to Isomorphic Domain
 我们在做领域驱动设计时，首先考虑是否能将问题领域映射到一个熟悉的同构领域。如果能，就可以借用那个领域的机制来表达问题领域的概念，而不是重新发明。如果能找到这样一种同构领域，应该是一个最好的结果，如果实在找不到，再自己发明。但一般来说，最终一定能在数学层面上找到一个同构领域，有可能只是没找到而已。
 
@@ -258,7 +260,7 @@ atom、and、or、times、contains、always_true、to_Fizz、to_Buzz、to_Whizz�
 这种设计方法的适用性范围很广，从一个小的模块，到一个大的系统，到一个平台，到整个业务架构都是适用的。一旦掌握了这种方法，再去看问题，就会和以前的看法完全不一样，能看到一些更为本质的东西。而且，用这种方法做出来的设计不仅能够很好地满足目前的需求，对于日后的系统演化和发展都是适用的。
 
 ### 4.5.3 Type-based Design
-“基于类型设计”是一种比较好的设计方法，用这种设计方法可以思考类型、而不考虑如何实现，类型是一种在概念层面上的契约。
+“基于类型设计”是一种比较好的设计方法，用这种设计方法可以思考类型、而不考虑如何实现。类型是一种在概念层面上的契约。
 
 # 5 Implementation
 **实现**：选择实现技术把逻辑框架的软件模型实现出来。
@@ -289,22 +291,22 @@ atom、and、or、times、contains、always_true、to_Fizz、to_Buzz、to_Whizz�
 1. Atom Rules
    实现r1_3、r1_5、r1_7这三个Atom Rule。构造Atom Rule需要Predication和Action，所以要先实现times这个Predication以及toFizz、toBuzz和toWhizz这三个Action。
 
-2. Or Rule，Rule 1
+2. Or Rule，Rule 1  
    实现Or Rule，构造出Rule1。
 
-3. And Rule，Rule 2
+3. And Rule，Rule 2  
    实现And Rule，构造出Rule2。
 
-4. Rule 3
+4. Rule 3  
    实现contains Predication，构造出Rule3。
 
-5. Default Rule
+5. Default Rule  
    实现alwaysTrue Predication和toStr Action，构造出Default Rule。
 
-6. Specification
+6. Specification  
    用API编写spec。
 
-7. FizzBuzzWhizz
+7. FizzBuzzWhizz  
    最终实现FizzBuzzWhizz。
 
 # 6 Summary
@@ -317,7 +319,7 @@ atom、and、or、times、contains、always_true、to_Fizz、to_Buzz、to_Whizz�
 ![design computable](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_computable.jpg)
 
 ## 6.3 What is Good Design?
-设计出的计算模型所提供的语义和问题领域的根本需求是否匹配，匹配就是好的设计，不匹配就是不好的设计。
+设计出的计算模型所提供的语义和问题领域的根本需求是否匹配，匹配就是**好的设计**，不匹配就是不好的设计。
 
 ![good design](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/good_design.jpg)
 
@@ -335,10 +337,14 @@ atom、and、or、times、contains、always_true、to_Fizz、to_Buzz、to_Whizz�
 这就是DSL！这才是DSL！
 
 ## 6.5 What is Programming?
-* “编程”不过是在某个计算模型上用某种语言去表达计算。用DSL编程不过是在问题领域的计算模型上用DSL来表达计算。
-* 计算模型是相应领域中的“通用机器”。问题领域的计算模型是问题领域的通用机器。
-* 编程语言不过是描述计算机器的一种方法。DSL描述的是DSL语言的计算机器。
-* 程序是对特定机器的描述，这个特定机器可以被通用机器仿真。用DSL程序实现了问题领域中的某个功能，这个DSL程序就是对这个功能(特定机器)的描述。
+* “编程”不过是在某个计算模型上用某种语言去表达计算。  
+  用DSL编程不过是在问题领域的计算模型上用DSL来表达计算。
+* 计算模型是相应领域中的“通用机器”。  
+  问题领域的计算模型是问题领域的通用机器。
+* 编程语言不过是描述计算机器的一种方法。  
+  DSL描述的是DSL语言的计算机器。
+* 程序是对特定机器的描述，这个特定机器可以被通用机器仿真。
+  用DSL程序实现了问题领域中的某个功能，这个DSL程序就是对这个功能(特定机器)的描述。
 
 ## 6.6 Design & Programming
 ![Design and programming](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_and_programming.jpg)
@@ -347,15 +353,14 @@ atom、and、or、times、contains、always_true、to_Fizz、to_Buzz、to_Whizz�
 * 领域的计算模型和通用语言的计算模型之间存在鸿沟，可以用解释器或者编译器来填补。
 * 解释器和编译器听起来很复杂，其实思想很简单，而且我们没有必要实现一个工业级别的、非常全面的解释器和编译器，只要借鉴这个思想实现我们的计算模型就够了。
 
-**Common Languages(Java/C) UML**对应Java通用语言。
-
+**Common Languages(Java/C) UML**对应Java通用语言。  
 **Common Languages(Java/C) UM**对应Java通用语言提供的计算模型(通用计算机器)。
 
 ## 6.7 How to improve Design Capability?
 **提升设计能力**的根本在于提升计算模型构造和语义定义能力。
 
-Thinking, thinking, thinking … 
-Practice, practice and practice … 
+Thinking, thinking, thinking …   
+Practice, practice and practice …   
 No shortcuts. 
 
 # 7 Homework
