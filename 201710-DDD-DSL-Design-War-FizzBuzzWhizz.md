@@ -213,8 +213,7 @@ rd atom always_true, to_Str
 spec or r3 r2 r1 rd
 ```
 
-可以将这份Specification理解为一段代码，写这份Specification可以理解为是在编程。
-atom、and、or、times、contains、always_true、to_Fizz、to_Buzz、to_Whizz是我们专门为这个问题领域编写的特定语言(DSL)。我们针对这个问题领域编写DSL，并用DSL编程，和实现语言无关。
+可以将这份Specification理解为一段代码，写这份Specification可以理解为是在编程。atom、and、or、times、contains、always_true、to_Fizz、to_Buzz、to_Whizz是我们专门为这个问题领域编写的特定语言(DSL)。我们针对这个问题领域编写DSL，并用DSL编程，和实现语言无关。
 
 可能有人会问用DSL编写的程序怎么运行呢？可以用实现语言写一个解析器，将程序转换为实现语言中的计算对象，再编写一个解释器或编译器执行这个程序即可。
 
@@ -308,6 +307,216 @@ atom、and、or、times、contains、always_true、to_Fizz、to_Buzz、to_Whizz�
 
 7. FizzBuzzWhizz  
    最终实现FizzBuzzWhizz。
+
+代码包路径：fayelab.ddd.fbw.original
+
+## 5.1 Atom Rules: r1_3 r1_5 r1_7
+实现r1_3、r1_5、r1_7这三个Atom Rule。构造Atom Rule需要Predication和Action，所以要先实现times这个Predication以及toFizz、toBuzz和toWhizz这三个Action。
+
+### 5.1.1 Predication: times
+TimesTest.java
+```java
+package fayelab.ddd.fbw.original.pred;
+
+import junit.framework.TestCase;
+
+public class TimesTest extends TestCase
+{
+    public void test_times_3()
+    {
+        Predication pred = new Times(3);
+        assertTrue(pred.predicate(6));
+        assertFalse(pred.predicate(5));
+    }
+    
+    public void test_times_5()
+    {
+        Predication pred = new Times(5);
+        assertTrue(pred.predicate(10));
+        assertFalse(pred.predicate(11));
+    }
+    
+    public void test_times_7()
+    {
+        Predication pred = new Times(7);
+        assertTrue(pred.predicate(14));
+        assertFalse(pred.predicate(15));
+    }    
+}
+```
+
+Predication.java
+```java
+package fayelab.ddd.fbw.original.pred;
+
+public interface Predication
+{
+    boolean predicate(int n);
+}
+```
+
+Times.java
+```java
+package fayelab.ddd.fbw.original.pred;
+
+public class Times implements Predication
+{
+    private int base;
+
+    public Times(int base)
+    {
+        this.base = base;
+    }
+
+    @Override
+    public boolean predicate(int n)
+    {
+        return n % base == 0;
+    }
+}
+```
+
+### 5.1.2 Action: toFizz toBuzz toWhizz
+ToFizzTest.java
+```java
+package fayelab.ddd.fbw.original.action;
+
+import junit.framework.TestCase;
+
+public class ToFizzTest extends TestCase
+{
+    public void test_toFizz()
+    {
+        Action action = new ToFizz();
+        assertEquals("Fizz", action.act(3));
+    }
+}
+```
+
+Action.java
+```java
+package fayelab.ddd.fbw.original.action;
+
+public interface Action
+{
+    String act(int n);
+}
+```
+
+ToFizz.java
+```java
+package fayelab.ddd.fbw.original.action;
+
+public class ToFizz implements Action
+{
+    @Override
+    public String act(int n)
+    {
+        return "Fizz";
+    }
+}
+```
+
+ToBuzzTest.java
+```java
+package fayelab.ddd.fbw.original.action;
+
+import junit.framework.TestCase;
+
+public class ToBuzzTest extends TestCase
+{
+    public void test_toBuzz()
+    {
+        Action action = new ToBuzz();
+        assertEquals("Buzz", action.act(5));
+    }
+}
+```
+
+ToBuzz.java
+```java
+package fayelab.ddd.fbw.original.action;
+
+public class ToBuzz implements Action
+{
+    @Override
+    public String act(int n)
+    {
+        return "Buzz";
+    }
+}
+```
+
+ToWhizzTest.java
+```java
+package fayelab.ddd.fbw.original.action;
+
+import junit.framework.TestCase;
+
+public class ToWhizzTest extends TestCase
+{
+    public void test_toWhizz()
+    {
+        Action action = new ToWhizz();
+        assertEquals("Whizz", action.act(7));
+    }
+}
+```
+
+ToWhizz.java
+```java
+package fayelab.ddd.fbw.original.action;
+
+public class ToWhizz implements Action
+{
+    @Override
+    public String act(int n)
+    {
+        return "Whizz";
+    }
+}
+```
+
+### 5.1.3 Atom: r1_3 r1_5 r1_7
+
+## 5.2 Or Rule & Rule 1
+实现Or Rule，构造出Rule1。
+
+### 5.2.1 Or Rule
+
+### 5.2.2 Rule 1
+
+## 5.3 And Rule & Rule 2
+实现And Rule，构造出Rule2。
+
+### 5.3.1 And Rule
+
+### 5.3.2 Rule 2
+
+## 5.4 Atom Rule: Rule 3
+实现contains Predication，构造出Rule3。
+
+### 5.4.1 Predication: contains
+
+### 5.4.2 Atom: Rule 3
+
+## 5.5 Atom Rule: Default Rule
+实现alwaysTrue Predication和toStr Action，构造出Default Rule。
+
+### 5.5.1 Predication: alwaysTrue
+
+### 5.5.2 Action: toStr
+
+### 5.5.4 Atom: Defult Rule
+
+## 5.6 Spec
+用API编写spec。
+
+## 5.7 Test Suite
+
+## 5.8 FizzBuzzWhizz
+最终实现FizzBuzzWhizz。
+
 
 # 6 Summary
 ## 6.1 Global View
