@@ -53,14 +53,14 @@
 
 ![Area triangle vector](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/area_triangle_vector.jpg)
 
-### 3.2.3 If the triangle is moved or rotated …
+### 3.2.3 If the Triangle is Moved or Rotated …
 如果把三角形移动或者旋转一下呢？
 
 ![Area triangle oordinate rotated](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/area_triangle_coordinate_rotated.jpg)
 
 ![Area triangle rotated](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/area_triangle_rotated.jpg)
 
-### 3.2.4 Which method is simpler?
+### 3.2.4 Which Method is Simpler?
 从解决“在坐标系中计算三角形面积”这个问题的角度，哪种方法更“简单”？
 * 这个问题领域的特点是：无论三角形如何平移、旋转，面积不变，和绝对直角坐标无关。
 * 直角坐标计算模型是基于绝对直角坐标的，而向量坐标计算模型是基于向量的、与绝对直角坐标无关。
