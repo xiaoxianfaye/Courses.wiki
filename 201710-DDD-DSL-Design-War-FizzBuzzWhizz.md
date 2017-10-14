@@ -316,7 +316,7 @@ spec or r3 r2 r1 rd
 ### 5.1.1 Predication: times
 TimesTest.java
 ```java
-package fayelab.ddd.fbw.original.pred;
+package fayelab.ddd.fbw.original.predication;
 
 import junit.framework.TestCase;
 
@@ -347,7 +347,7 @@ public class TimesTest extends TestCase
 
 Predication.java
 ```java
-package fayelab.ddd.fbw.original.pred;
+package fayelab.ddd.fbw.original.predication;
 
 public interface Predication
 {
@@ -357,7 +357,7 @@ public interface Predication
 
 Times.java
 ```java
-package fayelab.ddd.fbw.original.pred;
+package fayelab.ddd.fbw.original.predication;
 
 public class Times implements Predication
 {
@@ -478,6 +478,197 @@ public class ToWhizz implements Action
 ```
 
 ### 5.1.3 Atom: r1_3 r1_5 r1_7
+#### 5.1.3.1 r1_3
+##### 5.1.3.1.1 Before Refactoring
+RuleTest.java
+```java
+package fayelab.ddd.fbw.original.rule;
+
+import fayelab.ddd.fbw.original.action.ToFizz;
+import fayelab.ddd.fbw.original.predication.Times;
+import junit.framework.TestCase;
+
+public class RuleTest extends TestCase
+{
+    public void test_atom_rule_1_3()
+    {
+        Rule r1_3 = new Atom(new Times(3), new ToFizz());
+        
+        Result actual1 = r1_3.apply(3);
+        assertTrue(actual1.isSucceeded());
+        assertEquals("Fizz", actual1.getStr());
+        
+        Result actual2 = r1_3.apply(4);
+        assertFalse(actual2.isSucceeded());
+        assertEquals("", actual2.getStr());
+    }
+}
+```
+
+Rule.java
+```java
+public interface Rule
+{
+    Result apply(int n);
+}
+```
+
+Result.java
+```java
+package fayelab.ddd.fbw.original.rule;
+
+public class Result
+{
+    private boolean isSucceeded;
+    private String str;
+
+    public Result(boolean isSucceeded, String str)
+    {
+        this.isSucceeded = isSucceeded;
+        this.str = str;
+    }
+
+    public boolean isSucceeded()
+    {
+        return isSucceeded;
+    }
+
+    public String getStr()
+    {
+        return str;
+    }
+}
+```
+
+Atom.java
+```java
+package fayelab.ddd.fbw.original.rule;
+
+import fayelab.ddd.fbw.original.action.Action;
+import fayelab.ddd.fbw.original.predication.Predication;
+
+public class Atom implements Rule
+{
+    private Predication predication;
+    private Action action;
+
+    public Atom(Predication predication, Action action)
+    {
+        this.predication = predication;
+        this.action = action;
+    }
+
+    @Override
+    public Result apply(int n)
+    {
+        if(predication.predicate(n))
+        {
+            return new Result(true, action.act(n));
+        }
+        
+        return new Result(false, "");
+    }
+}
+```
+
+##### 5.1.3.1.2 After Refacting
+重构要点：
+
+1. RuleTest
+   * 抽取checkResult()方法；
+   * 增加SpecTool类，并在其中增加atom()、times()、toFizz()等静态工具方法。
+2. Result类中提供succeededResult()和failedResult()等静态工具方法。
+
+RuleTest类新增checkResult()方法，增加用SpecTool写的测试用例。
+```java
+import static fayelab.ddd.fbw.original.SpecTool.*;
+
+public class RuleTest extends TestCase
+{
+    public void test_atom_rule_1_3()
+    {
+        Rule r1_3 = new Atom(new Times(3), new ToFizz());
+        checkResult(true, "Fizz", r1_3.apply(3));
+        checkResult(false, "", r1_3.apply(4));
+        
+        Rule r1_3_t = atom(times(3), toFizz());
+        checkResult(true, "Fizz", r1_3_t.apply(3));
+        checkResult(false, "", r1_3_t.apply(4));
+    }
+
+    private void checkResult(boolean expectedSucceeded, String expectedStr, Result actual)
+    {
+        assertEquals(expectedSucceeded, actual.isSucceeded());
+        assertEquals(expectedStr, actual.getStr());
+    }
+}
+```
+
+新增SpecTool类。
+```java
+package fayelab.ddd.fbw.original;
+
+import fayelab.ddd.fbw.original.action.Action;
+import fayelab.ddd.fbw.original.action.ToFizz;
+import fayelab.ddd.fbw.original.predication.Predication;
+import fayelab.ddd.fbw.original.predication.Times;
+import fayelab.ddd.fbw.original.rule.Atom;
+
+public class SpecTool
+{
+    public static Predication times(int n)
+    {
+        return new Times(3);
+    }
+    
+    public static Action toFizz()
+    {
+        return new ToFizz();
+    }
+    
+    public static Atom atom(Predication predication, Action action)
+    {
+        return new Atom(predication, action);
+    }
+}
+```
+
+Result.java增加succeededResult()和failedResult()两个静态方法，且构造函数的访问属性改为private。
+```java
+    private Result(boolean isSucceeded, String str)
+    {
+        this.isSucceeded = isSucceeded;
+        this.str = str;
+    }
+
+    public static Result succeededResult(String str)
+    {
+        return new Result(true, str);
+    }
+
+    public static Result failedResult()
+    {
+        return new Result(false, "");
+    }
+```
+
+Atom类改为调用Result类提供的静态方法。
+```java
+    @Override
+    public Result apply(int n)
+    {
+        if(predication.predicate(n))
+        {
+            return Result.succeededResult(action.act(n));
+        }
+        
+        return Result.failedResult();
+    }
+```
+
+#### 5.1.3.2 r1_5 r1_7
+
+直接用SpecTool中的工具方法，继续补充r1_5和r1_7的测试用例，并在SpecTool中补充toBuzz()、toWhizz()工具方法。
 
 ## 5.2 Or Rule & Rule 1
 实现Or Rule，构造出Rule1。
