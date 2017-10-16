@@ -1274,3 +1274,284 @@ No shortcuts.
 * 规则2增加：如果同时是三个特殊数的倍数，那么要说FizzBuzzWhizz，以此类推。如果同时是四个特殊数的倍数，那么要说FizzBuzzWhizzHazz。
 
 # 8 My Homework
+新增特殊数：8，除了以下规则有调整以外，题目中的其它内容不变：
+
+* 规则1增加：如果所报数字是第四个特殊数(8)的倍数，那么要说Hazz；
+* 规则2增加：如果同时是三个特殊数的倍数，那么要说FizzBuzzWhizz，以此类推。如果同时是四个特殊数的倍数，那么要说FizzBuzzWhizzHazz。
+
+做了两个版本，包路径如下：  
+直白的：fayelab.ddd.fbw.eight.straightforward  
+带组合计算的：fayelab.ddd.fbw.eight.combination
+
+## 8.1 straightforward
+### 8.1.1 ToHazz
+ToHazzTest.java
+```java
+package fayelab.ddd.fbw.eight.action;
+
+import junit.framework.TestCase;
+
+import static fayelab.ddd.fbw.eight.SpecTool.toHazz;
+
+public class ToHazzTest extends TestCase
+{
+    public void test_toHazz()
+    {
+        Action action = new ToHazz();
+        assertEquals("Hazz", action.act(8));
+        
+        Action action2 = toHazz();
+        assertEquals("Hazz", action2.act(8));
+    }
+}
+```
+
+AllActionTests.java
+```java
+package fayelab.ddd.fbw.eight.action;
+
+import junit.framework.Test;
+import junit.framework.TestSuite;
+
+public class AllActionTests
+{
+    public static Test suite()
+    {
+        TestSuite suite = new TestSuite(AllActionTests.class.getName());
+        //$JUnit-BEGIN$
+        suite.addTestSuite(ToBuzzTest.class);
+        suite.addTestSuite(ToFizzTest.class);
+        suite.addTestSuite(ToStrTest.class);
+        suite.addTestSuite(ToWhizzTest.class);
+        suite.addTestSuite(ToHazzTest.class);
+        //$JUnit-END$
+        return suite;
+    }
+}
+```
+
+SpecTool.java
+```java
+import fayelab.ddd.fbw.eight.action.ToHazz;
+
+    public static Action toHazz()
+    {
+        return new ToHazz();
+    }
+```
+
+ToHazz.java
+```java
+package fayelab.ddd.fbw.eight.action;
+
+public class ToHazz implements Action
+{
+    @Override
+    public String act(int n)
+    {
+        return "Hazz";
+    }
+}
+```
+
+### 8.1.2 Rule 1_8
+RuleTest.java
+```java
+    public void test_atom_rule_1_8()
+    {
+        Rule r1_8 = atom(times(8), toHazz());
+        checkResult(true, "Hazz", r1_8.apply(16));
+        checkResult(false, "", r1_8.apply(13));
+    }
+```
+
+### 8.1.3 Rule 1
+RuleTest.java
+```java
+    public void test_rule_1()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+        Rule r1_8 = atom(times(8), toHazz());
+        
+        Rule r1 = or4(r1_3, r1_5, r1_7, r1_8);
+        checkResult(true, "Fizz", r1.apply(6));
+        checkResult(true, "Buzz", r1.apply(10));
+        checkResult(true, "Whizz", r1.apply(14));
+        checkResult(true, "Hazz", r1.apply(16));
+        checkResult(false, "", r1.apply(13));
+    }
+```
+
+### 8.1.4 Rule 2
+RuleTest.java
+```java
+    public void test_rule_2()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+        Rule r1_8 = atom(times(8), toHazz());
+        
+        Rule r2 = or(and4(r1_3, r1_5, r1_7, r1_8),
+                     and3(r1_3, r1_5, r1_7),
+                     and3(r1_3, r1_5, r1_8),
+                     and3(r1_3, r1_7, r1_8),
+                     and3(r1_5, r1_7, r1_8),
+                     and(r1_3, r1_5),
+                     and(r1_3, r1_7),
+                     and(r1_3, r1_8),
+                     and(r1_5, r1_7),
+                     and(r1_5, r1_8),
+                     and(r1_7, r1_8));
+        
+        checkResult(true, "FizzBuzzWhizzHazz", r2.apply(840));
+        checkResult(false, "", r2.apply(841));
+        checkResult(true, "FizzBuzzWhizz", r2.apply(105));
+        checkResult(false, "", r2.apply(104));
+        checkResult(true, "FizzBuzzHazz", r2.apply(120));
+        checkResult(false, "", r2.apply(121));
+        checkResult(true, "FizzWhizzHazz", r2.apply(168));
+        checkResult(false, "", r2.apply(167));
+        checkResult(true, "BuzzWhizzHazz", r2.apply(280));
+        checkResult(false, "", r2.apply(281));
+        checkResult(true, "FizzBuzz", r2.apply(15));
+        checkResult(false, "", r2.apply(14));
+        checkResult(true, "FizzWhizz", r2.apply(21));
+        checkResult(false, "", r2.apply(22));
+        checkResult(true, "FizzHazz", r2.apply(24));
+        checkResult(false, "", r2.apply(23));
+        checkResult(true, "BuzzWhizz", r2.apply(35));
+        checkResult(false, "", r2.apply(34));
+        checkResult(true, "BuzzHazz", r2.apply(40));
+        checkResult(false, "", r2.apply(41));
+        checkResult(true, "WhizzHazz", r2.apply(56));
+        checkResult(false, "", r2.apply(55));
+    }
+```
+
+SpecTool类增加and4()、or(...)、or(List)方法。
+```java
+    public static Rule or(Rule...rules)
+    {
+        return or(Stream.of(rules).collect(Collectors.toList()));
+    }
+    
+    private static Rule or(List<Rule> rules)
+    {
+        if(rules.size() == 1)
+        {
+            return rules.get(0);
+        }
+        
+        Rule firstRule = rules.remove(0);
+        return or(firstRule, or(rules));
+    }
+
+    public static Rule and4(Rule rule1, Rule rule2, Rule rule3, Rule rule4)
+    {
+        return and(rule1, and3(rule2, rule3, rule4));
+    }
+```
+
+SpecTool类增加or(...)、or(List)方法后，or3()和or4()方法就可以删掉了。
+
+RuleTest.java中引用or4()的地方全部改为引用or(...)。
+```java
+    public void test_rule_1()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+        Rule r1_8 = atom(times(8), toHazz());
+        
+        Rule r1 = or(r1_3, r1_5, r1_7, r1_8);
+        checkResult(true, "Fizz", r1.apply(6));
+        checkResult(true, "Buzz", r1.apply(10));
+        checkResult(true, "Whizz", r1.apply(14));
+        checkResult(true, "Hazz", r1.apply(16));
+        checkResult(false, "", r1.apply(13));
+    }
+```
+
+### 8.1.5 Spec
+RuleTest.java
+```java
+    public void test_spec()
+    {
+        Rule spec = spec();
+                
+        checkResult(true, "Fizz", spec.apply(35));
+        checkResult(true, "FizzBuzzWhizzHazz", spec.apply(840));
+        checkResult(true, "FizzBuzzWhizz", spec.apply(105));
+        checkResult(true, "FizzBuzzHazz", spec.apply(120));
+        checkResult(true, "FizzWhizzHazz", spec.apply(168));
+        checkResult(true, "BuzzWhizzHazz", spec.apply(280));
+        checkResult(true, "FizzBuzz", spec.apply(15));
+        checkResult(true, "FizzWhizz", spec.apply(21));
+        checkResult(true, "FizzHazz", spec.apply(24));
+        checkResult(true, "BuzzWhizz", spec.apply(70));
+        checkResult(true, "BuzzHazz", spec.apply(40));
+        checkResult(true, "WhizzHazz", spec.apply(56));
+        checkResult(true, "Fizz", spec.apply(9));
+        checkResult(true, "Buzz", spec.apply(5));
+        checkResult(true, "Whizz", spec.apply(7));
+        checkResult(true, "Hazz", spec.apply(8));
+        checkResult(true, "1", spec.apply(1));
+    }
+```
+
+SpecTool.java
+```java
+    public static Rule spec()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+        Rule r1_8 = atom(times(8), toHazz());
+    
+        Rule r1 = or(r1_3, r1_5, r1_7, r1_8);
+        Rule r2 = or(and4(r1_3, r1_5, r1_7, r1_8),
+                     and3(r1_3, r1_5, r1_7),
+                     and3(r1_3, r1_5, r1_8),
+                     and3(r1_3, r1_7, r1_8),
+                     and3(r1_5, r1_7, r1_8),
+                     and(r1_3, r1_5),
+                     and(r1_3, r1_7),
+                     and(r1_3, r1_8),
+                     and(r1_5, r1_7),
+                     and(r1_5, r1_8),
+                     and(r1_7, r1_8));
+        Rule r3 = atom(contains(3), toFizz());
+        Rule rd = atom(alwaysTrue(), toStr());
+        
+        return or(r3, r2, r1, rd);
+    }
+```
+
+## 8.2 combination
+在straightforward版本中，仔细观察spec中的r2。
+
+从元素个数为m的集合中任意抽取n个元素组成的集合的集合，记作C(m, n)。其中，C是Combination(组合)，1≤n≤m。r1_3、r1_5、r1_7和r1_8构成一个集合，那么r2由该集合的C(4, 4)、C(4, 3)、C(4, 2)拉平(flatten)以后的所有元素相or而成。
+
+### 8.2.1 ListTool
+在ListTool列表工具类中实现两个方法：
+
+* combinate: (List(m), n) -> ListOfList  
+  求列表的C(m, n)组合，列表长度为m，记为List(m)，1≤n≤m。输出元素为列表的列表。
+* flatten: ListOfList -> List  
+  把列表的元素(列表)拉平。
+
+ListToolTest.java
+```java
+
+```
+
+AllTests.java
+```java
+
+```
+
+ListTool.java
+
