@@ -1433,20 +1433,25 @@ RuleTest.java
 
 SpecTool类增加and4()、or(...)、or(List)方法。
 ```java
+import java.util.ArrayList;
+
+import static java.util.stream.Collectors.toList;
+
     public static Rule or(Rule...rules)
     {
-        return or(Stream.of(rules).collect(Collectors.toList()));
+        return or(Stream.of(rules).collect(toList()));
     }
     
-    private static Rule or(List<Rule> rules)
+    public static Rule or(List<Rule> rules)
     {
         if(rules.size() == 1)
         {
             return rules.get(0);
         }
         
-        Rule firstRule = rules.remove(0);
-        return or(firstRule, or(rules));
+        List<Rule> newRules = new ArrayList<>(rules);
+        Rule firstRule = newRules.remove(0);
+        return or(firstRule, or(newRules));
     }
 
     public static Rule and4(Rule rule1, Rule rule2, Rule rule3, Rule rule4)
@@ -1545,13 +1550,231 @@ SpecTool.java
 
 ListToolTest.java
 ```java
+package fayelab.ddd.fbw.eight.combination;
 
+import junit.framework.TestCase;
+
+import static java.util.Arrays.asList;
+
+import java.util.List;
+
+import static fayelab.ddd.fbw.eight.combination.ListTool.*;
+
+public class ListToolTest extends TestCase
+{
+    public void test_combinate()
+    {
+        List<Integer> lst = asList(1, 2, 3, 4);
+        
+        assertEquals(asList(), combinate(lst, 0));
+        assertEquals(asList(), combinate(lst, 5));
+        
+        assertEquals(asList(asList(1), asList(2), asList(3), asList(4)), 
+                     combinate(lst, 1));
+        
+        assertEquals(asList(asList(1, 2), asList(1, 3), asList(1, 4), 
+                            asList(2, 3), asList(2, 4),
+                            asList(3, 4)), 
+                     combinate(lst, 2));
+        
+        assertEquals(asList(asList(1, 2, 3), asList(1, 2, 4), asList(1, 3, 4), 
+                            asList(2, 3, 4)), 
+                     combinate(lst, 3));
+        
+        assertEquals(asList(asList(1, 2, 3, 4)), 
+                     combinate(lst, 4));
+    }
+    
+    public void test_flatten()
+    {
+        List<List<Integer>> lstOfLst = asList(asList(1, 2), asList(3, 4), asList(5));
+        assertEquals(asList(1, 2, 3, 4, 5), flatten(lstOfLst));
+        
+        List<List<List<Integer>>> lstOfLst2 = asList(asList(asList(1, 2), asList(3, 4)), 
+                                                     asList(asList(5), asList(6)));
+        assertEquals(asList(asList(1, 2), asList(3, 4), asList(5), asList(6)), 
+                     flatten(lstOfLst2));
+    }
+}
 ```
 
 AllTests.java
 ```java
+package fayelab.ddd.fbw.eight.combination;
 
+import fayelab.ddd.fbw.eight.combination.action.AllActionTests;
+import fayelab.ddd.fbw.eight.combination.predication.AllPredicationTests;
+import fayelab.ddd.fbw.eight.combination.rule.RuleTest;
+import junit.framework.Test;
+import junit.framework.TestSuite;
+
+public class AllTests
+{
+    public static Test suite()
+    {
+        TestSuite suite = new TestSuite(AllTests.class.getName());
+        //$JUnit-BEGIN$
+        suite.addTest(AllActionTests.suite());
+        suite.addTest(AllPredicationTests.suite());
+        suite.addTestSuite(RuleTest.class);
+        suite.addTestSuite(ListToolTest.class);
+        //$JUnit-END$
+        return suite;
+    }
+}
 ```
 
 ListTool.java
+```java
+package fayelab.ddd.fbw.eight.combination;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Stream;
+
+import static java.util.Arrays.asList;
+import static java.util.stream.Collectors.toList;
+
+public class ListTool
+{
+    public static <T> List<List<T>> combinate(List<T> lst, int n)
+    {
+        if(n < 1 || n > lst.size())
+        {
+            return asList();
+        }
+        
+        if(n == 1)
+        {
+            return lst.stream().map(ele -> asList(ele)).collect(toList());
+        }
+        
+        if(n == lst.size())
+        {
+            return asList(lst);
+        }
+        
+        T head = lst.get(0);
+        List<T> rest = lst.subList(1, lst.size());
+        List<List<T>> comb1 = combinate(rest, n - 1).stream()
+                                                    .map(ele -> addHead(head, ele))
+                                                    .collect(toList());
+        List<List<T>> comb2 = combinate(rest, n);
+        return concat(comb1, comb2);
+    }
+    
+    public static <T> List<T> flatten(List<List<T>> lstOfLst)
+    {
+        return lstOfLst.stream().collect(ArrayList::new, 
+                                         (result, lst) -> result.addAll(lst), 
+                                         ArrayList::addAll);
+    }
+    
+    private static <T> List<T> addHead(T head, List<T> list)
+    {
+        List<T> result = new ArrayList<>();
+        result.add(head);
+        result.addAll(list);
+        return result;
+    }
+
+    private static <T> List<List<T>> concat(List<List<T>> lstOfLst1, List<List<T>> lstOfLst2)
+    {
+        return Stream.concat(lstOfLst1.stream(), lstOfLst2.stream()).collect(toList());
+    }
+}
+```
+
+### 8.2.2 Spec
+为了不区分and4、and4和and，SpecTool还要提供and(list)方法，为了跟or保持一致，也提供and(...)方法，并删除
+and3()和and4()方法。
+
+SpecTool.java
+```java
+import static java.util.Arrays.asList;
+import static fayelab.ddd.fbw.eight.combination.ListTool.*;
+
+    public static Rule and(Rule...rules)
+    {
+        return and(Stream.of(rules).collect(toList()));
+    }
+    
+    public static Rule and(List<Rule> rules)
+    {
+        if(rules.size() == 1)
+        {
+            return rules.get(0);
+        }
+        
+        List<Rule> newRules = new ArrayList<>(rules);
+        Rule firstRule = newRules.remove(0);
+        return and(firstRule, or(newRules));
+    }
+```
+
+RuleTest.java
+```java
+    public void test_rule_2()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+        Rule r1_8 = atom(times(8), toHazz());
+        
+        List<Rule> atomRules = asList(r1_3, r1_5, r1_7, r1_8);
+        
+        List<List<Rule>> combs = flatten(asList(combinate(atomRules, 4),
+                                                combinate(atomRules, 3),
+                                                combinate(atomRules, 2)));
+
+        Rule r2 = or(combs.stream().map(rules -> and(rules)).collect(toList()));
+                
+        checkResult(true, "FizzBuzzWhizzHazz", r2.apply(840));
+        checkResult(false, "", r2.apply(841));
+        checkResult(true, "FizzBuzzWhizz", r2.apply(105));
+        checkResult(false, "", r2.apply(104));
+        checkResult(true, "FizzBuzzHazz", r2.apply(120));
+        checkResult(false, "", r2.apply(121));
+        checkResult(true, "FizzWhizzHazz", r2.apply(168));
+        checkResult(false, "", r2.apply(167));
+        checkResult(true, "BuzzWhizzHazz", r2.apply(280));
+        checkResult(false, "", r2.apply(281));
+        checkResult(true, "FizzBuzz", r2.apply(15));
+        checkResult(false, "", r2.apply(14));
+        checkResult(true, "FizzWhizz", r2.apply(21));
+        checkResult(false, "", r2.apply(22));
+        checkResult(true, "FizzHazz", r2.apply(24));
+        checkResult(false, "", r2.apply(23));
+        checkResult(true, "BuzzWhizz", r2.apply(35));
+        checkResult(false, "", r2.apply(34));
+        checkResult(true, "BuzzHazz", r2.apply(40));
+        checkResult(false, "", r2.apply(41));
+        checkResult(true, "WhizzHazz", r2.apply(56));
+        checkResult(false, "", r2.apply(55));
+    }
+```
+
+SpecTool.java
+```java
+    public static Rule spec()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+        Rule r1_8 = atom(times(8), toHazz());
+        
+        List<Rule> atomRules = asList(r1_3, r1_5, r1_7, r1_8);
+    
+        Rule r1 = or(atomRules);
+        
+        List<List<Rule>> combs = flatten(asList(combinate(atomRules, 4),
+                                          combinate(atomRules, 3),
+                                          combinate(atomRules, 2)));
+        
+        Rule r2 = or(combs.stream().map(rules -> and(rules)).collect(toList()));
+        Rule r3 = atom(contains(3), toFizz());
+        Rule rd = atom(alwaysTrue(), toStr());
+        
+        return or(r3, r2, r1, rd);
+    }
+```
