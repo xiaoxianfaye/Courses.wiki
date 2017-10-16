@@ -479,7 +479,7 @@ public class ToWhizz implements Action
 
 ### 5.1.3 Atom: r1_3 r1_5 r1_7
 #### 5.1.3.1 r1_3
-##### 5.1.3.1.1 Before Refactoring
+##### 5.1.3.1.1 Coding
 RuleTest.java
 ```java
 package fayelab.ddd.fbw.original.rule;
@@ -571,15 +571,16 @@ public class Atom implements Rule
 }
 ```
 
-##### 5.1.3.1.2 After Refacting
+##### 5.1.3.1.2 Refacting
 重构要点：
 
 1. RuleTest
    * 抽取checkResult()方法；
-   * 增加SpecTool类，并在其中增加atom()、times()、toFizz()等静态工具方法。
-2. Result类中提供succeededResult()和failedResult()等静态工具方法。
+   * 新增SpecTool类，并在其中增加atom()、times()、toFizz()等静态工具方法。
+2. Result类中提供succeededResult()和failedResult()等静态工具方法，，且构造函数的访问属性改为private。
+3. Atom类改为调用Result类提供的静态方法。
 
-RuleTest类新增checkResult()方法，增加用SpecTool写的测试用例。
+RuleTest.java
 ```java
 import static fayelab.ddd.fbw.original.SpecTool.*;
 
@@ -604,7 +605,7 @@ public class RuleTest extends TestCase
 }
 ```
 
-新增SpecTool类。
+SpecTool.java
 ```java
 package fayelab.ddd.fbw.original;
 
@@ -618,7 +619,7 @@ public class SpecTool
 {
     public static Predication times(int n)
     {
-        return new Times(3);
+        return new Times(n);
     }
     
     public static Action toFizz()
@@ -633,7 +634,7 @@ public class SpecTool
 }
 ```
 
-Result.java增加succeededResult()和failedResult()两个静态方法，且构造函数的访问属性改为private。
+Result.java
 ```java
     private Result(boolean isSucceeded, String str)
     {
@@ -652,7 +653,7 @@ Result.java增加succeededResult()和failedResult()两个静态方法，且构�
     }
 ```
 
-Atom类改为调用Result类提供的静态方法。
+Atom.java
 ```java
     @Override
     public Result apply(int n)
@@ -667,47 +668,550 @@ Atom类改为调用Result类提供的静态方法。
 ```
 
 #### 5.1.3.2 r1_5 r1_7
+在SpecTool中补充toBuzz()、toWhizz()工具方法。调用SpecTool中的工具方法，继续补充r1_5和r1_7的测试用例。
 
-直接用SpecTool中的工具方法，继续补充r1_5和r1_7的测试用例，并在SpecTool中补充toBuzz()、toWhizz()工具方法。
+RuleTest.java
+```java
+    public void test_atom_rule_1_5()
+    {
+        Rule r1_5 = atom(times(5), toBuzz());
+        checkResult(true, "Buzz", r1_5.apply(10));
+        checkResult(false, "", r1_5.apply(11));
+    }
+    
+    public void test_atom_rule_1_7()
+    {
+        Rule r1_7 = atom(times(7), toWhizz());
+        checkResult(true, "Whizz", r1_7.apply(14));
+        checkResult(false, "", r1_7.apply(13));
+    }
+```
+
+SpecTool.java
+```java
+import fayelab.ddd.fbw.original.action.ToBuzz;
+import fayelab.ddd.fbw.original.action.ToWhizz;
+
+    public static Action toBuzz()
+    {
+        return new ToBuzz();
+    }
+    
+    public static Action toWhizz()
+    {
+        return new ToWhizz();
+    }
+```
 
 ## 5.2 Or Rule & Rule 1
 实现Or Rule，构造出Rule1。
 
 ### 5.2.1 Or Rule
+RuleTest.java
+```java
+    public void test_or_rule()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        
+        Rule or_35 = or(r1_3, r1_5);
+        checkResult(true, "Fizz", or_35.apply(6));
+        checkResult(true, "Buzz", or_35.apply(10));
+        checkResult(false, "", or_35.apply(7));
+    }
+```
+
+SpecTool.java
+```java
+import fayelab.ddd.fbw.original.rule.Or;
+
+    public static Rule or(Rule rule1, Rule rule2)
+    {
+        return new Or(rule1, rule2);
+    }
+```
+
+Or.java
+```java
+package fayelab.ddd.fbw.original.rule;
+
+public class Or implements Rule
+{
+    private Rule rule1;
+    private Rule rule2;
+
+    public Or(Rule rule1, Rule rule2)
+    {
+        this.rule1 = rule1;
+        this.rule2 = rule2;
+    }
+
+    @Override
+    public Result apply(int n)
+    {
+        Result result1 = rule1.apply(n);
+        if(result1.isSucceeded())
+        {
+            return result1;
+        }
+        
+        return rule2.apply(n);
+    }
+}
+```
 
 ### 5.2.2 Rule 1
+RuleTest.java
+```java
+    public void test_rule_1()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+        
+        Rule r1 = or3(r1_3, r1_5, r1_7);
+        checkResult(true, "Fizz", r1.apply(6));
+        checkResult(true, "Buzz", r1.apply(10));
+        checkResult(true, "Whizz", r1.apply(14));
+        checkResult(false, "", r1.apply(13));
+    }
+```
+
+SpecTool.java
+```java
+    public static Rule or3(Rule rule1, Rule rule2, Rule rule3)
+    {
+        return or(rule1, or(rule2, rule3));
+    }
+```
 
 ## 5.3 And Rule & Rule 2
 实现And Rule，构造出Rule2。
 
 ### 5.3.1 And Rule
+RuleTest.java
+```java
+    public void test_and_rule()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        
+        Rule and_35 = and(r1_3, r1_5);
+        checkResult(true, "FizzBuzz", and_35.apply(15));
+        checkResult(false, "", and_35.apply(16));
+    }
+```
+
+SpecTool.java
+```java
+import fayelab.ddd.fbw.original.rule.And;
+
+    public static Rule and(Rule rule1, Rule rule2)
+    {
+        return new And(rule1, rule2);
+    }
+```
+
+And.java
+```java
+package fayelab.ddd.fbw.original.rule;
+
+public class And implements Rule
+{
+    private Rule rule1;
+    private Rule rule2;
+
+    public And(Rule rule1, Rule rule2)
+    {
+        this.rule1 = rule1;
+        this.rule2 = rule2;
+    }
+
+    @Override
+    public Result apply(int n)
+    {
+        Result result1 = rule1.apply(n);
+        if(!result1.isSucceeded())
+        {
+            return Result.failedResult();
+        }
+        
+        Result result2 = rule2.apply(n);
+        if(!result2.isSucceeded())
+        {
+            return Result.failedResult();
+        }
+        
+        return Result.succeededResult(result1.getStr() + result2.getStr());
+    }
+}
+```
 
 ### 5.3.2 Rule 2
+RuleTest.java
+```java
+    public void test_rule_2()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+        
+        Rule r2 = or4(and3(r1_3, r1_5, r1_7),
+                      and(r1_3, r1_5),
+                      and(r1_3, r1_7),
+                      and(r1_5, r1_7));
+        checkResult(true, "FizzBuzzWhizz", r2.apply(105));
+        checkResult(false, "", r2.apply(104));
+        checkResult(true, "FizzBuzz", r2.apply(15));
+        checkResult(false, "", r2.apply(14));
+        checkResult(true, "FizzWhizz", r2.apply(21));
+        checkResult(false, "", r2.apply(22));
+        checkResult(true, "BuzzWhizz", r2.apply(35));
+        checkResult(false, "", r2.apply(34));
+    }
+```
+
+SpecTool.java
+```java
+    public static Rule or4(Rule rule1, Rule rule2, Rule rule3, Rule rule4)
+    {
+        return or(rule1, or3(rule2, rule3, rule4));
+    }
+
+    public static Rule and3(Rule rule1, Rule rule2, Rule rule3)
+    {
+        return and(rule1, and(rule2, rule3));
+    }
+```
 
 ## 5.4 Atom Rule: Rule 3
 实现contains Predication，构造出Rule3。
 
 ### 5.4.1 Predication: contains
+ContainsTest.java
+```java
+package fayelab.ddd.fbw.original.predication;
+
+import junit.framework.TestCase;
+
+import static fayelab.ddd.fbw.original.SpecTool.contains;
+
+public class ContainsTest extends TestCase
+{
+    public void test_contains()
+    {
+        Predication pred = new Contains(3);
+        assertTrue(pred.predicate(13));
+        assertTrue(pred.predicate(35));
+        assertTrue(pred.predicate(300));
+        assertFalse(pred.predicate(24));
+        
+        Predication pred2 = contains(3);
+        assertTrue(pred2.predicate(13));
+    }
+}
+```
+
+SpecTool.java
+```java
+import fayelab.ddd.fbw.original.predication.Contains;
+
+    public static Predication contains(int digit)
+    {
+        return new Contains(digit);
+    }
+```
+
+Contains.java
+```java
+package fayelab.ddd.fbw.original.predication;
+
+public class Contains implements Predication
+{
+    private int digit;
+
+    public Contains(int digit)
+    {
+        this.digit = digit;
+    }
+
+    @Override
+    public boolean predicate(int n)
+    {
+        int p1 = n % 10;
+        int p2 = (n / 10) % 10;
+        int p3 = (n / 100) % 10;
+        
+        return p1 == digit || p2 == digit || p3 == digit;
+    }
+}
+```
 
 ### 5.4.2 Atom: Rule 3
+RuleTest.java
+```java
+    public void test_rule_3()
+    {
+        Rule r3 = atom(contains(3), toFizz());
+        checkResult(true, "Fizz", r3.apply(3));
+        checkResult(true, "Fizz", r3.apply(13));
+        checkResult(true, "Fizz", r3.apply(31));
+        checkResult(false, "", r3.apply(24));
+    }
+```
 
 ## 5.5 Atom Rule: Default Rule
 实现alwaysTrue Predication和toStr Action，构造出Default Rule。
 
 ### 5.5.1 Predication: alwaysTrue
+AlwaysTrueTest.java
+```java
+package fayelab.ddd.fbw.original.predication;
+
+import junit.framework.TestCase;
+
+import static fayelab.ddd.fbw.original.SpecTool.alwaysTrue;
+
+public class AlwaysTrueTest extends TestCase
+{
+    public void test_alwaysTrue()
+    {
+        Predication pred = new AlwaysTrue();
+        assertTrue(pred.predicate(4));
+        
+        Predication pred2 = alwaysTrue();
+        assertTrue(pred2.predicate(4));
+    }
+}
+```
+
+SpecTool.java
+```java
+import fayelab.ddd.fbw.original.predication.AlwaysTrue;
+
+    public static Predication alwaysTrue()
+    {
+        return new AlwaysTrue();
+    }
+```
+
+AlwaysTrue.java
+```java
+package fayelab.ddd.fbw.original.predication;
+
+public class AlwaysTrue implements Predication
+{
+    @Override
+    public boolean predicate(int n)
+    {
+        return true;
+    }
+}
+```
 
 ### 5.5.2 Action: toStr
+ToStrTest.java
+```java
+package fayelab.ddd.fbw.original.action;
+
+import fayelab.ddd.fbw.original.action.Action;
+import fayelab.ddd.fbw.original.action.ToStr;
+import junit.framework.TestCase;
+
+import static fayelab.ddd.fbw.original.SpecTool.toStr;
+
+public class ToStrTest extends TestCase
+{
+    public void test_toStr()
+    {
+        Action action = new ToStr();
+        assertEquals("4", action.act(4));
+        
+        Action action2 = toStr();
+        assertEquals("4", action2.act(4));
+    }
+}
+```
+
+SpecTool.java
+```java
+import fayelab.ddd.fbw.original.action.ToStr;
+
+    public static Action toStr()
+    {
+        return new ToStr();
+    }
+```
+
+ToStr.java
+```java
+package fayelab.ddd.fbw.original.action;
+
+public class ToStr implements Action
+{
+    @Override
+    public String act(int n)
+    {
+        return String.valueOf(n);
+    }
+}
+```
 
 ### 5.5.4 Atom: Defult Rule
+RuleTest.java
+```java
+    public void test_default_rule()
+    {
+        Rule rd = atom(alwaysTrue(), toStr());
+        checkResult(true, "4", rd.apply(4));
+    }
+```
 
 ## 5.6 Spec
 用API编写spec。
 
+RuleTest.java
+```java
+    public void test_spec()
+    {
+        Rule spec = spec();
+        checkResult(true, "Fizz", spec.apply(35));
+        checkResult(true, "FizzBuzz", spec.apply(15));
+        checkResult(true, "FizzWhizz", spec.apply(21));
+        checkResult(true, "BuzzWhizz", spec.apply(70));
+        checkResult(true, "Fizz", spec.apply(9));
+        checkResult(true, "1", spec.apply(1));
+    }
+```
+
+SpecTool.java
+```java
+    public static Rule spec()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+    
+        Rule r1 = or3(r1_3, r1_5, r1_7);
+        Rule r2 = or4(and3(r1_3, r1_5, r1_7),
+                      and(r1_3, r1_5),
+                      and(r1_3, r1_7),
+                      and(r1_5, r1_7));
+        Rule r3 = atom(contains(3), toFizz());
+        Rule rd = atom(alwaysTrue(), toStr());
+        
+        return or4(r3, r2, r1, rd);
+    }
+```
+
 ## 5.7 Test Suite
+action、predication包各自增加自己的Test Suite，最后再加一个总的Test Suite。
+
+AllActionTests.java
+```java
+package fayelab.ddd.fbw.original.action;
+
+import junit.framework.Test;
+import junit.framework.TestSuite;
+
+public class AllActionTests
+{
+    public static Test suite()
+    {
+        TestSuite suite = new TestSuite(AllActionTests.class.getName());
+        //$JUnit-BEGIN$
+        suite.addTestSuite(ToBuzzTest.class);
+        suite.addTestSuite(ToFizzTest.class);
+        suite.addTestSuite(ToStrTest.class);
+        suite.addTestSuite(ToWhizzTest.class);
+        //$JUnit-END$
+        return suite;
+    }
+}
+```
+
+AllPredicationTests.java
+```java
+package fayelab.ddd.fbw.original.predication;
+
+import junit.framework.Test;
+import junit.framework.TestSuite;
+
+public class AllPredicationTests
+{
+    public static Test suite()
+    {
+        TestSuite suite = new TestSuite(AllPredicationTests.class.getName());
+        //$JUnit-BEGIN$
+        suite.addTestSuite(AlwaysTrueTest.class);
+        suite.addTestSuite(ContainsTest.class);
+        suite.addTestSuite(TimesTest.class);
+        //$JUnit-END$
+        return suite;
+    }
+}
+```
+
+AllTests.java
+```java
+package fayelab.ddd.fbw.original;
+
+import fayelab.ddd.fbw.original.action.AllActionTests;
+import fayelab.ddd.fbw.original.predication.AllPredicationTests;
+import fayelab.ddd.fbw.original.rule.RuleTest;
+import junit.framework.Test;
+import junit.framework.TestSuite;
+
+public class AllTests
+{
+    public static Test suite()
+    {
+        TestSuite suite = new TestSuite(AllTests.class.getName());
+        //$JUnit-BEGIN$
+        suite.addTest(AllActionTests.suite());
+        suite.addTest(AllPredicationTests.suite());
+        suite.addTestSuite(RuleTest.class);
+        //$JUnit-END$
+        return suite;
+    }
+}
+```
 
 ## 5.8 FizzBuzzWhizz
 最终实现FizzBuzzWhizz。
 
+```java
+package fayelab.ddd.fbw.original;
+
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+import fayelab.ddd.fbw.original.rule.Result;
+
+import static fayelab.ddd.fbw.original.SpecTool.spec;
+
+public class FizzBuzzWhizz
+{
+    public void run()
+    {
+        List<Result> results = IntStream.rangeClosed(1, 100)
+                                       .mapToObj(n -> spec().apply(n))
+                                       .collect(Collectors.toList());
+        output(results);
+    }
+    
+    private void output(List<Result> results)
+    {
+        results.stream().map(result -> result.getStr()).forEach(System.out::println);
+    }
+
+    public static void main(String[] args)
+    {
+        new FizzBuzzWhizz().run();
+    }
+}
+```
 
 # 6 Summary
 ## 6.1 Global View
