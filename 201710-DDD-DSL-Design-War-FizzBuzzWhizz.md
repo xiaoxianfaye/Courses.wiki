@@ -1536,7 +1536,7 @@ SpecTool.java
 ```
 
 ## 8.2 combination
-在straightforward版本中，仔细观察spec中的r2。
+在straightforward版本中，仔细观察spec中的r2，可以借用数学中的“组合”概念重构。
 
 从元素个数为m的集合中任意抽取n个元素组成的集合的集合，记作C(m, n)。其中，C是Combination(组合)，1≤n≤m。r1_3、r1_5、r1_7和r1_8构成一个集合，那么r2由该集合的C(4, 4)、C(4, 3)、C(4, 2)拉平(flatten)以后的所有元素相or而成。
 
@@ -1600,16 +1600,6 @@ public class ListToolTest extends TestCase
 
 AllTests.java
 ```java
-package fayelab.ddd.fbw.eight.combination;
-
-import fayelab.ddd.fbw.eight.combination.action.AllActionTests;
-import fayelab.ddd.fbw.eight.combination.predication.AllPredicationTests;
-import fayelab.ddd.fbw.eight.combination.rule.RuleTest;
-import junit.framework.Test;
-import junit.framework.TestSuite;
-
-public class AllTests
-{
     public static Test suite()
     {
         TestSuite suite = new TestSuite(AllTests.class.getName());
@@ -1621,7 +1611,6 @@ public class AllTests
         //$JUnit-END$
         return suite;
     }
-}
 ```
 
 ListTool.java
@@ -1670,11 +1659,11 @@ public class ListTool
                                          ArrayList::addAll);
     }
     
-    private static <T> List<T> addHead(T head, List<T> list)
+    private static <T> List<T> addHead(T head, List<T> lst)
     {
         List<T> result = new ArrayList<>();
         result.add(head);
-        result.addAll(list);
+        result.addAll(lst);
         return result;
     }
 
@@ -1691,8 +1680,7 @@ and3()和and4()方法。
 
 SpecTool.java
 ```java
-import static java.util.Arrays.asList;
-import static fayelab.ddd.fbw.eight.combination.ListTool.*;
+import java.util.ArrayList;
 
     public static Rule and(Rule...rules)
     {
@@ -1723,11 +1711,11 @@ RuleTest.java
         
         List<Rule> atomRules = asList(r1_3, r1_5, r1_7, r1_8);
         
-        List<List<Rule>> combs = flatten(asList(combinate(atomRules, 4),
-                                                combinate(atomRules, 3),
-                                                combinate(atomRules, 2)));
+        List<List<Rule>> lstOfRules = flatten(asList(combinate(atomRules, 4),
+                                                     combinate(atomRules, 3),
+                                                     combinate(atomRules, 2)));
 
-        Rule r2 = or(combs.stream().map(rules -> and(rules)).collect(toList()));
+        Rule r2 = or(lstOfRules.stream().map(rules -> and(rules)).collect(toList()));
                 
         checkResult(true, "FizzBuzzWhizzHazz", r2.apply(840));
         checkResult(false, "", r2.apply(841));
@@ -1756,6 +1744,9 @@ RuleTest.java
 
 SpecTool.java
 ```java
+import static java.util.Arrays.asList;
+import static fayelab.ddd.fbw.eight.combination.ListTool.*;
+
     public static Rule spec()
     {
         Rule r1_3 = atom(times(3), toFizz());
@@ -1767,11 +1758,11 @@ SpecTool.java
     
         Rule r1 = or(atomRules);
         
-        List<List<Rule>> combs = flatten(asList(combinate(atomRules, 4),
-                                          combinate(atomRules, 3),
-                                          combinate(atomRules, 2)));
-        
-        Rule r2 = or(combs.stream().map(rules -> and(rules)).collect(toList()));
+        List<List<Rule>> lstOfRules = flatten(asList(combinate(atomRules, 4),
+                                                     combinate(atomRules, 3),
+                                                     combinate(atomRules, 2)));
+        Rule r2 = or(lstOfRules.stream().map(rules -> and(rules)).collect(toList()));
+
         Rule r3 = atom(contains(3), toFizz());
         Rule rd = atom(alwaysTrue(), toStr());
         
