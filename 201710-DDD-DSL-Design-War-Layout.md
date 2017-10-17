@@ -1,11 +1,11 @@
 # 1 Problem
 需求一：请先编写一个迷你计算器的外观程序，如图1所示。注意仅需要编写外观程序，不需要编写控件事件响应和具体计算逻辑。
 
-![problem layout 1](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/problem_layout_1.jpg.jpg)
+![problem layout 1](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/problem_layout_1.jpg)
 
 需求二：请将所有数字以及操作按钮按照横向和纵向各2%进行留白，如图2所示：
 
-![problem layout 2](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/problem_layout_2.jpg.jpg)
+![problem layout 2](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/problem_layout_2.jpg)
 
 请具体分析一下，在需求一的基础上，为了满足需求二，修改了哪些代码？有没有减少代码修改量的方法？
 
@@ -14,7 +14,7 @@
 
 # 3 Copyright Statement
 本课程的主体内容均来自于孙鸣、邓辉发布在IBM论坛上的文章《基于Java的界面布局DSL的设计与实现》。  
-[https://www.ibm.com/developerworks/cn/java/j-lo-uidsl/](https://www.ibm.com/developerworks/cn/java/j-lo-uidsl/)。
+[https://www.ibm.com/developerworks/cn/java/j-lo-uidsl/](https://www.ibm.com/developerworks/cn/java/j-lo-uidsl/)
 
 # 4 About Layout
 * Do you like UI design? Creative or Boring?
@@ -82,7 +82,7 @@ Component是一种基本的布局元素，可以对Component进行平移和伸�
 button.at(0, 0, 200, 60).in(container)
 ```
 
-布局展现如下：
+布局展现如下：  
 ![design layout component](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_component.jpg)
 
 显然，仅仅提供Component这样一种基本的布局元素是不够的。
@@ -110,7 +110,7 @@ beside和above用来定义Component之间的Position Relation。它们都由两�
 beside(textField, button, 0.8).at(0, 0, 300, 60).in(container)
 ```
 
-布局展现如下：
+布局展现如下：  
 ![design layout beside components](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_beside_components.jpg)
 
 同样，给定一个Rectangle(0, 0, 300, 60)和一个Container，将一个TextField和一个Button垂直顺序摆放到Rectangle中，且TextField占据50%的比例，描述如下：
@@ -118,7 +118,7 @@ beside(textField, button, 0.8).at(0, 0, 300, 60).in(container)
 above(textField, button, 0.5).at(0,0,300,60).in(container)
 ```
 
-布局展现如下：
+布局展现如下：  
 ![design layout above components](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_above_components.jpg)
 
 ### 6.3.3 The components' world is Closed
@@ -129,7 +129,7 @@ Components在beside和above操作下是封闭的。也就是说，两个Componen
 above(beside(textField, button1, 0.8), button2, 0.5).at(0, 0, 300, 60).in(container)
 ```
 
-布局展现如下：
+布局展现如下：  
 ![design layout closed](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_closed.jpg)
 
 组合子满足封闭性非常重要，因为只有满足封闭性，组合子才能和其它原子或者组合子再组合……。可以想象，如果一个语言提供的组合手段是能够封闭的，那么它就能够高效地帮助你构建出非常复杂的东西。
@@ -144,7 +144,7 @@ above(beside(textField, button1, 0.8), button2, 0.5).at(0, 0, 300, 60).in(contai
 beside(empty, button, 0.5).at(0, 0, 300, 60).in(container)
 ```
 
-布局展现如下：
+布局展现如下：  
 ![design layout empty](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_empty.jpg)
 
 后面会看到，正是这个Empty以及beside和above操作的闭包性质为我们描述任意复杂的布局样式提供了可能。
@@ -167,15 +167,15 @@ beside(empty, button, 0.5).at(0, 0, 300, 60).in(container)
 ### 7.1.2 About Test
 关于测试，一部分代码只能通过肉眼观察布局展现来验证，另一部分代码可以通过TDD测试用例验证。
 
-因此，我们要准备一个用于测试的Test Frame。代码详见[TestFrm(Modify Package).java](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Reference/TestFrm(Modify Package).java)。需要注意的是：
+因此，我们要准备一个用于测试的Test Frame。代码详见[TestFrm(Modify Package).java](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Reference/TestFrm(Modify%20Package).java)。需要注意的是：
 
-* 可能需要修改包路径。
-* 因为JPanel自带布局，因此要通过下面的语句，将自带布局去掉：
+* 可能需要修改包路径；
+* 因为JPanel自带布局，因此要通过下面的语句，将自带布局去掉。
 ```java
 this.container.setLayout(null);
 ```
 
-运行起来，如下图所示：
+运行起来，如下图所示：  
 ![impl layout test framework](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_test_framework.jpg)
 
 ### 7.1.3 Fluent Interface
@@ -202,7 +202,7 @@ API的写法采用“Fluent Interface”风格。
 button.at(0, 0, 200, 60).in(container)
 ```
 
-布局展现如下：
+布局展现如下：  
 ![design layout component](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_component.jpg)
 
 #### 7.2.1.1 TestFrm
