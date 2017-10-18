@@ -188,10 +188,10 @@ API的写法采用“Fluent Interface”风格。
 ### 7.1.4 Steps
 实现步骤：
 
-1. Component
-2. beside
-3. above
-4. Empty
+* Component
+* beside
+* above
+* Empty
 
 ## 7.2 Coding
 ### 7.2.1 Component
@@ -1009,6 +1009,8 @@ public class Empty implements Component
 
 运行结果如下：  
 ![impl layout empty](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_empty.jpg)
+
+换图
 
 # 8 Implementation - Language of Layout Style
 有了前面的那些基础的布局元素和组合手段后，我们就可以通过组合手段来把一些典型的布局样式抽象出来。
