@@ -115,7 +115,7 @@ beside(textField, button, 0.8).at(0, 0, 300, 60).in(container)
 
 同样，给定一个Rectangle(0, 0, 300, 60)和一个Container，将一个TextField和一个Button垂直顺序摆放到Rectangle中，且TextField占据50%的比例，描述如下：
 ```
-above(textField, button, 0.5).at(0,0,300,60).in(container)
+above(textField, button, 0.5).at(0, 0, 300, 60).in(container)
 ```
 
 布局展现如下：  
@@ -188,10 +188,10 @@ API的写法采用“Fluent Interface”风格。
 ### 7.1.4 Steps
 实现步骤：
 
-1. 实现Component；
-2. 实现beside；
-3. 实现above；
-4. 实现Empty。
+1. Component
+2. beside
+3. above
+4. Empty
 
 ## 7.2 Coding
 ### 7.2.1 Component
@@ -205,70 +205,744 @@ button.at(0, 0, 200, 60).in(container)
 布局展现如下：  
 ![design layout component](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_component.jpg)
 
-#### 7.2.1.1 TestFrm
+TestFrm类增加测试用例。
+```java
+import static fayelab.ddd.layout.LayoutTool.*;
 
-#### 7.2.1.2 LayoutTool
+    private void test_component()
+    {
+        button().title("Button").at(0, 0, 200, 60).in(container);
+    }
 
-#### 7.2.1.3 Button
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+        frm.test_component();
+        
+        frm.centerShow();
+    }
+```
 
-#### 7.2.1.4 Component
+新增LayoutTool类，并在其中增加button()静态工具方法。
+```java
+package fayelab.ddd.layout;
 
-#### 7.2.1.5 Running Result of TestFrm
+public class LayoutTool
+{
+    public static Button button()
+    {
+        return new Button();
+    }
+}
+```
+
+新增Button类。由于是基于Java Swing来实现界面布局位置描述语言，所以Button类中包括一个JButton的成员变量。为了实现Fluent Interface风格，Button类的所有方法的返回值类型都是Component接口，方法体中返回this，且Button类要实现Component接口。
+```java
+package fayelab.ddd.layout.component;
+
+import javax.swing.JButton;
+
+public class Button implements Component
+{
+    private JButton btn = new JButton();
+    
+    public Component title(String text)
+    {
+        btn.setText(text);
+        return this;
+    }
+}
+```
+
+新增Component接口，包括at()和in()两个方法。
+```java
+package fayelab.ddd.layout.component;
+
+import java.awt.Container;
+
+public interface Component
+{
+    Component at(int x, int y, int width, int height);
+
+    Component in(Container container);
+}
+```
+
+Button类实现Component接口新增的at()和in()方法。
+```java
+    @Override
+    public Component at(int x, int y, int width, int height)
+    {
+        btn.setBounds(x, y, width, height);
+        return this;
+    }
+
+    @Override
+    public Component in(Container container)
+    {
+        container.add(btn);
+        return this;
+    }
+```
+
+运行结果如下：  
+![impl layout component](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_component.jpg)
 
 ### 7.2.2 beside
+在前面的小节中，举过下面这个例子，现在我们来实现它。
 
-#### 7.2.2.1 TestFrm
+给定一个Rectangle(0, 0, 300, 60)和一个Container，将一个TextField和一个Button水平顺序摆放到Rectangle中，且TextField占据80%的比例，描述如下：
+```
+beside(textField, button, 0.8).at(0, 0, 300, 60).in(container)
+```
 
-#### 7.2.2.2 LayoutTool
+布局展现如下：  
+![design layout beside components](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_beside_components.jpg)
 
-#### 7.2.2.3 TextField
+TestFrm类增加测试用例。
+```java
+    private void test_beside()
+    {
+        beside(textField(), button().title("Btn"), 0.8f).at(0, 0, 300, 60).in(container);
+    }
 
-#### 7.2.2.4 Beside
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+        frm.test_beside();
+        
+        frm.centerShow();
+    }
+```
 
-#### 7.2.2.4.1 Beside After Fast Compiled
+LayoutTool类新增textField()静态工具方法。
+```java
+import fayelab.ddd.layout.component.TextField;
 
-#### 7.2.2.4.2 Beside Test & ComponentStub
+    public static TextField textField()
+    {
+        return new TextField();
+    }
+```
 
-#### 7.2.2.4.3 Beside After TDD
+新增TextField类。由于是基于Java Swing来实现界面布局位置描述语言，所以TextField类中包括一个JTextField的成员变量。为了实现Fluent Interface风格，TextField类的所有方法的返回值类型都是Component接口，方法体中返回this，且TextField类要实现Component接口。
+```java
+package fayelab.ddd.layout.component;
 
-#### 7.2.2.5 Running Result of TestFrm
+import javax.swing.JButton;
+
+public class Button implements Component
+{
+    private JButton btn = new JButton();
+    
+    public Component title(String text)
+    {
+        btn.setText(text);
+        return this;
+    }
+}
+```
+
+再来实现beside。
+
+LayoutTool类新增beside()静态工具方法。
+```java
+import fayelab.ddd.layout.position.Beside;
+
+    public static Component beside(Component left, Component right, float ratio)
+    {
+        return new Beside(left, right, ratio);
+    }
+```
+
+新增Beside类，先保证所有代码编译通过。
+```java
+package fayelab.ddd.layout.position;
+
+import java.awt.Container;
+
+import fayelab.ddd.layout.component.Component;
+
+public class Beside implements Component
+{
+    public Beside(Component left, Component right, float ratio)
+    {
+        // TODO Auto-generated constructor stub
+    }
+
+    @Override
+    public Component at(int x, int y, int width, int height)
+    {
+        // TODO Auto-generated method stub
+        return null;
+    }
+
+    @Override
+    public Component in(Container container)
+    {
+        // TODO Auto-generated method stub
+        return null;
+    }
+}
+```
+
+我们用TDD实现Beside的业务逻辑，即左右两个Component各自对应的布局空间Rectangle是否正确。既然是测试环境，肯定不用真实的空间，用ComponentStub为Component接口打桩。
+
+BesideTest.java
+```java
+package fayelab.ddd.layout.position;
+
+import java.awt.Container;
+
+import fayelab.ddd.layout.component.Component;
+import fayelab.ddd.layout.component.ComponentStub;
+
+import junit.framework.TestCase;
+
+public class BesideTest extends TestCase
+{
+    private static final int TOLERANCE = 1;
+    
+    private ComponentStub left;
+    private ComponentStub right;
+    private Component beside;
+    
+    @Override
+    protected void setUp()
+    {
+        this.left = new ComponentStub();
+        this.right = new ComponentStub();
+        this.beside = new Beside(left, right, 0.8f);
+    }
+    
+    public void test_at()
+    {
+        beside.at(0, 0, 300, 60);
+        
+        checkRect(new int[]{0, 0, 240, 60}, left.getRect());
+        checkRect(new int[]{240, 0, 60, 60}, right.getRect());
+    }
+    
+    public void test_in()
+    {
+        Container container = new Container();
+        
+        beside.at(0, 0, 300, 60).in(container);
+        
+        assertSame(container, left.getContainer());
+        assertSame(container, right.getContainer());
+    }
+
+    private void checkRect(int[] expected, int[] actual)
+    {
+        assertEquals(expected.length, actual.length);
+        
+        for(int i = 0; i < expected.length; i++)
+        {
+            assertTrue(Math.abs(expected[i] - actual[i]) <= TOLERANCE);
+        }
+    }
+}
+```
+
+ComponentStub.java。打桩的方法是简单保存一下component的Rectangle参数和container引用，用于验证beside的at()和in()是否以正确的参数被调用过。
+```java
+package fayelab.ddd.layout.component;
+
+import java.awt.Container;
+
+public class ComponentStub implements Component
+{
+    private int[] rect;
+    private Container container;
+
+    @Override
+    public Component at(int x, int y, int width, int height)
+    {
+        this.rect = new int[]{x, y, width, height};
+        return this;
+    }
+
+    @Override
+    public Component in(Container container)
+    {
+        this.container = container;
+        return this;
+    }
+
+    public int[] getRect()
+    {
+        return rect;
+    }
+
+    public Container getContainer()
+    {
+        return container;
+    }
+}
+```
+
+补充了业务逻辑的Beside类。
+```java
+package fayelab.ddd.layout.position;
+
+import java.awt.Container;
+
+import fayelab.ddd.layout.component.Component;
+
+public class Beside implements Component
+{
+    private Component left;
+    private Component right;
+    private float ratio;
+
+    public Beside(Component left, Component right, float ratio)
+    {
+        this.left = left;
+        this.right = right;
+        this.ratio = ratio;
+    }
+
+    @Override
+    public Component at(int x, int y, int width, int height)
+    {
+        left.at(x, y, (int)(width * ratio), height);
+        right.at(x + (int)(width * ratio), y, (int)(width * (1 - ratio)), height);
+        return this;
+    }
+
+    @Override
+    public Component in(Container container)
+    {
+        left.in(container);
+        right.in(container);
+        return this;
+    }
+}
+```
+
+运行结果如下：  
+![impl layout beside](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_beside.jpg)
 
 ### 7.2.3 above
+在前面的小节中，举过下面这个例子，现在我们来实现它。
 
-#### 7.2.3.1 TestFrm
+给定一个Rectangle(0, 0, 300, 60)和一个Container，将一个TextField和一个Button垂直顺序摆放到Rectangle中，且TextField占据50%的比例，描述如下：
+```
+above(textField, button, 0.5).at(0, 0, 300, 60).in(container)
+```
 
-#### 7.2.3.2 LayoutTool
+布局展现如下：  
+![design layout above components](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_above_components.jpg)
 
-#### 7.2.3.3 TextField
+TestFrm类增加测试用例。
+```java
+    private void test_above()
+    {
+        above(textField(), button().title("Button"), 0.5f).at(0, 0, 300, 60).in(container);
+    }
 
-#### 7.2.3.4 Above
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+        frm.test_above();
+        
+        frm.centerShow();
+    }
+```
 
-#### 7.2.3.4.1 Above After Fast Compiled
+LayoutTool类新增above()静态工具方法。
+```java
+import fayelab.ddd.layout.position.Above;
 
-#### 7.2.3.4.2 Above Test & ComponentStub
+    public static Component above(Component up, Component down, float ratio)
+    {
+        return new Above(up, down, ratio);
+    }
+```
 
-#### 7.2.3.4.3 Above After TDD
+新增Above类，先保证所有代码编译通过。
+```java
+package fayelab.ddd.layout.position;
 
-#### 7.2.3.5 Running Result of TestFrm
+import java.awt.Container;
 
-#### 7.2.3.6 Refactoring
+import fayelab.ddd.layout.component.Component;
 
-##### 7.2.3.6.1 Product Code
+public class Above implements Component
+{
+    public Above(Component up, Component down, float ratio)
+    {
+        // TODO Auto-generated constructor stub
+    }
 
-##### 7.2.3.6.2 Test Code
+    @Override
+    public Component at(int x, int y, int width, int height)
+    {
+        // TODO Auto-generated method stub
+        return null;
+    }
 
-#### 7.2.3.7 Beside & Above
+    @Override
+    public Component in(Container container)
+    {
+        // TODO Auto-generated method stub
+        return null;
+    }
+}
+```
 
-### 7.2.4 Empty
-#### 7.2.4.1 TestFrm
+我们用TDD实现Above的业务逻辑，即上下两个Component各自对应的布局空间Rectangle是否正确。同beside，使用ComponentStub。
 
-#### 7.2.4.2 LayoutTool
+AboveTest.java
+```java
+package fayelab.ddd.layout.position;
 
-#### 7.2.4.3 Empty
+import java.awt.Container;
 
-#### 7.2.4.4 Above
+import fayelab.ddd.layout.component.Component;
+import fayelab.ddd.layout.component.ComponentStub;
+import junit.framework.TestCase;
 
+public class AboveTest extends TestCase
+{
+    private static final int TOLERANCE = 1;
+    
+    private ComponentStub up;
+    private ComponentStub down;
+    private Component above;
+    
+    @Override
+    protected void setUp()
+    {
+        this.up = new ComponentStub();
+        this.down = new ComponentStub();
+        this.above = new Above(up, down, 0.5f);
+    }
+    
+    public void test_at()
+    {
+        above.at(0, 0, 300, 60);
+        
+        checkRect(new int[]{0, 0, 300, 30}, up.getRect());
+        checkRect(new int[]{0, 30, 300, 30}, down.getRect());
+    }
+    
+    public void test_in()
+    {
+        Container container = new Container();
+        
+        above.at(0, 0, 300, 60).in(container);
+        
+        assertSame(container, up.getContainer());
+        assertSame(container, down.getContainer());
+    }
 
+    private void checkRect(int[] expected, int[] actual)
+    {
+        assertEquals(expected.length, actual.length);
+        
+        for(int i = 0; i < expected.length; i++)
+        {
+            assertTrue(Math.abs(expected[i] - actual[i]) <= TOLERANCE);
+        }
+    }
+}
+```
+
+补充了业务逻辑的Above类。
+```java
+package fayelab.ddd.layout.position;
+
+import java.awt.Container;
+
+import fayelab.ddd.layout.component.Component;
+
+public class Above implements Component
+{
+    private Component up;
+    private Component down;
+    private float ratio;
+
+    public Above(Component up, Component down, float ratio)
+    {
+        this.up = up;
+        this.down = down;
+        this.ratio = ratio;
+    }
+
+    @Override
+    public Component at(int x, int y, int width, int height)
+    {
+        up.at(x, y, width, (int)(height * ratio));
+        down.at(x, y + (int)(height * ratio), width, (int)(height * (1 - ratio)));
+        return this;
+    }
+
+    @Override
+    public Component in(Container container)
+    {
+        up.in(container);
+        down.in(container);
+        return this;
+    }
+}
+```
+
+运行结果如下：  
+![impl layout above](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_above.jpg)
+
+### 7.2.4 Refactoring
+#### 7.2.4.1 Product Code
+观察Button和TextField这两个原子组件类，会发现in和at方法有重复代码，因此将重复代码提取到一个父类BaseComponent中。
+
+BaseComponent.java
+```java
+package fayelab.ddd.layout.component;
+
+import java.awt.Container;
+
+public class BaseComponent implements Component
+{
+    protected java.awt.Component awtComponent;
+
+    @Override
+    public Component at(int x, int y, int width, int height)
+    {
+        awtComponent.setBounds(x, y, width, height);
+        return this;
+    }
+
+    @Override
+    public Component in(Container container)
+    {
+        container.add(awtComponent);
+        return this;
+    }
+}
+```
+
+重构后的Button类。
+```java
+package fayelab.ddd.layout.component;
+
+import javax.swing.JButton;
+
+public class Button extends BaseComponent
+{
+    public Button()
+    {
+        this.awtComponent = new JButton();
+    }
+    
+    public Component title(String text)
+    {
+        ((JButton)awtComponent).setText(text);
+        return this;
+    }
+}
+```
+
+重构后的TextField类。
+```java
+package fayelab.ddd.layout.component;
+
+import javax.swing.JTextField;
+
+public class TextField extends BaseComponent
+{    
+    public TextField()
+    {
+        this.awtComponent = new JTextField();
+    }
+}
+```
+
+#### 7.2.4.2 Test Code
+观察BesideTest和AboveTest这两个测试类，也有一些重复代码，比如TOLERANCE常量定义、checkRect方法等，因此将重复代码提取到一个TestUtil工具类中。
+
+TestUtil.java
+```java
+package fayelab.ddd.layout.position;
+
+import static junit.framework.TestCase.*;
+
+public class TestUtil
+{
+    private static final int TOLERANCE = 1;
+    
+    static void checkRect(int[] expected, int[] actual)
+    {
+        assertEquals(expected.length, actual.length);
+        
+        for(int i = 0; i < expected.length; i++)
+        {
+            assertTrue(Math.abs(expected[i] - actual[i]) <= TOLERANCE);
+        }
+    }
+}
+```
+
+重构后的BesideTest类。
+```java
+package fayelab.ddd.layout.position;
+
+import java.awt.Container;
+
+import fayelab.ddd.layout.component.Component;
+import fayelab.ddd.layout.component.ComponentStub;
+
+import static fayelab.ddd.layout.position.TestUtil.*;
+
+import junit.framework.TestCase;
+
+public class BesideTest extends TestCase
+{
+    private ComponentStub left;
+    private ComponentStub right;
+    private Component beside;
+    
+    @Override
+    protected void setUp()
+    {
+        this.left = new ComponentStub();
+        this.right = new ComponentStub();
+        this.beside = new Beside(left, right, 0.8f);
+    }
+    
+    public void test_at()
+    {
+        beside.at(0, 0, 300, 60);
+        
+        checkRect(new int[]{0, 0, 240, 60}, left.getRect());
+        checkRect(new int[]{240, 0, 60, 60}, right.getRect());
+    }
+    
+    public void test_in()
+    {
+        Container container = new Container();
+        
+        beside.at(0, 0, 300, 60).in(container);
+        
+        assertSame(container, left.getContainer());
+        assertSame(container, right.getContainer());
+    }
+}
+```
+
+重构后的AboveTest类。
+```java
+package fayelab.ddd.layout.position;
+
+import java.awt.Container;
+
+import fayelab.ddd.layout.component.Component;
+import fayelab.ddd.layout.component.ComponentStub;
+import junit.framework.TestCase;
+
+import static fayelab.ddd.layout.position.TestUtil.*;
+
+public class AboveTest extends TestCase
+{    
+    private ComponentStub up;
+    private ComponentStub down;
+    private Component above;
+    
+    @Override
+    protected void setUp()
+    {
+        this.up = new ComponentStub();
+        this.down = new ComponentStub();
+        this.above = new Above(up, down, 0.5f);
+    }
+    
+    public void test_at()
+    {
+        above.at(0, 0, 300, 60);
+        
+        checkRect(new int[]{0, 0, 300, 30}, up.getRect());
+        checkRect(new int[]{0, 30, 300, 30}, down.getRect());
+    }
+    
+    public void test_in()
+    {
+        Container container = new Container();
+        
+        above.at(0, 0, 300, 60).in(container);
+        
+        assertSame(container, up.getContainer());
+        assertSame(container, down.getContainer());
+    }
+}
+```
+
+增加AllTests的Test Suite。
+```java
+package fayelab.ddd.layout.position;
+
+import junit.framework.Test;
+import junit.framework.TestSuite;
+
+public class AllTests
+{
+    public static Test suite()
+    {
+        TestSuite suite = new TestSuite(AllTests.class.getName());
+        //$JUnit-BEGIN$
+        suite.addTestSuite(AboveTest.class);
+        suite.addTestSuite(BesideTest.class);
+        //$JUnit-END$
+        return suite;
+    }
+}
+```
+
+### 7.2.5 The components' world is Closed
+在前面的小节中，我们提到：Components在beside和above操作下是封闭的。也就是说，两个Component用 “beside”或者“above”组合以后还是一个Component，就可以和其它的Component再次进行“beside”或者“above”组合。这样，我们就可以使用这两个简单的操作生成更加复杂的Component，从而完成复杂的界面布局。
+
+在前面的小节中，举过下面这个例子，现在我们来实现它。
+```
+above(beside(textField, button1, 0.8), button2, 0.5).at(0, 0, 300, 60).in(container)
+```
+
+布局展现如下：  
+![design layout closed](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_closed.jpg)
+
+TestFrm类增加测试用例。
+```java
+    private void test_beside_above()
+    {
+        above(beside(textField(), button().title("Btn1"), 0.8f), 
+              button().title("Btn2"), 0.5f).at(0, 0, 300, 60).in(container);        
+    }
+
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+        frm.test_beside_above();
+        
+        frm.centerShow();
+    }
+```
+
+运行起来，如下图所示：  
+![impl layout beside above](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_beside_above.jpg)
+
+### 7.2.6 Empty
 
 
 
