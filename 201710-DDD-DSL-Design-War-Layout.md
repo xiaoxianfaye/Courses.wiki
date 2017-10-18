@@ -943,9 +943,197 @@ TestFrm类增加测试用例。
 ![impl layout beside above](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_beside_above.jpg)
 
 ### 7.2.6 Empty
+在前面的小节中，举过下面这个例子，现在我们来实现它。
+
+给定一个Rectangle(0, 0, 300, 60)和一个Container，将一个Button放在右半边并占据50%的比例，左半边空置，描述如下：
+```
+beside(empty, button, 0.5).at(0, 0, 300, 60).in(container)
+```
+
+布局展现如下：  
+![design layout empty](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_empty.jpg)
+
+TestFrm类增加测试用例。
+```java
+    private void test_empty()
+    {        
+        beside(empty(), button().title("Button"), 0.5f).at(0, 0, 300, 60).in(container);
+    }
+
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+//        frm.test_beside_above();
+        frm.test_empty();
+        
+        frm.centerShow();
+    }
+```
+
+LayoutTool类新增empty()静态工具方法。。
+```java
+import fayelab.ddd.layout.component.Empty;
+
+    public static Component empty()
+    {
+        return new Empty();
+    }
+```
+
+新增Empty类，实现Component接口。
+```java
+package fayelab.ddd.layout.component;
+
+import java.awt.Container;
+
+public class Empty implements Component
+{
+    @Override
+    public Component at(int x, int y, int width, int height)
+    {
+        return this;
+    }
+
+    @Override
+    public Component in(Container container)
+    {
+        return this;
+    }
+}
+```
+
+运行结果如下：  
+![impl layout empty](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_empty.jpg)
+
+# 8 Implementation - Language of Layout Style
+有了前面的那些基础的布局元素和组合手段后，我们就可以通过组合手段来把一些典型的布局样式抽象出来。
+
+## 8.1 Center
+我们希望抽象出这样一种布局样式：给定一个布局空间和一个布局组件，我们期望该组件能够按照指定的纵、横留白比例位于该布局空间的中心地带。我们可以把该布局样式抽象出来，并命名它为center。
 
 
 
-# 8 Summary
+## 8.2 Horizontal Sequence
 
-# 9 Homework
+## 8.3 Vertical Sequence
+
+## 8.4 Block
+
+## 8.5 BlockWithMargin
+
+
+# 9 Implementation - Mini-caculator
+
+# 10 Summary
+## 10.1 UI Layout Language
+**Language-Oriented Programming vs. Object-Oriented Programming**  
+在设计中，我们没有采用对象技术中常用的一些设计手段，我们没有对界面布局本身进行抽象，也不是设计出一些特定的界面布局管理器。相反，我们把对象技术当成一种低层的抽象工具，并基于它来构建更高层次的抽象，创建出更加接近我们所工作的问题领域的界面布局语言，从而获得更高的生产力、表达力以及可重用性(还有什么比语言更加易于重用)，这就是Language-Oriented Programming。
+
+**APIs for Describing UI Layout Specification vs. Object Interfaces of Java Language**  
+界面布局语言所提供的接口不是Java语言层面上的对象接口，也不是使用基于Java的语法来使用这些接口构建复杂的界面。相反，我们提供了一个面向界面设计规格描述的接口，接口的语义、规则以及命名完全和界面设计中的规则、概念相符，这样就可以直接使用代码来清晰、直接地表达出界面设计中的布局概念。
+
+**Layout styles defined by UI layout language can be combined to higher-order layout styles.**  
+使用界面布局语言可以非常方便地定义出一些常见的布局样式，还可以把这些样式组合成更为复杂的一些高阶布局样式，并且这种组合是没有任何限制的。这些布局样式的定义描述方式和界面设计者头脑中的所使用的一些布局词汇和规则是贴近的。
+
+**UI designers can write programs to design UI in UI layout language. No boring, enjoy it!**  
+界面设计者可以直接使用界面布局语言进行界面制作，可以直接针对布局进行编程，所写出来的界面代码就是布局规格说明。界面设计者完全可以摆脱那些呆板、机械又难以定制和扩展的布局管理器，可以轻松的把头脑中的布局创意直接描述出来，逐步形成自己的布局样式库，充分享受这种创造性的工作所带来的乐趣。
+
+## 10.2 A Sequence of Layers of Language
+
+图
+
+* Java Swing界面开发语言：
+    * 位于最底层。
+    * JButton, JTextField…
+    * awtComponent.setBounds, container.add
+
+* 界面布局位置描述语言
+    * 基于Java Swing界面开发语言，构建出界面布局位置描述语言。
+    * Primitive Components: Empty, Button, TextField …
+    * Combinator Components: beside, above
+    * Rectangle：at
+    * Container：in
+
+* 界面布局样式描述语言
+    * 基于界面布局位置描述语言，构建出用来定义和表达各种布局样式的界面布局样式描述语言。
+    * center, hSeq, vSeq, block, blockWithMargin …
+
+在界面布局语言的设计上，我们没有采用定制的面向对象的设计，而是由一组处于不同层次的语言组成，每个层次都是通过对该层的基本原子进行组合构造而来，每个层次所构造出来的实体，则可以作为上一层语言的基本原子使用。这样，我们就在通用的Java语言之上，逐步构建出了一种专用于表达界面布局的语言。比起传统的对象设计，这种方法具有更高的抽象层次和通用性。
+
+界面布局语言是分层的，这种设计非常有助于构建健壮的程序。这里健壮的含意是指：问题领域中的一个小的更改，所导致的程序更改也应当是相应地小的，呈线性是最好的。比如，我们在构建迷你计算器时，希望所有数字以及运算符按钮都在横向和纵向留一些空白，这个问题领域中的一个小的更改，所对应的程序更改就是把block更改为blockWithMargine而已。
+
+此外，由于分层的存在，我们可以自由地修改不同层次的表达细节而对其他层次不会造成任何影响。也就是说，每一层提供了用于表达系统特征的不同词汇以及不同的更改方式和能力。
+
+## 10.3 Model-View-Presenter
+在前面讲述的界面布局语言中仅仅涉及了界面布局元素的显示样式方面的内容，但是一个完整的界面是需要和后端的应用逻辑交互的，因此还需要一个粘合界面显示和应用模型的层次。
+
+之所以在这里没有提这项内容主要是为了避免陷入其实现的琐碎细节中，从而可以集中介绍界面布局语言本身。
+
+为了能够对界面布局元素进行编程控制，我们让每个布局元素都有一个“拥有者”。和布局元素在物理上的包含关系不同，“拥有者”是编程语意上的。也就是说，对布局元素在编程意义上的所有控制操作都在其“拥有者”中完成，这种思路完全隔离了显示和控制，其实就是MVP模式的一种实现。
+
+比如，我们可以这样描述一个Button：
+```java
+button().title(“button1”).ownby(btn1Controller);
+```
+
+关于Button的所有事件处理和操控都在btnController中完成。
+
+关于这项内容，就不做具体介绍了，感兴趣的同学可以自己试试。
+
+## 10.4 Implementation in Others Languages
+由于动态语言提供了更高的动态性和元编程能力，因此在动态语言中更容易实现这种设计思路，可以用Python语言基于wxPython界面工具库实现界面布局语言，相比Java，在实现上确实要容易和清晰得多。
+
+支持函数式编程的语言，比如Erlang或Python，实现起来也比Java要容易和清晰得多。
+
+## 10.5 What is Design?
+**设计**就是把问题变成可计算的。
+
+![design computable](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_computable.jpg)
+
+## 10.6 What is Good Design?
+设计出的计算模型所提供的语义和问题领域的根本需求是否匹配，匹配就是**好的设计**，不匹配就是不好的设计。
+
+![good design](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/good_design.jpg)
+
+## 10.7 How to do Design?
+![How to do design](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/how_to_do_design.jpg)
+
+* 对问题领域进行深入分析，发现问题领域的核心需求；
+* 通过核心需求驱动出计算模型和语义；
+* 再围绕这个计算模型提供一套语言，给外面的人使用这个计算模型提供一个接口，这个接口可以是API、可以是数据表达、也可以是语言；
+* 最终要实现这个计算模型，实现的方法有解释器和编译器两种。
+
+这就是DDD！这才是DDD！  
+这就是DSL！这才是DSL！
+
+## 10.8 What is Programming?
+|                                      |                                      |
+|:-------------------------------------|:-------------------------------------|
+|“编程”不过是在某个计算模型上用某种语言去表达计算。|用DSL编程不过是在问题领域的计算模型上用DSL来表达计算。|
+|计算模型是相应领域中的“通用机器”。|问题领域的计算模型是问题领域的通用机器。|
+|编程语言不过是描述计算机器的一种方法。|DSL描述的是DSL语言的计算机器。|
+|程序是对特定机器的描述，这个特定机器可以被通用机器仿真。|用DSL程序实现了问题领域中的某个功能，这个DSL程序就是对这个功能(特定机器)的描述。|
+
+## 10.9 Design & Programming
+![Design and programming](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_and_programming.jpg)
+
+* 从问题领域导出核心需求，得到领域的计算模型(通用计算机器)，在上面可以包装一个DSL语言或者数据或者API，基于这些开发程序和应用。
+* 领域的计算模型和通用语言的计算模型之间存在鸿沟，可以用解释器或者编译器来填补。
+* 解释器和编译器听起来很复杂，其实思想很简单，而且我们没有必要实现一个工业级别的、非常全面的解释器和编译器，只要借鉴这个思想实现我们的计算模型就够了。
+
+**Common Languages(Java/C) UML**对应Java通用语言。  
+**Common Languages(Java/C) UM**对应Java通用语言提供的计算模型(通用计算机器)。
+
+## 10.10 How to improve Design Capability?
+**提升设计能力**的根本在于提升计算模型构造和语义定义能力。
+
+Thinking, thinking, thinking …   
+Practice, practice and practice …   
+No shortcuts. 
+
+# 11 Homework
