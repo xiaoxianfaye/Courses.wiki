@@ -193,6 +193,8 @@ API的写法采用“Fluent Interface”风格。
 * above
 * Empty
 
+代码包路径：fayelab.ddd.layout.original
+
 ## 7.2 Coding
 ### 7.2.1 Component
 在前面的小节中，举过下面这个例子，现在我们来实现它。
@@ -227,7 +229,7 @@ import static fayelab.ddd.layout.LayoutTool.*;
 
 新增LayoutTool类，并在其中增加button()静态工具方法。
 ```java
-package fayelab.ddd.layout;
+package fayelab.ddd.layout.original;
 
 public class LayoutTool
 {
@@ -240,7 +242,7 @@ public class LayoutTool
 
 新增Button类。由于是基于Java Swing来实现界面布局位置描述语言，所以Button类中包括一个JButton的成员变量。为了实现Fluent Interface风格，Button类的所有方法的返回值类型都是Component接口，方法体中返回this，且Button类要实现Component接口。
 ```java
-package fayelab.ddd.layout.component;
+package fayelab.ddd.layout.original.component;
 
 import javax.swing.JButton;
 
@@ -258,7 +260,7 @@ public class Button implements Component
 
 新增Component接口，包括at()和in()两个方法。
 ```java
-package fayelab.ddd.layout.component;
+package fayelab.ddd.layout.original.component;
 
 import java.awt.Container;
 
@@ -322,7 +324,7 @@ TestFrm类增加测试用例。
 
 LayoutTool类新增textField()静态工具方法。
 ```java
-import fayelab.ddd.layout.component.TextField;
+import fayelab.ddd.layout.original.component.TextField;
 
     public static TextField textField()
     {
@@ -332,7 +334,7 @@ import fayelab.ddd.layout.component.TextField;
 
 新增TextField类。由于是基于Java Swing来实现界面布局位置描述语言，所以TextField类中包括一个JTextField的成员变量。为了实现Fluent Interface风格，TextField类的所有方法的返回值类型都是Component接口，方法体中返回this，且TextField类要实现Component接口。
 ```java
-package fayelab.ddd.layout.component;
+package fayelab.ddd.layout.original.component;
 
 import javax.swing.JButton;
 
@@ -352,7 +354,7 @@ public class Button implements Component
 
 LayoutTool类新增beside()静态工具方法。
 ```java
-import fayelab.ddd.layout.position.Beside;
+import fayelab.ddd.layout.original.position.Beside;
 
     public static Component beside(Component left, Component right, float ratio)
     {
@@ -362,11 +364,11 @@ import fayelab.ddd.layout.position.Beside;
 
 新增Beside类，先保证所有代码编译通过。
 ```java
-package fayelab.ddd.layout.position;
+package fayelab.ddd.layout.original.position;
 
 import java.awt.Container;
 
-import fayelab.ddd.layout.component.Component;
+import fayelab.ddd.layout.original.component.Component;
 
 public class Beside implements Component
 {
@@ -395,12 +397,12 @@ public class Beside implements Component
 
 BesideTest.java
 ```java
-package fayelab.ddd.layout.position;
+package fayelab.ddd.layout.original.position;
 
 import java.awt.Container;
 
-import fayelab.ddd.layout.component.Component;
-import fayelab.ddd.layout.component.ComponentStub;
+import fayelab.ddd.layout.original.component.Component;
+import fayelab.ddd.layout.original.component.ComponentStub;
 
 import junit.framework.TestCase;
 
@@ -452,7 +454,7 @@ public class BesideTest extends TestCase
 
 ComponentStub.java。打桩的方法是简单保存一下component的Rectangle参数和container引用，用于验证beside的at()和in()是否以正确的参数被调用过。
 ```java
-package fayelab.ddd.layout.component;
+package fayelab.ddd.layout.original.component;
 
 import java.awt.Container;
 
@@ -489,11 +491,11 @@ public class ComponentStub implements Component
 
 补充了业务逻辑的Beside类。
 ```java
-package fayelab.ddd.layout.position;
+package fayelab.ddd.layout.original.position;
 
 import java.awt.Container;
 
-import fayelab.ddd.layout.component.Component;
+import fayelab.ddd.layout.original.component.Component;
 
 public class Beside implements Component
 {
@@ -562,7 +564,7 @@ TestFrm类增加测试用例。
 
 LayoutTool类新增above()静态工具方法。
 ```java
-import fayelab.ddd.layout.position.Above;
+import fayelab.ddd.layout.original.position.Above;
 
     public static Component above(Component up, Component down, float ratio)
     {
@@ -572,11 +574,11 @@ import fayelab.ddd.layout.position.Above;
 
 新增Above类，先保证所有代码编译通过。
 ```java
-package fayelab.ddd.layout.position;
+package fayelab.ddd.layout.original.position;
 
 import java.awt.Container;
 
-import fayelab.ddd.layout.component.Component;
+import fayelab.ddd.layout.original.component.Component;
 
 public class Above implements Component
 {
@@ -605,12 +607,12 @@ public class Above implements Component
 
 AboveTest.java
 ```java
-package fayelab.ddd.layout.position;
+package fayelab.ddd.layout.original.position;
 
 import java.awt.Container;
 
-import fayelab.ddd.layout.component.Component;
-import fayelab.ddd.layout.component.ComponentStub;
+import fayelab.ddd.layout.original.component.Component;
+import fayelab.ddd.layout.original.component.ComponentStub;
 import junit.framework.TestCase;
 
 public class AboveTest extends TestCase
@@ -661,11 +663,11 @@ public class AboveTest extends TestCase
 
 补充了业务逻辑的Above类。
 ```java
-package fayelab.ddd.layout.position;
+package fayelab.ddd.layout.original.position;
 
 import java.awt.Container;
 
-import fayelab.ddd.layout.component.Component;
+import fayelab.ddd.layout.original.component.Component;
 
 public class Above implements Component
 {
@@ -707,7 +709,7 @@ public class Above implements Component
 
 BaseComponent.java
 ```java
-package fayelab.ddd.layout.component;
+package fayelab.ddd.layout.original.component;
 
 import java.awt.Container;
 
@@ -733,7 +735,7 @@ public class BaseComponent implements Component
 
 重构后的Button类。
 ```java
-package fayelab.ddd.layout.component;
+package fayelab.ddd.layout.original.component;
 
 import javax.swing.JButton;
 
@@ -754,7 +756,7 @@ public class Button extends BaseComponent
 
 重构后的TextField类。
 ```java
-package fayelab.ddd.layout.component;
+package fayelab.ddd.layout.original.component;
 
 import javax.swing.JTextField;
 
@@ -772,7 +774,7 @@ public class TextField extends BaseComponent
 
 TestUtil.java
 ```java
-package fayelab.ddd.layout.position;
+package fayelab.ddd.layout.original.position;
 
 import static junit.framework.TestCase.*;
 
@@ -794,12 +796,12 @@ public class TestUtil
 
 重构后的BesideTest类。
 ```java
-package fayelab.ddd.layout.position;
+package fayelab.ddd.layout.original.position;
 
 import java.awt.Container;
 
-import fayelab.ddd.layout.component.Component;
-import fayelab.ddd.layout.component.ComponentStub;
+import fayelab.ddd.layout.original.component.Component;
+import fayelab.ddd.layout.original.component.ComponentStub;
 
 import static fayelab.ddd.layout.position.TestUtil.*;
 
@@ -841,12 +843,12 @@ public class BesideTest extends TestCase
 
 重构后的AboveTest类。
 ```java
-package fayelab.ddd.layout.position;
+package fayelab.ddd.layout.original.position;
 
 import java.awt.Container;
 
-import fayelab.ddd.layout.component.Component;
-import fayelab.ddd.layout.component.ComponentStub;
+import fayelab.ddd.layout.original.component.Component;
+import fayelab.ddd.layout.original.component.ComponentStub;
 import junit.framework.TestCase;
 
 import static fayelab.ddd.layout.position.TestUtil.*;
@@ -887,7 +889,7 @@ public class AboveTest extends TestCase
 
 增加AllTests的Test Suite。
 ```java
-package fayelab.ddd.layout.position;
+package fayelab.ddd.layout.original.position;
 
 import junit.framework.Test;
 import junit.framework.TestSuite;
@@ -977,7 +979,7 @@ TestFrm类增加测试用例。
 
 LayoutTool类新增empty()静态工具方法。
 ```java
-import fayelab.ddd.layout.component.Empty;
+import fayelab.ddd.layout.original.component.Empty;
 
     public static Component empty()
     {
@@ -987,7 +989,7 @@ import fayelab.ddd.layout.component.Empty;
 
 新增Empty类，实现Component接口。
 ```java
-package fayelab.ddd.layout.component;
+package fayelab.ddd.layout.original.component;
 
 import java.awt.Container;
 
@@ -1533,3 +1535,90 @@ Practice, practice and practice …
 No shortcuts. 
 
 # 11 Homework
+实现“全局参数配置”功能的外观，如下图所示：  
+![impl layout global param conf](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_global_param_conf.jpg)
+
+换图
+
+代码包路径：fayelab.ddd.layout.globalparamconf
+
+TestFrm类增加测试用例。
+```java
+    private void test_global_param_conf()
+    {
+        Component param1Cmps = beside(center(label().title("Parameter 1"), 0.2f, 0.1f), 
+                                      center(beside(textField(), empty(), 0.9f), 0.0f, 0.3f), 
+                                      0.4f);
+        Component param2Cmps = beside(center(label().title("Parameter 2"), 0.2f, 0.1f), 
+                                      center(beside(textField(), empty(), 0.9f), 0.0f, 0.3f), 
+                                      0.4f);
+        Component param3Cmps = beside(center(label().title("Parameter 3"), 0.2f, 0.1f), 
+                                      center(beside(textField(), empty(), 0.9f), 0.0f, 0.3f), 
+                                      0.4f);
+        Component centerCmps = vSeq(param1Cmps, param2Cmps, param3Cmps);
+        
+        Component setBtn = beside(empty(), button().title("Set"), 0.1f);
+        Component closeBtn = beside(empty(), button().title("Close"), 0.1f);
+        Component btns = beside(empty(),
+                                beside(center(beside(setBtn, closeBtn, 0.5f), 0.0f, 0.1f),
+                                       empty(),
+                                       0.9f),
+                                0.4f);
+        Component southCmps = above(empty(), btns, 0.3f);
+        
+        above(centerCmps, southCmps, 0.8f).at(0, 0, 545, 320).in(container);        
+    }
+    
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+//        frm.test_beside_above();
+//        frm.test_empty();
+//        frm.test_center();
+//        frm.test_hSeq();
+//        frm.test_vSeq();
+//        frm.test_block();
+//        frm.test_blockWithMargin();
+//        frm.test_minicalc_without_margin();
+//        frm.test_minicalc_with_margin();
+        frm.test_global_param_conf();
+        
+        frm.centerShow();
+    }
+```
+
+LayoutTool类新增label()静态工具方法。
+```java
+import fayelab.ddd.layout.globalparamconf.component.Label;
+
+    public static Label label()
+    {
+        return new Label();
+    }
+```
+
+新增Label类。
+```java
+package fayelab.ddd.layout.globalparamconf.component;
+
+import javax.swing.JLabel;
+
+public class Label extends BaseComponent
+{
+    public Label()
+    {
+        this.awtComponent = new JLabel();
+    }
+    
+    public Component title(String text)
+    {
+        ((JLabel)awtComponent).setText(text);
+        return this;
+    }
+}
+```
