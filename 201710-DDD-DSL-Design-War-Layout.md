@@ -975,7 +975,7 @@ TestFrm类增加测试用例。
     }
 ```
 
-LayoutTool类新增empty()静态工具方法。。
+LayoutTool类新增empty()静态工具方法。
 ```java
 import fayelab.ddd.layout.component.Empty;
 
@@ -1010,26 +1010,420 @@ public class Empty implements Component
 运行结果如下：  
 ![impl layout empty](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_empty.jpg)
 
-换图
-
 # 8 Implementation - Language of Layout Style
 有了前面的那些基础的布局元素和组合手段后，我们就可以通过组合手段来把一些典型的布局样式抽象出来。
 
 ## 8.1 Center
-我们希望抽象出这样一种布局样式：给定一个布局空间和一个布局组件，我们期望该组件能够按照指定的纵、横留白比例位于该布局空间的中心地带。我们可以把该布局样式抽象出来，并命名它为center。
+我们希望抽象出这样一种布局样式：给定一个布局空间和一个布局组件，我们期望该组件能够按照指定的纵、横留白比例位于该布局空间的中心地带。我们可以把该布局样式抽象出来，并命名为center。
 
+![design layout style center](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_style_center.jpg)
 
+我们还可以在更复杂的布局样式中把center当作一个基本语素使用。
+
+TestFrm类增加测试用例。
+```java
+    private void test_center()
+    {
+        center(button().title("Center"), 0.2f, 0.1f).at(0, 0, 300, 60).in(container);
+    }
+
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+//        frm.test_beside_above();
+//        frm.test_empty();
+        frm.test_center();
+        
+        frm.centerShow();
+    }
+```
+
+LayoutTool类新增center()静态工具方法。
+```java
+    public static Component center(Component cmp, float hRatio, float vRatio)
+    {
+        return beside(empty(), 
+                      beside(above(empty(), 
+                                   above(cmp,
+                                         empty(),
+                                         (1 - 2 * vRatio) / (1 - vRatio)), 
+                                   vRatio),
+                             empty(),
+                             (1 - 2 * hRatio) / (1 - hRatio)), 
+                      hRatio);
+    }
+```
+
+运行结果如下：  
+![impl layout style center](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_style_center.jpg)
 
 ## 8.2 Horizontal Sequence
+我们希望抽象出这样一种布局样式：给定一个布局空间和一组布局元素，把这组给定的布局元素横向顺序排列。我们可以把该布局样式抽象出来，并命名为hSeq。
+
+![design layout style hseq](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_style_hseq.jpg)
+
+同理，我们也可以在更复杂的布局样式中把hSeq当作一个基本语素使用。
+
+TestFrm类增加测试用例。
+```java
+    private void test_hSeq()
+    {
+        hSeq(button().title("1"), button().title("2"), button().title("3")).at(0, 0, 300, 60).in(container);
+    }
+
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+//        frm.test_beside_above();
+//        frm.test_empty();
+//        frm.test_center();
+        frm.test_hSeq();
+        
+        frm.centerShow();
+    }
+```
+
+LayoutTool类新增hSeq()静态工具方法。
+```java
+import java.util.List;
+import java.util.stream.Stream;
+
+import static java.util.stream.Collectors.toList;
+
+    public static Component hSeq(Component...cmps)
+    {
+        List<Component> cmpList = list(cmps);
+        
+        if(cmpList.size() == 1)
+        {
+            return cmpList.get(0);
+        }
+        
+        float ratio = 1.0f / cmpList.size();
+        Component firstCmp = cmpList.remove(0);
+        return beside(firstCmp, hSeq(array(cmpList)), ratio);
+    }
+
+    private static List<Component> list(Component[] cmps)
+    {
+        return Stream.of(cmps).collect(toList());
+    }
+    
+    private static Component[] array(List<Component> cmps)
+    {
+        return cmps.toArray(new Component[]{});
+    }
+```
+
+运行结果如下：  
+![impl layout style hseq](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_style_hseq.jpg)
 
 ## 8.3 Vertical Sequence
+我们希望抽象出这样一种布局样式：给定一个布局空间和一组布局元素，把这组给定的布局元素纵向顺序排列。我们可以把该布局样式抽象出来，并命名为vSeq。
+
+![design layout style vseq](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_style_vseq.jpg)
+
+同理，我们也可以在更复杂的布局样式中把vSeq当作一个基本语素使用。
+
+TestFrm类增加测试用例。
+```java
+private void test_vSeq()
+    {
+        vSeq(button().title("1"), button().title("2"), button().title("3")).at(0, 0, 150, 200).in(container);
+    }
+
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+//        frm.test_beside_above();
+//        frm.test_empty();
+//        frm.test_center();
+//        frm.test_hSeq();
+        frm.test_vSeq();
+        
+        frm.centerShow();
+    }
+```
+
+LayoutTool类新增vSeq()静态工具方法。
+```java
+    public static Component vSeq(Component...cmps)
+    {
+        List<Component> cmpList = list(cmps);
+        
+        if(cmpList.size() == 1)
+        {
+            return cmpList.get(0);
+        }
+        
+        float ratio = 1.0f / cmpList.size();
+        Component firstCmp = cmpList.remove(0);
+        return above(firstCmp, vSeq(array(cmpList)), ratio);
+    }
+```
+
+运行结果如下：  
+![impl layout style vseq](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_style_vseq.jpg)
+
+可以看到hSeq()和vSeq之间除了beside()、above()不一样，其他代码都一样，用函数式编程范式重构去重。
+
+重构后的LayoutTool类。
+```java
+    public static Component hSeq(Component...cmps)
+    {
+        return seq((cmp1, cmp2, ratio) -> beside(cmp1, cmp2, ratio), cmps);
+    }
+    
+    public static Component vSeq(Component...cmps)
+    {
+        return seq((cmp1, cmp2, ratio) -> above(cmp1, cmp2, ratio), cmps);
+    }
+    
+    private static Component seq(PositionLayout positionLayout, Component...cmps)
+    {
+        List<Component> cmpList = list(cmps);
+        
+        if(cmpList.size() == 1)
+        {
+            return cmpList.get(0);
+        }
+        
+        float ratio = 1.0f / cmpList.size();
+        Component firstCmp = cmpList.remove(0);
+        return positionLayout.apply(firstCmp, seq(positionLayout, array(cmpList)), ratio);
+    }
+    
+    @FunctionalInterface
+    interface PositionLayout
+    {
+        Component apply(Component cmp1, Component cmp2, float ratio);
+    }
+```
 
 ## 8.4 Block
+在center、hSeq、vSeq这些布局样式的基础上，我们还可以定义出更加高阶的样式。比如，给定一个布局元素序列，我们希望它们在给定的布局空间中按照N行、M列排列。我们可以把该布局样式抽象出来，并命名为block。
+
+![design layout style block](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_style_block.jpg)
+
+TestFrm类增加测试用例。
+```java
+    private void test_block()
+    {
+        Component[] cmps = IntStream.rangeClosed(1, 11)
+                                    .mapToObj(i -> button().title(String.valueOf(i)))
+                                    .collect(Collectors.toList())
+                                    .toArray(new Component[]{});
+                
+        block(cmps, 4, 3).at(0, 0, 545, 325).in(container);
+    }
+
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+//        frm.test_beside_above();
+//        frm.test_empty();
+//        frm.test_center();
+//        frm.test_hSeq();
+//        frm.test_vSeq();
+        frm.test_block();
+        
+        frm.centerShow();
+    }
+```
+
+LayoutTool类新增block()静态工具方法。normalize()把一维组件列表规格化为二维组件列表，不足的位置用Empty组件补齐。
+```java
+import java.util.Collection;
+import java.util.stream.IntStream;
+
+import static java.util.stream.Collectors.groupingBy;
+import static java.util.stream.Collectors.mapping;
+import static java.util.Arrays.asList;
+
+    public static Component block(Component[] cmps, int rowNum, int colNum)
+    {
+        Collection<List<Component>> normalizedCmpList = normalize(rowNum, colNum, cmps);
+        List<Component> rows = normalizedCmpList.stream().map(rowCmps -> hSeq(array(rowCmps))).collect(toList());
+        return vSeq(array(rows));
+    }
+
+    private static Collection<List<Component>> normalize(int rowNum, int colNum, Component[] cmps)
+    {
+        List<Component> cmpList = padding(rowNum, colNum, cmps);
+      
+        return IntStream.range(0, cmpList.size())
+                       .mapToObj(idx -> asList(idx, cmpList.get(idx)))
+                       .collect(groupingBy(idxAndCmp -> (Integer)idxAndCmp.get(0) / colNum, 
+                                mapping(idxAndCmp -> (Component)idxAndCmp.get(1), toList())))
+                       .values();
+    }
+  
+    private static List<Component> padding(int rowNum, int colNum, Component[] cmps)
+    {
+        List<Component> cmpList = list(cmps);
+      
+        int paddingNum = rowNum * colNum - cmpList.size();
+        IntStream.range(0, paddingNum).forEach(i -> cmpList.add(empty()));
+        return cmpList;
+    }
+```
+
+运行结果如下：  
+![impl layout style block](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_style_block.jpg)
 
 ## 8.5 BlockWithMargin
+在block布局样式的基础上，希望每个元素都可以指定一些横向和纵向的留白，我们可以把该布局样式抽象出来，并命名为blockWithMargin。
 
+![design layout style blockwithmargin](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_style_blockwithmargin.jpg)
+
+TestFrm类增加测试用例。
+```java
+    private void test_blockWithMargin()
+    {
+        Component[] cmps = IntStream.rangeClosed(1, 11)
+                                    .mapToObj(i -> button().title(String.valueOf(i)))
+                                    .collect(Collectors.toList())
+                                    .toArray(new Component[]{});
+                
+        blockWithMargin(cmps, 4, 3, 0.1f, 0.1f).at(0, 0, 545, 325).in(container);
+    }
+
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+//        frm.test_beside_above();
+//        frm.test_empty();
+//        frm.test_center();
+//        frm.test_hSeq();
+//        frm.test_vSeq();
+//        frm.test_block();
+        frm.test_blockWithMargin();
+        
+        frm.centerShow();
+    }
+```
+
+LayoutTool类新增blockWithMargin()静态工具方法。
+```java
+    public static Component blockWithMargin(Component[] cmps, int rowNum, int colNum, float hRatio, float vRatio)
+    {
+        List<Component> cmpList = list(cmps);
+        
+        List<Component> centeredCmpList = cmpList.stream().map(cmp -> center(cmp, hRatio, vRatio)).collect(toList());
+        
+        return block(array(centeredCmpList), rowNum, colNum);
+    }
+```
+
+运行结果如下：  
+![impl layout style blockwithmargin](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_style_blockwithmargin.jpg)
 
 # 9 Implementation - Mini-caculator
+我们来看一个稍微复杂一些的例子，我们将使用前面制作的一些布局样式构建一个迷你计算器的外观，如下图所示：
+
+![design minicalc without margin](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_minicalc_without_margin.jpg)
+
+TestFrm类增加测试用例。
+```java
+    private void test_minicalc_without_margin()
+    {
+        Component[] operButtons = new Component[] {
+                button().title("0"), button().title("1"), button().title("2"), button().title("+"),
+                button().title("3"), button().title("4"), button().title("5"), button().title("-"),
+                button().title("6"), button().title("7"), button().title("8"), button().title("*"),
+                button().title("9"), button().title("="), button().title("%"), button().title("/")};
+
+        above(above(textField(), beside(button().title("Backspace"), button().title("C"), 0.5f), 0.5f), 
+              block(operButtons, 4, 4), 0.3f).at(0, 0, 545, 325).in(container);
+    }
+
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+//        frm.test_beside_above();
+//        frm.test_empty();
+//        frm.test_center();
+//        frm.test_hSeq();
+//        frm.test_vSeq();
+//        frm.test_block();
+//        frm.test_blockWithMargin();
+        frm.test_minicalc_without_margin();
+        
+        frm.centerShow();
+    }
+```
+
+如果我们现在希望将所有数字以及操作按钮按照横向和纵向各2%进行留白，如下图所示：
+
+![design minicalc with margin](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_minicalc_with_margin.jpg)
+
+我们所要做的仅仅是一行的改动，就是把block()换成blockWithMargin()。
+
+TestFrm类增加测试用例。
+```java
+    private void test_minicalc_with_margin()
+    {
+        Component[] operButtons = new Component[]{
+                button().title("0"), button().title("1"), button().title("2"), button().title("+"),
+                button().title("3"), button().title("4"), button().title("5"), button().title("-"),
+                button().title("6"), button().title("7"), button().title("8"), button().title("*"),
+                button().title("9"), button().title("="), button().title("%"), button().title("/")};
+
+        above(above(textField(), beside(button().title("Backspace"), button().title("C"), 0.5f), 0.5f), 
+              blockWithMargin(operButtons, 4, 4, 0.02f, 0.02f), 0.3f).at(0, 0, 545, 325).in(container);
+    }
+
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+//        frm.test_beside_above();
+//        frm.test_empty();
+//        frm.test_center();
+//        frm.test_hSeq();
+//        frm.test_vSeq();
+//        frm.test_block();
+//        frm.test_blockWithMargin();
+//        frm.test_minicalc_without_margin();
+        frm.test_minicalc_with_margin();
+        
+        frm.centerShow();
+    }
+```
 
 # 10 Summary
 ## 10.1 UI Layout Language
@@ -1047,7 +1441,7 @@ public class Empty implements Component
 
 ## 10.2 A Sequence of Layers of Language
 
-图
+![summary layers of language](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/summary_layers_of_language.jpg)
 
 * Java Swing界面开发语言：
     * 位于最底层。
