@@ -1,4 +1,8 @@
-# 1 Problem
+# 1 Copyright Statement
+本课程的主体内容均来自于孙鸣、邓辉发布在IBM论坛上的文章《基于Java的界面布局DSL的设计与实现》。  
+[https://www.ibm.com/developerworks/cn/java/j-lo-uidsl/](https://www.ibm.com/developerworks/cn/java/j-lo-uidsl/)
+
+# 2 Problem
 需求一：请先编写一个迷你计算器的外观程序，如图1所示。注意仅需要编写外观程序，不需要编写控件事件响应和具体计算逻辑。
 
 ![problem layout 1](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/problem_layout_1.jpg)
@@ -9,12 +13,8 @@
 
 请具体分析一下，在需求一的基础上，为了满足需求二，修改了哪些代码？有没有减少代码修改量的方法？
 
-# 2 Showcase & Discuss
+# 3 Showcase & Discuss
 请学员展示自己之前的设计思路和实现方式，大家可以互相点评、讨论。以学员为主，讲师为辅。
-
-# 3 Copyright Statement
-本课程的主体内容均来自于孙鸣、邓辉发布在IBM论坛上的文章《基于Java的界面布局DSL的设计与实现》。  
-[https://www.ibm.com/developerworks/cn/java/j-lo-uidsl/](https://www.ibm.com/developerworks/cn/java/j-lo-uidsl/)
 
 # 4 About Layout
 * Do you like UI design? Creative or Boring?
@@ -152,8 +152,8 @@ beside(empty, button, 0.5).at(0, 0, 300, 60).in(container)
 ## 6.5 Language of Geometric Positions
 界面布局位置描述语言：
 
-* Primitive Components：Empty Button TextField ...
-* Combinator Components：beside above
+* Primitive Components：Empty, Button, TextField ...
+* Combinator Components：beside, above
 * Rectangle：at
 * Container：in
 
@@ -1016,7 +1016,7 @@ public class Empty implements Component
 有了前面的那些基础的布局元素和组合手段后，我们就可以通过组合手段来把一些典型的布局样式抽象出来。
 
 ## 8.1 Center
-我们希望抽象出这样一种布局样式：给定一个布局空间和一个布局组件，我们期望该组件能够按照指定的纵、横留白比例位于该布局空间的中心地带。我们可以把该布局样式抽象出来，并命名为center。
+给定一个布局空间和一个布局组件，我们期望该组件能够按照指定的纵、横留白比例位于该布局空间的中心地带。我们可以把该布局样式抽象出来，并命名为center。
 
 ![design layout style center](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_style_center.jpg)
 
@@ -1065,7 +1065,7 @@ LayoutTool类新增center()静态工具方法。
 ![impl layout style center](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_style_center.jpg)
 
 ## 8.2 Horizontal Sequence
-我们希望抽象出这样一种布局样式：给定一个布局空间和一组布局元素，把这组给定的布局元素横向顺序排列。我们可以把该布局样式抽象出来，并命名为hSeq。
+给定一个布局空间和一组布局元素，把这组给定的布局元素横向顺序排列。我们可以把该布局样式抽象出来，并命名为hSeq。
 
 ![design layout style hseq](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_style_hseq.jpg)
 
@@ -1293,7 +1293,7 @@ import static java.util.Arrays.asList;
 运行结果如下：  
 ![impl layout style block](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_style_block.jpg)
 
-## 8.5 BlockWithMargin
+## 8.5 Block With Margin
 在block布局样式的基础上，希望每个元素都可以指定一些横向和纵向的留白，我们可以把该布局样式抽象出来，并命名为blockWithMargin。
 
 ![design layout style blockwithmargin](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_style_blockwithmargin.jpg)
@@ -1463,8 +1463,12 @@ TestFrm类增加测试用例。
 
 在界面布局语言的设计上，我们没有采用定制的面向对象的设计，而是由一组处于不同层次的语言组成，每个层次都是通过对该层的基本原子进行组合构造而来，每个层次所构造出来的实体，则可以作为上一层语言的基本原子使用。这样，我们就在通用的Java语言之上，逐步构建出了一种专用于表达界面布局的语言。比起传统的对象设计，这种方法具有更高的抽象层次和通用性。
 
-界面布局语言是分层的，这种设计非常有助于构建健壮的程序。这里健壮的含意是指：问题领域中的一个小的更改，所导致的程序更改也应当是相应地小的，呈线性是最好的。比如，我们在构建迷你计算器时，希望所有数字以及运算符按钮都在横向和纵向留一些空白，这个问题领域中的一个小的更改，所对应的程序更改就是把block更改为blockWithMargine而已。
+* 程序的健壮性    
+界面布局语言是分层的，这种设计非常有助于构建健壮的程序。这里健壮的含意是指：问题领域中的一个小的更改，所导致的程序更改也应当是相应地小的，呈线性是最好的。
 
+比如，我们在构建迷你计算器时，希望所有数字以及运算符按钮都在横向和纵向留一些空白，这个问题领域中的一个小的更改，所对应的程序更改就是把block更改为blockWithMargine而已。
+
+* 程序的隔离性  
 此外，由于分层的存在，我们可以自由地修改不同层次的表达细节而对其他层次不会造成任何影响。也就是说，每一层提供了用于表达系统特征的不同词汇以及不同的更改方式和能力。
 
 ## 10.3 Model-View-Presenter
@@ -1537,8 +1541,6 @@ No shortcuts.
 # 11 Homework
 实现“全局参数配置”功能的外观，如下图所示：  
 ![impl layout global param conf](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_global_param_conf.jpg)
-
-换图
 
 代码包路径：fayelab.ddd.layout.globalparamconf
 
