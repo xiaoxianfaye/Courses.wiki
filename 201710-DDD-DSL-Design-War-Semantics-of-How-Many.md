@@ -717,3 +717,19 @@ Practice, practice and practice …
 No shortcuts. 
 
 # 7 Homework
+![homework triangle](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Semantics%20of%20How%20Many/Images/homework_triangle.jpg)
+数一数图中有多少个三角形。
+
+我们给题目中的图形做上标记。  
+![homework triangle tagged](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Semantics%20of%20How%20Many/Images/homework_triangle_tagged.jpg)
+
+TriangleCounterTest.java
+```java
+    public void test_count_ui_2()
+    {
+        assertEquals(72, count("abcdefghijklmnopqrstu", 
+                               "abcd", "agmnps", "ahkqrt", "aiju", 
+                               "defghi", "donlkj", "dstu",
+                               "uqlmfb", "urpoec"));
+    }
+```
