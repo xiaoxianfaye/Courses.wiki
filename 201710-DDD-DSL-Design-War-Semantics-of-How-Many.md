@@ -272,7 +272,7 @@ Lines           -> [['a', 'd', 'b'], ['a', 'c'], ['b', 'c'], ['c', 'd']]
 ```
 
 这样就需要一个parse的步骤，将用户的输入数据转换成系统内部的数据结构。
-  
+
 ![impl ui parse](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Semantics%20of%20How%20Many/Images/impl_ui_parse.jpg)
 
 ## 5.4 Triangle
@@ -286,14 +286,170 @@ Lines           -> [['a', 'd', 'b'], ['a', 'c'], ['b', 'c'], ['c', 'd']]
 5. triangle
 
 ### 5.4.1 subset
+SetOpTest.java
+```java
+package fayelab.ddd.trianglecounter.original;
+
+import java.util.List;
+
+import junit.framework.TestCase;
+
+import static java.util.Arrays.asList;
+import static fayelab.ddd.trianglecounter.original.SetOp.*;
+
+public class SetOpTest extends TestCase
+{
+    public void test_subset()
+    {
+        List<Integer> list1 = asList(1, 2);
+        assertTrue(subset(asList(), list1));
+        assertTrue(subset(asList(1), list1));
+        assertTrue(subset(asList(2), list1));
+        assertTrue(subset(asList(1, 2), list1));
+        
+        List<Character> list2 = asList('a', 'b', 'c');
+        assertTrue(subset(asList(), list2));
+        assertTrue(subset(asList('a'), list2));
+        assertTrue(subset(asList('b'), list2));
+        assertTrue(subset(asList('c'), list2));
+        assertTrue(subset(asList('a', 'b'), list2));
+        assertTrue(subset(asList('a', 'c'), list2));
+        assertTrue(subset(asList('b', 'c'), list2));
+        assertTrue(subset(asList('a', 'b', 'c'), list2));
+    }
+}
+```
+
+SetOp.java
+```java
+package fayelab.ddd.trianglecounter.original;
+
+import java.util.List;
+
+public class SetOp
+{
+    public static <T> boolean subset(List<T> s1, List<T> s2)
+    {
+        return s1.stream().allMatch(element1 -> s2.contains(element1));
+    }
+}
+```
 
 ### 5.4.2 belong
+SetOpTest.java
+```java
+    public void test_belong()
+    {
+        assertTrue(belong(asList(2, 3), asList(asList(1, 2), asList(2, 3), asList(3, 4))));
+        assertFalse(belong(asList(2, 3), asList(asList(1, 2), asList(2, 4), asList(3, 4))));
+        
+        assertTrue(belong(asList('a', 'c', 'b'), asList(asList('a', 'c', 'b'), asList('c', 'd'))));
+        assertTrue(belong(asList('a', 'c'), asList(asList('a', 'c', 'b'), asList('c', 'd'))));
+        assertTrue(belong(asList('c', 'b'), asList(asList('a', 'c', 'b'), asList('c', 'd'))));
+        assertFalse(belong(asList('a', 'd'), asList(asList('a', 'c', 'b'), asList('c', 'd'))));
+        assertFalse(belong(asList('b', 'd'), asList(asList('a', 'c', 'b'), asList('c', 'd'))));
+    }
+```
+
+SetOp.java
+```java
+    public static <T> boolean belong(List<T> s, List<List<T>> sos)
+    {
+        return sos.stream().anyMatch(elementOfSos -> subset(s, elementOfSos));
+    }
+```
 
 ### 5.4.3 connected
+TriangleCounterTest.java
+```java
+package fayelab.ddd.trianglecounter.original;
+
+import java.util.List;
+
+import junit.framework.TestCase;
+
+import static java.util.Arrays.asList;
+import static fayelab.ddd.trianglecounter.original.TriangleCounter.*;
+
+public class TriangleCounterTest extends TestCase
+{
+    public void test_connected()
+    {
+        List<List<Character>> lines = asList(asList('a', 'c', 'b'), asList('c', 'd'));
+        assertTrue(connected('a', 'c', lines));
+        assertTrue(connected('c', 'b', lines));
+        assertTrue(connected('c', 'd', lines));
+        assertFalse(connected('a', 'd', lines));
+        assertFalse(connected('b', 'd', lines));
+    }
+}
+```
+
+TriangleCounter.java
+```java
+package fayelab.ddd.trianglecounter.original;
+
+import java.util.List;
+
+import static java.util.Arrays.asList;
+import static fayelab.ddd.trianglecounter.original.SetOp.*;
+
+public class TriangleCounter
+{
+    static boolean connected(char p1, char p2, List<List<Character>> lines)
+    {
+        return belong(asList(p1, p2), lines);
+    }
+}
+```
 
 ### 5.4.4 onALine
+TriangleCounterTest.java
+```java
+    public void test_onALine()
+    {
+        List<List<Character>> lines = asList(asList('a', 'c', 'b'), asList('c', 'd'));
+        assertTrue(onALine('a', 'c', 'b', lines));
+        assertFalse(onALine('a', 'c', 'd', lines));
+        assertFalse(onALine('b', 'c', 'd', lines));
+    }
+```
+
+TriangleCounter.java
+```java
+    static boolean onALine(char p1, char p2, char p3, List<List<Character>> lines)
+    {
+        return belong(asList(p1, p2, p3), lines);
+    }
+```
 
 ### 5.4.5 triangle
+TriangleCounterTest.java
+```java
+    public void test_triangle()
+    {
+        List<List<Character>> lines = asList(asList('a', 'c', 'b'), 
+                                             asList('c', 'd'), 
+                                             asList('a', 'd'), 
+                                             asList('b', 'd'));
+        
+        assertTrue(triangle('a', 'c', 'd', lines));
+        assertTrue(triangle('b', 'c', 'd', lines));
+        assertTrue(triangle('a', 'b', 'd', lines));
+        assertFalse(triangle('a', 'c', 'b', lines));
+    }
+```
+
+TriangleCounter.java
+```java
+    static boolean triangle(char p1, char p2, char p3, List<List<Character>> lines)
+    {
+        return connected(p1, p2, lines) 
+            && connected(p1, p3, lines)
+            && connected(p2, p3, lines)
+            && (!onALine(p1, p2, p3, lines));
+    }
+```
 
 ## 5.5 Count
 
@@ -331,13 +487,160 @@ C(n, k) = C(n-1, k-1) + C(n-1, k)
 1. 选择特定的牌，从剩余的n-1张中选择k-1张的组合；
 2. 不选择特定的牌，从剩余的n-1张中选择k张的组合。
 
+CombinatorTest.java
+```java
+package fayelab.ddd.trianglecounter.original;
+
+import java.util.List;
+
+import junit.framework.TestCase;
+
+import static java.util.Arrays.asList;
+import static fayelab.ddd.trianglecounter.original.Combinator.combinate;
+
+public class CombinatorTest extends TestCase
+{
+    public void test_combinate()
+    {
+        List<Integer> list = asList(1, 2, 3, 4);
+        assertEquals(asList(asList(1), asList(2), asList(3), asList(4)), combinate(list, 1));
+        assertEquals(asList(asList(1, 2), asList(1, 3), asList(1, 4), 
+                            asList(2, 3), asList(2, 4), asList(3, 4)), combinate(list, 2));
+        assertEquals(asList(asList(1, 2, 3), asList(1, 2, 4), 
+                            asList(1, 3, 4), asList(2, 3, 4)), combinate(list, 3));
+        assertEquals(asList(asList(1, 2, 3, 4)), combinate(list, 4));
+        
+        assertEquals(asList(asList('a', 'b', 'c'), asList('a', 'b', 'd'), 
+                            asList('a', 'c', 'd'), asList('b', 'c', 'd')), 
+                     combinate(asList('a', 'b', 'c', 'd'), 3));
+    }
+}
+```
+
+Combinator.java
+```java
+package fayelab.ddd.trianglecounter.original;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Stream;
+
+import static java.util.Arrays.asList;
+import static java.util.stream.Collectors.toList;
+
+public class Combinator
+{
+    public static <T> List<List<T>> combinate(List<T> lst, int n)
+    {
+        if(n < 1 || n > lst.size())
+        {
+            return asList();
+        }
+        
+        if(n == 1)
+        {
+            return lst.stream().map(ele -> asList(ele)).collect(toList());
+        }
+        
+        if(n == lst.size())
+        {
+            return asList(lst);
+        }
+        
+        T head = lst.get(0);
+        List<T> rest = lst.subList(1, lst.size());
+        List<List<T>> comb1 = combinate(rest, n - 1).stream()
+                                                    .map(ele -> addHead(head, ele))
+                                                    .collect(toList());
+        List<List<T>> comb2 = combinate(rest, n);
+        return concat(comb1, comb2);
+    }
+    
+    private static <T> List<T> addHead(T head, List<T> lst)
+    {
+        List<T> result = new ArrayList<>();
+        result.add(head);
+        result.addAll(lst);
+        return result;
+    }
+
+    private static <T> List<List<T>> concat(List<List<T>> lstOfLst1, List<List<T>> lstOfLst2)
+    {
+        return Stream.concat(lstOfLst1.stream(), lstOfLst2.stream()).collect(toList());
+    }
+}
+```
+
 ### 5.5.2 count
+TriangleCounterTest.java
+```java
+    public void test_count()
+    {
+        assertEquals(3, count(asList('a', 'b', 'c', 'd'), 
+                              asList(asList('a', 'c', 'b'), 
+                                     asList('a', 'd'), asList('c', 'd'), asList('b', 'd'))));
+    }
+```
+
+TriangleCounter.java
+```java
+    static long count(List<Character> points, List<List<Character>> lines)
+    {
+        List<List<Character>> allTriplePoints = combinate(points, 3);
+        return allTriplePoints.stream()
+                              .filter(triplePoints -> triangle(triplePoints.get(0), triplePoints.get(1),
+                                                               triplePoints.get(2), lines))
+                              .count();
+    }
+```
 
 ## 5.6 parse
+TriangleCounterTest.java
+```java
+    public void test_parsePoints()
+    {
+        assertEquals(asList('a', 'b', 'c', 'd'), parsePoints("abcd"));
+    }
+    
+    public void test_parseLines()
+    {
+        assertEquals(asList(asList('a', 'c', 'b'), asList('a', 'd'), asList('c', 'd'), asList('b', 'd')), 
+                     parseLines("acb", "ad", "cd", "bd"));
+    }
+```
+
+TriangleCounter.java
+```java
+    static List<Character> parsePoints(String pointsDesc)
+    {
+        return pointsDesc.chars().mapToObj(element -> new Character((char)element)).collect(toList());
+    }
+    
+    static List<List<Character>> parseLines(String...lineDescs)
+    {
+        return Stream.of(lineDescs).map(lineDesc -> parsePoints(lineDesc)).collect(toList());
+    }
+```
 
 ## 5.7 Back To Original
 再回到最开始的题目，我们给题目中的图形做上标记。  
 ![impl back to original](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Semantics%20of%20How%20Many/Images/impl_back_to_original.jpg)
+
+TriangleCounterTest.java
+```java
+    public void test_count_ui()
+    {
+        assertEquals(24, count("abcdefghijk", "abc", "adef", "aghi", "ajk", "bdgj", "cehj", "cfik"));
+    }
+```
+
+TriangleCounter.java
+```java
+    public static long count(String pointsDesc, String...lineDescs)
+    {
+        return count(parsePoints(pointsDesc), parseLines(lineDescs));
+    }
+```
 
 ## 5.8 Implementation Summary
 ![impl summary](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Semantics%20of%20How%20Many/Images/impl_summary.jpg)
@@ -359,25 +662,25 @@ Design = semantics + computation
 ```
 “可计算”(computation)加上“语义”(semantics)是设计(design)的核心活动。
 
-代码包路径：fayelab.ddd.triangle.original
+代码包路径：fayelab.ddd.trianglecounter.original
 
 # 6 Summary
-## 6.1 Global View
-![summary global view](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20FizzBuzzWhizz/Images/summary_global_view.jpg)
-
-## 6.2 What is Design?
+## 6.1 What is Design?
 **设计**就是把问题变成可计算的。
 
 ![design computable](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_computable.jpg)
 
-## 6.3 What is Good Design?
+在这道题目里，这一点应该感受很深刻。
+
+## 6.2 What is Good Design?
 设计出的计算模型所提供的语义和问题领域的根本需求是否匹配，匹配就是**好的设计**，不匹配就是不好的设计。
 
 ![good design](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/good_design.jpg)
 
-将FizzBuzzWhizz这个问题领域映射到了布尔代数的领域，借用了布尔代数的“OR”和“AND”来表达Rule之间的Relation。
+在这道题目里，什么是抽象？  
+用集合来表达点和线，用子集来表达Connected和On A Line，用组合来表达Count，这就是数三角形问题的抽象。抽象就是说我们要发明一套语义来更加精确的描述问题，语义层次和问题相匹配，这是抽象的核心。
 
-## 6.4 How to do Design?
+## 6.3 How to do Design?
 ![How to do design](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/how_to_do_design.jpg)
 
 * 对问题领域进行深入分析，发现问题领域的核心需求；
@@ -388,7 +691,7 @@ Design = semantics + computation
 这就是DDD！这才是DDD！  
 这就是DSL！这才是DSL！
 
-## 6.5 What is Programming?
+## 6.4 What is Programming?
 |                                      |                                      |
 |:-------------------------------------|:-------------------------------------|
 |“编程”不过是在某个计算模型上用某种语言去表达计算。|用DSL编程不过是在问题领域的计算模型上用DSL来表达计算。|
@@ -396,7 +699,7 @@ Design = semantics + computation
 |编程语言不过是描述计算机器的一种方法。|DSL描述的是DSL语言的计算机器。|
 |程序是对特定机器的描述，这个特定机器可以被通用机器仿真。|用DSL程序实现了问题领域中的某个功能，这个DSL程序就是对这个功能(特定机器)的描述。|
 
-## 6.6 Design & Programming
+## 6.5 Design & Programming
 ![Design and programming](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_and_programming.jpg)
 
 * 从问题领域导出核心需求，得到领域的计算模型(通用计算机器)，在上面可以包装一个DSL语言或者数据或者API，基于这些开发程序和应用。
@@ -406,7 +709,7 @@ Design = semantics + computation
 **Common Languages(Java/C) UML**对应Java通用语言。  
 **Common Languages(Java/C) UM**对应Java通用语言提供的计算模型(通用计算机器)。
 
-## 6.7 How to improve Design Capability?
+## 6.6 How to improve Design Capability?
 **提升设计能力**的根本在于提升计算模型构造和语义定义能力。
 
 Thinking, thinking, thinking …   
