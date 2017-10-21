@@ -56,8 +56,6 @@
 #### 4.2.1.1 What does Line mean?
 “connected”是两点在一条线上，“on_a_line”是三点在一条线上。那么，我们首先要知道，什么是一条线？
 
-**线(Line)**可以映射为**点的集合(Set)**。
-
 先来看一个例子。  
 ![design line 1](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Semantics%20of%20How%20Many/Images/design_line_1.jpg)
 
@@ -70,14 +68,17 @@
 
 同理，箭头左边的问题领域中的一条线可以映射为箭头右边的用“{a, b, c}”来表达的由a、b和c组成的集合。
 
+**线(Line)**可以映射为**点的集合(Set)**。
+
 这里需要注意的一点是：数学领域的集合是没有顺序的，“{a, b, c}”和“{a, c, b}”是一样的。但在我们目前的语义域里，需要在数学领域的集合概念上稍微做点约束，“{a, b, c}”和“{a, c, b}”是不一样的。在实现这个语义的时候，要记住这个约束。
 
 以上就是线(Line)的语义和形式化表达。
 
-#### 4.2.1.2 4.2.1.2What does Connected mean?
+#### 4.2.1.2 What does Connected mean?
 ![design connected 1](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Semantics%20of%20How%20Many/Images/design_connected_1.jpg)
 
-箭头左边的a和b都是一个点，分别用箭头右边的a和b来表达。箭头左边的以a和b为端点的线，用箭头右边的“{a, b}”集合来表达。
+箭头左边的a和b都是一个点，分别用箭头右边的a和b来表达。  
+箭头左边的以a和b为端点的线，用箭头右边的“{a, b}”集合来表达。
 
 那么，什么是“Connected”？既然前面选择将问题领域映射到数学领域的集合，那么如何用集合语言来描述这个语义？
 
@@ -97,7 +98,7 @@
 
 ![design connected 5](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Semantics%20of%20How%20Many/Images/design_connected_5.jpg)
 
-这样，我们就把Connected 映射成了子集(Subset)。
+这样，我们就把**Connected**映射成了**子集(Subset)**。
 
 用一个集合来表达两个点，用另一个集合来表达线，两点是否Connected就是前者是否是后者的子集。
 
@@ -122,7 +123,7 @@
 
 有一组线(Lines)，如果a、b、c三点在一条线上，就是说a、b、c在Lines中的某一条线上。用集合语言来表达，就是说集合{a, b, c}是“线的集合”的某一个元素(某一条线)的子集。更纯粹地表达，集合{a, b, c}是“集合的集合(SetOfSet)”的某一个元素——集合(Set)的子集。
 
-可以使用现成的belong来表达这个语义，集合{a, b, c}“归属于”Lines。
+可以使用现成的“belong”来表达这个语义，集合{a, b, c}“归属于”Lines。
 
 以上就是On a Line的语义和形式化表达。
 
@@ -143,9 +144,11 @@
 
 先来看一个简单的例子。  
 ![design formalize count 1](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Semantics%20of%20How%20Many/Images/design_formalize_count_1.jpg)
+
 左图
 
 ![design formalize count 2](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Semantics%20of%20How%20Many/Images/design_formalize_count_2.jpg)
+
 右图
 
 右边就是把数左边三角形的过程形式化出来的结果。
@@ -153,10 +156,12 @@
 左边是“数三角形”的问题领域，右边是使用我们自己发明的一套语言对这个问题的形式化表达。
 
 再来看一个稍微复杂一点的例子。  
-![design formalize count 3](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Semantics%20of%20How%20Many/Images/design_formalize_count_1.jpg)
+![design formalize count 3](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Semantics%20of%20How%20Many/Images/design_formalize_count_3.jpg)
+
 左图
 
-![design formalize count 4](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Semantics%20of%20How%20Many/Images/design_formalize_count_2.jpg)
+![design formalize count 4](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Semantics%20of%20How%20Many/Images/design_formalize_count_4.jpg)
+
 右图
 
 同理，左边是“数三角形”的问题领域，右边是使用我们自己发明的一套语言对这个问题的形式化表达。
