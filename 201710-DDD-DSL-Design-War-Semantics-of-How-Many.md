@@ -185,7 +185,7 @@ Counting consists of two steps:
 
 第2个步骤，前面已经设计出来了。这里我们重点看一下第1个步骤。
 
-“从所有点中选出所有三个点”是一种实现层面的描述方法，是一种低层次的实现语义。这是我们比较习惯的一种思维方式，最终实现出来一定是需要的这种思维方式的。但是我们在做设计的时候，特别是希望代码写得比较清晰的时候，要把实现层面的语义放在下面。这个事情到底是个什么事情，要把它表达出来，而且最好是通过另外一个领域，比如数学领域的语言来表达。
+“从所有点中选出所有三个点”是一种实现层面的描述方法，是一种低层次的实现语义。这是我们比较习惯的一种思维方式，最终实现出来一定是需要这种思维方式的。但是我们在做设计的时候，特别是希望代码写得比较清晰的时候，要把实现层面的语义放在下面。这个事情到底是个什么事情，要把它表达出来，而且最好是通过另外一个领域，比如数学领域的语言来表达。
 
 把目前的问题形式化表达一下：  
 ![design formalize all triple points 1](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Semantics%20of%20How%20Many/Images/design_formalize_all_triple_points_1.jpg)
@@ -256,16 +256,23 @@ Lines           -> [['a', 'd', 'b'], ['a', 'c'], ['b', 'c'], ['c', 'd']]
 * 用Combinator(排列组合属于组合数学的范畴)来实现组合操作：combinate；
 * 用TriangleCounter来实现“数”和“三角形”。
 
-##5.3 UI
+## 5.3 UI
 让用户以char List的形式输入所有点、以List嵌套char List的形式输入所有线，还是不太友好。
 
 例如，下面这个图形：  
 ![impl ui triangle](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Semantics%20of%20How%20Many/Images/impl_ui_triangle.jpg)
 
-用户可以这样告诉我们所有点：”abcd”；  
-用户可以这样告诉我们所有线：”acb”, ”ad”, “cd”, “bd”。
+用户可以这样告诉我们所有点：(Users can tell us all points like this:)
+```
+"abcd"
+```
+用户可以这样告诉我们所有线：(Users can tell us all lines like this:)
+```
+"acb", "ad", "cd", "bd"
+```
 
-这样就需要一个parse的步骤，将用户的输入数据转换成系统内部的数据结构。  
+这样就需要一个parse的步骤，将用户的输入数据转换成系统内部的数据结构。
+  
 ![impl ui parse](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Semantics%20of%20How%20Many/Images/impl_ui_parse.jpg)
 
 ## 5.4 Triangle
