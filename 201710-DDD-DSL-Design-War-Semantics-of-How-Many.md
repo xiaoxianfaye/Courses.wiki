@@ -1,7 +1,7 @@
 # 1 Problem
 ![problem triangle](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Semantics%20of%20How%20Many/Images/problem_triangle.jpg)
 
-编写一个程序，数一数图中有多少个三角形。
+编写一个程序，数一数图中有多少个三角形。(How many triangles?)
 
 # 2 Showcase & Discuss
 请学员展示自己之前的设计思路和实现方式，大家可以互相点评、讨论。以学员为主，讲师为辅。
@@ -10,7 +10,7 @@
 **分析**：定义清楚问题是什么。
 
 * 数出给定图形中三角形的个数。 
-* 注意：最终实现的程序肯定不是只能数题面上这个特定图形的三角形个数。 
+* 最终实现的程序肯定不是只能数题面上这个特定图形的三角形个数。 
 
 数出给定图形中三角形的个数。这个问题看上去很“简单”，或者说问题本身的描述是很简单的。但需要注意的是，我们最终实现的程序肯定不是只能数题面上这个特定图形的三角形个数。这意味着什么呢？后面就知道了。
 
@@ -204,7 +204,7 @@ Counting consists of two steps:
 # 5 Implementation
 **实现**：选择实现技术把逻辑框架的软件模型实现出来。
 
-## 5.1 How to Express in Implemention Language?
+## 5.1 How to Express in the Implemention Language?
 我们选择Java语言实现。
 
 ### 5.1.1 Point
@@ -718,7 +718,7 @@ No shortcuts.
 
 # 7 Homework
 ![homework triangle](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Semantics%20of%20How%20Many/Images/homework_triangle.jpg)
-数一数图中有多少个三角形。
+数一数图中有多少个三角形。(How many triangles?)
 
 我们给题目中的图形做上标记。  
 ![homework triangle tagged](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Semantics%20of%20How%20Many/Images/homework_triangle_tagged.jpg)
