@@ -127,9 +127,11 @@ public static Rule spec()
 ```
 
 #### 1.3.1.2 Interfaces & Objects
-![summary global view](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20FizzBuzzWhizz/Images/summary_global_view.jpg)
+在实现层面，用一系列“接口”和“对象”来实现语义。
 
 代码包路径：fayelab.ddd.fbwreloaded.oo
+
+![summary global view](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20FizzBuzzWhizz/Images/summary_global_view.jpg)
 
 ### 1.3.2 Functional Implementation - High-order Functions
 在实现层面，用一系列“函数”来实现语义。
@@ -167,6 +169,24 @@ public class FizzBuzzWhizzTest extends TestCase
         assertTrue(times7.test(14));
         assertFalse(times7.test(3));
     }
+    
+    public void test_contains()
+    {
+        Predicate<Integer> contains3 = contains(3);
+        assertTrue(contains3.test(3));
+        assertTrue(contains3.test(13));
+        assertTrue(contains3.test(31));
+        assertTrue(contains3.test(103));
+        assertTrue(contains3.test(130));
+        assertTrue(contains3.test(310));
+        assertFalse(contains3.test(5));
+    }
+    
+    public void test_alwaysTrue()
+    {
+        Predicate<Integer> alwaysTrue = alwaysTrue();
+        assertTrue(alwaysTrue.test(1));
+    }
 }
 ```
 
@@ -178,61 +198,1086 @@ import java.util.function.Predicate;
 
 public class FizzBuzzWhizz
 {
-    public static Predicate<Integer> times(int base)
+    static Predicate<Integer> times(int base)
     {
         return n -> n % base == 0;
+    }
+    
+    static Predicate<Integer> contains(int digit)
+    {
+        return n -> {
+            int p1 = n % 10;
+            int p2 = (n / 10) % 10;
+            int p3 = (n / 10 / 10) % 10;
+            return p1 == digit || p2 == digit || p3 == digit;
+        };
+    }
+    
+    static Predicate<Integer> alwaysTrue()
+    {
+        return n -> true;
     }
 }
 ```
 
+以 “times”为例。从语言层面来看，times(base)是一个High-order Function，因为返回的是一个函数。Java中更准确的说法是“函数接口”，Java中Lambda表达式的类型就是函数接口。从语义层面来看，times(base)是一个函数，这个函数的输入是一个整数，输出是一个布尔值。从语义理解更重要、也更容易。
+
 ##### 1.3.2.1.2 Action Functions
 FizzBuzzWhizzTest.java
 ```java
+import java.util.function.Function;
 
+    public void test_toFizz()
+    {
+        Function<Integer, String> toFizz = toFizz();
+        assertEquals("Fizz", toFizz.apply(3));
+    }
+    
+    public void test_toBuzz()
+    {
+        Function<Integer, String> toBuzz = toBuzz();
+        assertEquals("Buzz", toBuzz.apply(5));
+    }
+    
+    public void test_toWhizz()
+    {
+        Function<Integer, String> toWhizz = toWhizz();
+        assertEquals("Whizz", toWhizz.apply(7));
+    }
+    
+    public void test_toStr()
+    {
+        Function<Integer, String> toStr = toStr();
+        assertEquals("6", toStr.apply(6));
+    }
 ```
 
 FizzBuzzWhizz.java
 ```java
+import java.util.function.Function;
 
+    static Function<Integer, String> toFizz()
+    {
+        return n -> "Fizz";
+    }
+    
+    static Function<Integer, String> toBuzz()
+    {
+        return n -> "Buzz";
+    }
+
+    static Function<Integer, String> toWhizz()
+    {
+        return n -> "Whizz";
+    }
+    
+    static Function<Integer, String> toStr()
+    {
+        return n -> String.valueOf(n);
+    }
 ```
+
+以 “toStr”为例。从语言层面来看，toStr()是一个High-order Function，因为返回的是一个函数。从语义层面来看，toStr()是一个函数，这个函数的输入是一个整数，输出是一个字符串。
 
 ##### 1.3.2.1.3 Rule Functions
+###### 1.3.2.1.3.1 atom
 FizzBuzzWhizzTest.java
 ```java
+import java.util.Optional;
 
+    public void test_atom()
+    {
+        Function<Integer, Optional<String>> r1_3 = atom(times(3), toFizz());
+        assertEquals("Fizz", r1_3.apply(6).get());
+        assertEquals(Optional.empty(), r1_3.apply(7));
+        
+        Function<Integer, Optional<String>> r1_5 = atom(times(5), toBuzz());
+        assertEquals("Buzz", r1_5.apply(10).get());
+        assertEquals(Optional.empty(), r1_5.apply(11));
+        
+        Function<Integer, Optional<String>> r1_7 = atom(times(7), toWhizz());
+        assertEquals("Whizz", r1_7.apply(14).get());
+        assertEquals(Optional.empty(), r1_7.apply(13));
+        
+        Function<Integer, Optional<String>> r3 = atom(contains(3), toFizz());
+        assertEquals("Fizz", r3.apply(3).get());
+        assertEquals("Fizz", r3.apply(13).get());
+        assertEquals("Fizz", r3.apply(31).get());
+        assertEquals(Optional.empty(), r3.apply(24));
+        
+        Function<Integer, Optional<String>> rd = atom(alwaysTrue(), toStr());
+        assertEquals("6", rd.apply(6).get());
+    }
 ```
 
 FizzBuzzWhizz.java
 ```java
+import java.util.Optional;
 
+    static Function<Integer, Optional<String>> atom(
+            Predicate<Integer> predication, Function<Integer, String> action)
+    {
+        return n -> {
+            if(predication.test(n))
+            {
+                return Optional.of(action.apply(n));
+            }
+            
+            return Optional.empty();
+        };
+    }
 ```
 
-##### 1.3.2.1.3 Other Functions
+从语言层面来看，atom(predication, action)是一个High-order Function，因为返回的是一个函数。从语义层面来看，atom(predication, action)是一个函数，这个函数的输入是一个整数，输出是一个转换的结果，但也有可能没结果，用Optional这个语言构造来表达。
+
+atom(predication, action)是一个构造器，接受一个predication和一个action构造出一个原子rule。这里的rule不再是一个对象，而是一个函数。这个函数的输入是一个整数，输出是一个Optional<String>。
+
+###### 1.3.2.1.3.2 or
 FizzBuzzWhizzTest.java
 ```java
-
+    public void test_or()
+    {
+        Function<Integer, Optional<String>> r1_3 = atom(times(3), toFizz());
+        Function<Integer, Optional<String>> r1_5 = atom(times(5), toBuzz());
+        Function<Integer, Optional<String>> r1_7 = atom(times(7), toWhizz());
+        
+        Function<Integer, Optional<String>> rd = atom(alwaysTrue(), toStr());
+        
+        Function<Integer, Optional<String>> or_35 = or(r1_3, r1_5);
+        assertEquals("Fizz", or_35.apply(6).get());
+        assertEquals("Buzz", or_35.apply(10).get());
+        assertEquals(Optional.empty(), or_35.apply(7));
+        
+        Function<Integer, Optional<String>> or_357 = or3(r1_3, r1_5, r1_7);
+        assertEquals("Fizz", or_357.apply(6).get());
+        assertEquals("Buzz", or_357.apply(10).get());
+        assertEquals("Whizz", or_357.apply(14).get());
+        assertEquals(Optional.empty(), or_357.apply(13));
+        
+        Function<Integer, Optional<String>> or_357d = or4(r1_3, r1_5, r1_7, rd);
+        assertEquals("Fizz", or_357d.apply(6).get());
+        assertEquals("Buzz", or_357d.apply(10).get());
+        assertEquals("Whizz", or_357d.apply(14).get());
+        assertEquals("13", or_357d.apply(13).get());
+    }
 ```
 
 FizzBuzzWhizz.java
 ```java
+    static  Function<Integer, Optional<String>> or(
+            Function<Integer, Optional<String>> rule1, Function<Integer, Optional<String>> rule2)
+    {
+        return n -> {
+            Optional<String> result1 = rule1.apply(n);
+            if(result1.isPresent())
+            {
+                return result1;
+            }
+            
+            return rule2.apply(n);
+        };
+    }
 
+    static  Function<Integer, Optional<String>> or3(Function<Integer, Optional<String>> rule1,
+            Function<Integer, Optional<String>> rule2, Function<Integer, Optional<String>> rule3)
+    {
+        return or(rule1, or(rule2, rule3));
+    }
+    
+    static Function<Integer, Optional<String>> or4(Function<Integer, Optional<String>> rule1,
+            Function<Integer, Optional<String>> rule2, Function<Integer, Optional<String>> rule3,
+            Function<Integer, Optional<String>> rule4)
+    {
+        return or(rule1, or3(rule2, rule3, rule4));
+    }
 ```
 
-#### 1.3.2.2 Specification
+从语言层面来看，“or(rule1, rule2)”是一个High-order Function，因为返回的是一个函数。从语义层面来看，“or(rule1, rule2)”是一个函数，这个函数的输入是一个整数，输出是一个Optional<String>。
+
+or(rule1, rule2)是一个构造器，接受两个rule构造出一个新的rule。这里的rule不再是一个对象，而是一个函数。这个函数的输入是一个整数，输出是一个Optional<String>。
+
+###### 1.3.2.1.3.3 and
+FizzBuzzWhizzTest.java
 ```java
-
+    public void test_and()
+    {
+        Function<Integer, Optional<String>> r1_3 = atom(times(3), toFizz());
+        Function<Integer, Optional<String>> r1_5 = atom(times(5), toBuzz());
+        Function<Integer, Optional<String>> r1_7 = atom(times(7), toWhizz());
+        
+        Function<Integer, Optional<String>> and_35 = and(r1_3, r1_5);
+        assertEquals("FizzBuzz", and_35.apply(15).get());
+        assertEquals(Optional.empty(), and_35.apply(16));
+        
+        Function<Integer, Optional<String>> and_37 = and(r1_3, r1_7);
+        assertEquals("FizzWhizz", and_37.apply(21).get());
+        assertEquals(Optional.empty(), and_37.apply(22));
+        
+        Function<Integer, Optional<String>> and_57 = and(r1_5, r1_7);
+        assertEquals("BuzzWhizz", and_57.apply(35).get());
+        assertEquals(Optional.empty(), and_37.apply(36));
+        
+        Function<Integer, Optional<String>> and_357 = and3(r1_3, r1_5, r1_7);
+        assertEquals("FizzBuzzWhizz", and_357.apply(105).get());
+        assertEquals(Optional.empty(), and_357.apply(104));
+    }
 ```
 
+FizzBuzzWhizz.java
+```java
+    static Function<Integer, Optional<String>> and(
+            Function<Integer, Optional<String>> rule1, Function<Integer, Optional<String>> rule2)
+    {
+        return n -> {
+            Optional<String> result1 = rule1.apply(n);
+            if(!result1.isPresent())
+            {
+                return result1;
+            }
+            
+            Optional<String> result2 = rule2.apply(n);
+            if(!result2.isPresent())
+            {
+                return result2;
+            }
+            
+            return Optional.of(result1.get() + result2.get());
+        };
+    }
+    
+    static  Function<Integer, Optional<String>> and3(Function<Integer, Optional<String>> rule1,
+            Function<Integer, Optional<String>> rule2, Function<Integer, Optional<String>> rule3)
+    {
+        return and(rule1, and(rule2, rule3));
+    }
+```
 
+###### 1.3.2.2.3.4 Closure
+对于and和or来说，参与计算的rule是原子rule还是组合rule都无所谓，只要实现同样的语义即可。这个语义就是一个函数，函数的输入是一个整数，输出是一个Optional<String>。
 
+and和or是组合子。两个rule用and或or组合以后还是一个rule，组合后的rule跟原子rule一样还可以和其它的rule再次组合，也就是说，and和or组合子在rule的世界里是封闭的，我们称这种性质为闭包性(Closure)。
+
+组合子满足封闭性非常重要，因为只有满足封闭性，组合子才能和其它原子或者组合子再组合……。可以想象，如果一个语言提供的组合手段是能够封闭的，那么它就能够高效地帮助你构建出非常复杂的东西。
+
+在OO实现方式中，通常用“接口”表示“是什么”，接口方法的输入、输出决定了“什么”的特征。用“接口”实现组合子的封闭性，对象只要满足了接口特征就是“什么”。
+在Functional实现方式中，通常用“函数”表示“是什么”，函数的输入、输出决定了“什么”的特征。用“函数”实现组合子的封闭性，函数只要满足了输入输出特征就是“什么”。
+
+##### 1.3.2.1.4 Specification
+FizzBuzzWhizzTest.java
+```java
+    public void test_spec()
+    {
+        Function<Integer, Optional<String>> spec = spec();
+        assertEquals("Fizz", spec.apply(35).get());
+        assertEquals("FizzWhizz", spec.apply(21).get());
+        assertEquals("BuzzWhizz", spec.apply(70).get());
+        assertEquals("Fizz", spec.apply(9).get());
+        assertEquals("1", spec.apply(1).get());
+    }
+```
+
+FizzBuzzWhizz.java
+```java
+    static Function<Integer, Optional<String>> spec()
+    {
+        Function<Integer, Optional<String>> r1_3 = atom(times(3), toFizz());
+        Function<Integer, Optional<String>> r1_5 = atom(times(5), toBuzz());
+        Function<Integer, Optional<String>> r1_7 = atom(times(7), toWhizz());
+        
+        Function<Integer, Optional<String>> rd = atom(alwaysTrue(), toStr());
+    
+        Function<Integer, Optional<String>> r1 = or3(r1_3, r1_5, r1_7);
+        Function<Integer, Optional<String>> r2 = or4(and3(r1_3, r1_5, r1_7),
+                                                     and(r1_3, r1_5),
+                                                     and(r1_3, r1_7),
+                                                     and(r1_5, r1_7));
+        Function<Integer, Optional<String>> r3 = atom(contains(3), toFizz());
+        
+        return or4(r3, r2, r1, rd);
+    }
+```
+
+如果不看类型，函数式实现方式里的specification和OO实现方式里的specification是一样的。
+
+##### 1.3.2.1.5 Other Functions
+FizzBuzzWhizz.java
+```java
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+    public void run()
+    {
+        List<String> results = IntStream.rangeClosed(1, 100)
+                                                  .mapToObj(n -> spec().apply(n).get())
+                                                  .collect(Collectors.toList());
+        output(results);
+    }
+    
+    private void output(List<String> results)
+    {
+        results.stream().forEach(System.out::println);
+    }
+
+    public static void main(String[] args)
+    {
+        new FizzBuzzWhizz().run();
+    }
+```
 
 # 2 Stop to Think
+## 2.1 Double-edged Sword
+语言能力是一把双刃剑。我们在享受编程语言的强大特性带来的好处的同时，也要警惕它们带来的阴暗面。正面影响是利用语言的强大特性实现起来很快，代码可能看上去会很“酷炫”。但其实负面影响更大，而且往往不容易察觉。语言能力太强大，在设计上就会偷懒，结果就是极大地损害了代码的可理解性，增加了不必要的复杂性。语言能力比较弱，其实是件好事情，会强迫你从问题出发、做出更好的设计，因为就那么点语言特性。
+
+为了避免引起歧义，特别说明两点：
+
+* 这里的“设计”是指课程中一直反复强调的“以语义为核心”的设计过程，不是指使用了接口、继承、OO设计模式或者高阶函数的那些所谓的“设计”。现在大家应该可以理解了，那些都只是语义实现手段。
+
+* 那是不是说我们就不用学习、不使用语言新特性了呢？当然不是。在做好“以语义为核心”的设计的前提下，我们可以尽情享受语言的强大特性快速实现我们的设计。这就更需要我们不断提升自己的思考能力和把控能力。
+
+如果没有接口，没有High-order Function，还能实现吗？如何实现呢？
+
+## 2.2 Imperceptible Coupling in Implementations
+在OO实现方式和函数式实现方式中，我们将语义的表达和执行解耦了，还存在耦合吗？解耦还不够彻底，还存在不易察觉的耦合。执行还可以再细分为执行方式和执行时机。在OO实现方式和函数式实现方式中，语义的表达和执行时机确实解耦了，specification只是语义表达，定义specification的时候并未执行，apply的时候才执行。但语义的表达和执行方式并未解耦。在OO实现方式中，语义的表达和执行方式均定义在了Atom、And、Or等对象中。在函数式实现方式中，语义的表达和执行方式均定义在了高阶函数中。这也是一种耦合，只是不那么容易被察觉。
+
+举个例子，可以说得更清楚。现在要再实现一个功能——把FizzBuzzWhizz中的整个Rule的关系树打印出来。在OO实现方式和函数式实现方式中，要怎么修改代码呢？
+
+需求变化了，代码就要修改。如果需求变化的复杂性和代码修改的复杂性是线性关系，这个设计就是一个非常好的设计，大部分情况下需求变化。代码修改一团糟，是完全非线性的。
+
+能不能将语义的表达、执行时机和执行方式这三者彻底解耦呢？
 
 # 3 Interpreter
+代码包路径：fayelab.ddd.fbwreloaded.interpreter
+
+## 3.1 Specification
+```java
+    r1_3 = atom(times(3), toFizz());
+    r1_5 = atom(times(5), toBuzz());
+    r1_7 = atom(times(7), toWhizz());
+    
+    r1 = or3(r1_3, r1_5, r1_7);
+    r2 = or4(and3(r1_3, r1_5, r1_7),
+             and(r1_3, r1_5),
+             and(r1_3, r1_7),
+             and(r1_5, r1_7));
+    r3 = atom(contains(3), toFizz());
+    rd = atom(alwaysTrue(), toStr());
+        
+    or4(r3, r2, r1, rd);
+```
+
+无论如何实现，specification是不变的，语义是核心。specification中的times|contains|alwaysTrue、toFizz|toBuzz|toWhizz|toStr、atom|and|or都表达了一个个的概念和语义。它们可以是对象，也可以是函数，也可以既不是对象也不是函数，那是什么呢？它们可以只是“数据”，表达语义即可。语义什么时候执行、如何执行是另外一件事情。
+
+通过**“数据”**来表达领域的核心概念、逻辑和关系。
+
+## 3.2 Data Definition
+在Java语言中，所有自定义数据类型都需要用Class来定义。
+
+### 3.2.1 Predication
+Predication.java
+```java
+package fayelab.ddd.fbwreloaded.interpreter;
+
+public class Predication
+{
+    enum Type {TIMES, CONTAINS, ALWAYSTRUE};
+    
+    private Type type;
+    private int param;
+    
+    public Predication(Type type, int param)
+    {
+        this.type = type;
+        this.param = param;
+    }
+
+    public Type getType()
+    {
+        return type;
+    }
+
+    public int getParam()
+    {
+        return param;
+    }
+}
+```
+
+Predication不再是一个接口或者函数，而是一个纯数据类。用type标识Predication的类型，用param保存Predication所需要的参数。
+
+### 3.2.2 Action
+Action.java
+```java
+package fayelab.ddd.fbwreloaded.interpreter;
+
+public class Action
+{
+    enum Type {TOFIZZ, TOBUZZ, TOWHIZZ, TOSTR};
+
+    private Type type;
+
+    public Action(Type type)
+    {
+        this.type = type;
+    }
+
+    public Type getType()
+    {
+        return type;
+    }
+}
+```
+
+Action不再是一个接口或者函数，而是一个纯数据类。用type标识Action的类型。
+
+### 3.2.3 Rule
+Rule.java
+```java
+package fayelab.ddd.fbwreloaded.interpreter;
+
+public class Rule
+{
+    enum Type {ATOM, AND, OR};
+    
+    private Type type;
+    private Object data;
+    
+    public Rule(Type type, Object data)
+    {
+        this.type = type;
+        this.data = data;
+    }
+
+    public Type getType()
+    {
+        return type;
+    }
+
+    public Object getData()
+    {
+        return data;
+    }
+}
+
+class Atom
+{
+    private Predication predication;
+    private Action action;
+
+    public Atom(Predication predication, Action action)
+    {
+        this.predication = predication;
+        this.action = action;
+    }
+
+    public Predication getPredication()
+    {
+        return predication;
+    }
+
+    public Action getAction()
+    {
+        return action;
+    }
+}
+
+class And
+{
+    private Rule rule1;
+    private Rule rule2;
+
+    public And(Rule rule1, Rule rule2)
+    {
+        this.rule1 = rule1;
+        this.rule2 = rule2;
+    }
+
+    public Rule getRule1()
+    {
+        return rule1;
+    }
+
+    public Rule getRule2()
+    {
+        return rule2;
+    }
+}
+
+class Or
+{
+    private Rule rule1;
+    private Rule rule2;
+
+    public Or(Rule rule1, Rule rule2)
+    {
+        this.rule1 = rule1;
+        this.rule2 = rule2;
+    }
+
+    public Rule getRule1()
+    {
+        return rule1;
+    }
+
+    public Rule getRule2()
+    {
+        return rule2;
+    }
+}
+```
+
+Rule不再是一个接口或者函数，而是一个纯数据类，用type标识Rule的类型，用data保存Rule的具体数据。Atom、And和Or也不再是Rule接口的实现类或者函数，而是用来保存Rule具体数据的纯数据对象。这些纯数据对象中不包括任何行为。
+
+And和Or的数据定义也是满足封闭性的。两个Rule用 And或Or组合以后还是一个Rule，组合后的Rule跟原子Rule一样还可以和其它的Rule再次组合，也就是说 ，And和Or组合子在Rule的世界里是封闭的。
+
+### 3.2.4 SpecTool
+SpecTool.java
+```java
+package fayelab.ddd.fbwreloaded.interpreter;
+
+import static fayelab.ddd.fbwreloaded.interpreter.Action.Type.*;
+import static fayelab.ddd.fbwreloaded.interpreter.Predication.Type.*;
+import static fayelab.ddd.fbwreloaded.interpreter.Rule.Type.*;
+
+public class SpecTool
+{
+    private static int ANY_NUMBER = -1;
+    
+    public static Predication times(int base)
+    {
+        return new Predication(TIMES, base);
+    }
+    
+    public static Predication contains(int digit)
+    {
+        return new Predication(CONTAINS, digit);
+    }
+    
+    public static Predication alwaysTrue()
+    {
+        return new Predication(ALWAYSTRUE, ANY_NUMBER);
+    }
+    
+    public static Action toFizz()
+    {
+        return new Action(TOFIZZ);
+    }
+    
+    public static Action toBuzz()
+    {
+        return new Action(TOBUZZ);
+    }
+    
+    public static Action toWhizz()
+    {
+        return new Action(TOWHIZZ);
+    }
+    
+    public static Action toStr()
+    {
+        return new Action(TOSTR);
+    }
+    
+    public static Rule atom(Predication predication, Action action)
+    {
+        return new Rule(ATOM, new Atom(predication, action));
+    }
+    
+    public static Rule or(Rule rule1, Rule rule2)
+    {
+        return new Rule(OR, new Or(rule1, rule2));
+    }
+    
+    public static Rule or3(Rule rule1, Rule rule2, Rule rule3)
+    {
+        return or(rule1, or(rule2, rule3));
+    } 
+    
+    public static Rule or4(Rule rule1, Rule rule2, Rule rule3, Rule rule4)
+    {
+        return or(rule1, or3(rule2, rule3, rule4));
+    } 
+    
+    public static Rule and(Rule rule1, Rule rule2)
+    {
+        return new Rule(AND, new And(rule1, rule2));
+    }
+    
+    public static Rule and3(Rule rule1, Rule rule2, Rule rule3)
+    {
+        return and(rule1, and(rule2, rule3));
+    }
+    
+    public static Rule spec()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+    
+        Rule r1 = or3(r1_3, r1_5, r1_7);
+        Rule r2 = or4(and3(r1_3, r1_5, r1_7),
+                      and(r1_3, r1_5),
+                      and(r1_3, r1_7),
+                      and(r1_5, r1_7));
+        Rule r3 = atom(contains(3), toFizz());
+        Rule rd = atom(alwaysTrue(), toStr());
+        
+        return or4(r3, r2, r1, rd);
+    }
+}
+```
+
+SpecTool中不再提供构造对象的工具方法，而是提供一系列构造数据的工具方法。
+
+### 3.2.5 Summary
+specification看上去没变，但其实已经完全数据化了。OO实现方式和函数式实现方式中的specification既有数据又有代码(行为)。这里的specification只有数据，更抽象。
+
+数据是声明性的(Declarative)，告诉我们做什么(What)。代码是命令性的(Imperative)，告诉我们如何做(How to)。声明性的语义表达力更强。
+
+这里有个前提：在定义数据的时候，要从语义层面声明性地、精确地表达领域的核心概念、逻辑和关系(What)，而不是从实现层面上定义数据结构(How to)。
+
+这里的Spec其实只是一堆符号，它的语义在于如何去解释。
+
+核心是数据，用数据去捕获领域的核心概念、逻辑和关系。
+
+## 3.3 How to Run Specification?
+Specification定义好了，都是纯数据，怎么让它跑起来呢？
+
+对于类似Java的静态语言，写好程序(.java)以后，需要先编译(Compile)成字节码(.class)，再由虚拟机加载执行。
+
+对于类似JavaScript的动态语言，写好程序以后，不需要编译(Compile)，可以直接解释(Interpret)执行。
+
+这些编译器(Compiler)和解释器(Interpreter)都是别人已经写好的，我们直接拿过来用就好。
+
+同理，Specification是用我们自己设计的DSL写的程序，写好程序以后，可以直接解释执行，也可以先编译再执行。
+
+这里的解释器和编译器需要我们自己写。不用害怕，不是那么困难。因为这里的解释器和编译器同样是面向特定领域的。
+
+在这次课程里，我们重点讲一下解释器，编译器以后有机会再讲。
+
+## 3.4 Interpreter Implementation
+### 3.4.1 The Top of the Interpreter
+Interpreter.java
+```java
+    private static Optional<String> applyRule(Rule rule, int n)
+    {
+        switch(rule.getType())
+        {
+            case ATOM:
+                return applyAtom((Atom)rule.getData(), n);
+            case AND:
+                return applyAnd((And)rule.getData(), n);
+            case OR:
+                return applyOr((Or)rule.getData(), n);
+            default:
+                return Optional.empty();
+        }
+    }
+```
+
+### 3.4.2 Atom
+InterpreterTest.java
+```java
+package fayelab.ddd.fbwreloaded.interpreter;
+
+import java.util.Optional;
+import junit.framework.TestCase;
+
+import static fayelab.ddd.fbwreloaded.interpreter.Interpreter.interpret;
+import static fayelab.ddd.fbwreloaded.interpreter.SpecTool.*;
+
+public class InterpreterTest extends TestCase
+{
+    public void test_atom()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        assertEquals("Fizz", interpret(r1_3, 6).get());
+        assertEquals(Optional.empty(), interpret(r1_3, 7));
+        
+        Rule r1_5 = atom(times(5), toBuzz());
+        assertEquals("Buzz", interpret(r1_5, 10).get());
+        assertEquals(Optional.empty(), interpret(r1_5, 11));
+        
+        Rule r1_7 = atom(times(7), toWhizz());
+        assertEquals("Whizz", interpret(r1_7, 14).get());
+        assertEquals(Optional.empty(), interpret(r1_7, 13));
+        
+        Rule r3 = atom(contains(3), toFizz());
+        assertEquals("Fizz", interpret(r3, 3).get());
+        assertEquals("Fizz", interpret(r3, 13).get());
+        assertEquals("Fizz", interpret(r3, 31).get());
+        assertEquals(Optional.empty(), interpret(r3, 24));
+        
+        Rule rd = atom(alwaysTrue(), toStr());
+        assertEquals("6", interpret(rd, 6).get());
+    }
+}
+```
+
+Interpreter.java
+```java
+package fayelab.ddd.fbwreloaded.interpreter;
+
+import java.util.Optional;
+
+public class Interpreter
+{
+    public static Optional<String> interpret(Rule rule, int n)
+    {
+        return applyRule(rule, n);
+    }
+
+    private static Optional<String> applyRule(Rule rule, int n)
+    {
+        switch(rule.getType())
+        {
+            case ATOM:
+                return applyAtom((Atom)rule.getData(), n);
+            default:
+                break;
+        }
+        
+        return Optional.empty();
+    }
+
+    private static Optional<String> applyAtom(Atom atom, int n)
+    {
+        if(applyPredication(atom.getPredication(), n))
+        {
+            return Optional.of(applyAction(atom.getAction(), n));
+        }
+        
+        return Optional.empty();
+    }
+
+    private static boolean applyPredication(Predication predication, int n)
+    {
+        switch(predication.getType())
+        {
+            case TIMES:
+                return times(predication.getParam(), n);
+            case CONTAINS:
+                return contains(predication.getParam(), n);
+            case ALWAYSTRUE:
+                return alwaysTrue();
+            default:
+                return false;
+        }
+    }
+
+    private static String applyAction(Action action, int n)
+    {
+        switch(action.getType())
+        {
+            case TOFIZZ:
+                return "Fizz";
+            case TOBUZZ:
+                return "Buzz";
+            case TOWHIZZ:
+                return "Whizz";
+            case TOSTR:
+                return String.valueOf(n);
+            default:
+                return "";
+        }
+    }
+    
+    private static boolean times(int base, int n)
+    {
+        return n % base == 0;
+    }
+
+    private static boolean contains(int digit, int n)
+    {
+        int p1 = n % 10;
+        int p2 = (n / 10) % 10;
+        int p3 = (n / 10 / 10) % 10;
+        return p1 == digit || p2 == digit || p3 == digit;
+    }
+
+    private static boolean alwaysTrue()
+    {
+        return true;
+    }
+}
+```
+
+### 3.4.3 And
+InterpreterTest.java
+```java
+    public void test_and()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+        
+        Rule and_35 = and(r1_3, r1_5);
+        assertEquals("FizzBuzz", interpret(and_35, 15).get());
+        assertEquals(Optional.empty(), interpret(and_35, 16));
+        
+        Rule and_37 = and(r1_3, r1_7);
+        assertEquals("FizzWhizz", interpret(and_37, 21).get());
+        assertEquals(Optional.empty(), interpret(and_37, 22));
+        
+        Rule and_57 = and(r1_5, r1_7);
+        assertEquals("BuzzWhizz", interpret(and_57, 35).get());
+        assertEquals(Optional.empty(), interpret(and_57, 36));
+                
+        Rule and_357 = and3(r1_3, r1_5, r1_7);
+        assertEquals("FizzBuzzWhizz", interpret(and_357, 105).get());
+        assertEquals(Optional.empty(), interpret(and_357, 104));
+    }
+```
+
+Interpreter.java
+```java
+    private static Optional<String> applyRule(Rule rule, int n)
+    {
+        switch(rule.getType())
+        {
+            case ATOM:
+                return applyAtom((Atom)rule.getData(), n);
+            case AND:
+                return applyAnd((And)rule.getData(), n);                
+            default:
+                break;
+        }
+        
+        return Optional.empty();
+    }
+
+    private static Optional<String> applyAnd(And and, int n)
+    {
+        Optional<String> result1 = applyRule(and.getRule1(), n);
+        if(!result1.isPresent())
+        {
+            return Optional.empty();
+        }
+        
+        Optional<String> result2 = applyRule(and.getRule2(), n);
+        if(!result2.isPresent())
+        {
+            return result2;
+        }
+        
+        return Optional.of(result1.get() + result2.get());
+    }
+```
+
+### 3.4.4 Or
+InterpreterTest.java
+```java
+    public void test_or()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+        
+        Rule rd = atom(alwaysTrue(), toStr());
+        
+        Rule or_35 = or(r1_3, r1_5);
+        assertEquals("Fizz", interpret(or_35, 6).get());
+        assertEquals("Buzz", interpret(or_35, 10).get());
+        assertEquals(Optional.empty(), interpret(or_35, 7));
+        
+        Rule or_357 = or3(r1_3, r1_5, r1_7);
+        assertEquals("Fizz", interpret(or_357, 6).get());
+        assertEquals("Fizz", interpret(or_357, 6).get());
+        assertEquals("Buzz", interpret(or_357, 10).get());
+        assertEquals("Whizz", interpret(or_357, 14).get());
+        assertEquals(Optional.empty(), interpret(or_357, 13));
+        
+        Rule or_357d = or4(r1_3, r1_5, r1_7, rd);
+        assertEquals("Fizz", interpret(or_357d, 6).get());
+        assertEquals("Buzz", interpret(or_357d, 10).get());
+        assertEquals("Whizz", interpret(or_357d, 14).get());
+        assertEquals("13", interpret(or_357d, 13).get());
+    }
+```
+
+Interpreter.java
+```java
+    private static Optional<String> applyRule(Rule rule, int n)
+    {
+        switch(rule.getType())
+        {
+            case ATOM:
+                return applyAtom((Atom)rule.getData(), n);
+            case AND:
+                return applyAnd((And)rule.getData(), n);
+            case OR:
+                return applyOr((Or)rule.getData(), n);                
+            default:
+                break;
+        }
+        
+        return Optional.empty();
+    }
+
+    private static Optional<String> applyOr(Or or, int n)
+    {
+        Optional<String> result1 = applyRule(or.getRule1(), n);
+        if(result1.isPresent())
+        {
+            return result1;
+        }
+        
+        return applyRule(or.getRule2(), n);
+    }
+```
+
+### 3.4.5 FizzBuzzWhizz
+FizzBuzzWhizz.java
+```java
+package fayelab.ddd.fbwreloaded.interpreter;
+
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+import static fayelab.ddd.fbwreloaded.interpreter.Interpreter.interpret;
+import static fayelab.ddd.fbwreloaded.interpreter.SpecTool.spec;
+
+public class FizzBuzzWhizz
+{
+    public void run()
+    {
+        List<String> results = IntStream.rangeClosed(1, 100)
+                                        .mapToObj(n -> interpret(spec(), n).get())
+                                        .collect(Collectors.toList());
+        output(results);
+    }
+    
+    private void output(List<String> results)
+    {
+        results.stream().forEach(System.out::println);
+    }
+
+    public static void main(String[] args)
+    {
+        new FizzBuzzWhizz().run();
+    }
+}
+```
+
+## 3.5 Summary
+### 3.5.1 The Interpreter Recipe
+1. Look at a piece of data.
+2. Decide what kind of data it represents.
+3. Extract the components of the datum and do the right thing with them.
+
+### 3.5.2 Solving Problem with Design, Not with the implementation language construction.
+在前面的语义实现里，Specification是用我们自己设计的DSL写的程序，Interpreter是我们自己写的解释器，解释执行Specification。没有用到Java语言的高级特性，例如接口、对象、高阶函数等，只用了Java语言最基本的语言特性。
+
+通过设计来解决问题，而不是用你选择的实现语言的构造来解决问题。先有设计，再选择合适的语言构造来表达，一定要强迫自己使用最简单的语言构造解决问题，除非实在没有办法，再选择高级的语言特性解决问题。要记住：语言越强，复杂性越高，而控制复杂性是软件工程里要解决的唯一问题。
+
+### 3.5.3 Separation of Computational Description and Execution
+在前面的实现里，语义的表达、执行方式、执行时机三者彻底解耦，实现了计算描述与执行的分离。
+
+计算描述与执行分离这种设计思想非常强大。它带来的好处是：一方面在描述层面可以很自由，可以任意组装，不受限于执行层面；另一方面在执行层面可以做很多优化，比如并发，或者解释成其他的结果，比如把FizzBuzzWhizz中的整个Rule的关系树打印出来，只要再写一个解释器即可，需求变化的复杂性和代码修改的复杂性是线性关系，重要的是还不影响描述层面。
+
+前提是先要有语义，解耦到什么程度，看具体问题和你的选择，但作为设计者要知道可能存在的耦合。
+
+设计模式里最后一个模式是Interpreter模式，但这个模式很少有人提，但其实是最重要的。
+
+### 3.5.4 Switch/case is not always a devil.
+switch/case一般会认为是一种bad smell，但switch/case并不总是魔鬼。其实switch/case是一种非常好的语言构造。代码有switch/case不能说好，但好的代码一定存在switch/case，说明程序中存在层次。
+
+解释器的核心就是switch/case，switch/case的上面是Specification，switch/case下面是通用语言(Java/C)，switch/case把两者隔离开了。
+
+所以，如果switch/case是用来解决层次问题的话，就是好的switch/case，千万不要把它改掉。一个好的程序一定是一个语义层次分明的程序，里面一定有switch/case，一层一层的，下层解释上层。
+
+当然把程序写得很糟糕，也会有很多switch/case。
 
 # 4 Interpreter & Compiler
+虽然在这次课程里重点讲解了Interpreter，但还是想从整体上将Interpreter和Compiler再给大家介绍一下。
+
+## 4.1 Overview
+下面从整体来介绍一下Interpreter和Compiler。
+
+![interpreter and compiler](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20FizzBuzzWhizz/Images/interpreter_and_compiler.jpg)
+
+### 4.1.1 Computational Description
+对问题领域进行深入分析，设计出其语义与问题领域根本需求相匹配的计算模型，围绕这个计算模型设计出贴合问题领域的DSL。
+
+基于这个DSL设计一套小语言，用这套小语言编写程序(Program)，作为解析器(Parser)的输入。解析器一般包括两个步骤：Tokenizer/Lexical Analysis和Syntax/Grammar。Tokenizer/Lexical Analysis会根据DSL的语法定义将分隔符分隔的每个字段取出，并进行词法分析。Syntax/Grammar会根据语法定义检查语法的合法性。这两个步骤的区分并不是那么严格，有时Tokenizer/Lexical Analysis也可以做一些语法检查。解析器一般不用自己实现，现在有很多开源的第三方工具帮我们做这件事情。
+
+解析器的输出是生成抽象语法树(AST：Abstract Syntax Tree)。这是我们的设计中最核心的部分。这部分只有数据，数据是核心，通过数据和数据结构声明性地表达了领域的核心概念、逻辑和关系。
+
+FizzBuzzWhizz的AST如下：  
+![fizzbuzzwhizz ast](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20FizzBuzzWhizz/Images/fizzbuzzwhizz_ast.jpg)
+
+以上均属于描述层面。
+
+### 4.1.2 Computational Execution
+执行层面有两种方式：解释器(Interpreter)和编译器(Compiler)。
+
+* 可以将解释器的作用理解为一台语义执行机器，实现了当前的语义。Interpreter一般都包含switch/case和递归调用。
+* 可以将编译器的作用理解为保持语义的等价语法变换。变换成了另外一种语言(比如字节码、机器指令等)，最终都要由解释器(比如虚拟机、硬件等)解释执行。
+
+### 4.1.3 Interpreter vs. Compiler
+解释器是一边解释、一边执行。这样的实现方式导致：一方面执行的中间结果没法重用的，另一方面无法做语义上的优化，所以效率相对比较低下，但也更为通用。
+
+编译器是编译一次、可以反复执行。编译时可以针对特定语义进行语义上的优化，所以效率相对比较高，但比较特定。
+
+## 4.2 Program + Parser + Interpreter
+下面来编写一个从Program到Parser到Interpreter的完整程序。
+
+代码包路径：fayelab.ddd.fbwreloaded.complete.interpreter
+
+### 4.2.1 Program
+
+### 4.2.2 Parser
+
+### 4.2.3 Interpreter
+
+### 4.2.4 FizzBuzzWhizz
+
+### 4.2.5 Test
+
+## 4.3 Program + Parser + Compiler
+下面来编写一个从Program到Parser到Compiler的完整程序。
+
+代码包路径：fayelab.ddd.fbwreloaded.complete.compiler
+
+### 4.3.1 Program
+
+### 4.3.2 Parser
+
+### 4.3.3 Interpreter
+
+### 4.3.4 FizzBuzzWhizz
+
+### 4.3.5 Test
 
 # 5 Summary
+## 5.1 How to do Design?
+![How to do design](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/how_to_do_design.jpg)
+
+* 对问题领域进行深入分析，发现问题领域的核心需求；
+* 通过核心需求驱动出计算模型和语义；
+* 再围绕这个计算模型提供一套语言，给外面的人使用这个计算模型提供一个接口，这个接口可以是API、可以是数据表达、也可以是语言；
+* 最终要实现这个计算模型，实现的方法有解释器和编译器两种。
+
+这就是DDD！这才是DDD！  
+这就是DSL！这才是DSL！
+
+## 5.2 What is Programming?
+|                                      |                                      |
+|:-------------------------------------|:-------------------------------------|
+|“编程”不过是在某个计算模型上用某种语言去表达计算。|用DSL编程不过是在问题领域的计算模型上用DSL来表达计算。|
+|计算模型是相应领域中的“通用机器”。|问题领域的计算模型是问题领域的通用机器。|
+|编程语言不过是描述计算机器的一种方法。|DSL描述的是DSL语言的计算机器。|
+|程序是对特定机器的描述，这个特定机器可以被通用机器仿真。|用DSL程序实现了问题领域中的某个功能，这个DSL程序就是对这个功能(特定机器)的描述。|
+
+## 5.3 Design & Programming
+![Design and programming](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_and_programming.jpg)
+
+* 从问题领域导出核心需求，得到领域的计算模型(通用计算机器)，在上面可以包装一个DSL语言或者数据或者API，基于这些开发程序和应用。
+* 领域的计算模型和通用语言的计算模型之间存在鸿沟，可以用解释器或者编译器来填补。
+* 解释器和编译器听起来很复杂，其实思想很简单，而且我们没有必要实现一个工业级别的、非常全面的解释器和编译器，只要借鉴这个思想实现我们的计算模型就够了。
+
+**Common Languages(Java/C) UML**对应Java通用语言。  
+**Common Languages(Java/C) UM**对应Java通用语言提供的计算模型(通用计算机器)。
 
 # 6 Homework
 
