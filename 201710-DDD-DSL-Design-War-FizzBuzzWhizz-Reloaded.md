@@ -144,12 +144,6 @@ FizzBuzzWhizzTest.java
 ```java
 package fayelab.ddd.fbwreloaded.functional;
 
-import java.util.function.Predicate;
-
-import junit.framework.TestCase;
-
-import static fayelab.ddd.fbwreloaded.functional.FizzBuzzWhizz.*;
-
 public class FizzBuzzWhizzTest extends TestCase
 {
     public void test_times()
@@ -194,8 +188,6 @@ FizzBuzzWhizz.java
 ```java
 package fayelab.ddd.fbwreloaded.functional;
 
-import java.util.function.Predicate;
-
 public class FizzBuzzWhizz
 {
     static Predicate<Integer> times(int base)
@@ -225,8 +217,6 @@ public class FizzBuzzWhizz
 ##### 1.3.2.1.2 Action Functions
 FizzBuzzWhizzTest.java
 ```java
-import java.util.function.Function;
-
     public void test_toFizz()
     {
         Function<Integer, String> toFizz = toFizz();
@@ -254,8 +244,6 @@ import java.util.function.Function;
 
 FizzBuzzWhizz.java
 ```java
-import java.util.function.Function;
-
     static Function<Integer, String> toFizz()
     {
         return n -> "Fizz";
@@ -283,8 +271,6 @@ import java.util.function.Function;
 ###### 1.3.2.1.3.1 atom
 FizzBuzzWhizzTest.java
 ```java
-import java.util.Optional;
-
     public void test_atom()
     {
         Function<Integer, Optional<String>> r1_3 = atom(times(3), toFizz());
@@ -312,8 +298,6 @@ import java.util.Optional;
 
 FizzBuzzWhizz.java
 ```java
-import java.util.Optional;
-
     static Function<Integer, Optional<String>> atom(
             Predicate<Integer> predication, Function<Integer, String> action)
     {
@@ -502,9 +486,6 @@ FizzBuzzWhizz.java
 ##### 1.3.2.1.5 Other Functions
 FizzBuzzWhizz.java
 ```java
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
-
     public void run()
     {
         List<String> results = IntStream.rangeClosed(1, 100)
@@ -734,10 +715,6 @@ SpecTool.java
 ```java
 package fayelab.ddd.fbwreloaded.interpreter;
 
-import static fayelab.ddd.fbwreloaded.interpreter.Action.Type.*;
-import static fayelab.ddd.fbwreloaded.interpreter.Predication.Type.*;
-import static fayelab.ddd.fbwreloaded.interpreter.Rule.Type.*;
-
 public class SpecTool
 {
     private static int ANY_NUMBER = -1;
@@ -879,12 +856,6 @@ InterpreterTest.java
 ```java
 package fayelab.ddd.fbwreloaded.interpreter;
 
-import java.util.Optional;
-import junit.framework.TestCase;
-
-import static fayelab.ddd.fbwreloaded.interpreter.Interpreter.interpret;
-import static fayelab.ddd.fbwreloaded.interpreter.SpecTool.*;
-
 public class InterpreterTest extends TestCase
 {
     public void test_atom()
@@ -916,8 +887,6 @@ public class InterpreterTest extends TestCase
 Interpreter.java
 ```java
 package fayelab.ddd.fbwreloaded.interpreter;
-
-import java.util.Optional;
 
 public class Interpreter
 {
@@ -1130,13 +1099,6 @@ FizzBuzzWhizz.java
 ```java
 package fayelab.ddd.fbwreloaded.interpreter;
 
-import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
-
-import static fayelab.ddd.fbwreloaded.interpreter.Interpreter.interpret;
-import static fayelab.ddd.fbwreloaded.interpreter.SpecTool.spec;
-
 public class FizzBuzzWhizz
 {
     public void run()
@@ -1255,8 +1217,9 @@ spec  or r3 r2 r1 rd
 2. 每个Rule的字段用空格分隔。第0个字段含义固定是Rule的名称，第1个字段含义固定是Rule类型，根据不同的Rule类型，后续字段的含义会有所不同：  
    a) 当Rule类型是“atom”时，后续字段的含义依次是Predication类型、Predication参数(可能没有，例如always_true就不需要这个字段)、Action类型；
    b) 当Rule类型是“or”或者“and”时，后续字段的含义是参与or或者and运算的Rule名称。
-3. 全小写
-4. 为了能够清晰表述，可以用空行分段，不小心多敲了空格也没关系。
+3. 被引用的Rule必须是提前定义好的。
+4. 全小写
+5. 为了能够清晰表述，可以用空行分段，不小心多敲了空格也没关系。
 
 ### 4.2.2 Parser
 先在SpecTool类中增加or(...)、or(List)、and(...)和and(List)静态工具方法，不用再区分or 2|3|4或者and2|3|4，or3、or4和and3静态工具方法均可以删除。
@@ -1326,14 +1289,9 @@ InterpreterTest.java
 
 SpecTool.java
 ```java
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.BiFunction;
-import java.util.stream.Stream;
-
     public static Rule or(Rule...rules)
     {
-        return or(Stream.of(rules).collect(toList()));
+        return or(asList(rules));
     }
     
     public static Rule or(List<Rule> rules)
@@ -1343,7 +1301,7 @@ import java.util.stream.Stream;
     
     public static Rule and(Rule...rules)
     {
-        return and(Stream.of(rules).collect(toList()));
+        return and(asList(rules));
     }
     
     public static Rule and(List<Rule> rules)

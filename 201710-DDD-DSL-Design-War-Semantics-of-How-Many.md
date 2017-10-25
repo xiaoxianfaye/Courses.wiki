@@ -290,13 +290,6 @@ SetOpTest.java
 ```java
 package fayelab.ddd.trianglecounter.original;
 
-import java.util.List;
-
-import junit.framework.TestCase;
-
-import static java.util.Arrays.asList;
-import static fayelab.ddd.trianglecounter.original.SetOp.*;
-
 public class SetOpTest extends TestCase
 {
     public void test_subset()
@@ -323,8 +316,6 @@ public class SetOpTest extends TestCase
 SetOp.java
 ```java
 package fayelab.ddd.trianglecounter.original;
-
-import java.util.List;
 
 public class SetOp
 {
@@ -364,13 +355,6 @@ TriangleCounterTest.java
 ```java
 package fayelab.ddd.trianglecounter.original;
 
-import java.util.List;
-
-import junit.framework.TestCase;
-
-import static java.util.Arrays.asList;
-import static fayelab.ddd.trianglecounter.original.TriangleCounter.*;
-
 public class TriangleCounterTest extends TestCase
 {
     public void test_connected()
@@ -388,11 +372,6 @@ public class TriangleCounterTest extends TestCase
 TriangleCounter.java
 ```java
 package fayelab.ddd.trianglecounter.original;
-
-import java.util.List;
-
-import static java.util.Arrays.asList;
-import static fayelab.ddd.trianglecounter.original.SetOp.*;
 
 public class TriangleCounter
 {
@@ -491,13 +470,6 @@ CombinatorTest.java
 ```java
 package fayelab.ddd.trianglecounter.original;
 
-import java.util.List;
-
-import junit.framework.TestCase;
-
-import static java.util.Arrays.asList;
-import static fayelab.ddd.trianglecounter.original.Combinator.combinate;
-
 public class CombinatorTest extends TestCase
 {
     public void test_combinate()
@@ -520,13 +492,6 @@ public class CombinatorTest extends TestCase
 Combinator.java
 ```java
 package fayelab.ddd.trianglecounter.original;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.stream.Stream;
-
-import static java.util.Arrays.asList;
-import static java.util.stream.Collectors.toList;
 
 public class Combinator
 {

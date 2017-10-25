@@ -327,8 +327,6 @@ TimesTest.java
 ```java
 package fayelab.ddd.fbw.original.predication;
 
-import junit.framework.TestCase;
-
 public class TimesTest extends TestCase
 {
     public void test_times_3()
@@ -390,8 +388,6 @@ ToFizzTest.java
 ```java
 package fayelab.ddd.fbw.original.action;
 
-import junit.framework.TestCase;
-
 public class ToFizzTest extends TestCase
 {
     public void test_toFizz()
@@ -430,8 +426,6 @@ ToBuzzTest.java
 ```java
 package fayelab.ddd.fbw.original.action;
 
-import junit.framework.TestCase;
-
 public class ToBuzzTest extends TestCase
 {
     public void test_toBuzz()
@@ -459,8 +453,6 @@ public class ToBuzz implements Action
 ToWhizzTest.java
 ```java
 package fayelab.ddd.fbw.original.action;
-
-import junit.framework.TestCase;
 
 public class ToWhizzTest extends TestCase
 {
@@ -492,10 +484,6 @@ public class ToWhizz implements Action
 RuleTest.java
 ```java
 package fayelab.ddd.fbw.original.rule;
-
-import fayelab.ddd.fbw.original.action.ToFizz;
-import fayelab.ddd.fbw.original.predication.Times;
-import junit.framework.TestCase;
 
 public class RuleTest extends TestCase
 {
@@ -553,9 +541,6 @@ Atom.java
 ```java
 package fayelab.ddd.fbw.original.rule;
 
-import fayelab.ddd.fbw.original.action.Action;
-import fayelab.ddd.fbw.original.predication.Predication;
-
 public class Atom implements Rule
 {
     private Predication predication;
@@ -591,8 +576,6 @@ public class Atom implements Rule
 
 RuleTest.java
 ```java
-import static fayelab.ddd.fbw.original.SpecTool.*;
-
 public class RuleTest extends TestCase
 {
     public void test_atom_rule_1_3()
@@ -617,12 +600,6 @@ public class RuleTest extends TestCase
 SpecTool.java
 ```java
 package fayelab.ddd.fbw.original;
-
-import fayelab.ddd.fbw.original.action.Action;
-import fayelab.ddd.fbw.original.action.ToFizz;
-import fayelab.ddd.fbw.original.predication.Predication;
-import fayelab.ddd.fbw.original.predication.Times;
-import fayelab.ddd.fbw.original.rule.Atom;
 
 public class SpecTool
 {
@@ -698,9 +675,6 @@ RuleTest.java
 
 SpecTool.java
 ```java
-import fayelab.ddd.fbw.original.action.ToBuzz;
-import fayelab.ddd.fbw.original.action.ToWhizz;
-
     public static Action toBuzz()
     {
         return new ToBuzz();
@@ -732,8 +706,6 @@ RuleTest.java
 
 SpecTool.java
 ```java
-import fayelab.ddd.fbw.original.rule.Or;
-
     public static Rule or(Rule rule1, Rule rule2)
     {
         return new Or(rule1, rule2);
@@ -813,8 +785,6 @@ RuleTest.java
 
 SpecTool.java
 ```java
-import fayelab.ddd.fbw.original.rule.And;
-
     public static Rule and(Rule rule1, Rule rule2)
     {
         return new And(rule1, rule2);
@@ -901,10 +871,6 @@ ContainsTest.java
 ```java
 package fayelab.ddd.fbw.original.predication;
 
-import junit.framework.TestCase;
-
-import static fayelab.ddd.fbw.original.SpecTool.contains;
-
 public class ContainsTest extends TestCase
 {
     public void test_contains()
@@ -923,8 +889,6 @@ public class ContainsTest extends TestCase
 
 SpecTool.java
 ```java
-import fayelab.ddd.fbw.original.predication.Contains;
-
     public static Predication contains(int digit)
     {
         return new Contains(digit);
@@ -977,10 +941,6 @@ AlwaysTrueTest.java
 ```java
 package fayelab.ddd.fbw.original.predication;
 
-import junit.framework.TestCase;
-
-import static fayelab.ddd.fbw.original.SpecTool.alwaysTrue;
-
 public class AlwaysTrueTest extends TestCase
 {
     public void test_alwaysTrue()
@@ -996,8 +956,6 @@ public class AlwaysTrueTest extends TestCase
 
 SpecTool.java
 ```java
-import fayelab.ddd.fbw.original.predication.AlwaysTrue;
-
     public static Predication alwaysTrue()
     {
         return new AlwaysTrue();
@@ -1023,12 +981,6 @@ ToStrTest.java
 ```java
 package fayelab.ddd.fbw.original.action;
 
-import fayelab.ddd.fbw.original.action.Action;
-import fayelab.ddd.fbw.original.action.ToStr;
-import junit.framework.TestCase;
-
-import static fayelab.ddd.fbw.original.SpecTool.toStr;
-
 public class ToStrTest extends TestCase
 {
     public void test_toStr()
@@ -1044,8 +996,6 @@ public class ToStrTest extends TestCase
 
 SpecTool.java
 ```java
-import fayelab.ddd.fbw.original.action.ToStr;
-
     public static Action toStr()
     {
         return new ToStr();
@@ -1120,9 +1070,6 @@ AllActionTests.java
 ```java
 package fayelab.ddd.fbw.original.action;
 
-import junit.framework.Test;
-import junit.framework.TestSuite;
-
 public class AllActionTests
 {
     public static Test suite()
@@ -1143,9 +1090,6 @@ AllPredicationTests.java
 ```java
 package fayelab.ddd.fbw.original.predication;
 
-import junit.framework.Test;
-import junit.framework.TestSuite;
-
 public class AllPredicationTests
 {
     public static Test suite()
@@ -1164,12 +1108,6 @@ public class AllPredicationTests
 AllTests.java
 ```java
 package fayelab.ddd.fbw.original;
-
-import fayelab.ddd.fbw.original.action.AllActionTests;
-import fayelab.ddd.fbw.original.predication.AllPredicationTests;
-import fayelab.ddd.fbw.original.rule.RuleTest;
-import junit.framework.Test;
-import junit.framework.TestSuite;
 
 public class AllTests
 {
@@ -1191,14 +1129,6 @@ public class AllTests
 
 ```java
 package fayelab.ddd.fbw.original;
-
-import java.util.List;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
-
-import fayelab.ddd.fbw.original.rule.Result;
-
-import static fayelab.ddd.fbw.original.SpecTool.spec;
 
 public class FizzBuzzWhizz
 {
@@ -1296,10 +1226,6 @@ ToHazzTest.java
 ```java
 package fayelab.ddd.fbw.eight.action;
 
-import junit.framework.TestCase;
-
-import static fayelab.ddd.fbw.eight.SpecTool.toHazz;
-
 public class ToHazzTest extends TestCase
 {
     public void test_toHazz()
@@ -1316,9 +1242,6 @@ public class ToHazzTest extends TestCase
 AllActionTests.java
 ```java
 package fayelab.ddd.fbw.eight.action;
-
-import junit.framework.Test;
-import junit.framework.TestSuite;
 
 public class AllActionTests
 {
@@ -1339,8 +1262,6 @@ public class AllActionTests
 
 SpecTool.java
 ```java
-import fayelab.ddd.fbw.eight.action.ToHazz;
-
     public static Action toHazz()
     {
         return new ToHazz();
@@ -1440,13 +1361,9 @@ RuleTest.java
 
 SpecTool类增加and4()、or(...)、or(List)方法。
 ```java
-import java.util.ArrayList;
-
-import static java.util.stream.Collectors.toList;
-
     public static Rule or(Rule...rules)
     {
-        return or(Stream.of(rules).collect(toList()));
+        return or(asList(rules));
     }
     
     public static Rule or(List<Rule> rules)
@@ -1559,14 +1476,6 @@ ListToolTest.java
 ```java
 package fayelab.ddd.fbw.eight.combination;
 
-import junit.framework.TestCase;
-
-import static java.util.Arrays.asList;
-
-import java.util.List;
-
-import static fayelab.ddd.fbw.eight.combination.ListTool.*;
-
 public class ListToolTest extends TestCase
 {
     public void test_combinate()
@@ -1624,13 +1533,6 @@ ListTool.java
 ```java
 package fayelab.ddd.fbw.eight.combination;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.stream.Stream;
-
-import static java.util.Arrays.asList;
-import static java.util.stream.Collectors.toList;
-
 public class ListTool
 {
     public static <T> List<List<T>> combinate(List<T> lst, int n)
@@ -1687,11 +1589,9 @@ and3()和and4()方法。
 
 SpecTool.java
 ```java
-import java.util.ArrayList;
-
     public static Rule and(Rule...rules)
     {
-        return and(Stream.of(rules).collect(toList()));
+        return and(asList(rules));
     }
     
     public static Rule and(List<Rule> rules)
@@ -1751,9 +1651,6 @@ RuleTest.java
 
 SpecTool.java
 ```java
-import static java.util.Arrays.asList;
-import static fayelab.ddd.fbw.eight.combination.ListTool.*;
-
     public static Rule spec()
     {
         Rule r1_3 = atom(times(3), toFizz());
