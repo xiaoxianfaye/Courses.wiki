@@ -46,9 +46,9 @@
 
 与实现语言无关的DSL Specification：
 ```
-r1_3 atom times 3 to_Fizz
-r1_5 atom times 5 to_Buzz
-r1_7 atom times 7 to_Whizz
+r1_3 atom times 3 to_fizz
+r1_5 atom times 5 to_buzz
+r1_7 atom times 7 to_whizz
 
 r1 or r1_3 r1_5 r1_7
 
@@ -59,9 +59,9 @@ r1_57 and r1_5 r1_7
 
 r2 or r1_357 r1_35 r1_37 r1_57
 
-r3 atom contains 3 to_Fizz
+r3 atom contains 3 to_fizz
 
-rd atom always_true, to_Str
+rd atom always_true to_str
 
 spec or r3 r2 r1 rd
 ```
@@ -1225,8 +1225,173 @@ FizzBuzzWhizz的AST如下：
 代码包路径：fayelab.ddd.fbwreloaded.complete.interpreter
 
 ### 4.2.1 Program
+为了完整的展示Overview中的过程，基于之前设计的DSL简单设计了一套小语言，并用这套小语言编写了程序“prog_1.fbw”。
+
+prog_1.fbw
+```
+r1_3 atom times 3 to_fizz
+r1_5 atom times 5 to_buzz
+r1_7 atom times 7 to_whizz
+
+r1 or r1_3 r1_5 r1_7
+
+r1_357 and r1_3 r1_5 r1_7
+r1_35 and r1_3 r1_5
+r1_37 and r1_3 r1_7
+r1_57 and r1_5 r1_7
+
+r2 or r1_357 r1_35 r1_37 r1_57
+
+r3 atom contains 3 to_fizz
+
+rd atom always_true to_str
+
+spec  or r3 r2 r1 rd 
+```
+
+这套小语言的语法非常简单：
+
+1. 每行是一个Rule；
+2. 每个Rule的字段用空格分隔。第0个字段含义固定是Rule的名称，第1个字段含义固定是Rule类型，根据不同的Rule类型，后续字段的含义会有所不同：  
+   a) 当Rule类型是“atom”时，后续字段的含义依次是Predication类型、Predication参数(可能没有，例如always_true就不需要这个字段)、Action类型；
+   b) 当Rule类型是“or”或者“and”时，后续字段的含义是参与or或者and运算的Rule名称。
+3. 全小写
+4. 为了能够清晰表述，可以用空行分段，不小心多敲了空格也没关系。
 
 ### 4.2.2 Parser
+先在SpecTool类中增加or(...)、or(List)、and(...)和and(List)静态工具方法，不用再区分or 2|3|4或者and2|3|4，or3、or4和and3静态工具方法均可以删除。
+
+InterpreterTest.java
+```java
+    public void test_and()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+        
+        Rule and_35 = and(r1_3, r1_5);
+        assertEquals("FizzBuzz", interpret(and_35, 15).get());
+        assertEquals(Optional.empty(), interpret(and_35, 16));
+        
+        Rule and_37 = and(r1_3, r1_7);
+        assertEquals("FizzWhizz", interpret(and_37, 21).get());
+        assertEquals(Optional.empty(), interpret(and_37, 22));
+        
+        Rule and_57 = and(r1_5, r1_7);
+        assertEquals("BuzzWhizz", interpret(and_57, 35).get());
+        assertEquals(Optional.empty(), interpret(and_57, 36));
+                
+        Rule and_357 = and(r1_3, r1_5, r1_7);
+        assertEquals("FizzBuzzWhizz", interpret(and_357, 105).get());
+        assertEquals(Optional.empty(), interpret(and_357, 104));
+        
+        Rule and_357_2 = and(asList(r1_3, r1_5, r1_7));
+        assertEquals("FizzBuzzWhizz", interpret(and_357_2, 105).get());
+        assertEquals(Optional.empty(), interpret(and_357_2, 104));
+    }
+    
+    public void test_or()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+        
+        Rule rd = atom(alwaysTrue(), toStr());
+        
+        Rule or_35 = or(r1_3, r1_5);
+        assertEquals("Fizz", interpret(or_35, 6).get());
+        assertEquals("Buzz", interpret(or_35, 10).get());
+        assertEquals(Optional.empty(), interpret(or_35, 7));
+        
+        Rule or_357 = or(r1_3, r1_5, r1_7);
+        assertEquals("Fizz", interpret(or_357, 6).get());
+        assertEquals("Fizz", interpret(or_357, 6).get());
+        assertEquals("Buzz", interpret(or_357, 10).get());
+        assertEquals("Whizz", interpret(or_357, 14).get());
+        assertEquals(Optional.empty(), interpret(or_357, 13));
+        
+        Rule or_357d = or(r1_3, r1_5, r1_7, rd);
+        assertEquals("Fizz", interpret(or_357d, 6).get());
+        assertEquals("Buzz", interpret(or_357d, 10).get());
+        assertEquals("Whizz", interpret(or_357d, 14).get());
+        assertEquals("13", interpret(or_357d, 13).get());
+        
+        Rule or_357d_2 = or(asList(r1_3, r1_5, r1_7, rd));
+        assertEquals("Fizz", interpret(or_357d_2, 6).get());
+        assertEquals("Buzz", interpret(or_357d_2, 10).get());
+        assertEquals("Whizz", interpret(or_357d_2, 14).get());
+        assertEquals("13", interpret(or_357d_2, 13).get());
+    }
+```
+
+SpecTool.java
+```java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiFunction;
+import java.util.stream.Stream;
+
+    public static Rule or(Rule...rules)
+    {
+        return or(Stream.of(rules).collect(toList()));
+    }
+    
+    public static Rule or(List<Rule> rules)
+    {
+        return combine(rules, (rule1, rule2) -> or(rule1, rule2));
+    }
+    
+    public static Rule and(Rule...rules)
+    {
+        return and(Stream.of(rules).collect(toList()));
+    }
+    
+    public static Rule and(List<Rule> rules)
+    {
+        return combine(rules, (rule1, rule2) -> and(rule1, rule2));
+    }
+
+    private static Rule combine(List<Rule> rules, BiFunction<Rule, Rule, Rule> biCombine)
+    {
+        if(rules.size() == 1)
+        {
+            return rules.get(0);
+        }
+        
+        List<Rule> newRules = new ArrayList<>(rules);
+        Rule firstRule = newRules.remove(0);
+        return biCombine.apply(firstRule, combine(newRules, biCombine));
+    }
+
+    public static Rule spec()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+    
+        Rule r1 = or(r1_3, r1_5, r1_7);
+        Rule r2 = or(and(r1_3, r1_5, r1_7),
+                     and(r1_3, r1_5),
+                     and(r1_3, r1_7),
+                     and(r1_5, r1_7));
+        Rule r3 = atom(contains(3), toFizz());
+        Rule rd = atom(alwaysTrue(), toStr());
+        
+        return or(r3, r2, r1, rd);
+    }
+```
+
+因为只是练习演示需要，这里的Parser没有实现语法检查功能，只实现了简单的解析功能。
+
+ParserTest.java
+```java
+
+```
+
+Parser.java
+```java
+
+```
 
 ### 4.2.3 Interpreter
 

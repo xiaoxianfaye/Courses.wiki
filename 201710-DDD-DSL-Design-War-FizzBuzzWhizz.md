@@ -141,9 +141,9 @@ http://baike.baidu.com/link?url=6ZY_zvS8sPclyKvA1LDAZIFsY5bz6W-7N0WPV_5Xkdg4Ntqw
 
 ### 4.4.1 Atom Rules
 ```
-r1_3 atom times 3 to_Fizz
-r1_5 atom times 5 to_Buzz
-r1_7 atom times 7 to_Whizz
+r1_3 atom times 3 to_fizz
+r1_5 atom times 5 to_buzz
+r1_7 atom times 7 to_whizz
 ```
 
 以Rule1的第1个子规则为例，名字为r1_3，它是一个原子Rule(atom)。构造原子Rule需要Predication和Action。times是Predication，参数为3，to_Fizz是Action，不带参数。r1_5、r1_7同理。
@@ -171,14 +171,14 @@ Rule2的名字为r2，它由r1_357、r1_35、r1_37、r1_57这4个子Rule“and�
 
 ### 4.4.4 Rule 3
 ```
-r3 atom contains 3 to_Fizz
+r3 atom contains 3 to_fizz
 ```
 
 Rule3名字为r3，它是一个原子Rule(atom)。构造原子Rule需要Predication和Action。contains是Predication，参数为3，to_Fizz是Action，不带参数。
 
 ### 4.4.5 Default Rule
 ```
-rd atom always_true to_Str
+rd atom always_true to_str
 ```
 
 Default Rule的名字为rd，它是一个原子Rule(atom)。构造原子Rule需要Predication和Action。always_true是Predication，不带参数，to_Str是Action，不带参数。
@@ -194,9 +194,9 @@ spec or r3 r2 r1 rd
 ### 4.4.7 Specification
 把上面的表述完整地写出来，就是一份规格说明(Specification)。
 ```
-r1_3 atom times 3 to_Fizz
-r1_5 atom times 5 to_Buzz
-r1_7 atom times 7 to_Whizz
+r1_3 atom times 3 to_fizz
+r1_5 atom times 5 to_buzz
+r1_7 atom times 7 to_whizz
 
 r1 or r1_3 r1_5 r1_7
 
@@ -207,9 +207,9 @@ r1_57 and r1_5 r1_7
 
 r2 or r1_357 r1_35 r1_37 r1_57
 
-r3 atom contains 3 to_Fizz
+r3 atom contains 3 to_fizz
 
-rd atom always_true, to_Str
+rd atom always_true to_Str
 
 spec or r3 r2 r1 rd
 ```
@@ -220,22 +220,22 @@ spec or r3 r2 r1 rd
 
 我们也可以提供一套API，不过就和实现语言相关了。以Java语言为例，atom、and、or、times、contains、always_true、to_Fizz、to_Buzz、to_Whizz都是API，用这些API编程写出的Specification如下：
 ```java
-    public static Rule spec()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
+public static Rule spec()
+{
+    Rule r1_3 = atom(times(3), toFizz());
+    Rule r1_5 = atom(times(5), toBuzz());
+    Rule r1_7 = atom(times(7), toWhizz());
+
+    Rule r1 = or3(r1_3, r1_5, r1_7);
+    Rule r2 = or4(and3(r1_3, r1_5, r1_7),
+                  and(r1_3, r1_5),
+                  and(r1_3, r1_7),
+                  and(r1_5, r1_7));
+    Rule r3 = atom(contains(3), toFizz());
+    Rule rd = atom(alwaysTrue(), toStr());
     
-        Rule r1 = or3(r1_3, r1_5, r1_7);
-        Rule r2 = or4(and3(r1_3, r1_5, r1_7),
-                      and(r1_3, r1_5),
-                      and(r1_3, r1_7),
-                      and(r1_5, r1_7));
-        Rule r3 = atom(contains(3), toFizz());
-        Rule rd = atom(alwaysTrue(), toStr());
-        
-        return or4(r3, r2, r1, rd);
-    }
+    return or4(r3, r2, r1, rd);
+}
 ```
 
 无论是用DSL还是API编写的Spec都是精确无二义、清晰、和需求对应的。
@@ -1774,5 +1774,30 @@ import static fayelab.ddd.fbw.eight.combination.ListTool.*;
         Rule rd = atom(alwaysTrue(), toStr());
         
         return or(r3, r2, r1, rd);
+    }
+```
+
+SpecTool中or(List)和and(List)有重复，通过函数式编程范式去重。
+```java
+    public static Rule or(List<Rule> rules)
+    {
+        return combine(rules, (rule1, rule2) -> or(rule1, rule2));
+    }
+
+    public static Rule and(Rule rule1, Rule rule2)
+    {
+        return new Rule(AND, new And(rule1, rule2));
+    }
+
+    private static Rule combine(List<Rule> rules, BiFunction<Rule, Rule, Rule> biCombine)
+    {
+        if(rules.size() == 1)
+        {
+            return rules.get(0);
+        }
+        
+        List<Rule> newRules = new ArrayList<>(rules);
+        Rule firstRule = newRules.remove(0);
+        return biCombine.apply(firstRule, combine(newRules, biCombine));
     }
 ```
