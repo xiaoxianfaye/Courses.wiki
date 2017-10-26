@@ -1213,16 +1213,25 @@ spec  or r3 r2 r1 rd
 
 这套小语言的语法非常简单：
 
-1. 每行是一个Rule；
-2. 每个Rule的字段用空格分隔。第0个字段含义固定是Rule的名称，第1个字段含义固定是Rule类型，根据不同的Rule类型，后续字段的含义会有所不同：  
+1. 每行只描述一个规则(Rule)；
+2. 每个Rule的字段用空格分隔。第1个字段含义固定是Rule的名称，第2个字段含义固定是Rule的类型，根据不同的Rule类型，后续字段的含义会有所不同：  
    a) 当Rule类型是“atom”时，后续字段的含义依次是Predication类型、Predication参数(可能没有，例如always_true就不需要这个字段)、Action类型；
-   b) 当Rule类型是“or”或者“and”时，后续字段的含义是参与or或者and运算的Rule名称。
-3. 被引用的Rule必须是提前定义好的。
-4. 全小写
+   b) 当Rule类型是“or”或“and”时，后续字段的含义是参与or或者and运算的Rule名称。
+3. 被引用的Rule必须是提前定义好的；
+4. 全小写；
 5. 为了能够清晰表述，可以用空行分段，不小心多敲了空格也没关系。
 
 ### 4.2.2 Parser
-先在SpecTool类中增加or(...)、or(List)、and(...)和and(List)静态工具方法，不用再区分or 2|3|4或者and2|3|4，or3、or4和and3静态工具方法均可以删除。
+实现解析器，分三个步骤：
+
+1. 不想在Parser中区分“or2|3|4”和“and2|3”，所以在SpecTool类中增加or(...)、or(List)、and(...)和and(List)静态工具方法，并删除or3、or4和and3等静态工具方法。
+2. 在单元测试代码中需要比较期望Rule和实际解析出来的Rule的相等性，不想在Rule的各种数据对象中覆写equals()方法，所以实现RuleEqualityTool类提供Rule的相等性比较，后面会看到这其实也是一个解释器。
+3. 最终实现解析器Parser。
+
+另外，由于只是练习演示需要，这里的Parser没有实现语法检查功能，只实现了简单的解析功能。
+
+#### 4.2.2.1 SpecTool
+不想在Parser中区分“or2|3|4”和“and2|3”，所以在SpecTool类中增加or(...)、or(List)、and(...)和and(List)静态工具方法，并删除or3、or4和and3等静态工具方法。
 
 InterpreterTest.java
 ```java
@@ -1339,17 +1348,297 @@ SpecTool.java
     }
 ```
 
-因为只是练习演示需要，这里的Parser没有实现语法检查功能，只实现了简单的解析功能。
+#### 4.2.2.2 RuleEqualityTool
+在单元测试代码中需要比较期望Rule和实际解析出来的Rule的相等性，不想在Rule的各种数据对象中覆写equals()方法，所以实现RuleEqualityTool类提供Rule的相等性比较。后面会看到，从某种角度来说这其实也是一个解释器。
+
+##### 4.2.2.2.1 equal predication
+RuleEqualityToolTest.java
+```java
+package fayelab.ddd.fbwreloaded.complete.interpreter;
+
+public class RuleEqualityToolTest extends TestCase
+{
+    public void test_equal_predication()
+    {
+        assertTrue(equalPredication(times(3), times(3)));
+        assertFalse(equalPredication(times(3), contains(3)));
+        assertFalse(equalPredication(times(3), times(5)));
+    }
+}
+```
+
+RuleEqualityTool.java
+```java
+package fayelab.ddd.fbwreloaded.complete.interpreter;
+
+public class RuleEqualityTool
+{
+    static boolean equalPredication(Predication predication1, Predication predication2)
+    {
+        return predication1.getType() == predication2.getType()
+            && predication1.getParam() == predication2.getParam();
+    }
+}
+```
+
+##### 4.2.2.2.2 equal action
+RuleEqualityToolTest.java
+```java
+    public void test_equal_action()
+    {
+        assertTrue(equalAction(toFizz(), toFizz()));
+        assertFalse(equalAction(toFizz(), toBuzz()));
+    }
+```
+
+RuleEqualityTool.java
+```java
+    static boolean equalAction(Action action1, Action action2)
+    {
+        return action1.getType() == action2.getType();
+    }
+```
+
+##### 4.2.2.2.3 equal atom
+RuleEqualityToolTest.java
+```java
+    public void test_equal_atom()
+    {        
+        assertTrue(equalAtom(new Atom(times(3), toFizz()), new Atom(times(3), toFizz())));
+        assertFalse(equalAtom(new Atom(times(3), toFizz()), new Atom(times(5), toFizz())));
+        assertFalse(equalAtom(new Atom(times(3), toFizz()), new Atom(times(3), toBuzz())));
+    }
+```
+
+RuleEqualityTool.java
+```java
+    static boolean equalAtom(Atom atom1, Atom atom2)
+    {
+        return equalPredication(atom1.getPredication(), atom2.getPredication()) 
+            && equalAction(atom1.getAction(), atom2.getAction());
+    }
+```
+
+##### 4.2.2.2.4 equal or
+RuleEqualityToolTest.java
+```java
+    public void test_equal_or()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+
+        Or or_35_1 = new Or(r1_3, r1_5);
+        Or or_35_2 = new Or(r1_3, r1_5);
+        Or or_37 = new Or(r1_3, r1_7);
+        
+        assertTrue(equalOr(or_35_1, or_35_2));
+        assertFalse(equalOr(or_35_1, or_37));
+    }
+```
+
+RuleEqualityTool.java
+```java
+    static boolean equalOr(Or or1, Or or2)
+    {
+        return equal(or1.getRule1(), or2.getRule1())
+            && equal(or1.getRule2(), or2.getRule2());
+    }
+```
+
+##### 4.2.2.2.5 equal and
+RuleEqualityToolTest.java
+```java
+    public void test_equal_and()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+
+        And and_35_1 = new And(r1_3, r1_5);
+        And and_35_2 = new And(r1_3, r1_5);
+        And and_37 = new And(r1_3, r1_7);
+        
+        assertTrue(equalAnd(and_35_1, and_35_2));
+        assertFalse(equalAnd(and_35_1, and_37));
+    }
+```
+
+RuleEqualityTool.java
+```java
+    static boolean equalAnd(And and1, And and2)
+    {
+        return equal(and1.getRule1(), and2.getRule1())
+            && equal(and1.getRule2(), and2.getRule2());
+    }
+```
+
+##### 4.2.2.2.6 equal
+RuleEqualityToolTest.java
+```java
+    public void test_equal()
+    {
+        Rule spec1 = spec();
+        Rule spec2 = spec();
+        
+        assertTrue(equal(spec1, spec1));
+        assertTrue(equal(null, null));
+        assertFalse(equal(spec1, null));
+        assertFalse(equal(null, spec1));
+
+        assertTrue(equal(spec1, spec2));
+    }
+```
+
+RuleEqualityTool.java
+```java
+    public static boolean equal(Rule rule1, Rule rule2)
+    {
+        if(rule1 == rule2)
+        {
+            return true;
+        }
+        
+        if(rule1 != null && rule2 != null && rule1.getType() == rule2.getType())
+        {
+            switch(rule1.getType())
+            {
+                case ATOM:
+                    return equalAtom((Atom)rule1.getData(), (Atom)rule2.getData());
+                case AND:
+                    return equalAnd((And)rule1.getData(), (And)rule2.getData());
+                case OR:
+                    return equalOr((Or)rule1.getData(), (Or)rule2.getData());
+                default:
+                    return false;
+            }
+        }
+        
+        return false;
+    }
+```
+
+#### 4.2.2.3 Parser
+##### 4.2.2.3.1 tokenize
+编写tokenize()方法。
+
+从文件读入程序操作的输出是列表(List<String>)，列表的元素是一个规则的描述字符串，作为tokenize()方法的输入。tokenize()方法的输出是列表的列表(List<List<String>>)。内层列表的元素是规格描述字段。外层列表的元素是每一个规则对应的描述字段列表。
+
+```
+tokenize: (List<String> ruleDescs) -> (List<List<String>> tokens)
+```
+
+tokenize操作分为以下几个步骤：
+1. 过滤空行；
+2. 规格化每一个规则描述(normalize)：去掉前后空格，字段之间多于一个的空格替换为一个空格；
+3. 以一个空格为分隔符split每个规格化后的规则描述。
 
 ParserTest.java
 ```java
+package fayelab.ddd.fbwreloaded.complete.interpreter;
 
+public class ParserTest extends TestCase
+{
+    private static final List<List<String>> SPEC_TOKENS = asList(
+            asList("r1_3", "atom", "times", "3", "to_fizz"),
+            asList("r1_5", "atom", "times", "5", "to_buzz"),
+            asList("r1_7", "atom", "times", "7", "to_whizz"),
+            asList("r1", "or", "r1_3", "r1_5", "r1_7"),
+            asList("r1_357", "and", "r1_3", "r1_5", "r1_7"),
+            asList("r1_35", "and", "r1_3", "r1_5"),
+            asList("r1_37", "and", "r1_3", "r1_7"),
+            asList("r1_57", "and", "r1_5", "r1_7"),
+            asList("r2", "or", "r1_357", "r1_35", "r1_37", "r1_57"),
+            asList("r3", "atom", "contains", "3", "to_fizz"),
+            asList("rd", "atom", "always_true", "to_str"),
+            asList("spec", "or", "r3", "r2", "r1", "rd"));
+    
+    public void test_tokenize()
+    {
+        List<String> ruleDescs = asList(
+                "r1_3 atom times 3 to_fizz",
+                "r1_5 atom times 5 to_buzz",
+                "r1_7 atom times 7 to_whizz",
+                "",
+                "r1 or r1_3 r1_5 r1_7",
+                "",
+                "r1_357 and r1_3 r1_5 r1_7",
+                "r1_35 and r1_3 r1_5",
+                "r1_37 and r1_3 r1_7",
+                "r1_57 and r1_5 r1_7",
+                "",
+                "r2 or r1_357 r1_35 r1_37 r1_57",
+                "",
+                "r3 atom contains 3 to_fizz",
+                "",
+                "rd atom always_true to_str",
+                "  ",
+                " spec  or r3 r2 r1  rd  ");
+        
+        assertEquals(SPEC_TOKENS, tokenize(ruleDescs));
+    }
+}
 ```
 
 Parser.java
 ```java
+package fayelab.ddd.fbwreloaded.complete.interpreter;
+
+public class Parser
+{
+    private static final String DELIMETER = " ";
+    
+    static List<List<String>> tokenize(List<String> ruleDescs)
+    {        
+        return ruleDescs.stream().filter(line -> isNotBlank(line))
+                             .map(line -> asList(normalize(line).split(DELIMETER)))
+                             .collect(toList());
+    }
+
+    static boolean isNotBlank(String line)
+    {
+        return !line.trim().isEmpty();
+    }
+    
+    static String normalize(String line)
+    {
+        return line.trim().replaceAll(" +", DELIMETER);
+    }
+}
+```
+
+##### 4.2.2.3.2 parse tokens
+编写parseTokens()方法。
+
+tokenize()的输出List<List<String>>是parseTokens()方法的输入，parseTokens()方法的输出是Rule。
 
 ```
+parseTokens: (List<List<String>> tokens) -> (Rule specRule)
+```
+
+在parseTokens()中，遍历输入列表，列表的每个元素是一个规则的描述字段列表，通过parseRuleTokens()方法将这个规则解析为Rule对象。由于规则之间存在引用，所以用一个Key为Rule名称、Value为Rule对象的Map<String, Rule>保存由每个规则描述解析出的Rule名称和Rule对象。所以通过parseRuleTokens()解析出的Rule对象要放入这个Map中。
+
+```
+parseRuleTokens: (List<String> ruleTokens, Map<String, Rule>) -> (Rule rule)
+```
+
+parseTokens()的实现步骤为：
+
+1. parseAtom、parseOr、parseAnd
+2. parseRuleTokens
+3. parseTokens
+
+其中，parseAtom()、parseOr()、parseAnd()的输入都是List<String>，输出都是Rule，当然Rule的具体内容是不一样的。
+```
+parseAtom: (List<String> ruleTokens) -> (Rule atomRule)
+parseOr: (List<String> ruleTokens) -> (Rule orRule)
+parseAnd: (List<String> ruleTokens) -> (Rule andRule)
+```
+
+###### 4.2.2.3.2.1 parse atom
+
+
+
 
 ### 4.2.3 Interpreter
 
@@ -1403,4 +1692,6 @@ Parser.java
 **Common Languages(Java/C) UM**对应Java通用语言提供的计算模型(通用计算机器)。
 
 # 6 Homework
+
+
 
