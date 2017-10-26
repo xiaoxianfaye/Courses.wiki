@@ -1610,35 +1610,223 @@ public class Parser
 ##### 4.2.2.3.2 parse tokens
 编写parseTokens()方法。
 
-tokenize()的输出List<List<String>>是parseTokens()方法的输入，parseTokens()方法的输出是Rule。
+tokenize()的输出(List<List<String>> tokens)是parseTokens()方法的输入，parseTokens()方法的输出是最终的specRule。
 
 ```
 parseTokens: (List<List<String>> tokens) -> (Rule specRule)
 ```
 
-在parseTokens()中，遍历输入列表，列表的每个元素是一个规则的描述字段列表，通过parseRuleTokens()方法将这个规则解析为Rule对象。由于规则之间存在引用，所以用一个Key为Rule名称、Value为Rule对象的Map<String, Rule>保存由每个规则描述解析出的Rule名称和Rule对象。所以通过parseRuleTokens()解析出的Rule对象要放入这个Map中。
+在parseTokens()中，遍历输入列表，列表的每个元素是一个规则的描述字段列表，通过parseRuleTokens()方法先将这个规则描述解析为Rule对象。由于规则之间存在引用，所以用一个Key为Rule名称、Value为Rule对象的Map<String, Rule>保存由每个规则描述解析出的Rule名称和Rule对象。在parseRuleTokens()中解析出的Rule对象要放入这个Map中。
 
 ```
-parseRuleTokens: (List<String> ruleTokens, Map<String, Rule>) -> (Rule rule)
+parseRuleTokens: (List<String> ruleTokens, Map<String, Rule>) -> void
 ```
 
-parseTokens()的实现步骤为：
+parseRuleTokens()内部要区分Rule的类型。
 
-1. parseAtom、parseOr、parseAnd
-2. parseRuleTokens
-3. parseTokens
+所以，parseTokens()的实现步骤为：
 
-其中，parseAtom()、parseOr()、parseAnd()的输入都是List<String>，输出都是Rule，当然Rule的具体内容是不一样的。
+1. parseAtom
+2. parseOr
+3. parseAnd
+4. parseRuleTokens
+5. parseTokens
+
+其中，parseAtom()的输入是(List<String> ruleTokens)，但or和and因为引用了其他Rule，parseOr()和parseAnd()还需要Map作为第二个参数。它们的输出都是Rule，当然Rule的具体内容是不一样的。
 ```
 parseAtom: (List<String> ruleTokens) -> (Rule atomRule)
-parseOr: (List<String> ruleTokens) -> (Rule orRule)
-parseAnd: (List<String> ruleTokens) -> (Rule andRule)
+parseOr: (List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap) -> (Rule orRule)
+parseAnd: (List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap) -> (Rule andRule)
 ```
 
 ###### 4.2.2.3.2.1 parse atom
+ParserTest.java
+```java
+    public void test_parseAtom()
+    {
+        assertTrue(equal(atom(times(3), toFizz()), parseAtom(asList("r1_3", "atom", "times", "3", "to_fizz"))));
+        assertTrue(equal(atom(contains(3), toFizz()), parseAtom(asList("r3", "atom", "contains", "3", "to_fizz"))));
+        assertTrue(equal(atom(alwaysTrue(), toStr()), parseAtom(asList("rd", "atom", "always_true", "to_str"))));
+    }
+```
 
+Parser.java
+```java
+    private static Map<String, BiFunction<String, String, Predication>> predicationTypeAndFuncMap = null;
+    
+    static
+    {
+        predicationTypeAndFuncMap = new HashMap<>();
+        predicationTypeAndFuncMap.put("times", (type, param) -> times(Integer.parseInt(param)));
+        predicationTypeAndFuncMap.put("contains", (type, param) -> contains(Integer.parseInt(param)));
+        predicationTypeAndFuncMap.put("always_true", (type, param) -> alwaysTrue());
+    }
+    
+    private static Map<String, Supplier<Action>> actionTypeAndFuncMap = null;
+    
+    static
+    {
+        actionTypeAndFuncMap = new HashMap<>();
+        actionTypeAndFuncMap.put("to_fizz", () -> toFizz());
+        actionTypeAndFuncMap.put("to_buzz", () -> toBuzz());
+        actionTypeAndFuncMap.put("to_whizz", () -> toWhizz());
+        actionTypeAndFuncMap.put("to_str", () -> toStr());
+    }
 
+    static Rule parseAtom(List<String> ruleTokens)
+    {
+        String predicationType = extractPredicationType(ruleTokens);
+        String predicationParam = extractPredicationParam(ruleTokens, predicationType);
+        String actionType = extractActionType(ruleTokens, predicationType);
 
+        return atom(parsePredication(predicationType, predicationParam), parseAction(actionType));
+    }
+    
+    private static String extractPredicationType(List<String> ruleTokens)
+    {
+        return ruleTokens.get(2);
+    }
+
+    private static String extractPredicationParam(List<String> ruleTokens, String predicationType)
+    {
+        return "always_true".equals(predicationType) ? null : ruleTokens.get(3);
+    }
+
+    private static String extractActionType(List<String> ruleTokens, String predicationType)
+    {
+        return "always_true".equals(predicationType) ? ruleTokens.get(3) : ruleTokens.get(4);
+    }
+    
+    private static Predication parsePredication(String predicationType, String predicationParam)
+    {
+        return predicationTypeAndFuncMap.get(predicationType).apply(predicationType, predicationParam);
+    }
+
+    private static Action parseAction(String actionType)
+    {
+        return actionTypeAndFuncMap.get(actionType).get();
+    }
+```
+
+###### 4.2.2.3.2.2 parse or
+ParserTest.java
+```java
+    public void test_parseOr()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+        
+        Map<String, Rule> ruleNameAndRuleMap = new HashMap<String, Rule>();
+        ruleNameAndRuleMap.put("r1_3", r1_3);
+        ruleNameAndRuleMap.put("r1_5", r1_5);
+        ruleNameAndRuleMap.put("r1_7", r1_7);
+        
+        assertTrue(equal(or(r1_3, r1_5, r1_7), 
+                   parseOr(asList("or", "r1", "r1_3", "r1_5", "r1_7"), ruleNameAndRuleMap)));
+    }
+```
+
+Parser.java
+```java
+    static Rule parseOr(List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap)
+    {
+        List<Rule> refRules = ruleTokens.subList(2, ruleTokens.size())
+                                        .stream()
+                                        .map(name -> ruleNameAndRuleMap.get(name)).collect(toList());
+        return or(refRules);
+    }
+```
+
+###### 4.2.2.3.2.3 parse and
+ParserTest.java
+```java
+    public void test_parseAnd()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+        
+        Map<String, Rule> ruleNameAndRuleMap = new HashMap<String, Rule>();
+        ruleNameAndRuleMap.put("r1_3", r1_3);
+        ruleNameAndRuleMap.put("r1_5", r1_5);
+        ruleNameAndRuleMap.put("r1_7", r1_7);
+        
+        assertTrue(equal(and(r1_3, r1_5, r1_7), 
+                   parseAnd(asList("and", "r1_357", "r1_3", "r1_5", "r1_7"), ruleNameAndRuleMap)));
+    }
+```
+
+Parser.java
+```java
+    static Rule parseAnd(List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap)
+    {
+        List<Rule> refRules = ruleTokens.subList(2, ruleTokens.size())
+                                        .stream()
+                                        .map(name -> ruleNameAndRuleMap.get(name)).collect(toList());
+        return and(refRules);
+    }
+```
+
+测试代码和产品代码都有重复，重构一下。
+
+ParserTest.java
+```java
+    private Rule r1_3;
+    private Rule r1_5;
+    private Rule r1_7;
+    private Map<String, Rule> ruleNameAndRuleMap;
+    
+    @Override
+    protected void setUp()
+    {
+        r1_3 = atom(times(3), toFizz());
+        r1_5 = atom(times(5), toBuzz());
+        r1_7 = atom(times(7), toWhizz());
+        
+        ruleNameAndRuleMap = new HashMap<String, Rule>();
+        ruleNameAndRuleMap.put("r1_3", r1_3);
+        ruleNameAndRuleMap.put("r1_5", r1_5);
+        ruleNameAndRuleMap.put("r1_7", r1_7);
+    }
+
+    public void test_parseOr()
+    {
+        assertTrue(equal(or(r1_3, r1_5, r1_7), 
+                   parseOr(asList("or", "r1", "r1_3", "r1_5", "r1_7"), ruleNameAndRuleMap)));
+    }
+    
+    public void test_parseAnd()
+    {
+        assertTrue(equal(and(r1_3, r1_5, r1_7), 
+                   parseAnd(asList("and", "r1_357", "r1_3", "r1_5", "r1_7"), ruleNameAndRuleMap)));
+    }
+```
+
+Parser.java
+```java
+    static Rule parseOr(List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap)
+    {
+        return or(parseRefRules(ruleTokens, ruleNameAndRuleMap));
+    }
+    
+    static Rule parseAnd(List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap)
+    {
+        return and(parseRefRules(ruleTokens, ruleNameAndRuleMap));
+    }
+
+    private static List<Rule> parseRefRules(List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap)
+    {
+        List<Rule> refRules = ruleTokens.subList(2, ruleTokens.size())
+                                        .stream()
+                                        .map(name -> ruleNameAndRuleMap.get(name)).collect(toList());
+        return refRules;
+    }
+```
+
+###### 4.2.2.3.2.4 parseRuleTokens
+
+parseRuleTokens: (List<String> ruleTokens, Map<String, Rule>) -> void
 
 ### 4.2.3 Interpreter
 
