@@ -1225,7 +1225,7 @@ spec  or r3 r2 r1 rd
 实现解析器，分三个步骤：
 
 1. 不想在Parser中区分“or2|3|4”和“and2|3”，所以在SpecTool类中增加or(...)、or(List)、and(...)和and(List)静态工具方法，并删除or3、or4和and3等静态工具方法。
-2. 在单元测试代码中需要比较期望Rule和实际解析出来的Rule的相等性，不想在Rule的各种数据对象中覆写equals()方法，所以实现RuleEqualityTool类提供Rule的相等性比较，后面会看到这其实也是一个解释器。
+2. 在单元测试代码中需要比较期望Rule和实际解析出来的Rule的相等性，不想在Rule的各种数据对象中覆写equals()方法，所以实现RuleEqualityTool类提供Rule的相等性比较，后面会看到，从某种角度来说这其实也是一个解释器。
 3. 最终实现解析器Parser。
 
 另外，由于只是练习演示需要，这里的Parser没有实现语法检查功能，只实现了简单的解析功能。
@@ -1420,6 +1420,8 @@ RuleEqualityTool.java
 ```
 
 ##### 4.2.2.2.4 equal or
+涉及到递归调用，除了实现equalOr()，还要实现equal()的atom和or分支。
+
 RuleEqualityToolTest.java
 ```java
     public void test_equal_or()
@@ -1432,13 +1434,35 @@ RuleEqualityToolTest.java
         Or or_35_2 = new Or(r1_3, r1_5);
         Or or_37 = new Or(r1_3, r1_7);
         
+        Or or_357_1 = new Or(r1_3, or(r1_5, r1_7));
+        Or or_357_2 = new Or(or(r1_3, r1_5), r1_7);
+        
         assertTrue(equalOr(or_35_1, or_35_2));
         assertFalse(equalOr(or_35_1, or_37));
+        assertFalse(equalOr(or_357_1, or_357_2));
     }
 ```
 
 RuleEqualityTool.java
 ```java
+      public static boolean equal(Rule rule1, Rule rule2)
+      {
+          if(rule1.getType() == rule2.getType())
+          {
+              switch(rule1.getType())
+              {
+                  case ATOM:
+                      return equalAtom((Atom)rule1.getData(), (Atom)rule2.getData());
+                  case OR:
+                      return equalOr((Or)rule1.getData(), (Or)rule2.getData());
+                  default:
+                      return false;
+              }
+          }
+          
+          return false;
+      }
+
     static boolean equalOr(Or or1, Or or2)
     {
         return equal(or1.getRule1(), or2.getRule1())
@@ -1447,6 +1471,8 @@ RuleEqualityTool.java
 ```
 
 ##### 4.2.2.2.5 equal and
+涉及到递归调用，除了实现equalAnd()，还要实现equal()的and分支。
+
 RuleEqualityToolTest.java
 ```java
     public void test_equal_and()
@@ -1459,13 +1485,37 @@ RuleEqualityToolTest.java
         And and_35_2 = new And(r1_3, r1_5);
         And and_37 = new And(r1_3, r1_7);
         
+        And and_357_1 = new And(r1_3, and(r1_5, r1_7));
+        And and_357_2 = new And(and(r1_3, r1_5), r1_7);
+        
         assertTrue(equalAnd(and_35_1, and_35_2));
         assertFalse(equalAnd(and_35_1, and_37));
+        assertFalse(equalAnd(and_357_1, and_357_2));
     }
 ```
 
 RuleEqualityTool.java
 ```java
+      public static boolean equal(Rule rule1, Rule rule2)
+      {
+          if(rule1.getType() == rule2.getType())
+          {
+              switch(rule1.getType())
+              {
+                  case ATOM:
+                      return equalAtom((Atom)rule1.getData(), (Atom)rule2.getData());
+                  case OR:
+                      return equalOr((Or)rule1.getData(), (Or)rule2.getData());
+                  case AND:
+                      return equalAnd((And)rule1.getData(), (And)rule2.getData());
+                  default:
+                      return false;
+              }
+          }
+          
+          return false;
+      }
+
     static boolean equalAnd(And and1, And and2)
     {
         return equal(and1.getRule1(), and2.getRule1())
@@ -1474,6 +1524,8 @@ RuleEqualityTool.java
 ```
 
 ##### 4.2.2.2.6 equal
+在已有的equal()基础上增加一些异常情况的处理。
+
 RuleEqualityToolTest.java
 ```java
     public void test_equal()
@@ -1505,10 +1557,10 @@ RuleEqualityTool.java
             {
                 case ATOM:
                     return equalAtom((Atom)rule1.getData(), (Atom)rule2.getData());
-                case AND:
-                    return equalAnd((And)rule1.getData(), (And)rule2.getData());
                 case OR:
                     return equalOr((Or)rule1.getData(), (Or)rule2.getData());
+                case AND:
+                    return equalAnd((And)rule1.getData(), (And)rule2.getData());
                 default:
                     return false;
             }
@@ -1825,12 +1877,620 @@ Parser.java
 ```
 
 ###### 4.2.2.3.2.4 parseRuleTokens
+先来解析atom rule tokens。
 
-parseRuleTokens: (List<String> ruleTokens, Map<String, Rule>) -> void
+ParserTest.java
+```java
+    public void test_parseRuleTokens_atom()
+    {
+        Map<String, Rule> actual = new HashMap<>();
+        parseRuleTokens(asList("r1_3", "atom", "times", "3", "to_fizz"), actual);
+
+        Map<String, Rule> expected = new HashMap<>(); 
+        expected.put("r1_3", r1_3);
+        
+        assertMap(expected, actual);
+    }
+```
+
+Parser.java
+```java
+    static void parseRuleTokens(List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap)
+    {
+        String ruleName = extractRuleName(ruleTokens);
+        String ruleType = extractRuleType(ruleTokens);
+        
+        Rule rule = null;
+        if("atom".equals(ruleType))
+        {
+            rule = parseAtom(ruleTokens);
+        }
+       
+        ruleNameAndRuleMap.putIfAbsent(ruleName, rule);
+    }
+
+    private static String extractRuleName(List<String> ruleTokens)
+    {
+        return ruleTokens.get(0);
+    }
+
+    private static String extractRuleType(List<String> ruleTokens)
+    {
+        return ruleTokens.get(1);
+    }
+```
+
+再来解析or rule tokens。
+ParserTest.java
+```java
+    public void test_parseRuleTokens_or()
+    {   
+        Map<String, Rule> actual = new HashMap<>();
+        parseRuleTokens(asList("r1_3", "atom", "times", "3", "to_fizz"), actual);
+        parseRuleTokens(asList("r1_5", "atom", "times", "5", "to_buzz"), actual);
+        parseRuleTokens(asList("r1_7", "atom", "times", "7", "to_whizz"), actual);
+        parseRuleTokens(asList("r1", "or", "r1_3", "r1_5", "r1_7"), actual);
+     
+        Map<String, Rule> expected = new HashMap<>(); 
+        expected.put("r1_3", r1_3);
+        expected.put("r1_5", r1_5);
+        expected.put("r1_7", r1_7);
+        expected.put("r1", or(r1_3, r1_5, r1_7));
+        
+        assertMap(expected, actual);
+    }
+```
+
+Parser.java
+```java
+    static void parseRuleTokens(List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap)
+    {
+        String ruleName = extractRuleName(ruleTokens);
+        String ruleType = extractRuleType(ruleTokens);
+        
+        Rule rule = null;
+        if("atom".equals(ruleType))
+        {
+            rule = parseAtom(ruleTokens);
+        }
+        else if("or".equals(ruleType))
+        {
+            rule = parseOr(ruleTokens, ruleNameAndRuleMap);
+        }
+
+        ruleNameAndRuleMap.putIfAbsent(ruleName, rule);
+    }
+```
+
+再来解析and rule tokens。
+ParserTest.java
+```java
+    public void test_parseRuleTokens_and()
+    {
+        Map<String, Rule> actual = new HashMap<>();
+        parseRuleTokens(asList("r1_3", "atom", "times", "3", "to_fizz"), actual);
+        parseRuleTokens(asList("r1_5", "atom", "times", "5", "to_buzz"), actual);
+        parseRuleTokens(asList("r1_7", "atom", "times", "7", "to_whizz"), actual);
+        parseRuleTokens(asList("r1_357", "and", "r1_3", "r1_5", "r1_7"), actual);
+        
+        Map<String, Rule> expected = new HashMap<>(); 
+        expected.put("r1_3", r1_3);
+        expected.put("r1_5", r1_5);
+        expected.put("r1_7", r1_7);
+        expected.put("r1_357", and(r1_3, r1_5, r1_7));
+        
+        assertMap(expected, actual);
+    }
+```
+
+Parser.java
+```java
+    static void parseRuleTokens(List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap)
+    {
+        String ruleName = extractRuleName(ruleTokens);
+        String ruleType = extractRuleType(ruleTokens);
+        
+        Rule rule = null;
+        if("atom".equals(ruleType))
+        {
+            rule = parseAtom(ruleTokens);
+        }
+        else if("or".equals(ruleType))
+        {
+            rule = parseOr(ruleTokens, ruleNameAndRuleMap);
+        }
+        else
+        {
+            rule = parseAnd(ruleTokens, ruleNameAndRuleMap);
+        }
+        
+        ruleNameAndRuleMap.putIfAbsent(ruleName, rule);
+    }
+```
+
+最后解析spec，其实在这之前parseRuleTokens()的代码就已经写完了，这里只是用完整的spec测试一下，并做一下重构。
+
+ParserTest.java
+```java
+    public void test_parseRuleTokens_spec()
+    {
+        Map<String, Rule> actual = new HashMap<>();
+        SPEC_TOKENS.stream().forEach(ruleTokens -> parseRuleTokens(ruleTokens, actual));
+
+        Map<String, Rule> expected = new HashMap<>(); 
+        expected.put("r1_3", r1_3);
+        expected.put("r1_5", r1_5);
+        expected.put("r1_7", r1_7);
+        
+        Rule r1 = or(r1_3, r1_5, r1_7);
+        expected.put("r1", r1);
+        
+        Rule r1_357 = and(r1_3, r1_5, r1_7);
+        expected.put("r1_357", r1_357);
+        Rule r1_35 = and(r1_3, r1_5);
+        expected.put("r1_35", r1_35);
+        Rule r1_37 = and(r1_3, r1_7);
+        expected.put("r1_37", r1_37);
+        Rule r1_57 = and(r1_5, r1_7);
+        expected.put("r1_57", r1_57);
+        
+        Rule r2 = or(r1_357, r1_35, r1_37, r1_57);
+        expected.put("r2", r2);
+        
+        Rule r3 = atom(contains(3), toFizz());
+        expected.put("r3", r3);
+        
+        Rule rd = atom(alwaysTrue(), toStr());
+        expected.put("rd", rd);
+        
+        Rule spec = or(r3, r2, r1, rd);
+        expected.put("spec", spec);
+        
+        assertMap(expected, actual);
+    }
+```
+
+重构一下产品代码。
+
+Parser.java
+```java
+    private static Map<String, BiFunction<List<String>, Map<String, Rule>, Rule>> ruleTypeAndFuncMap = null;
+    
+    static
+    {
+        ruleTypeAndFuncMap = new HashMap<>();
+        ruleTypeAndFuncMap.put("atom", (ruleTokens, ruleNameAndRuleMap) -> parseAtom(ruleTokens));
+        ruleTypeAndFuncMap.put("or", (ruleTokens, ruleNameAndRuleMap) -> parseOr(ruleTokens, ruleNameAndRuleMap));
+        ruleTypeAndFuncMap.put("and", (ruleTokens, ruleNameAndRuleMap) -> parseAnd(ruleTokens, ruleNameAndRuleMap));
+    }
+
+    static void parseRuleTokens(List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap)
+    {
+        String ruleName = extractRuleName(ruleTokens);
+        String ruleType = extractRuleType(ruleTokens);
+        
+        Rule rule = ruleTypeAndFuncMap.get(ruleType).apply(ruleTokens, ruleNameAndRuleMap);
+        ruleNameAndRuleMap.putIfAbsent(ruleName, rule);
+    }
+```
+
+###### 4.2.2.3.2.5 parseTokens
+ParserTest.java
+```java
+    public void test_parseTokens()
+    {
+        assertTrue(equal(spec(), parseTokens(SPEC_TOKENS)));
+    }
+```
+
+Parser.java
+```java
+    static Rule parseTokens(List<List<String>> tokens)
+    {
+        Map<String, Rule> ruleNameAndRules = new HashMap<>();
+        tokens.stream().forEach(ruleTokens -> parseRuleTokens(ruleTokens, ruleNameAndRules));
+        return ruleNameAndRules.get("spec");
+    }
+```
+
+##### 4.2.2.3.3 parse
+ParserTest.java
+```java
+    public void test_parse()
+    {
+        List<String> ruleDescs = asList(
+                "r1_3 atom times 3 to_fizz",
+                "r1_5 atom times 5 to_buzz",
+                "r1_7 atom times 7 to_whizz",
+                "",
+                "r1 or r1_3 r1_5 r1_7",
+                "",
+                "r1_357 and r1_3 r1_5 r1_7",
+                "r1_35 and r1_3 r1_5",
+                "r1_37 and r1_3 r1_7",
+                "r1_57 and r1_5 r1_7",
+                "",
+                "r2 or r1_357 r1_35 r1_37 r1_57",
+                "",
+                "r3 atom contains 3 to_fizz",
+                "",
+                "rd atom always_true to_str",
+                "  ",
+                " spec  or r3 r2 r1  rd  ");
+        
+        assertTrue(equal(spec(), parse(ruleDescs)));
+    }
+```
+
+Parser.java
+```java
+    static Rule parse(List<String> ruleDescs)
+    {
+        return parseTokens(tokenize(ruleDescs));
+    }
+```
+
+ruleDescs定义有重复，重构一下测试代码。
+
+ParserTest.java
+```java
+    private static final List<String> SPEC_DESC = asList(
+            "r1_3 atom times 3 to_fizz",
+            "r1_5 atom times 5 to_buzz",
+            "r1_7 atom times 7 to_whizz",
+            "",
+            "r1 or r1_3 r1_5 r1_7",
+            "",
+            "r1_357 and r1_3 r1_5 r1_7",
+            "r1_35 and r1_3 r1_5",
+            "r1_37 and r1_3 r1_7",
+            "r1_57 and r1_5 r1_7",
+            "",
+            "r2 or r1_357 r1_35 r1_37 r1_57",
+            "",
+            "r3 atom contains 3 to_fizz",
+            "",
+            "rd atom always_true to_str",
+            "  ",
+            " spec  or r3 r2 r1  rd  ");
+
+    public void test_tokenize()
+    {
+        assertEquals(SPEC_TOKENS, tokenize(SPEC_DESC));
+    }
+
+    public void test_parse()
+    {
+        assertTrue(equal(spec(), parse(SPEC_DESC)));
+    }
+```
+
+##### 4.2.2.3.4 parse from prog file
+涉及到读取真实文件，不用单元测试保证，用main()方法集成测试一下。
+
+Parser.java
+```java
+    public static Rule parse(String progFileName)
+    {
+        Rule rule = null;
+
+        try
+        {
+            Path progFilePath = FileSystems.getDefault().getPath("scripts", progFileName);
+            rule = parse(Files.readAllLines(progFilePath));
+        }
+        catch(IOException e)
+        {
+            e.printStackTrace();
+        }
+
+        return rule;
+    }
+```
+
+本来打算写main()方法测试一下，发现无法直观地看到解析出来的Rule的结构。所以实现RuleDescTool类提供Rule的字符串描述，后面会看到这其实也是一个解释器。
+
+#### 4.2.2.4 RuleDescTool
+##### 4.2.2.4.1 desc predication
+RuleDescToolTest.java
+```java
+package fayelab.ddd.fbwreloaded.complete.interpreter;
+
+public class RuleDescToolTest extends TestCase
+{
+    public void test_desc_predication()
+    {
+        assertEquals("times_3", descPredication(times(3)));
+        assertEquals("contains_3", descPredication(contains(3)));
+        assertEquals("always_true", descPredication(alwaysTrue()));
+    }
+}
+```
+
+RuleDescTool.java
+```java
+package fayelab.ddd.fbwreloaded.complete.interpreter;
+
+public class RuleDescTool
+{
+    private static Map<Predication.Type, Function<Predication, String>> predicationTypeAndFuncMap;
+    
+    static
+    {
+        predicationTypeAndFuncMap = new HashMap<>();
+        predicationTypeAndFuncMap.put(Predication.Type.TIMES, 
+                                      predication -> joinPredication("times", predication.getParam()));
+        predicationTypeAndFuncMap.put(Predication.Type.CONTAINS, 
+                                      predication -> joinPredication("contains", predication.getParam()));
+        predicationTypeAndFuncMap.put(Predication.Type.ALWAYSTRUE, 
+                                      predication -> "always_true");
+    }
+    
+    static String descPredication(Predication predication)
+    {
+        return predicationTypeAndFuncMap.get(predication.getType()).apply(predication);
+    }
+
+    private static String joinPredication(String type, int param)
+    {
+        return String.join("_", type, String.valueOf(param));
+    }
+}
+```
+
+##### 4.2.2.4.2 desc action
+RuleDescToolTest.java
+```java
+    public void test_desc_action()
+    {
+        assertEquals("to_fizz", descAction(toFizz()));
+        assertEquals("to_buzz", descAction(toBuzz()));
+        assertEquals("to_whizz", descAction(toWhizz()));
+        assertEquals("to_str", descAction(toStr()));
+    }
+```
+
+RuleDescTool.java
+```java
+    private static Map<Action.Type, Supplier<String>> actionTypeAndFuncMap;
+    
+    static
+    {
+        actionTypeAndFuncMap = new HashMap<>();
+        actionTypeAndFuncMap.put(Action.Type.TOFIZZ, () -> "to_fizz");
+        actionTypeAndFuncMap.put(Action.Type.TOBUZZ, () -> "to_buzz");
+        actionTypeAndFuncMap.put(Action.Type.TOWHIZZ, () -> "to_whizz");
+        actionTypeAndFuncMap.put(Action.Type.TOSTR, () -> "to_str");
+    }
+
+    static String descAction(Action action)
+    {
+        return actionTypeAndFuncMap.get(action.getType()).get();
+    }
+```
+
+##### 4.2.2.4.3 desc atom
+RuleDescToolTest.java
+```java
+    public void test_desc_atom()
+    {
+        assertEquals("{atom, times_3, to_fizz}", descAtom(new Atom(times(3), toFizz())));
+        assertEquals("{atom, times_5, to_buzz}", descAtom(new Atom(times(5), toBuzz())));
+        assertEquals("{atom, times_7, to_whizz}", descAtom(new Atom(times(7), toWhizz())));
+        assertEquals("{atom, contains_3, to_fizz}", descAtom(new Atom(contains(3), toFizz())));
+        assertEquals("{atom, always_true, to_str}", descAtom(new Atom(alwaysTrue(), toStr())));
+    }
+```
+
+RuleDescTool.java
+```java
+    static String descAtom(Atom atom)
+    {
+        return wrapWithBraces(joinRule("atom", descPredication(atom.getPredication()), descAction(atom.getAction())));
+    }
+    
+    private static String joinRule(String...ruleElementDescs)
+    {
+        return String.join(", ", ruleElementDescs);
+    }
+    
+    private static String wrapWithBraces(String str)
+    {
+        return String.format("{%s}", str);
+    }
+```
+
+##### 4.2.2.4.4 desc or
+涉及到递归调用，除了实现descOr()，还要实现desc()的atom和or分支。
+
+RuleDescToolTest.java
+```java
+    public void test_desc_or()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+
+        Or or_57 = new Or(r1_5, r1_7);
+        assertEquals("{or, {atom, times_5, to_buzz}, {atom, times_7, to_whizz}}", descOr(or_57));
+                
+        Or or_357 = new Or(r1_3, or(r1_5, r1_7));
+        assertEquals("{or, {atom, times_3, to_fizz}, "
+                        + "{or, {atom, times_5, to_buzz}, "
+                             + "{atom, times_7, to_whizz}}}", 
+                     descOr(or_357));
+    }
+```
+
+RuleDescTool.java
+```java
+    private static Map<Rule.Type, Function<Rule, String>> ruleTypeAndFuncMap;
+    
+    static
+    {
+        ruleTypeAndFuncMap = new HashMap<>();
+        ruleTypeAndFuncMap.put(Rule.Type.ATOM, rule -> descAtom((Atom)rule.getData()));
+        ruleTypeAndFuncMap.put(Rule.Type.OR, rule -> descOr((Or)rule.getData()));
+    }
+        
+    static String desc(Rule rule)
+    {
+        return ruleTypeAndFuncMap.get(rule.getType()).apply(rule);
+    }
+
+    static String descOr(Or or)
+    {
+        return wrapWithBraces(joinRule("or", desc(or.getRule1()), desc(or.getRule2())));
+    }
+```
+
+##### 4.2.2.4.5 desc and
+涉及到递归调用，除了实现descAnd()，还要实现desc()的and分支。
+
+RuleDescToolTest.java
+```java
+    public void test_desc_and()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+
+        And and_57 = new And(r1_5, r1_7);
+        assertEquals("{and, {atom, times_5, to_buzz}, {atom, times_7, to_whizz}}", descAnd(and_57));
+                
+        And and_357 = new And(r1_3, and(r1_5, r1_7));
+        assertEquals("{and, {atom, times_3, to_fizz}, "
+                         + "{and, {atom, times_5, to_buzz}, "
+                             + "{atom, times_7, to_whizz}}}", 
+                     descAnd(and_357));
+    }   
+```
+
+RuleDescTool.java
+```java
+    private static Map<Rule.Type, Function<Rule, String>> ruleTypeAndFuncMap;
+    
+    static
+    {
+        ruleTypeAndFuncMap = new HashMap<>();
+        ruleTypeAndFuncMap.put(Rule.Type.ATOM, rule -> descAtom((Atom)rule.getData()));
+        ruleTypeAndFuncMap.put(Rule.Type.OR, rule -> descOr((Or)rule.getData()));
+        ruleTypeAndFuncMap.put(Rule.Type.AND, rule -> descAnd((And)rule.getData()));
+    }
+
+    static String descAnd(And and)
+    {
+        return wrapWithBraces(joinRule("and", desc(and.getRule1()), desc(and.getRule2())));
+    }
+```
+
+##### 4.2.2.4.6 desc
+desc()其实已经完成了，这里用spec测试用例验证一下。
+
+RuleDescToolTest.java
+```java
+    public void test_desc_spec()
+    {
+        Rule spec = spec();
+        assertEquals("{or, {atom, contains_3, to_fizz}, "
+                        + "{or, {or, {and, {atom, times_3, to_fizz}, "
+                                        + "{and, {atom, times_5, to_buzz}, "
+                                              + "{atom, times_7, to_whizz}}}, "
+                                  + "{or, {and, {atom, times_3, to_fizz}, "
+                                             + "{atom, times_5, to_buzz}}, "
+                                       + "{or, {and, {atom, times_3, to_fizz}, "
+                                                  + "{atom, times_7, to_whizz}}, "
+                                            + "{and, {atom, times_5, to_buzz}, "
+                                                  + "{atom, times_7, to_whizz}}}}}, "
+                             + "{or, {or, {atom, times_3, to_fizz}, "
+                                       + "{or, {atom, times_5, to_buzz}, "
+                                            + "{atom, times_7, to_whizz}}}, "
+                                  + "{atom, always_true, to_str}}}}", 
+                     desc(spec));
+    }    
+```
+
+#### 4.2.2.5 Back to Parser
+涉及到读取真实程序文件，不用单元测试保证，用main()方法集成测试一下。
+
+Parser.java
+```java
+    public static Rule parse(String progFileName)
+    {
+        Rule rule = null;
+
+        try
+        {
+            Path progFilePath = FileSystems.getDefault().getPath("scripts", progFileName);
+            rule = parse(Files.readAllLines(progFilePath));
+        }
+        catch(IOException e)
+        {
+            e.printStackTrace();
+        }
+
+        return rule;
+    }
+
+    public static void main(String[] args)
+    {
+        String expected = "{or, {atom, contains_3, to_fizz}, "
+                             + "{or, {or, {and, {atom, times_3, to_fizz}, "
+                                             + "{and, {atom, times_5, to_buzz}, "
+                                                   + "{atom, times_7, to_whizz}}}, "
+                                       + "{or, {and, {atom, times_3, to_fizz}, "
+                                                  + "{atom, times_5, to_buzz}}, "
+                                            + "{or, {and, {atom, times_3, to_fizz}, "
+                                                       + "{atom, times_7, to_whizz}}, "
+                                                 + "{and, {atom, times_5, to_buzz}, "
+                                                       + "{atom, times_7, to_whizz}}}}}, "
+                                  + "{or, {or, {atom, times_3, to_fizz}, "
+                                            + "{or, {atom, times_5, to_buzz}, "
+                                                 + "{atom, times_7, to_whizz}}}, "
+                                       + "{atom, always_true, to_str}}}}";
+        String actual = RuleDescTool.desc(parse("prog_1.fbw"));
+        
+        System.out.println(expected.equals(actual));
+        System.out.println(actual);
+    }
+```
+
+运行结果如下：  
+```
+true
+{or, {atom, contains_3, to_fizz}, {or, {or, {and, {atom, times_3, to_fizz}, {and, {atom, times_5, to_buzz}, {atom, times_7, to_whizz}}}, {or, {and, {atom, times_3, to_fizz}, {atom, times_5, to_buzz}}, {or, {and, {atom, times_3, to_fizz}, {atom, times_7, to_whizz}}, {and, {atom, times_5, to_buzz}, {atom, times_7, to_whizz}}}}}, {or, {or, {atom, times_3, to_fizz}, {or, {atom, times_5, to_buzz}, {atom, times_7, to_whizz}}}, {atom, always_true, to_str}}}}
+```
+
+#### 4.2.2.6 Test Suite
+```java
+package fayelab.ddd.fbwreloaded.complete.interpreter;
+
+public class AllTests
+{
+    public static Test suite()
+    {
+        TestSuite suite = new TestSuite(AllTests.class.getName());
+        //$JUnit-BEGIN$
+        suite.addTestSuite(InterpreterTest.class);
+        suite.addTestSuite(ParserTest.class);
+        suite.addTestSuite(RuleDescToolTest.class);
+        suite.addTestSuite(RuleEqualityToolTest.class);
+        //$JUnit-END$
+        return suite;
+    }
+}
+```
 
 ### 4.2.3 Interpreter
+解释器用的就是之前实现的Interpreter类，没有变化。
 
 ### 4.2.4 FizzBuzzWhizz
+为了支持读取程序文件，FizzBuzzWhizz类需要修改一下。
+
+FizzBuzzWhizz.java
+```java
+
+```
 
 ### 4.2.5 Test
 
