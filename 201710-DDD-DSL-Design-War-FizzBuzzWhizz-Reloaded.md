@@ -2489,10 +2489,95 @@ public class AllTests
 
 FizzBuzzWhizz.java
 ```java
+package fayelab.ddd.fbwreloaded.complete.interpreter;
 
+public class FizzBuzzWhizz
+{
+    public void run()
+    {
+        output(runSpec(spec()));
+    }
+    
+    public void run(String progFileName)
+    {
+        output(runSpec(Parser.parse(progFileName)));
+    }
+    
+    private String runSpec(Rule spec)
+    {
+        return IntStream.rangeClosed(1, 100)
+                        .mapToObj(n -> asList(String.valueOf(n), interpret(spec, n).get()))
+                        .map(pair -> String.join(" -> ", pair.get(0), pair.get(1)))
+                        .collect(Collectors.joining("\n"));
+    }
+    
+    private void output(String result)
+    {
+        System.out.println(result);
+    }
+
+    public static void main(String[] args)
+    {
+        new FizzBuzzWhizz().run("prog_1.fbw");
+    }
+}
 ```
 
 ### 4.2.5 Test
+当prog_1.fbw内容如下时：  
+```
+r1_3 atom times 3 to_fizz
+r1_5 atom times 5 to_buzz
+r1_7 atom times 7 to_whizz
+
+r1 or r1_3 r1_5 r1_7
+
+r1_357 and r1_3 r1_5 r1_7
+r1_35 and r1_3 r1_5
+r1_37 and r1_3 r1_7
+r1_57 and r1_5 r1_7
+
+r2 or r1_357 r1_35 r1_37 r1_57
+
+r3 atom contains 3 to_fizz
+
+rd atom always_true to_str
+  
+ spec  or r3 r2 r1  rd  
+
+```
+
+FizzBuzzWhizz运行结果如下图所示：  
+![test prog result 1](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/test_prog_result_1.jpg)
+
+稍微修改一下prog_1.fbw程序，将r3由“contains 3 to_fizz”改为“contains 5 to_buzz”：
+```
+r1_3 atom times 3 to_fizz
+r1_5 atom times 5 to_buzz
+r1_7 atom times 7 to_whizz
+
+r1 or r1_3 r1_5 r1_7
+
+r1_357 and r1_3 r1_5 r1_7
+r1_35 and r1_3 r1_5
+r1_37 and r1_3 r1_7
+r1_57 and r1_5 r1_7
+
+r2 or r1_357 r1_35 r1_37 r1_57
+
+r3 atom contains 5 to_buzz
+
+rd atom always_true to_str
+  
+ spec  or r3 r2 r1  rd 
+```
+
+FizzBuzzWhizz运行结果如下图所示：
+![test prog result 2 1](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/test_prog_result_2_1.jpg)
+
+![test prog result 2 2](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/test_prog_result_2_2.jpg)
+
+![test prog result 2 3](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/test_prog_result_2_3.jpg)
 
 ## 4.3 Program + Parser + Compiler
 下面来编写一个从Program到Parser到Compiler的完整程序。
