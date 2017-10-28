@@ -1156,7 +1156,7 @@ switch/case一般会认为是一种bad smell，但switch/case并不总是魔鬼�
 ## 4.1 Overview
 下面从整体来介绍一下Interpreter和Compiler。
 
-![interpreter and compiler](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/DDD%20DSL%20Design%20War%20FizzBuzzWhizz%20Reloaded/Images/interpreter_and_compiler.jpg)
+![interpreter and compiler](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20FizzBuzzWhizz%20Reloaded/Images/interpreter_and_compiler.jpg)
 
 ### 4.1.1 Computational Description
 对问题领域进行深入分析，设计出其语义与问题领域根本需求相匹配的计算模型，围绕这个计算模型设计出贴合问题领域的DSL。
