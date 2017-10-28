@@ -2582,17 +2582,773 @@ FizzBuzzWhizz运行结果如下图所示：
 ## 4.3 Program + Parser + Compiler
 下面来编写一个从Program到Parser到Compiler的完整程序。
 
-代码包路径：fayelab.ddd.fbwreloaded.complete.compiler
+出于练习演示的目的，写了一个编译器，将AST核心数据编译成了函数式实现，以体现出编译器的作用———保持语义的等价语法变换。
 
-### 4.3.1 Program
+函数式实现属于一种Embedded DSL，即利用Java 8语言新支持的函数式特性构造了和AST一一对应的函数式实现模型。
 
-### 4.3.2 Parser
+当然也可以将AST核心数据编译成OO实现。OO实现也属于Embedded DSL，即利用Java语言的OO特性构造了和AST一一对应的面向对象实现模型。
 
-### 4.3.3 Interpreter
+在函数式实现和OO实现中均包含了语义接口、语义的语法表现和语义实现。
 
-### 4.3.4 FizzBuzzWhizz
+一般不会实现这种编译器，一般会编译成更底层的语言，并会做一些语义上的优化。
 
-### 4.3.5 Test
+代码包路径：  
+函数式实现：fayelab.ddd.fbwreloaded.complete.compiler.functional  
+OO式实现：fayelab.ddd.fbwreloaded.complete.compiler.oo
+
+### 4.3.1 compiler functional
+#### 4.3.1.1 Program
+跟之前的prog_1.fbw一样，没有变化。
+
+#### 4.3.1.2 Parser
+解析器用的就是之前实现的Parser类，没有变化。
+
+#### 4.3.1.3 Compiler
+##### 4.3.1.3.1 compile predication
+CompilerTest.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.functional;
+
+public class CompilerTest extends TestCase
+{
+    public void test_compile_predication()
+    {
+        assertTrue(compilePredication(times(3)).test(3));
+        assertFalse(compilePredication(times(3)).test(4));
+        assertTrue(compilePredication(contains(3)).test(3));
+        assertFalse(compilePredication(contains(3)).test(4));
+        assertTrue(compilePredication(alwaysTrue()).test(-1));
+    }
+}
+```
+
+Compiler.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.functional;
+
+public class Compiler
+{
+    private static Map<Predication.Type, Function<Integer, Predicate<Integer>>> predicationTypeAndFuncMap;
+    
+    static
+    {
+        predicationTypeAndFuncMap = new HashMap<>();
+        predicationTypeAndFuncMap.put(Predication.Type.TIMES, base -> times(base));
+        predicationTypeAndFuncMap.put(Predication.Type.CONTAINS, digit -> contains(digit));
+        predicationTypeAndFuncMap.put(Predication.Type.ALWAYSTRUE, any -> alwaysTrue());
+    }
+    
+    static Predicate<Integer> compilePredication(Predication predication)
+    {
+        return predicationTypeAndFuncMap.get(predication.getType()).apply(predication.getParam());
+    }   
+    
+    private static Predicate<Integer> times(int base)
+    {
+        return n -> n % base == 0;
+    }
+
+    private static Predicate<Integer> contains(int digit)
+    {
+        return n -> {
+            int p1 = n % 10;
+            int p2 = (n / 10) % 10;
+            int p3 = (n / 10 / 10) % 10;
+            return p1 == digit || p2 == digit || p3 == digit;
+        };
+    }
+
+    private static Predicate<Integer> alwaysTrue()
+    {
+        return n -> true;
+    }
+}
+```
+
+##### 4.3.1.3.2 compile action
+CompilerTest.java
+```java
+    public void test_compile_action()
+    {
+        assertEquals("Fizz", compileAction(toFizz()).apply(3));
+        assertEquals("Buzz", compileAction(toBuzz()).apply(5));
+        assertEquals("Whizz", compileAction(toWhizz()).apply(7));
+        assertEquals("1", compileAction(toStr()).apply(1));
+    }
+```
+
+Compiler.java
+```java
+    private static Map<Action.Type, Supplier<Function<Integer, String>>> actionTypeAndFuncMap;
+    
+    static
+    {
+        actionTypeAndFuncMap = new HashMap<>();
+        actionTypeAndFuncMap.put(Action.Type.TOFIZZ, () -> toFizz());
+        actionTypeAndFuncMap.put(Action.Type.TOBUZZ, () -> toBuzz());
+        actionTypeAndFuncMap.put(Action.Type.TOWHIZZ, () -> toWhizz());
+        actionTypeAndFuncMap.put(Action.Type.TOSTR, () -> toStr());
+    }
+
+    static Function<Integer, String> compileAction(Action action)
+    {
+        return actionTypeAndFuncMap.get(action.getType()).get();
+    }
+```
+
+##### 4.3.1.3.3 compile atom
+CompilerTest.java
+```java
+    public void test_compile_atom()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Function<Integer, Optional<String>> c_r1_3 = compileAtom((Atom)r1_3.getData());
+        assertEquals("Fizz", c_r1_3.apply(6).get());
+        assertEquals(Optional.empty(), c_r1_3.apply(7));
+        
+        Rule r1_5 = atom(times(5), toBuzz());
+        Function<Integer, Optional<String>> c_r1_5 = compileAtom((Atom)r1_5.getData());
+        assertEquals("Buzz", c_r1_5.apply(10).get());
+        assertEquals(Optional.empty(), c_r1_5.apply(11));
+        
+        Rule r1_7 = atom(times(7), toWhizz());
+        Function<Integer, Optional<String>> c_r1_7 = compileAtom((Atom)r1_7.getData());
+        assertEquals("Whizz", c_r1_7.apply(14).get());
+        assertEquals(Optional.empty(), c_r1_7.apply(13));
+        
+        Rule r3 = atom(contains(3), toFizz());
+        Function<Integer, Optional<String>> c_r3 = compileAtom((Atom)r3.getData());
+        assertEquals("Fizz", c_r3.apply(3).get());
+        assertEquals("Fizz", c_r3.apply(13).get());
+        assertEquals("Fizz", c_r3.apply(31).get());
+        assertEquals(Optional.empty(), c_r3.apply(24));
+        
+        Rule rd = atom(alwaysTrue(), toStr());
+        Function<Integer, Optional<String>> c_rd = compileAtom((Atom)rd.getData());
+        assertEquals("6", c_rd.apply(6).get());
+    }
+```
+
+Compiler.java
+```java
+    static Function<Integer, Optional<String>> compileAtom(Atom atom)
+    {
+        return n -> {
+            Predicate<Integer> predication = compilePredication(atom.getPredication());
+            Function<Integer, String> action = compileAction(atom.getAction());
+            if(predication.test(n))
+            {
+                return Optional.of(action.apply(n));
+            }
+            
+            return Optional.empty();
+        };
+    }
+```
+
+##### 4.3.1.3.4 compile or
+涉及到递归调用，除了实现compileOr()，还要实现compile()的atom和or分支。
+
+CompilerTest.java
+```java
+    public void test_compile_or()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+                
+        Rule or_35 = or(r1_3, r1_5);
+        Function<Integer, Optional<String>> c_or_35 = compileOr((Or)or_35.getData());
+        assertEquals("Fizz", c_or_35.apply(6).get());
+        assertEquals("Buzz", c_or_35.apply(10).get());
+        assertEquals(Optional.empty(), c_or_35.apply(7));
+        
+        Rule or_357 = or(r1_3, r1_5, r1_7);
+        Function<Integer, Optional<String>> c_or_357 = compileOr((Or)or_357.getData());
+        assertEquals("Fizz", c_or_357.apply(6).get());
+        assertEquals("Buzz", c_or_357.apply(10).get());
+        assertEquals("Whizz", c_or_357.apply(14).get());
+        assertEquals(Optional.empty(), c_or_357.apply(13));
+    }
+```
+
+Compiler.java
+```java
+    private static Map<Rule.Type, Function<Rule, Function<Integer, Optional<String>>>> ruleTypeAndFuncMap;
+    
+    static
+    {
+        ruleTypeAndFuncMap = new HashMap<>();
+        ruleTypeAndFuncMap.put(Rule.Type.ATOM, rule -> compileAtom((Atom)rule.getData()));
+        ruleTypeAndFuncMap.put(Rule.Type.OR, rule -> compileOr((Or)rule.getData()));
+    }
+    
+    public static Function<Integer, Optional<String>> compile(Rule rule)
+    {
+        return ruleTypeAndFuncMap.get(rule.getType()).apply(rule);
+    }
+
+    static Function<Integer, Optional<String>> compileOr(Or or)
+    {
+        return n -> {
+            Optional<String> result1 = compile(or.getRule1()).apply(n);
+            if(result1.isPresent())
+            {
+                return result1;
+            }
+            
+            return compile(or.getRule2()).apply(n);
+        };
+    }
+```
+
+测试代码有重复，重构一下。
+
+CompilerTest.java
+```java
+    private Rule r1_3;
+    private Rule r1_5;
+    private Rule r1_7;
+    private Rule r3;
+    private Rule rd;
+    
+    @Override
+    protected void setUp()
+    {
+        r1_3 = atom(times(3), toFizz());
+        r1_5 = atom(times(5), toBuzz());
+        r1_7 = atom(times(7), toWhizz());
+        r3 = atom(contains(3), toFizz());
+        rd = atom(alwaysTrue(), toStr());
+    }
+    
+    public void test_compile_atom()
+    {
+        Function<Integer, Optional<String>> c_r1_3 = compileAtom((Atom)r1_3.getData());
+        assertEquals("Fizz", c_r1_3.apply(6).get());
+        assertEquals(Optional.empty(), c_r1_3.apply(7));
+        
+        Function<Integer, Optional<String>> c_r1_5 = compileAtom((Atom)r1_5.getData());
+        assertEquals("Buzz", c_r1_5.apply(10).get());
+        assertEquals(Optional.empty(), c_r1_5.apply(11));
+        
+        Function<Integer, Optional<String>> c_r1_7 = compileAtom((Atom)r1_7.getData());
+        assertEquals("Whizz", c_r1_7.apply(14).get());
+        assertEquals(Optional.empty(), c_r1_7.apply(13));
+        
+        Function<Integer, Optional<String>> c_r3 = compileAtom((Atom)r3.getData());
+        assertEquals("Fizz", c_r3.apply(3).get());
+        assertEquals("Fizz", c_r3.apply(13).get());
+        assertEquals("Fizz", c_r3.apply(31).get());
+        assertEquals(Optional.empty(), c_r3.apply(24));
+        
+        Function<Integer, Optional<String>> c_rd = compileAtom((Atom)rd.getData());
+        assertEquals("6", c_rd.apply(6).get());
+    }
+    
+    public void test_compile_or()
+    {
+        Rule or_35 = or(r1_3, r1_5);
+        Function<Integer, Optional<String>> c_or_35 = compileOr((Or)or_35.getData());
+        assertEquals("Fizz", c_or_35.apply(6).get());
+        assertEquals("Buzz", c_or_35.apply(10).get());
+        assertEquals(Optional.empty(), c_or_35.apply(7));
+        
+        Rule or_357 = or(r1_3, r1_5, r1_7);
+        Function<Integer, Optional<String>> c_or_357 = compileOr((Or)or_357.getData());
+        assertEquals("Fizz", c_or_357.apply(6).get());
+        assertEquals("Buzz", c_or_357.apply(10).get());
+        assertEquals("Whizz", c_or_357.apply(14).get());
+        assertEquals(Optional.empty(), c_or_357.apply(13));
+    }
+```
+
+##### 4.3.1.3.5 compile and
+涉及到递归调用，除了实现compileAnd()，还要实现compile()的and分支。
+
+CompilerTest.java
+```java
+    public void test_compile_and()
+    {
+        Rule and_35 = and(r1_3, r1_5);
+        Function<Integer, Optional<String>> c_and_35 = compileAnd((And)and_35.getData());
+        assertEquals("FizzBuzz", c_and_35.apply(15).get());
+        assertEquals(Optional.empty(), c_and_35.apply(16));
+        
+        Rule and_357 = and(r1_3, r1_5, r1_7);
+        Function<Integer, Optional<String>> c_and_357 = compileAnd((And)and_357.getData());
+        assertEquals("FizzBuzzWhizz", c_and_357.apply(105).get());
+        assertEquals(Optional.empty(), c_and_357.apply(104));
+    }
+```
+
+Compiler.java
+```java
+    private static Map<Rule.Type, Function<Rule, Function<Integer, Optional<String>>>> ruleTypeAndFuncMap;
+    
+    static
+    {
+        ruleTypeAndFuncMap = new HashMap<>();
+        ruleTypeAndFuncMap.put(Rule.Type.ATOM, rule -> compileAtom((Atom)rule.getData()));
+        ruleTypeAndFuncMap.put(Rule.Type.OR, rule -> compileOr((Or)rule.getData()));
+        ruleTypeAndFuncMap.put(Rule.Type.AND, rule -> compileAnd((And)rule.getData()));
+    }
+
+    static Function<Integer, Optional<String>> compileAnd(And and)
+    {
+        return n -> {
+            Optional<String> result1 = compile(and.getRule1()).apply(n);
+            if(!result1.isPresent())
+            {
+                return result1;
+            }
+            
+            Optional<String> result2 = compile(and.getRule2()).apply(n);
+            if(!result2.isPresent())
+            {
+                return result2;
+            }
+            
+            return Optional.of(result1.get() + result2.get());
+        };
+    }
+```
+
+##### 4.3.1.3.5 compile
+compile()其实已经完成了，这里用spec测试用例验证一下。
+
+CompilerTest.java
+```java
+    public void test_compile_spec()
+    {
+        Rule spec = spec();
+        Function<Integer, Optional<String>> c_spec = compile(spec);
+        assertEquals("Fizz", c_spec.apply(35).get());
+        assertEquals("FizzWhizz", c_spec.apply(21).get());
+        assertEquals("BuzzWhizz", c_spec.apply(70).get());
+        assertEquals("Fizz", c_spec.apply(9).get());
+        assertEquals("1", c_spec.apply(1).get());
+    } 
+```
+
+#### 4.3.1.4 FizzBuzzWhizz
+因为要先编译，对比之前Interpreter的FizzBuzzWhizz，Compiler的FizzBuzzWhizz稍有不同。
+
+FizzBuzzWhizz.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.functional;
+
+public class FizzBuzzWhizz
+{
+    public void run()
+    {
+        output(runSpec(spec()));
+    }
+    
+    public void run(String progFileName)
+    {
+        output(runSpec(Parser.parse(progFileName)));
+    }
+    
+    private String runSpec(Rule spec)
+    {
+        return IntStream.rangeClosed(1, 100)
+                        .mapToObj(n -> asList(String.valueOf(n), compile(spec).apply(n).get()))
+                        .map(pair -> String.join(" -> ", pair.get(0), pair.get(1)))
+                        .collect(Collectors.joining("\n"));
+    }
+    
+    private void output(String result)
+    {
+        System.out.println(result);
+    }
+
+    public static void main(String[] args)
+    {
+        new FizzBuzzWhizz().run("prog_1.fbw");
+    }
+}
+```
+
+#### 4.3.1.5 Test
+测试过程和结果同Interpreter。
+
+### 4.3.2 compiler oo
+#### 4.3.2.1 Program
+跟之前的prog_1.fbw一样，没有变化。
+
+#### 4.3.2.2 Parser
+解析器用的就是之前实现的Parser类，没有变化。
+
+#### 4.3.2.3 Compiler
+##### 4.3.2.3.1 compile predication
+CompilerTest.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo;
+
+public class CompilerTest extends TestCase
+{
+    public void test_compile_predication()
+    {
+        assertTrue(compilePredication(times(3)).test(3));
+        assertFalse(compilePredication(times(3)).test(4));
+        assertTrue(compilePredication(contains(3)).test(3));
+        assertFalse(compilePredication(contains(3)).test(4));
+        assertTrue(compilePredication(alwaysTrue()).test(-1));
+    }
+}
+```
+
+Compiler.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo;
+
+public class Compiler
+{
+    private static Map<Predication.Type, Function<Integer, Predicate<Integer>>> predicationTypeAndFuncMap;
+    
+    static
+    {
+        predicationTypeAndFuncMap = new HashMap<>();
+        predicationTypeAndFuncMap.put(Predication.Type.TIMES, base -> times(base));
+        predicationTypeAndFuncMap.put(Predication.Type.CONTAINS, digit -> contains(digit));
+        predicationTypeAndFuncMap.put(Predication.Type.ALWAYSTRUE, any -> alwaysTrue());
+    }
+    
+    static Predicate<Integer> compilePredication(Predication predication)
+    {
+        return predicationTypeAndFuncMap.get(predication.getType()).apply(predication.getParam());
+    }   
+    
+    private static Predicate<Integer> times(int base)
+    {
+        return n -> n % base == 0;
+    }
+
+    private static Predicate<Integer> contains(int digit)
+    {
+        return n -> {
+            int p1 = n % 10;
+            int p2 = (n / 10) % 10;
+            int p3 = (n / 10 / 10) % 10;
+            return p1 == digit || p2 == digit || p3 == digit;
+        };
+    }
+
+    private static Predicate<Integer> alwaysTrue()
+    {
+        return n -> true;
+    }
+}
+```
+
+##### 4.3.2.3.2 compile action
+CompilerTest.java
+```java
+    public void test_compile_action()
+    {
+        assertEquals("Fizz", compileAction(toFizz()).apply(3));
+        assertEquals("Buzz", compileAction(toBuzz()).apply(5));
+        assertEquals("Whizz", compileAction(toWhizz()).apply(7));
+        assertEquals("1", compileAction(toStr()).apply(1));
+    }
+```
+
+Compiler.java
+```java
+    private static Map<Action.Type, Supplier<Function<Integer, String>>> actionTypeAndFuncMap;
+    
+    static
+    {
+        actionTypeAndFuncMap = new HashMap<>();
+        actionTypeAndFuncMap.put(Action.Type.TOFIZZ, () -> toFizz());
+        actionTypeAndFuncMap.put(Action.Type.TOBUZZ, () -> toBuzz());
+        actionTypeAndFuncMap.put(Action.Type.TOWHIZZ, () -> toWhizz());
+        actionTypeAndFuncMap.put(Action.Type.TOSTR, () -> toStr());
+    }
+
+    static Function<Integer, String> compileAction(Action action)
+    {
+        return actionTypeAndFuncMap.get(action.getType()).get();
+    }
+```
+
+##### 4.3.2.3.3 compile atom
+CompilerTest.java
+```java
+    public void test_compile_atom()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Function<Integer, Optional<String>> c_r1_3 = compileAtom((Atom)r1_3.getData());
+        assertEquals("Fizz", c_r1_3.apply(6).get());
+        assertEquals(Optional.empty(), c_r1_3.apply(7));
+        
+        Rule r1_5 = atom(times(5), toBuzz());
+        Function<Integer, Optional<String>> c_r1_5 = compileAtom((Atom)r1_5.getData());
+        assertEquals("Buzz", c_r1_5.apply(10).get());
+        assertEquals(Optional.empty(), c_r1_5.apply(11));
+        
+        Rule r1_7 = atom(times(7), toWhizz());
+        Function<Integer, Optional<String>> c_r1_7 = compileAtom((Atom)r1_7.getData());
+        assertEquals("Whizz", c_r1_7.apply(14).get());
+        assertEquals(Optional.empty(), c_r1_7.apply(13));
+        
+        Rule r3 = atom(contains(3), toFizz());
+        Function<Integer, Optional<String>> c_r3 = compileAtom((Atom)r3.getData());
+        assertEquals("Fizz", c_r3.apply(3).get());
+        assertEquals("Fizz", c_r3.apply(13).get());
+        assertEquals("Fizz", c_r3.apply(31).get());
+        assertEquals(Optional.empty(), c_r3.apply(24));
+        
+        Rule rd = atom(alwaysTrue(), toStr());
+        Function<Integer, Optional<String>> c_rd = compileAtom((Atom)rd.getData());
+        assertEquals("6", c_rd.apply(6).get());
+    }
+```
+
+Compiler.java
+```java
+    static Function<Integer, Optional<String>> compileAtom(Atom atom)
+    {
+        return n -> {
+            Predicate<Integer> predication = compilePredication(atom.getPredication());
+            Function<Integer, String> action = compileAction(atom.getAction());
+            if(predication.test(n))
+            {
+                return Optional.of(action.apply(n));
+            }
+            
+            return Optional.empty();
+        };
+    }
+```
+
+##### 4.3.2.3.4 compile or
+涉及到递归调用，除了实现compileOr()，还要实现compile()的atom和or分支。
+
+CompilerTest.java
+```java
+    public void test_compile_or()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+                
+        Rule or_35 = or(r1_3, r1_5);
+        Function<Integer, Optional<String>> c_or_35 = compileOr((Or)or_35.getData());
+        assertEquals("Fizz", c_or_35.apply(6).get());
+        assertEquals("Buzz", c_or_35.apply(10).get());
+        assertEquals(Optional.empty(), c_or_35.apply(7));
+        
+        Rule or_357 = or(r1_3, r1_5, r1_7);
+        Function<Integer, Optional<String>> c_or_357 = compileOr((Or)or_357.getData());
+        assertEquals("Fizz", c_or_357.apply(6).get());
+        assertEquals("Buzz", c_or_357.apply(10).get());
+        assertEquals("Whizz", c_or_357.apply(14).get());
+        assertEquals(Optional.empty(), c_or_357.apply(13));
+    }
+```
+
+Compiler.java
+```java
+    private static Map<Rule.Type, Function<Rule, Function<Integer, Optional<String>>>> ruleTypeAndFuncMap;
+    
+    static
+    {
+        ruleTypeAndFuncMap = new HashMap<>();
+        ruleTypeAndFuncMap.put(Rule.Type.ATOM, rule -> compileAtom((Atom)rule.getData()));
+        ruleTypeAndFuncMap.put(Rule.Type.OR, rule -> compileOr((Or)rule.getData()));
+    }
+    
+    public static Function<Integer, Optional<String>> compile(Rule rule)
+    {
+        return ruleTypeAndFuncMap.get(rule.getType()).apply(rule);
+    }
+
+    static Function<Integer, Optional<String>> compileOr(Or or)
+    {
+        return n -> {
+            Optional<String> result1 = compile(or.getRule1()).apply(n);
+            if(result1.isPresent())
+            {
+                return result1;
+            }
+            
+            return compile(or.getRule2()).apply(n);
+        };
+    }
+```
+
+测试代码有重复，重构一下。
+
+CompilerTest.java
+```java
+    private Rule r1_3;
+    private Rule r1_5;
+    private Rule r1_7;
+    private Rule r3;
+    private Rule rd;
+    
+    @Override
+    protected void setUp()
+    {
+        r1_3 = atom(times(3), toFizz());
+        r1_5 = atom(times(5), toBuzz());
+        r1_7 = atom(times(7), toWhizz());
+        r3 = atom(contains(3), toFizz());
+        rd = atom(alwaysTrue(), toStr());
+    }
+    
+    public void test_compile_atom()
+    {
+        Function<Integer, Optional<String>> c_r1_3 = compileAtom((Atom)r1_3.getData());
+        assertEquals("Fizz", c_r1_3.apply(6).get());
+        assertEquals(Optional.empty(), c_r1_3.apply(7));
+        
+        Function<Integer, Optional<String>> c_r1_5 = compileAtom((Atom)r1_5.getData());
+        assertEquals("Buzz", c_r1_5.apply(10).get());
+        assertEquals(Optional.empty(), c_r1_5.apply(11));
+        
+        Function<Integer, Optional<String>> c_r1_7 = compileAtom((Atom)r1_7.getData());
+        assertEquals("Whizz", c_r1_7.apply(14).get());
+        assertEquals(Optional.empty(), c_r1_7.apply(13));
+        
+        Function<Integer, Optional<String>> c_r3 = compileAtom((Atom)r3.getData());
+        assertEquals("Fizz", c_r3.apply(3).get());
+        assertEquals("Fizz", c_r3.apply(13).get());
+        assertEquals("Fizz", c_r3.apply(31).get());
+        assertEquals(Optional.empty(), c_r3.apply(24));
+        
+        Function<Integer, Optional<String>> c_rd = compileAtom((Atom)rd.getData());
+        assertEquals("6", c_rd.apply(6).get());
+    }
+    
+    public void test_compile_or()
+    {
+        Rule or_35 = or(r1_3, r1_5);
+        Function<Integer, Optional<String>> c_or_35 = compileOr((Or)or_35.getData());
+        assertEquals("Fizz", c_or_35.apply(6).get());
+        assertEquals("Buzz", c_or_35.apply(10).get());
+        assertEquals(Optional.empty(), c_or_35.apply(7));
+        
+        Rule or_357 = or(r1_3, r1_5, r1_7);
+        Function<Integer, Optional<String>> c_or_357 = compileOr((Or)or_357.getData());
+        assertEquals("Fizz", c_or_357.apply(6).get());
+        assertEquals("Buzz", c_or_357.apply(10).get());
+        assertEquals("Whizz", c_or_357.apply(14).get());
+        assertEquals(Optional.empty(), c_or_357.apply(13));
+    }
+```
+
+##### 4.3.2.3.5 compile and
+涉及到递归调用，除了实现compileAnd()，还要实现compile()的and分支。
+
+CompilerTest.java
+```java
+    public void test_compile_and()
+    {
+        Rule and_35 = and(r1_3, r1_5);
+        Function<Integer, Optional<String>> c_and_35 = compileAnd((And)and_35.getData());
+        assertEquals("FizzBuzz", c_and_35.apply(15).get());
+        assertEquals(Optional.empty(), c_and_35.apply(16));
+        
+        Rule and_357 = and(r1_3, r1_5, r1_7);
+        Function<Integer, Optional<String>> c_and_357 = compileAnd((And)and_357.getData());
+        assertEquals("FizzBuzzWhizz", c_and_357.apply(105).get());
+        assertEquals(Optional.empty(), c_and_357.apply(104));
+    }
+```
+
+Compiler.java
+```java
+    private static Map<Rule.Type, Function<Rule, Function<Integer, Optional<String>>>> ruleTypeAndFuncMap;
+    
+    static
+    {
+        ruleTypeAndFuncMap = new HashMap<>();
+        ruleTypeAndFuncMap.put(Rule.Type.ATOM, rule -> compileAtom((Atom)rule.getData()));
+        ruleTypeAndFuncMap.put(Rule.Type.OR, rule -> compileOr((Or)rule.getData()));
+        ruleTypeAndFuncMap.put(Rule.Type.AND, rule -> compileAnd((And)rule.getData()));
+    }
+
+    static Function<Integer, Optional<String>> compileAnd(And and)
+    {
+        return n -> {
+            Optional<String> result1 = compile(and.getRule1()).apply(n);
+            if(!result1.isPresent())
+            {
+                return result1;
+            }
+            
+            Optional<String> result2 = compile(and.getRule2()).apply(n);
+            if(!result2.isPresent())
+            {
+                return result2;
+            }
+            
+            return Optional.of(result1.get() + result2.get());
+        };
+    }
+```
+
+##### 4.3.2.3.5 compile
+compile()其实已经完成了，这里用spec测试用例验证一下。
+
+CompilerTest.java
+```java
+    public void test_compile_spec()
+    {
+        Rule spec = spec();
+        Function<Integer, Optional<String>> c_spec = compile(spec);
+        assertEquals("Fizz", c_spec.apply(35).get());
+        assertEquals("FizzWhizz", c_spec.apply(21).get());
+        assertEquals("BuzzWhizz", c_spec.apply(70).get());
+        assertEquals("Fizz", c_spec.apply(9).get());
+        assertEquals("1", c_spec.apply(1).get());
+    } 
+```
+
+#### 4.3.2.4 FizzBuzzWhizz
+因为要先编译，对比之前Interpreter的FizzBuzzWhizz，Compiler的FizzBuzzWhizz稍有不同。
+
+FizzBuzzWhizz.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo;
+
+public class FizzBuzzWhizz
+{
+    public void run()
+    {
+        output(runSpec(spec()));
+    }
+    
+    public void run(String progFileName)
+    {
+        output(runSpec(Parser.parse(progFileName)));
+    }
+    
+    private String runSpec(Rule spec)
+    {
+        return IntStream.rangeClosed(1, 100)
+                        .mapToObj(n -> asList(String.valueOf(n), compile(spec).apply(n).get()))
+                        .map(pair -> String.join(" -> ", pair.get(0), pair.get(1)))
+                        .collect(Collectors.joining("\n"));
+    }
+    
+    private void output(String result)
+    {
+        System.out.println(result);
+    }
+
+    public static void main(String[] args)
+    {
+        new FizzBuzzWhizz().run("prog_1.fbw");
+    }
+}
+```
+
+#### 4.3.2.5 Test
+测试过程和结果同Interpreter。
 
 # 5 Summary
 ## 5.1 How to do Design?
