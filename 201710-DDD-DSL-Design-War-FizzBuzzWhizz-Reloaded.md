@@ -1156,7 +1156,7 @@ switch/case一般会认为是一种bad smell，但switch/case并不总是魔鬼�
 ## 4.1 Overview
 下面从整体来介绍一下Interpreter和Compiler。
 
-![interpreter and compiler](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20FizzBuzzWhizz/Images/interpreter_and_compiler.jpg)
+![interpreter and compiler](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/DDD%20DSL%20Design%20War%20FizzBuzzWhizz%20Reloaded/Images/interpreter_and_compiler.jpg)
 
 ### 4.1.1 Computational Description
 对问题领域进行深入分析，设计出其语义与问题领域根本需求相匹配的计算模型，围绕这个计算模型设计出贴合问题领域的DSL。
@@ -1166,7 +1166,7 @@ switch/case一般会认为是一种bad smell，但switch/case并不总是魔鬼�
 解析器的输出是生成抽象语法树(AST：Abstract Syntax Tree)。这是我们的设计中最核心的部分。这部分只有数据，数据是核心，通过数据和数据结构声明性地表达了领域的核心概念、逻辑和关系。
 
 FizzBuzzWhizz的AST如下：  
-![fizzbuzzwhizz ast](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20FizzBuzzWhizz/Images/fizzbuzzwhizz_ast.jpg)
+![fizzbuzzwhizz ast](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/DDD%20DSL%20Design%20War%20FizzBuzzWhizz%20Reloaded/Images/fizzbuzzwhizz_ast.jpg)
 
 以上均属于描述层面。
 
@@ -2548,7 +2548,7 @@ rd atom always_true to_str
 ```
 
 FizzBuzzWhizz运行结果如下图所示：  
-![test prog result 1](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/test_prog_result_1.jpg)
+![test prog result 1](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/DDD%20DSL%20Design%20War%20FizzBuzzWhizz%20Reloaded/Images/test_prog_result_1.jpg)
 
 稍微修改一下prog_1.fbw程序，将r3由“contains 3 to_fizz”改为“contains 5 to_buzz”：
 ```
@@ -2572,12 +2572,12 @@ rd atom always_true to_str
  spec  or r3 r2 r1  rd 
 ```
 
-FizzBuzzWhizz运行结果如下图所示：
-![test prog result 2 1](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/test_prog_result_2_1.jpg)
+FizzBuzzWhizz运行结果如下图所示：  
+![test prog result 2 1](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/DDD%20DSL%20Design%20War%20FizzBuzzWhizz%20Reloaded/Images/test_prog_result_2_1.jpg)
 
-![test prog result 2 2](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/test_prog_result_2_2.jpg)
+![test prog result 2 2](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/DDD%20DSL%20Design%20War%20FizzBuzzWhizz%20Reloaded/Images/test_prog_result_2_2.jpg)
 
-![test prog result 2 3](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/test_prog_result_2_3.jpg)
+![test prog result 2 3](https://github.com/xiaoxianfaye/Courses/tree/master/DDD%20DSL/DDD%20DSL%20Design%20War%20FizzBuzzWhizz%20Reloaded/Images/test_prog_result_2_3.jpg)
 
 ## 4.3 Program + Parser + Compiler
 下面来编写一个从Program到Parser到Compiler的完整程序。
