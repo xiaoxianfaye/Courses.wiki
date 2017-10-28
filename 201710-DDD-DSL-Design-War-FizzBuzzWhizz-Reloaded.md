@@ -2914,7 +2914,7 @@ Compiler.java
     }
 ```
 
-##### 4.3.1.3.5 compile
+##### 4.3.1.3.6 compile
 compile()其实已经完成了，这里用spec测试用例验证一下。
 
 CompilerTest.java
@@ -2931,7 +2931,28 @@ CompilerTest.java
     } 
 ```
 
-#### 4.3.1.4 FizzBuzzWhizz
+#### 4.3.1.4 Test Suite
+AllTests.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.functional;
+
+public class AllTests
+{
+    public static Test suite()
+    {
+        TestSuite suite = new TestSuite(AllTests.class.getName());
+        //$JUnit-BEGIN$
+        suite.addTestSuite(CompilerTest.class);
+        suite.addTestSuite(ParserTest.class);
+        suite.addTestSuite(RuleDescToolTest.class);
+        suite.addTestSuite(RuleEqualityToolTest.class);
+        //$JUnit-END$
+        return suite;
+    }
+}
+```
+
+#### 4.3.1.5 FizzBuzzWhizz
 因为要先编译，对比之前Interpreter的FizzBuzzWhizz，Compiler的FizzBuzzWhizz稍有不同。
 
 FizzBuzzWhizz.java
@@ -2970,7 +2991,7 @@ public class FizzBuzzWhizz
 }
 ```
 
-#### 4.3.1.5 Test
+#### 4.3.1.6 Test
 测试过程和结果同Interpreter。
 
 ### 4.3.2 compiler oo
@@ -3291,7 +3312,7 @@ Compiler.java
     }
 ```
 
-##### 4.3.2.3.5 compile
+##### 4.3.2.3.6 compile
 compile()其实已经完成了，这里用spec测试用例验证一下。
 
 CompilerTest.java
@@ -3308,7 +3329,28 @@ CompilerTest.java
     } 
 ```
 
-#### 4.3.2.4 FizzBuzzWhizz
+#### 4.3.2.4 Test Suite
+AllTests.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo;
+
+public class AllTests
+{
+    public static Test suite()
+    {
+        TestSuite suite = new TestSuite(AllTests.class.getName());
+        //$JUnit-BEGIN$
+        suite.addTestSuite(CompilerTest.class);
+        suite.addTestSuite(ParserTest.class);
+        suite.addTestSuite(RuleDescToolTest.class);
+        suite.addTestSuite(RuleEqualityToolTest.class);
+        //$JUnit-END$
+        return suite;
+    }
+}
+```
+
+#### 4.3.2.5 FizzBuzzWhizz
 因为要先编译，对比之前Interpreter的FizzBuzzWhizz，Compiler的FizzBuzzWhizz稍有不同。
 
 FizzBuzzWhizz.java
@@ -3347,7 +3389,7 @@ public class FizzBuzzWhizz
 }
 ```
 
-#### 4.3.2.5 Test
+#### 4.3.2.6 Test
 测试过程和结果同Interpreter。
 
 # 5 Summary
