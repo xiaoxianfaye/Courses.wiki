@@ -1025,7 +1025,7 @@ Interpreter.java
         Optional<String> result2 = applyRule(and.getRule2(), n);
         if(!result2.isPresent())
         {
-            return result2;
+            return Optional.empty();
         }
         
         return Optional.of(result1.get() + result2.get());
@@ -2900,13 +2900,13 @@ Compiler.java
             Optional<String> result1 = compile(and.getRule1()).apply(n);
             if(!result1.isPresent())
             {
-                return result1;
+                return Optional.empty();
             }
             
             Optional<String> result2 = compile(and.getRule2()).apply(n);
             if(!result2.isPresent())
             {
-                return result2;
+                return Optional.empty();
             }
             
             return Optional.of(result1.get() + result2.get());
@@ -2995,6 +2995,11 @@ public class FizzBuzzWhizz
 测试过程和结果同Interpreter。
 
 ### 4.3.2 compiler oo
+#### 4.3.2.1 compiled oo
+由于编译前后的Predication、Action、Atom、Or和And等类虽然包名不同但类名相同，所以将编译后的Predication、Action、Atom、Or和And等类的类名都加上OO的前缀，并放到fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled包路径下。
+
+用Optional<String>替换之前的Result类，还有其他一些小改造。
+
 #### 4.3.2.1 Program
 跟之前的prog_1.fbw一样，没有变化。
 
