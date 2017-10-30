@@ -2596,7 +2596,7 @@ FizzBuzzWhizz运行结果如下图所示：
 函数式实现：fayelab.ddd.fbwreloaded.complete.compiler.functional  
 OO式实现：fayelab.ddd.fbwreloaded.complete.compiler.oo
 
-### 4.3.1 compiler functional
+### 4.3.1 Compiler Functional
 #### 4.3.1.1 Program
 跟之前的prog_1.fbw一样，没有变化。
 
@@ -2604,7 +2604,7 @@ OO式实现：fayelab.ddd.fbwreloaded.complete.compiler.oo
 解析器用的就是之前实现的Parser类，没有变化。
 
 #### 4.3.1.3 Compiler
-##### 4.3.1.3.1 compile predication
+##### 4.3.1.3.1 Compile Predication
 CompilerTest.java
 ```java
 package fayelab.ddd.fbwreloaded.complete.compiler.functional;
@@ -2665,7 +2665,7 @@ public class Compiler
 }
 ```
 
-##### 4.3.1.3.2 compile action
+##### 4.3.1.3.2 Compile Action
 CompilerTest.java
 ```java
     public void test_compile_action()
@@ -2696,7 +2696,7 @@ Compiler.java
     }
 ```
 
-##### 4.3.1.3.3 compile atom
+##### 4.3.1.3.3 Compile Atom
 CompilerTest.java
 ```java
     public void test_compile_atom()
@@ -2746,7 +2746,7 @@ Compiler.java
     }
 ```
 
-##### 4.3.1.3.4 compile or
+##### 4.3.1.3.4 Compile Or
 涉及到递归调用，除了实现compileOr()，还要实现compile()的atom和or分支。
 
 CompilerTest.java
@@ -2863,7 +2863,7 @@ CompilerTest.java
     }
 ```
 
-##### 4.3.1.3.5 compile and
+##### 4.3.1.3.5 Compile And
 涉及到递归调用，除了实现compileAnd()，还要实现compile()的and分支。
 
 CompilerTest.java
@@ -2914,7 +2914,7 @@ Compiler.java
     }
 ```
 
-##### 4.3.1.3.6 compile
+##### 4.3.1.3.6 Compile
 compile()其实已经完成了，这里用spec测试用例验证一下。
 
 CompilerTest.java
@@ -2994,20 +2994,518 @@ public class FizzBuzzWhizz
 #### 4.3.1.6 Test
 测试过程和结果同Interpreter。
 
-### 4.3.2 compiler oo
-#### 4.3.2.1 compiled oo
+### 4.3.2 Compiler OO
+#### 4.3.2.1 Compiled OO
 由于编译前后的Predication、Action、Atom、Or和And等类虽然包名不同但类名相同，所以将编译后的Predication、Action、Atom、Or和And等类的类名都加上OO的前缀，并放到fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled包路径下。
 
 用Optional<String>替换之前的Result类，还有其他一些小改造。
 
-#### 4.3.2.1 Program
+另外，这一层不需要SpecTool。
+
+##### 4.3.2.1.1 Compiled OO Predication
+AllOOPredicationTests.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.predication;
+
+public class AllOOPredicationTests
+{
+    public static Test suite()
+    {
+        TestSuite suite = new TestSuite(AllOOPredicationTests.class.getName());
+        //$JUnit-BEGIN$
+        suite.addTestSuite(OOAlwaysTrueTest.class);
+        suite.addTestSuite(OOContainsTest.class);
+        suite.addTestSuite(OOTimesTest.class);
+        //$JUnit-END$
+        return suite;
+    }
+}
+```
+
+OOPredication.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.predication;
+
+public interface OOPredication
+{
+    boolean predicate(int n);
+}
+```
+
+OOTimesTest.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.predication;
+
+public class OOTimesTest extends TestCase
+{
+    public void test_times_3()
+    {
+        OOPredication pred = new OOTimes(3);
+        assertTrue(pred.predicate(6));
+        assertFalse(pred.predicate(5));
+    }
+    
+    public void test_times_5()
+    {
+        OOPredication pred = new OOTimes(5);
+        assertTrue(pred.predicate(10));
+        assertFalse(pred.predicate(11));
+    }
+    
+    public void test_times_7()
+    {
+        OOPredication pred = new OOTimes(7);
+        assertTrue(pred.predicate(14));
+        assertFalse(pred.predicate(15));
+    }    
+}
+```
+
+OOTimes.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.predication;
+
+public class OOTimes implements OOPredication
+{
+    private int base;
+
+    public OOTimes(int base)
+    {
+        this.base = base;
+    }
+
+    @Override
+    public boolean predicate(int n)
+    {
+        return n % base == 0;
+    }
+}
+```
+
+OOContainsTest.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.predication;
+
+public class OOContainsTest extends TestCase
+{
+    public void test_contains()
+    {
+        OOPredication pred = new OOContains(3);
+        assertTrue(pred.predicate(13));
+        assertTrue(pred.predicate(35));
+        assertTrue(pred.predicate(300));
+        assertFalse(pred.predicate(24));
+    }
+}
+```
+
+OOContains.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.predication;
+
+public class OOContains implements OOPredication
+{
+    private int digit;
+
+    public OOContains(int digit)
+    {
+        this.digit = digit;
+    }
+
+    @Override
+    public boolean predicate(int n)
+    {
+        int p1 = n % 10;
+        int p2 = (n / 10) % 10;
+        int p3 = (n / 100) % 10;
+        
+        return p1 == digit || p2 == digit || p3 == digit;
+    }
+}
+```
+
+OOAlwaysTrueTest.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.predication;
+
+public class OOAlwaysTrueTest extends TestCase
+{
+    public void test_alwaysTrue()
+    {
+        OOPredication pred = new OOAlwaysTrue();
+        assertTrue(pred.predicate(4));
+    }
+}
+
+```
+
+OOAlwaysTrue.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.predication;
+
+public class OOAlwaysTrue implements OOPredication
+{
+    @Override
+    public boolean predicate(int n)
+    {
+        return true;
+    }
+}
+```
+
+##### 4.3.2.1.2 Compiled OO Action
+AllOOActionTests.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.action;
+
+public class AllOOActionTests
+{
+    public static Test suite()
+    {
+        TestSuite suite = new TestSuite(AllOOActionTests.class.getName());
+        //$JUnit-BEGIN$
+        suite.addTestSuite(OOToBuzzTest.class);
+        suite.addTestSuite(OOToFizzTest.class);
+        suite.addTestSuite(OOToStrTest.class);
+        suite.addTestSuite(OOToWhizzTest.class);
+        //$JUnit-END$
+        return suite;
+    }
+}
+```
+
+OOAction.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.action;
+
+public interface OOAction
+{
+    String act(int n);
+}
+```
+
+OOToFizzTest.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.action;
+
+public class OOToFizzTest extends TestCase
+{
+    public void test_toFizz()
+    {
+        OOAction action = new OOToFizz();
+        assertEquals("Fizz", action.act(3));
+    }
+}
+```
+
+OOToFizz.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.action;
+
+public class OOToFizz implements OOAction
+{
+    @Override
+    public String act(int n)
+    {
+        return "Fizz";
+    }
+}
+```
+
+OOToBuzzTest.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.action;
+
+public class OOToBuzzTest extends TestCase
+{
+    public void test_toBuzz()
+    {
+        OOAction action = new OOToBuzz();
+        assertEquals("Buzz", action.act(5));
+    }
+}
+```
+
+OOToBuzz.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.action;
+
+public class OOToBuzz implements OOAction
+{
+    @Override
+    public String act(int n)
+    {
+        return "Buzz";
+    }
+}
+```
+
+OOToWhizzTest.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.action;
+
+public class OOToWhizzTest extends TestCase
+{
+    public void test_toWhizz()
+    {
+        OOAction action = new OOToWhizz();
+        assertEquals("Whizz", action.act(7));
+    }
+}
+```
+
+OOToWhizz.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.action;
+
+public class OOToWhizz implements OOAction
+{
+    @Override
+    public String act(int n)
+    {
+        return "Whizz";
+    }
+}
+```
+
+OOToStrTest.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.action;
+
+public class OOToStrTest extends TestCase
+{
+    public void test_toStr()
+    {
+        OOAction action = new OOToStr();
+        assertEquals("4", action.act(4));
+    }
+}
+```
+
+OOToStr.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.action;
+
+public class OOToStr implements OOAction
+{
+    @Override
+    public String act(int n)
+    {
+        return String.valueOf(n);
+    }
+}
+```
+
+##### 4.3.2.1.3 Compiled OO Rule
+OORuleTest.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.rule;
+
+public class OORuleTest extends TestCase
+{
+    public void test_atom_rule_1_3()
+    {
+        OORule r1_3 = new OOAtom(new OOTimes(3), new OOToFizz());
+        assertEquals(Optional.of("Fizz"), r1_3.apply(3));
+        assertEquals(Optional.empty(), r1_3.apply(4));
+    }
+    
+    public void test_atom_rule_1_5()
+    {
+        OORule r1_5 = new OOAtom(new OOTimes(5), new OOToBuzz());
+        assertEquals(Optional.of("Buzz"), r1_5.apply(10));
+        assertEquals(Optional.empty(), r1_5.apply(11));
+    }
+    
+    public void test_atom_rule_1_7()
+    {
+        OORule r1_7 = new OOAtom(new OOTimes(7), new OOToWhizz());
+        assertEquals(Optional.of("Whizz"), r1_7.apply(14));
+        assertEquals(Optional.empty(), r1_7.apply(13));
+    }
+    
+    public void test_or_rule()
+    {
+        OORule r1_3 = new OOAtom(new OOTimes(3), new OOToFizz());
+        OORule r1_5 = new OOAtom(new OOTimes(5), new OOToBuzz());
+        
+        OORule or_35 = new OOOr(r1_3, r1_5);
+        assertEquals(Optional.of("Fizz"), or_35.apply(6));
+        assertEquals(Optional.of("Buzz"), or_35.apply(10));
+        assertEquals(Optional.empty(), or_35.apply(7));
+    }
+
+    public void test_rule_1()
+    {
+        OORule r1_3 = new OOAtom(new OOTimes(3), new OOToFizz());
+        OORule r1_5 = new OOAtom(new OOTimes(5), new OOToBuzz());
+        OORule r1_7 = new OOAtom(new OOTimes(7), new OOToWhizz());
+        
+        OORule r1 = new OOOr(r1_3, new OOOr(r1_5, r1_7));
+        assertEquals(Optional.of("Fizz"), r1.apply(6));
+        assertEquals(Optional.of("Buzz"), r1.apply(10));
+        assertEquals(Optional.of("Whizz"), r1.apply(14));
+        assertEquals(Optional.empty(), r1.apply(13));
+    }
+    
+    public void test_and_rule()
+    {
+        OORule r1_3 = new OOAtom(new OOTimes(3), new OOToFizz());
+        OORule r1_5 = new OOAtom(new OOTimes(5), new OOToBuzz());
+        
+        OORule and_35 = new OOAnd(r1_3, r1_5);
+        assertEquals(Optional.of("FizzBuzz"), and_35.apply(15));
+        assertEquals(Optional.empty(), and_35.apply(16));
+    }
+    
+    public void test_rule_2()
+    {
+        OORule r1_3 = new OOAtom(new OOTimes(3), new OOToFizz());
+        OORule r1_5 = new OOAtom(new OOTimes(5), new OOToBuzz());
+        OORule r1_7 = new OOAtom(new OOTimes(7), new OOToWhizz());
+        
+        OORule r2 = new OOOr(new OOAnd(r1_3, new OOAnd(r1_5, r1_7)),
+                             new OOOr(new OOAnd(r1_3, r1_5),
+                                      new OOOr(new OOAnd(r1_3, r1_7),
+                                               new OOAnd(r1_5, r1_7))));
+        assertEquals(Optional.of("FizzBuzzWhizz"), r2.apply(105));
+        assertEquals(Optional.empty(), r2.apply(104));
+        assertEquals(Optional.of("FizzBuzz"), r2.apply(15));
+        assertEquals(Optional.empty(),  r2.apply(14));
+        assertEquals(Optional.of("FizzWhizz"), r2.apply(21));
+        assertEquals(Optional.empty(), r2.apply(22));
+        assertEquals(Optional.of("BuzzWhizz"), r2.apply(35));
+        assertEquals(Optional.empty(), r2.apply(34));
+    }
+    
+    public void test_rule_3()
+    {
+        OORule r3 = new OOAtom(new OOContains(3), new OOToFizz());
+        assertEquals(Optional.of("Fizz"), r3.apply(3));
+        assertEquals(Optional.of("Fizz"), r3.apply(13));
+        assertEquals(Optional.of("Fizz"), r3.apply(31));
+        assertEquals(Optional.empty(), r3.apply(24));
+    }
+    
+    public void test_default_rule()
+    {
+        OORule rd = new OOAtom(new OOAlwaysTrue(), new OOToStr());
+        assertEquals(Optional.of("4"), rd.apply(4));
+    }
+}
+```
+
+OORule.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.rule;
+
+public interface OORule
+{
+    Optional<String> apply(int n);
+}
+```
+
+OOAtom.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.rule;
+
+public class OOAtom implements OORule
+{
+    private OOPredication predication;
+    private OOAction action;
+
+    public OOAtom(OOPredication predication, OOAction action)
+    {
+        this.predication = predication;
+        this.action = action;
+    }
+
+    @Override
+    public Optional<String> apply(int n)
+    {
+        if(predication.predicate(n))
+        {
+            return Optional.of(action.act(n));
+        }
+        
+        return Optional.empty();
+    }
+}
+```
+
+OOOr.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.rule;
+
+public class OOOr implements OORule
+{
+    private OORule rule1;
+    private OORule rule2;
+
+    public OOOr(OORule rule1, OORule rule2)
+    {
+        this.rule1 = rule1;
+        this.rule2 = rule2;
+    }
+
+    @Override
+    public Optional<String> apply(int n)
+    {
+        Optional<String> result1 = rule1.apply(n);
+        if(result1.isPresent())
+        {
+            return result1;
+        }
+        
+        return rule2.apply(n);
+    }
+}
+```
+
+OOAnd.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.rule;
+
+public class OOAnd implements OORule
+{
+    private OORule rule1;
+    private OORule rule2;
+
+    public OOAnd(OORule rule1, OORule rule2)
+    {
+        this.rule1 = rule1;
+        this.rule2 = rule2;
+    }
+
+    @Override
+    public Optional<String> apply(int n)
+    {
+        Optional<String> result1 = rule1.apply(n);
+        if(!result1.isPresent())
+        {
+            return Optional.empty();
+        }
+        
+        Optional<String> result2 = rule2.apply(n);
+        if(!result2.isPresent())
+        {
+            return Optional.empty();
+        }
+        
+        return Optional.of(result1.get() + result2.get());
+    }
+}
+
+```
+
+#### 4.3.2.2 Program
 跟之前的prog_1.fbw一样，没有变化。
 
-#### 4.3.2.2 Parser
+#### 4.3.2.3 Parser
 解析器用的就是之前实现的Parser类，没有变化。
 
-#### 4.3.2.3 Compiler
-##### 4.3.2.3.1 compile predication
+#### 4.3.2.4 Compiler
+##### 4.3.2.4.1 Compile Predication
 CompilerTest.java
 ```java
 package fayelab.ddd.fbwreloaded.complete.compiler.oo;
@@ -3016,11 +3514,11 @@ public class CompilerTest extends TestCase
 {
     public void test_compile_predication()
     {
-        assertTrue(compilePredication(times(3)).test(3));
-        assertFalse(compilePredication(times(3)).test(4));
-        assertTrue(compilePredication(contains(3)).test(3));
-        assertFalse(compilePredication(contains(3)).test(4));
-        assertTrue(compilePredication(alwaysTrue()).test(-1));
+        assertTrue(compilePredication(times(3)).predicate(3));
+        assertFalse(compilePredication(times(3)).predicate(4));
+        assertTrue(compilePredication(contains(3)).predicate(3));
+        assertFalse(compilePredication(contains(3)).predicate(4));
+        assertTrue(compilePredication(alwaysTrue()).predicate(-1));
     }
 }
 ```
@@ -3031,7 +3529,7 @@ package fayelab.ddd.fbwreloaded.complete.compiler.oo;
 
 public class Compiler
 {
-    private static Map<Predication.Type, Function<Integer, Predicate<Integer>>> predicationTypeAndFuncMap;
+    private static Map<Predication.Type, Function<Integer, OOPredication>> predicationTypeAndFuncMap;
     
     static
     {
@@ -3041,48 +3539,43 @@ public class Compiler
         predicationTypeAndFuncMap.put(Predication.Type.ALWAYSTRUE, any -> alwaysTrue());
     }
     
-    static Predicate<Integer> compilePredication(Predication predication)
+    static OOPredication compilePredication(Predication predication)
     {
         return predicationTypeAndFuncMap.get(predication.getType()).apply(predication.getParam());
-    }   
+    } 
     
-    private static Predicate<Integer> times(int base)
+    private static OOPredication times(int base)
     {
-        return n -> n % base == 0;
+        return new OOTimes(base);
     }
 
-    private static Predicate<Integer> contains(int digit)
+    private static OOPredication contains(int digit)
     {
-        return n -> {
-            int p1 = n % 10;
-            int p2 = (n / 10) % 10;
-            int p3 = (n / 10 / 10) % 10;
-            return p1 == digit || p2 == digit || p3 == digit;
-        };
+        return new OOContains(digit);
     }
 
-    private static Predicate<Integer> alwaysTrue()
+    private static OOPredication alwaysTrue()
     {
-        return n -> true;
+        return new OOAlwaysTrue();
     }
 }
 ```
 
-##### 4.3.2.3.2 compile action
+##### 4.3.2.4.2 Compile Action
 CompilerTest.java
 ```java
     public void test_compile_action()
     {
-        assertEquals("Fizz", compileAction(toFizz()).apply(3));
-        assertEquals("Buzz", compileAction(toBuzz()).apply(5));
-        assertEquals("Whizz", compileAction(toWhizz()).apply(7));
-        assertEquals("1", compileAction(toStr()).apply(1));
+        assertEquals("Fizz", compileAction(toFizz()).act(3));
+        assertEquals("Buzz", compileAction(toBuzz()).act(5));
+        assertEquals("Whizz", compileAction(toWhizz()).act(7));
+        assertEquals("1", compileAction(toStr()).act(1));
     }
 ```
 
 Compiler.java
 ```java
-    private static Map<Action.Type, Supplier<Function<Integer, String>>> actionTypeAndFuncMap;
+    private static Map<Action.Type, Supplier<OOAction>> actionTypeAndFuncMap;
     
     static
     {
@@ -3093,120 +3586,13 @@ Compiler.java
         actionTypeAndFuncMap.put(Action.Type.TOSTR, () -> toStr());
     }
 
-    static Function<Integer, String> compileAction(Action action)
+    static OOAction compileAction(Action action)
     {
         return actionTypeAndFuncMap.get(action.getType()).get();
     }
 ```
 
-##### 4.3.2.3.3 compile atom
-CompilerTest.java
-```java
-    public void test_compile_atom()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Function<Integer, Optional<String>> c_r1_3 = compileAtom((Atom)r1_3.getData());
-        assertEquals("Fizz", c_r1_3.apply(6).get());
-        assertEquals(Optional.empty(), c_r1_3.apply(7));
-        
-        Rule r1_5 = atom(times(5), toBuzz());
-        Function<Integer, Optional<String>> c_r1_5 = compileAtom((Atom)r1_5.getData());
-        assertEquals("Buzz", c_r1_5.apply(10).get());
-        assertEquals(Optional.empty(), c_r1_5.apply(11));
-        
-        Rule r1_7 = atom(times(7), toWhizz());
-        Function<Integer, Optional<String>> c_r1_7 = compileAtom((Atom)r1_7.getData());
-        assertEquals("Whizz", c_r1_7.apply(14).get());
-        assertEquals(Optional.empty(), c_r1_7.apply(13));
-        
-        Rule r3 = atom(contains(3), toFizz());
-        Function<Integer, Optional<String>> c_r3 = compileAtom((Atom)r3.getData());
-        assertEquals("Fizz", c_r3.apply(3).get());
-        assertEquals("Fizz", c_r3.apply(13).get());
-        assertEquals("Fizz", c_r3.apply(31).get());
-        assertEquals(Optional.empty(), c_r3.apply(24));
-        
-        Rule rd = atom(alwaysTrue(), toStr());
-        Function<Integer, Optional<String>> c_rd = compileAtom((Atom)rd.getData());
-        assertEquals("6", c_rd.apply(6).get());
-    }
-```
-
-Compiler.java
-```java
-    static Function<Integer, Optional<String>> compileAtom(Atom atom)
-    {
-        return n -> {
-            Predicate<Integer> predication = compilePredication(atom.getPredication());
-            Function<Integer, String> action = compileAction(atom.getAction());
-            if(predication.test(n))
-            {
-                return Optional.of(action.apply(n));
-            }
-            
-            return Optional.empty();
-        };
-    }
-```
-
-##### 4.3.2.3.4 compile or
-涉及到递归调用，除了实现compileOr()，还要实现compile()的atom和or分支。
-
-CompilerTest.java
-```java
-    public void test_compile_or()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
-                
-        Rule or_35 = or(r1_3, r1_5);
-        Function<Integer, Optional<String>> c_or_35 = compileOr((Or)or_35.getData());
-        assertEquals("Fizz", c_or_35.apply(6).get());
-        assertEquals("Buzz", c_or_35.apply(10).get());
-        assertEquals(Optional.empty(), c_or_35.apply(7));
-        
-        Rule or_357 = or(r1_3, r1_5, r1_7);
-        Function<Integer, Optional<String>> c_or_357 = compileOr((Or)or_357.getData());
-        assertEquals("Fizz", c_or_357.apply(6).get());
-        assertEquals("Buzz", c_or_357.apply(10).get());
-        assertEquals("Whizz", c_or_357.apply(14).get());
-        assertEquals(Optional.empty(), c_or_357.apply(13));
-    }
-```
-
-Compiler.java
-```java
-    private static Map<Rule.Type, Function<Rule, Function<Integer, Optional<String>>>> ruleTypeAndFuncMap;
-    
-    static
-    {
-        ruleTypeAndFuncMap = new HashMap<>();
-        ruleTypeAndFuncMap.put(Rule.Type.ATOM, rule -> compileAtom((Atom)rule.getData()));
-        ruleTypeAndFuncMap.put(Rule.Type.OR, rule -> compileOr((Or)rule.getData()));
-    }
-    
-    public static Function<Integer, Optional<String>> compile(Rule rule)
-    {
-        return ruleTypeAndFuncMap.get(rule.getType()).apply(rule);
-    }
-
-    static Function<Integer, Optional<String>> compileOr(Or or)
-    {
-        return n -> {
-            Optional<String> result1 = compile(or.getRule1()).apply(n);
-            if(result1.isPresent())
-            {
-                return result1;
-            }
-            
-            return compile(or.getRule2()).apply(n);
-        };
-    }
-```
-
-测试代码有重复，重构一下。
-
+##### 4.3.2.4.3 Compile Atom
 CompilerTest.java
 ```java
     private Rule r1_3;
@@ -3224,49 +3610,85 @@ CompilerTest.java
         r3 = atom(contains(3), toFizz());
         rd = atom(alwaysTrue(), toStr());
     }
-    
+
     public void test_compile_atom()
     {
-        Function<Integer, Optional<String>> c_r1_3 = compileAtom((Atom)r1_3.getData());
-        assertEquals("Fizz", c_r1_3.apply(6).get());
-        assertEquals(Optional.empty(), c_r1_3.apply(7));
+        OOAtom o_r1_3 = compileAtom((Atom)r1_3.getData());
+        assertEquals("Fizz", o_r1_3.apply(6).get());
+        assertEquals(Optional.empty(), o_r1_3.apply(7));
         
-        Function<Integer, Optional<String>> c_r1_5 = compileAtom((Atom)r1_5.getData());
-        assertEquals("Buzz", c_r1_5.apply(10).get());
-        assertEquals(Optional.empty(), c_r1_5.apply(11));
+        OOAtom o_r1_5 = compileAtom((Atom)r1_5.getData());
+        assertEquals("Buzz", o_r1_5.apply(10).get());
+        assertEquals(Optional.empty(), o_r1_5.apply(11));
         
-        Function<Integer, Optional<String>> c_r1_7 = compileAtom((Atom)r1_7.getData());
-        assertEquals("Whizz", c_r1_7.apply(14).get());
-        assertEquals(Optional.empty(), c_r1_7.apply(13));
+        OOAtom o_r1_7 = compileAtom((Atom)r1_7.getData());
+        assertEquals("Whizz", o_r1_7.apply(14).get());
+        assertEquals(Optional.empty(), o_r1_7.apply(13));
         
-        Function<Integer, Optional<String>> c_r3 = compileAtom((Atom)r3.getData());
-        assertEquals("Fizz", c_r3.apply(3).get());
-        assertEquals("Fizz", c_r3.apply(13).get());
-        assertEquals("Fizz", c_r3.apply(31).get());
-        assertEquals(Optional.empty(), c_r3.apply(24));
+        OOAtom o_r3 = compileAtom((Atom)r3.getData());
+        assertEquals("Fizz", o_r3.apply(3).get());
+        assertEquals("Fizz", o_r3.apply(13).get());
+        assertEquals("Fizz", o_r3.apply(31).get());
+        assertEquals(Optional.empty(), o_r3.apply(24));
         
-        Function<Integer, Optional<String>> c_rd = compileAtom((Atom)rd.getData());
-        assertEquals("6", c_rd.apply(6).get());
-    }
-    
-    public void test_compile_or()
-    {
-        Rule or_35 = or(r1_3, r1_5);
-        Function<Integer, Optional<String>> c_or_35 = compileOr((Or)or_35.getData());
-        assertEquals("Fizz", c_or_35.apply(6).get());
-        assertEquals("Buzz", c_or_35.apply(10).get());
-        assertEquals(Optional.empty(), c_or_35.apply(7));
-        
-        Rule or_357 = or(r1_3, r1_5, r1_7);
-        Function<Integer, Optional<String>> c_or_357 = compileOr((Or)or_357.getData());
-        assertEquals("Fizz", c_or_357.apply(6).get());
-        assertEquals("Buzz", c_or_357.apply(10).get());
-        assertEquals("Whizz", c_or_357.apply(14).get());
-        assertEquals(Optional.empty(), c_or_357.apply(13));
+        OOAtom o_rd = compileAtom((Atom)rd.getData());
+        assertEquals("6", o_rd.apply(6).get());
     }
 ```
 
-##### 4.3.2.3.5 compile and
+Compiler.java
+```java
+    static OOAtom compileAtom(Atom atom)
+    {
+        return new OOAtom(compilePredication(atom.getPredication()), compileAction(atom.getAction()));
+    }
+```
+
+##### 4.3.2.4.4 Compile Or
+涉及到递归调用，除了实现compileOr()，还要实现compile()的atom和or分支。
+
+CompilerTest.java
+```java
+    public void test_compile_or()
+    {
+        Rule or_35 = or(r1_3, r1_5);
+        OORule o_or_35 = compileOr((Or)or_35.getData());
+        assertEquals("Fizz", o_or_35.apply(6).get());
+        assertEquals("Buzz", o_or_35.apply(10).get());
+        assertEquals(Optional.empty(), o_or_35.apply(7));
+        
+        Rule or_357 = or(r1_3, r1_5, r1_7);
+        OORule o_or_357 = compileOr((Or)or_357.getData());
+        assertEquals("Fizz", o_or_357.apply(6).get());
+        assertEquals("Buzz", o_or_357.apply(10).get());
+        assertEquals("Whizz", o_or_357.apply(14).get());
+        assertEquals(Optional.empty(), o_or_357.apply(13));
+    }
+```
+
+Compiler.java
+```java
+    private static Map<Rule.Type, Function<Rule, OORule>> ruleTypeAndFuncMap;
+    
+    static
+    {
+        ruleTypeAndFuncMap = new HashMap<>();
+        ruleTypeAndFuncMap.put(Rule.Type.ATOM, rule -> compileAtom((Atom)rule.getData()));
+        ruleTypeAndFuncMap.put(Rule.Type.OR, rule -> compileOr((Or)rule.getData()));
+    }
+    
+    public static OORule compile(Rule rule)
+    {
+        return ruleTypeAndFuncMap.get(rule.getType()).apply(rule);
+    }
+
+    static OOOr compileOr(Or or)
+    {
+        return new OOOr(compile(or.getRule1()), compile(or.getRule2()));
+    }
+```
+
+##### 4.3.2.4.5 Compile And
 涉及到递归调用，除了实现compileAnd()，还要实现compile()的and分支。
 
 CompilerTest.java
@@ -3274,20 +3696,20 @@ CompilerTest.java
     public void test_compile_and()
     {
         Rule and_35 = and(r1_3, r1_5);
-        Function<Integer, Optional<String>> c_and_35 = compileAnd((And)and_35.getData());
-        assertEquals("FizzBuzz", c_and_35.apply(15).get());
-        assertEquals(Optional.empty(), c_and_35.apply(16));
+        OORule o_and_35 = compileAnd((And)and_35.getData());
+        assertEquals("FizzBuzz", o_and_35.apply(15).get());
+        assertEquals(Optional.empty(), o_and_35.apply(16));
         
         Rule and_357 = and(r1_3, r1_5, r1_7);
-        Function<Integer, Optional<String>> c_and_357 = compileAnd((And)and_357.getData());
-        assertEquals("FizzBuzzWhizz", c_and_357.apply(105).get());
-        assertEquals(Optional.empty(), c_and_357.apply(104));
+        OORule o_and_357 = compileAnd((And)and_357.getData());
+        assertEquals("FizzBuzzWhizz", o_and_357.apply(105).get());
+        assertEquals(Optional.empty(), o_and_357.apply(104));
     }
 ```
 
 Compiler.java
 ```java
-    private static Map<Rule.Type, Function<Rule, Function<Integer, Optional<String>>>> ruleTypeAndFuncMap;
+    private static Map<Rule.Type, Function<Rule, OORule>> ruleTypeAndFuncMap;
     
     static
     {
@@ -3297,27 +3719,13 @@ Compiler.java
         ruleTypeAndFuncMap.put(Rule.Type.AND, rule -> compileAnd((And)rule.getData()));
     }
 
-    static Function<Integer, Optional<String>> compileAnd(And and)
+    static OORule compileAnd(And and)
     {
-        return n -> {
-            Optional<String> result1 = compile(and.getRule1()).apply(n);
-            if(!result1.isPresent())
-            {
-                return result1;
-            }
-            
-            Optional<String> result2 = compile(and.getRule2()).apply(n);
-            if(!result2.isPresent())
-            {
-                return result2;
-            }
-            
-            return Optional.of(result1.get() + result2.get());
-        };
+        return new OOAnd(compile(and.getRule1()), compile(and.getRule2()));
     }
 ```
 
-##### 4.3.2.3.6 compile
+##### 4.3.2.4.6 Compile
 compile()其实已经完成了，这里用spec测试用例验证一下。
 
 CompilerTest.java
@@ -3325,16 +3733,16 @@ CompilerTest.java
     public void test_compile_spec()
     {
         Rule spec = spec();
-        Function<Integer, Optional<String>> c_spec = compile(spec);
-        assertEquals("Fizz", c_spec.apply(35).get());
-        assertEquals("FizzWhizz", c_spec.apply(21).get());
-        assertEquals("BuzzWhizz", c_spec.apply(70).get());
-        assertEquals("Fizz", c_spec.apply(9).get());
-        assertEquals("1", c_spec.apply(1).get());
-    } 
+        OORule o_spec = compile(spec);
+        assertEquals("Fizz", o_spec.apply(35).get());
+        assertEquals("FizzWhizz", o_spec.apply(21).get());
+        assertEquals("BuzzWhizz", o_spec.apply(70).get());
+        assertEquals("Fizz", o_spec.apply(9).get());
+        assertEquals("1", o_spec.apply(1).get());
+    }
 ```
 
-#### 4.3.2.4 Test Suite
+#### 4.3.2.5 Test Suite
 AllTests.java
 ```java
 package fayelab.ddd.fbwreloaded.complete.compiler.oo;
@@ -3345,6 +3753,7 @@ public class AllTests
     {
         TestSuite suite = new TestSuite(AllTests.class.getName());
         //$JUnit-BEGIN$
+        suite.addTest(AllCompiledOOTests.suite());
         suite.addTestSuite(CompilerTest.class);
         suite.addTestSuite(ParserTest.class);
         suite.addTestSuite(RuleDescToolTest.class);
@@ -3355,47 +3764,11 @@ public class AllTests
 }
 ```
 
-#### 4.3.2.5 FizzBuzzWhizz
-因为要先编译，对比之前Interpreter的FizzBuzzWhizz，Compiler的FizzBuzzWhizz稍有不同。
+#### 4.3.2.6 FizzBuzzWhizz
+跟Compiler Functional的FizzBuzzWhizz一样。
 
-FizzBuzzWhizz.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo;
-
-public class FizzBuzzWhizz
-{
-    public void run()
-    {
-        output(runSpec(spec()));
-    }
-    
-    public void run(String progFileName)
-    {
-        output(runSpec(Parser.parse(progFileName)));
-    }
-    
-    private String runSpec(Rule spec)
-    {
-        return IntStream.rangeClosed(1, 100)
-                        .mapToObj(n -> asList(String.valueOf(n), compile(spec).apply(n).get()))
-                        .map(pair -> String.join(" -> ", pair.get(0), pair.get(1)))
-                        .collect(Collectors.joining("\n"));
-    }
-    
-    private void output(String result)
-    {
-        System.out.println(result);
-    }
-
-    public static void main(String[] args)
-    {
-        new FizzBuzzWhizz().run("prog_1.fbw");
-    }
-}
-```
-
-#### 4.3.2.6 Test
-测试过程和结果同Interpreter。
+#### 4.3.2.7 Test
+测试过程和结果同Interpreter和Compiler Functional。
 
 # 5 Summary
 ## 5.1 How to do Design?
@@ -3428,6 +3801,38 @@ public class FizzBuzzWhizz
 **Common Languages(Java/C) UM**对应Java通用语言提供的计算模型(通用计算机器)。
 
 # 6 Homework
+1. 【必选】写一个解释器，把FizzBuzzWhizz中的整个Rule的关系树打印出来，测试用例之一如下：
+```java
+    public void test_desc_spec()
+    {
+        Rule spec = spec();
+        assertEquals("{or, {atom, contains_3, to_fizz}, "
+                        + "{or, {or, {and, {atom, times_3, to_fizz}, "
+                                        + "{and, {atom, times_5, to_buzz}, "
+                                              + "{atom, times_7, to_whizz}}}, "
+                                  + "{or, {and, {atom, times_3, to_fizz}, "
+                                             + "{atom, times_5, to_buzz}}, "
+                                       + "{or, {and, {atom, times_3, to_fizz}, "
+                                                  + "{atom, times_7, to_whizz}}, "
+                                            + "{and, {atom, times_5, to_buzz}, "
+                                                  + "{atom, times_7, to_whizz}}}}}, "
+                             + "{or, {or, {atom, times_3, to_fizz}, "
+                                       + "{or, {atom, times_5, to_buzz}, "
+                                            + "{atom, times_7, to_whizz}}}, "
+                                  + "{atom, always_true, to_str}}}}", 
+                     desc(spec));
+    }
+```
+
+可参考：fayelab.ddd.fbwreloaded.complete.interpreter.RuleDescTool
+
+2. 【可选】用函数式编程实现FizzBuzzWhizz。
+
+可参考：fayelab.ddd.fbwreloaded.functional
+
+3. 【可选】写一个编译器，将FizzBuzzWhizz的AST核心数据编译为OO实现。
+
+可参考：fayelab.ddd.fbwreloaded.complete.compiler.oo
 
 
 
