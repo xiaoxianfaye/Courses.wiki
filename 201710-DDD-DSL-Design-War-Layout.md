@@ -1356,7 +1356,6 @@ TestFrm类增加测试用例。
 界面设计者可以直接使用界面布局语言进行界面制作，可以直接针对布局进行编程，所写出来的界面代码就是布局规格说明。界面设计者完全可以摆脱那些呆板、机械又难以定制和扩展的布局管理器，可以轻松的把头脑中的布局创意直接描述出来，逐步形成自己的布局样式库，充分享受这种创造性的工作所带来的乐趣。
 
 ## 10.2 A Sequence of Layers of Language
-
 ![summary layers of language](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/summary_layers_of_language.jpg)
 
 * Java Swing界面开发语言：
@@ -1417,7 +1416,7 @@ button().title(“button1”).ownby(btn1Controller);
 ![good design](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/good_design.jpg)
 
 ## 10.7 How to do Design?
-![How to do design](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/how_to_do_design.jpg)
+![how to do design](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/how_to_do_design.jpg)
 
 * 对问题领域进行深入分析，发现问题领域的核心需求；
 * 通过核心需求驱动出计算模型和语义；
@@ -1436,7 +1435,7 @@ button().title(“button1”).ownby(btn1Controller);
 |程序是对特定机器的描述，这个特定机器可以被通用机器仿真。|用DSL程序实现了问题领域中的某个功能，这个DSL程序就是对这个功能(特定机器)的描述。|
 
 ## 10.9 Design & Programming
-![Design and programming](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_and_programming.jpg)
+![design and programming](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_and_programming.jpg)
 
 * 从问题领域导出核心需求，得到领域的计算模型(通用计算机器)，在上面可以包装一个DSL语言或者数据或者API，基于这些开发程序和应用。
 * 领域的计算模型和通用语言的计算模型之间存在鸿沟，可以用解释器或者编译器来填补。

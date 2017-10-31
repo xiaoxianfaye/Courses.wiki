@@ -9,6 +9,7 @@
 
 ## 需求二
 用户除了可以使用Mile为单位来表示长度之外，还可以使用Yard为单位来表示长度。
+
 * 当以Mile为单位来表示一个长度时，精度为1 Mile；
 * 当以Yard为单位来表示一个长度时，精度为1 Yard。
 
@@ -22,6 +23,7 @@
 
 ## 需求三
 增加两个新的长度单位：Feet和Inch，用户可以使用它们为单位来表现一个长度。
+
 * 当以Feet为单位来表示一个长度时，精度为1 Feet；
 * 当以Inch为单位来表示一个长度时，精度为1 Inch。
 
@@ -43,6 +45,7 @@
 
 ## 需求六
 实现一个容量(Volume)库。通过这个库，用户可以使用TSP(茶匙)、TBSP(汤匙)、OZ(盎司)为单位来表示一个容量。
+
 * 当以TBSP为单位来表示一个容量时，精度为1 TBSP；
 * 当以TSP为单位来表示一个容量时，精度为1 TSP；
 * 当以OZ为单位来表示一个容量时，精度为1 OZ。
@@ -56,6 +59,7 @@
 
 ## 需求七
 基于调试等目的需要，可以将一个长度对象输出到屏幕上。输入格式的规则如下：
+
 * 如果一个对象的“基准单位数量”在一个更大的单位上的倍数非0，则显示此对象在此单位上的倍数，以及此单位的名字；
 * 如果一个对象的“基准单位数量”在一个更大的单位上的倍数为0，则无须显示此对象在此单位上的倍数，以及此单位的名字；
 * 如果余数在一个较小的单位上倍数非0，则显示此对象在此单位上的倍数，以及此单位的名字；
@@ -85,24 +89,23 @@
 ## 4.1 Thinking with Tiny Steps
 ### 4.1.1 Quantity
 ```
-1 Mile，2 Yard，3 Feet，4 Inch，…
-1 Mile 2 Yard，1765 Yard 40 Inch，…
-1 Mile 2 Yard 3 Feet 4 Inch，…
+1 Mile, 2 Yard, 3 Feet, 4 Inch, …
+1 Mile 2 Yard, 1765 Yard 40 Inch, …
+1 Mile 2 Yard 3 Feet 4 Inch, …
 ```
-Q：What are these?
 
+Q：What are these?  
 **Length** in **Imperial Length** Measurement System (英制长度计量系统中的长度)
 
 ```
 1 OZ 2 TBSP 3 TSP，…
 15 TSP，…
 ```
-Q：What are these?
 
+Q：What are these?  
 **Volume** in **Imperial Volume** Measurement System (英制容量计量系统中的容量)
 
-Q：Can we give them an abstract name?
-
+Q：Can we give them an abstract name?  
 **Quantity** in Measurement System (计量系统中的数量)
 
 既然是数量，我们就可以比较它们的大小(Equality)，对它们进行加、减运算(Add)。
@@ -120,6 +123,7 @@ Why? How? 仔细体会一下大脑的计算过程，慢下来。
 3 Mile == 3 Mile ?  √
 3 Yard == 4 Yard ?  ×
 ```
+
 * 特点：相同层级、一级单位。
 * 方法：两个长度的一级单位完全相同，且无需进位处理，直接判断对应层级单位的量值，量值相等则相等，反之则不等。
 
@@ -128,6 +132,7 @@ Why? How? 仔细体会一下大脑的计算过程，慢下来。
 3 Yard 4 Feet == 3 Yard 4 Feet ?    √
 3 Yard 4 Feet == 4 Yard 1 Feet ?    √
 ```
+
 * 特点：相同层级、多级单位、可以进位。
 * 方法：两个长度的多级单位完全相同，需要进位处理。有两种方法。
 
@@ -148,6 +153,7 @@ Why? How? 仔细体会一下大脑的计算过程，慢下来。
 1 Mile 2 Yard 3 Feet 4 Inch == 1 Mile 2 Yard 3 Feet 4 Inch ?    √
 1 Mile 2 Yard 3 Feet 4 Inch == 1 Mile 3 Yard 0 Feet 4 Inch ?    √
 ```
+
 * 特点：相同的、完整的层级单位、可以进位。
 * 方法：两个长度都是完整的单位层级，需要进位处理。两种方法同上，只是方法二中的较小层级单位略有不同，这里就是基准层级单位(最小层级单位)。
 
@@ -193,6 +199,7 @@ Why? How? 仔细体会一下大脑的计算过程，慢下来。
 1 Mile 2 Yard 3 Feet 4 Inch == 63472 Inch ?     √
 1765 Yard 40 Inch == 1 Mile 6 Yard 4 Inch ?     √
 ```
+
 * 特点：不同层级且包含基准层级、多个单位。
 * 方法：两种方法同上，只是方法二中的较小层级单位略有不同，这里就是基准层级单位。
 
@@ -259,6 +266,7 @@ Why? How? 仔细体会一下大脑的计算过程，慢下来。
 1 Yard 1 Feet + 2 Yard 2 Feet = ?
 1 Mile 2 Yard 1 Feet 13 Inch + 1 Mile 2 Yard 1 Feet 11 Inch = ?
 ```
+
 * 特点：相同层级、一级或多级单位，可以进位。
 * 方法：在单位层级相同的情况下，先将对应层级单位的量值相加，再进行自右向左的进位处理。
 
@@ -281,6 +289,7 @@ Why? How? 仔细体会一下大脑的计算过程，慢下来。
 1 Mile + 2 Yard = ? 
 3 Feet + 2 Yard = ? 
 ```
+
 * 特点：不同层级但未包含基准层级、多个单位。
 * 方法：有两种方法。
 
@@ -305,6 +314,7 @@ Why? How? 仔细体会一下大脑的计算过程，慢下来。
 ```
 1 Mile 3 Feet + 2 Yard 4 Inch ?
 ```
+
 * 特点：不同层级且包含基准层级、多个单位。
 * 方法：两种方法同上，只是方法二中的较小层级单位略有不同，这里就是基准层级单位。
 
@@ -332,15 +342,16 @@ Can we unify and simplify this process?
 ## 4.2 Core Concepts
 经过上述的思考，问题领域中的核心概念如下图所示：
 
-![Core concepts imperial length](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/core_concepts_imperial_length.jpg)
+![core concepts imperial length](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/core_concepts_imperial_length.jpg)
 
-![Core concepts imperial volume](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/core_concepts_imperial_volume.jpg)
+![core concepts imperial volume](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/core_concepts_imperial_volume.jpg)
 
 上面两张图可以“抽象”为：
 
-![Core concepts imperial volume](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/core_concepts_abstraction.jpg)
+![core concepts imperial volume](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/core_concepts_abstraction.jpg)
 
 **核心概念**包括：
+
 * Quantity (数量)
 * Conversion of Units (单位换算体系)
 * 对Quantity的操作：
@@ -387,10 +398,10 @@ In Imperial Volume Measurement System,
 ### 4.3.2 What does Conversion of Units mean?
 ```
 In Imperial Length Measurement System,
-    1 Mile = 1760 Yard，1 Yard = 3 Feet，1 Feet = 12 Inch
+    1 Mile = 1760 Yard, 1 Yard = 3 Feet, 1 Feet = 12 Inch
 
 In Imperial Volume Measurement System,
-    1 OZ = 2 TBSP，1 TBSP = 3 TSP
+    1 OZ = 2 TBSP, 1 TBSP = 3 TSP
 ```
 
 计量系统的单位换算体系可以分成两个部分：一系列转换因子(Factor)和一系列单位(Unit)。
@@ -398,20 +409,21 @@ In Imperial Volume Measurement System,
 **Factors**可以映射为**列向量(Column Vector)**。列向量的维数设计为计量系统的单位层级数。列向量的分量自上向下对应的单位层级从大到小。
 
 Factors有两种计算方法：
+
 * 步进式(Step-Factors)
 * 基准式(Base-Factors)
 
 ```
-1 Mile = 1760 Yard，1 Yard = 3 Feet，1 Feet = 12 Inch ->
+1 Mile = 1760 Yard, 1 Yard = 3 Feet, 1 Feet = 12 Inch ->
     Step-Factors: (0x7fffffff, 1760, 3, 12)T
     Base-Factors: (1760 * 3 * 12, 3 * 12, 12, 1)T
 
-1 OZ = 2 TBSP，1 TBSP = 3 TSP -> 
+1 OZ = 2 TBSP, 1 TBSP = 3 TSP -> 
     Step-Factors: (0x7fffffff, 2, 3)T
     Base-Factors: (2 * 3, 3, 1)T
-```
 
-这里的T是Transpose(转置)的首字母。
+T: Transposed
+```
 
 ### 4.3.3 What does Base mean?
 对Quantity向量进行**base(基准化)**操作是指：根据Quantity所属计量系统的单位换算体系，将Quantity向量的分量自左向右(从最大单位向最小单位)换算到最小单位(基准单位)的过程。
@@ -420,12 +432,12 @@ Factors有两种计算方法：
 
 向量的**点积(Dot Product，也叫内积)公式**为：
 
-![Vector dot product](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/vector_dot_product.jpg)
+![vector dot product](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/vector_dot_product.jpg)
 
 对“1 Mile 2 Yard 3 Feet 4 Inch”进行base操作： 
 ```
-Quantity行向量：(1, 2, 3, 4)
-Base-Factors列向量：(1760 * 3 * 12, 3 * 12, 12, 1)T
+Quantity行向量: (1, 2, 3, 4)
+Base-Factors列向量: (1760 * 3 * 12, 3 * 12, 12, 1)T
 (1, 2, 3, 4)·(1760 * 3 * 12, 3 * 12, 12, 1)T
 = 1 * (1760 * 3 * 12) + 2 * (3 * 12) + 3 * 12 + 4 * 1
 = 63472
@@ -434,8 +446,8 @@ Base-Factors列向量：(1760 * 3 * 12, 3 * 12, 12, 1)T
 
 对“1 OZ 0 TBSP 1 TSP”进行base操作： 
 ```
-Quantity行向量：(1, 0, 1)
-Base-Factors列向量：(2 * 3, 3, 1)T
+Quantity行向量: (1, 0, 1)
+Base-Factors列向量: (2 * 3, 3, 1)T
 (1, 0, 1)·(2 * 3, 3, 1)T
 = 1 * (2 * 3) + 0 * 3 + 1 * 1
 = 7
@@ -455,16 +467,16 @@ Base-Factors列向量：(2 * 3, 3, 1)T
 
 使用方法一对“24 Inch”进行normalize操作：
 ```
-Quantity向量：(0, 0, 0, 24)
-Step-Factors向量： (0x7fffffff, 1760, 3, 12)
+Quantity向量: (0, 0, 0, 24)
+Step-Factors向量: (0x7fffffff, 1760, 3, 12)
  (0, 0, 0, 24) / (0x7fffffff, 1760, 3, 12) = (0, 0, 2, 0)
 ```
 对“24 Inch”进行normalize(规格化)操作的结果是(0, 0, 2, 0)。
 
 使用方法一对“2 TBSP 1 TSP”进行normalize操作： 
 ```
-Quantity向量：(0, 2, 1)
-Step-Factors向量：(0x7fffffff, 2, 3)
+Quantity向量: (0, 2, 1)
+Step-Factors向量: (0x7fffffff, 2, 3)
  (0, 2, 1) / (0x7fffffff, 2, 3) = (1, 0, 1)
 ```
 对“2 TBSP 1 TSP”进行normalize操作的结果是(1, 0, 1)。
@@ -479,16 +491,16 @@ Quantity向量的基准值是指Quantity向量经过base操作以后得到的数
 
 使用方法二对“24 Inch”进行normalize操作：
 ```
-Quantity向量：(0, 0, 0, 24)，基准值为24
-Base-Factors向量：(1760 * 3 * 12, 3 * 12, 12, 1)
+Quantity向量: (0, 0, 0, 24)，基准值为24
+Base-Factors向量: (1760 * 3 * 12, 3 * 12, 12, 1)
 24 ·/ (1760 * 3 * 12, 3 * 12, 12, 1) = (0, 0, 2, 0)
 ```
 对“24 Inch”进行normalize操作的结果是(0, 0, 2, 0)。
 
 使用方法二对“2 TBSP 1 TSP”进行normalize操作： 
 ```
-Quantity向量：(0, 2, 1)，基准值为7
-Base-Factors向量：(2 * 3, 3, 1)
+Quantity向量: (0, 2, 1)，基准值为7
+Base-Factors向量: (2 * 3, 3, 1)
 7 ·/ (2 * 3, 3, 1) = (1, 0, 1)
 ```
 对“2 TBSP 1 TSP”进行normalize操作的结果是(1, 0, 1)。
@@ -500,16 +512,16 @@ Base-Factors向量：(2 * 3, 3, 1)
 
 使用方法一判断“1765 Yard 40 Inch”和“1 Mile 5 Yard 3 Feet 4 Inch”的相等性：
 ```
-Quantity向量1：(0, 1765, 0, 40)，normalize后的向量为(1, 6, 0, 4)
-Quantity向量2：(1, 5, 3, 4)，normalize后的向量为(1, 6, 0, 4)
+Quantity向量1: (0, 1765, 0, 40), normalize后的向量为(1, 6, 0, 4)
+Quantity向量2: (1, 5, 3, 4), normalize后的向量为(1, 6, 0, 4)
 ∵ (1, 6, 0, 4) == (1, 6, 0, 4)
 ∴ 1765 Yard 40 Inch == 1 Mile 5 Yard 3 Feet 4 Inch
 ```
 
 使用方法一判断“2 TBSP 1 TSP”和“1 OZ 1 TSP”的相等性：
 ```
-Quantity向量1：(0, 2, 1)，normalize后的向量为(1, 0, 1)
-Quantity向量2：(1, 0, 1)，normalize后的向量还是(1, 0, 1)
+Quantity向量1: (0, 2, 1), normalize后的向量为(1, 0, 1)
+Quantity向量2: (1, 0, 1), normalize后的向量还是(1, 0, 1)
 ∵ (1, 0, 1) == (1, 0, 1)
 ∴ 2 TBSP 1 TSP == 1 OZ 1 TSP
 ```
@@ -520,16 +532,16 @@ Quantity向量2：(1, 0, 1)，normalize后的向量还是(1, 0, 1)
 
 使用方法二判断“1765 Yard 40 Inch”和“1 Mile 5 Yard 3 Feet 4 Inch”的相等性：
 ```
-Quantity向量1：(0, 1765, 0, 40)，base后的基准值为63580
-Quantity向量2：(1, 5, 3, 4)，base后的基准值为63580
+Quantity向量1: (0, 1765, 0, 40), base后的基准值为63580
+Quantity向量2: (1, 5, 3, 4), base后的基准值为63580
 ∵ 63580 == 63580
 ∴ 1765 Yard 40 Inch == 1 Mile 5 Yard 3 Feet 4 Inch
 ```
 
 使用方法二判断“2 TBSP 1 TSP”和“1 OZ 1 TSP” 的相等性：
 ```
-Quantity向量1：(0, 2, 1)，base后的基准值为7
-Quantity向量2：(1, 0, 1)，base后的基准值为7
+Quantity向量1: (0, 2, 1), base后的基准值为7
+Quantity向量2: (1, 0, 1), base后的基准值为7
 ∵ 7 == 7
 ∴ 2 TBSP 1 TSP == 1 OZ 1 TSP
 ```
@@ -541,21 +553,21 @@ Quantity向量2：(1, 0, 1)，base后的基准值为7
 
 向量的**加法公式**为：
 
-![Vector add](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/vector_add.jpg)
+![vector add](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/vector_add.jpg)
 
 使用方法一对“13 Inch”和“11 Inch”进行相加操作：
 ```
-Quantity向量1：(0, 0, 0, 13)
-Quantity向量2：(0, 0, 0, 11)
-(0, 0, 0, 13) + (0, 0, 0, 11) = (0, 0, 0, 24)，normalize后的向量为(0, 0, 2, 0)
+Quantity向量1: (0, 0, 0, 13)
+Quantity向量2: (0, 0, 0, 11)
+(0, 0, 0, 13) + (0, 0, 0, 11) = (0, 0, 0, 24), normalize后的向量为(0, 0, 2, 0)
 13 Inch + 11 Inch = 2 Feet
 ```
 
 使用方法一对“1 OZ”和“3 TBSP 3 TSP”进行相加操作：
 ```
-Quantity向量1：(1, 0, 0)
-Quantity向量2：(0, 3, 3)
-(1, 0, 0) + (0, 3, 3) = (1, 3, 3)，normalize后的向量为(3, 0, 0)
+Quantity向量1: (1, 0, 0)
+Quantity向量2: (0, 3, 3)
+(1, 0, 0) + (0, 3, 3) = (1, 3, 3), normalize后的向量为(3, 0, 0)
 1 OZ + 3 TBSP 3 TSP = 3 OZ
 ```
 
@@ -563,26 +575,26 @@ Quantity向量2：(0, 3, 3)
 
 使用方法二对“13 Inch”和“11 Inch”进行相加操作：
 ```
-Quantity向量1：(0, 0, 0, 13)，base后的基准值为13
-Quantity向量2：(0, 0, 0, 11) ，base后的基准值为11
-13 + 11 = 24，normalize后的向量为(0, 0, 2, 0)
+Quantity向量1: (0, 0, 0, 13), base后的基准值为13
+Quantity向量2: (0, 0, 0, 11), base后的基准值为11
+13 + 11 = 24, normalize后的向量为(0, 0, 2, 0)
 13 Inch + 11 Inch = 2 Feet
 ```
 
 使用方法二对“1 OZ”和“3 TBSP 3 TSP”进行相加操作：
 ```
-Quantity向量1：(1, 0, 0)，base后的基准值为6
-Quantity向量2：(0, 3, 3) ，base后的基准值为12
-6 + 12 = 18，normalize后的向量为(3, 0, 0)
+Quantity向量1: (1, 0, 0), base后的基准值为6
+Quantity向量2: (0, 3, 3), base后的基准值为12
+6 + 12 = 18, normalize后的向量为(3, 0, 0)
 1 OZ + 3 TBSP 3 TSP = 3 OZ
 ```
 
 ### 4.3.7 Core Semantics Domain
 **这样，我们就可以把计量系统问题领域映射到“向量空间”的语义领域，或者映射到“向量空间+算术运算”的语义领域。**
 
-![Core semantics domain vector](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/core_semantics_domain_vector.jpg)
+![core semantics domain vector](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/core_semantics_domain_vector.jpg)
 
-![Core semantics domain vector arithmetic](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/core_semantics_domain_vector_arithmetic.jpg)
+![core semantics domain vector arithmetic](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/core_semantics_domain_vector_arithmetic.jpg)
 
 ## 4.4 Formalization
 **设计的第二步：形式化地表达语义。**
@@ -590,7 +602,7 @@ Quantity向量2：(0, 3, 3) ，base后的基准值为12
 语义(Semantics)需要形式化地表达(Formalize)，否则没法可计算化。一旦要表达，就必须选择一种记法，用符号来表达。可能有很多种表达方式，选择的记法一定要是可计算的，可以教给计算机去做的，而且语义层次还要高。注意先不要考虑如何实现。
 
 ### 4.4.1 Conversion of Units
-**System Units:** <*u1, …, un*> **System Unit Level:** <*ul1, …, uln*>
+**System Units:** <*u1, …, un*>  **System Unit Level:** <*ul1, …, uln*>
 ```
 Both <*u1, …, un*> and <*ul1, …, uln*> are not vectors, 
 and not belong to the core semantics domain. 
@@ -651,9 +663,9 @@ Vector Space + Arithmetic: *normalize (base (qvc1, qvc2, …, qvcn)1 + base (qvc
 
 ## 4.5 Measurement System (Formalized Semantics)
 
-![Formalized semantics vector](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/formalized_semantics_vector.jpg)
+![formalized semantics vector](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/formalized_semantics_vector.jpg)
 
-![Formalized semantics vector arithmetic](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/formalized_semantics_vector_arithmetic.jpg)
+![formalized semantics vector arithmetic](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/formalized_semantics_vector_arithmetic.jpg)
 
 做个小结：
 
@@ -687,6 +699,7 @@ OZ 2 TBSP 3 TSP
 ```
 
 说明：
+
 * 计量系统的名字目前暂时没有用到，只是作为一个系统标识。如果后续继续开发跨计量系统的功能时就会用到了。
 * 单位换算体系的格式特点是：按层级从高到低、自左向右排列单位，在单位排列间隔中放置换算因子，中间均以空格分隔。
 * 前后或者中间不小心多敲了空格没有关系。
@@ -698,10 +711,12 @@ OZ 2 TBSP 3 TSP
 ```
 
 说明：
+
 * 数量的格式特点是：按层级从高到低、自左向右排列单位，单位的左边放置该单位的量值，中间均以空格分隔。
 * 前后或者中间不小心多敲了空格没有关系。
 
 所以，Measure System UI需要提供**parse**和**format**功能。
+
 * parse：负责将用户输入的小语言解析成系统核心内部数据结构。
     * 将用户输入的“单位换算体系”解析成System Units和Step-Factors Vector
     * 将用户输入的“数量”解析成Quantity Vector
@@ -711,30 +726,30 @@ OZ 2 TBSP 3 TSP
 * System Units只需要保存在Measure System UI中。在Measure System中只需要Step-Factors和Base-Factors。可以将System Units理解为“Labels”，只用于显示，不参与核心计算。
 
 ## 4.7 Layered System
-计量系统问题领域 ->“向量空间”语义领域。
+计量系统问题领域 -> “向量空间”语义领域。
 
-![Layered system vector](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/layered_system_vector.jpg)
+![layered system vector](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/layered_system_vector.jpg)
 
-计量系统问题领域 ->“向量空间+算术运算”语义领域。
+计量系统问题领域 -> “向量空间+算术运算”语义领域。
 
-![Layered system vector arithmetic](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/layered_system_vector_arithmetic.jpg)
+![layered system vector arithmetic](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/layered_system_vector_arithmetic.jpg)
 
 因为系统分了层，所以即使两种映射不一样，Measurement System UI和User都不会受到任何影响，一模一样。
 
 时序图。
 
-![Measurement system seq](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/measurement_system_seq.jpg)
+![measurement system seq](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/measurement_system_seq.jpg)
 
-![Measurement system seq vector](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/measurement_system_seq_vector.jpg)
+![measurement system seq vector](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/measurement_system_seq_vector.jpg)
 
-![Measurement system seq vector arithmetic](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/measurement_system_seq_vector_arithmetic.jpg)
+![measurement system seq vector arithmetic](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/measurement_system_seq_vector_arithmetic.jpg)
 
 # 5 Implementation
 **实现**：选择实现技术把逻辑框架的软件模型实现出来。
 
 在课堂上，我们一起来实现将计量系统问题领域映射到“向量空间”语义领域。将计量系统问题领域映射到“向量空间+算术运算”语义领域实现留作课后作业。
 
-![Layered system vector](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/layered_system_vector.jpg)
+![layered system vector](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/layered_system_vector.jpg)
 
 按照系统层次，从下往上实现。这里选用**Java**语言实现并详细讲解实现过程。其他语言的实现过程是一样的，只是落实到实现语言层面的语言细节略有不同。
 
@@ -768,9 +783,17 @@ public void test_equal()
 ```
 
 ### 5.1.2 add
+VecOpTest.java
 ```java
-VecOp.java
+public void test_add()
+{
+    assertEquals(asList(5, 7, 9), add(asList(1, 2, 3), asList(4, 5, 6)));
+    assertEquals(asList(), add(asList(), asList()));
+}
+```
 
+VecOp.java
+```java
 public static List<Integer> add(List<Integer> vec1, List<Integer> vec2)
 {
     validate(vec1, vec2);
@@ -779,28 +802,10 @@ public static List<Integer> add(List<Integer> vec1, List<Integer> vec2)
                                  .map(pair -> pair.get(0) + pair.get(1))
                                  .collect(Collectors.toList());
 }
-
-VecOpTest.java
-
-public void test_add()
-{
-    assertEquals(asList(5, 7, 9), add(asList(1, 2, 3), asList(4, 5, 6)));
-    assertEquals(asList(), add(asList(), asList()));
-}
-
-
-ListOp.java
-
-public static <T> List<List<T>> zip(List<T> list1, List<T> list2)
-{
-    int minSize = Integer.min(list1.size(), list2.size());
-    return IntStream.range(0, minSize)
-                    .mapToObj(i -> asList(list1.get(i), list2.get(i)))
-                    .collect(toList());
-}
+```
 
 ListOpTest.java
-
+```java
 public void test_zip()
 {
     assertEquals(asList(asList(1, 4), asList(2, 5), asList(3, 6)), zip(asList(1, 2, 3), asList(4, 5, 6)));
@@ -810,10 +815,29 @@ public void test_zip()
 }
 ```
 
-### 5.1.3 dotProduct
+ListOp.java
 ```java
-VecOp.java
+public static <T> List<List<T>> zip(List<T> list1, List<T> list2)
+{
+    int minSize = Integer.min(list1.size(), list2.size());
+    return IntStream.range(0, minSize)
+                    .mapToObj(i -> asList(list1.get(i), list2.get(i)))
+                    .collect(toList());
+}
+```
 
+### 5.1.3 dotProduct
+VecOpTest.java
+```
+public void test_dotProduct()
+{
+    assertEquals(102, dotProduct(asList(1, 0, 2), asList(100, 10, 1)));
+    assertEquals(0, dotProduct(asList(), asList()));
+}
+```
+
+VecOp.java
+```java
 public static int dotProduct(List<Integer> rowVec, List<Integer> colVec)
 {
     validate(rowVec, colVec);
@@ -823,20 +847,20 @@ public static int dotProduct(List<Integer> rowVec, List<Integer> colVec)
                                      .reduce((x, y) -> x + y)
                                      .orElse(0);
 }
-
-VecOpTest.java
-
-public void test_dotProduct()
-{
-    assertEquals(102, dotProduct(asList(1, 0, 2), asList(100, 10, 1)));
-    assertEquals(0, dotProduct(asList(), asList()));
-}
 ```
 
 ### 5.1.4 div
+VecOpTest.java
 ```java
-VecOp.java
+public void test_div()
+{
+    assertEquals(asList(0, 0, 2, 0), div(asList(0, 0, 0, 24), asList(Integer.MAX_VALUE, 1760, 3, 12)));
+    assertEquals(asList(2, 6, 0, 4), div(asList(1, 1765, 0, 40), asList(Integer.MAX_VALUE, 1760, 3, 12)));
+}
+```
 
+VecOp.java
+```java
 public static List<Integer> div(List<Integer> vec1, List<Integer> vec2)
 {
     validate(vec1, vec2);
@@ -863,20 +887,19 @@ public static List<Integer> div(List<Integer> vec1, List<Integer> vec2)
     
     return ListOp.reverse(result);
 }
-
-VecOpTest.java
-
-public void test_div()
-{
-    assertEquals(asList(0, 0, 2, 0), div(asList(0, 0, 0, 24), asList(Integer.MAX_VALUE, 1760, 3, 12)));
-    assertEquals(asList(2, 6, 0, 4), div(asList(1, 1765, 0, 40), asList(Integer.MAX_VALUE, 1760, 3, 12)));
-}
 ```
 
 ### 5.1.5 dotDiv
+VecOpTest.java
 ```java
-VecOp.java
+public void test_dotDiv()
+{   
+    assertEquals(asList(1, 0, 2), dotDiv(102, asList(100, 10, 1)));    
+}
+```
 
+VecOp.java
+```java
 public static List<Integer> dotDiv(int baseValue, List<Integer> vec)
 {
     validateNotNull(vec);
@@ -898,28 +921,11 @@ public static List<Integer> dotDiv(int baseValue, List<Integer> vec)
     
     return result;
 }
-
-VecOpTest.java
-
-public void test_dotDiv()
-{   
-    assertEquals(asList(1, 0, 2), dotDiv(102, asList(100, 10, 1)));    
-}
 ```
 
 ### 5.1.6 scale (Homework)
-```java
-VecOp.java
-
-public static List<Integer> scale(int c, List<Integer> vec)
-{
-    validateNotNull(vec);
-    
-    return vec.stream().map(x -> c * x).collect(Collectors.toList());
-}
-
 VecOpTest.java
-
+```java
 public void test_scale()
 {
     assertEquals(asList(2, 4, 6), scale(2, asList(1, 2, 3)));
@@ -928,13 +934,37 @@ public void test_scale()
 }
 ```
 
+VecOp.java
+```java
+public static List<Integer> scale(int c, List<Integer> vec)
+{
+    validateNotNull(vec);
+    
+    return vec.stream().map(x -> c * x).collect(Collectors.toList());
+}
+```
+
 ## 5.2 Measurement System: MeasureSystem
 ### 5.2.1 makeBaseFactors
 根据之前的设计，MeasureSystemUI构造MeasureSystem时，会传入stepFactors，但在MeasureSystem内部还会用到baseFactors，所以在构造MeasureSystem时，要将stepFactors转换成baseFactors，并将两者都保存为成员变量，供其它方法使用。
 
+MeasurementSystemTest.java
 ```java
-MeasurementSystem.java
+private MeasureSystem ms;
 
+protected void setUp()
+{
+    this.ms = new MeasureSystem(asList(Integer.MAX_VALUE, 1760, 3, 12));
+}
+
+public void test_makeBaseFactors()
+{
+    assertEquals(asList(1760 * 3 * 12, 3 * 12, 12, 1), ms.getBaseFactors());
+}
+```
+
+MeasurementSystem.java
+```java
 private List<Integer> stepFactors;
 private List<Integer> baseFactors;
 
@@ -959,33 +989,11 @@ private List<Integer> makeBaseFactors(List<Integer> stepFactors)
     result.add(1);
     return result;
 }
-
-MeasurementSystemTest.java
-
-private MeasureSystem ms;
-
-protected void setUp()
-{
-    this.ms = new MeasureSystem(asList(Integer.MAX_VALUE, 1760, 3, 12));
-}
-
-public void test_makeBaseFactors()
-{
-    assertEquals(asList(1760 * 3 * 12, 3 * 12, 12, 1), ms.getBaseFactors());
-}
 ```
 
 ### 5.2.2 base
-```java
-MeasurementSystem.java
-
-public int base(List<Integer> quantityVec)
-{
-    return VecOp.dotProduct(quantityVec, baseFactors);
-}
-
 MeasurementSystemTest.java
-
+```java
 public void test_base()
 {
     assertEquals(63472, ms.base(asList(1, 2, 3, 4)));
@@ -993,36 +1001,36 @@ public void test_base()
 }
 ```
 
+MeasurementSystem.java
+```java
+public int base(List<Integer> quantityVec)
+{
+    return VecOp.dotProduct(quantityVec, baseFactors);
+}
+```
+
 ### 5.2.3 normalize
 要实现equal，需要先实现normalize。
 
-```java
-MeasurementSystem.java
-
-public List<Integer> normalize(List<Integer> quantityVec)
-{
-    return VecOp.div(quantityVec, stepFactors);
-}
-
 MeasurementSystemTest.java
-
+```java
 public void test_normalize()
 {
     assertEquals(asList(1, 4, 0, 1), ms.normalize(asList(0, 1762, 5, 13)));
 }
 ```
 
-### 5.2.4 equal
-```java
 MeasurementSystem.java
-
-public boolean equal(List<Integer> quantityVec1, List<Integer> quantityVec2)
+```java
+public List<Integer> normalize(List<Integer> quantityVec)
 {
-    return VecOp.equal(normalize(quantityVec1), normalize(quantityVec2));
+    return VecOp.div(quantityVec, stepFactors);
 }
+```
 
+### 5.2.4 equal
 MeasurementSystemTest.java
-
+```java
 public void test_equal()
 {
     assertTrue(ms.equal(asList(1, 2, 3, 4), asList(0, 0, 0, 63472)));
@@ -1031,17 +1039,17 @@ public void test_equal()
 }
 ```
 
-### 5.2.5 add
-```java
 MeasurementSystem.java
-
-public List<Integer> add(List<Integer> quantityVec1, List<Integer> quantityVec2)
+```java
+public boolean equal(List<Integer> quantityVec1, List<Integer> quantityVec2)
 {
-    return normalize(VecOp.add(quantityVec1, quantityVec2));
+    return VecOp.equal(normalize(quantityVec1), normalize(quantityVec2));
 }
+```
 
+### 5.2.5 add
 MeasurementSystemTest.java
-
+```java
 public void test_add()
 {
     assertEquals(asList(0, 0, 2, 0), ms.add(asList(0, 0, 0, 13), asList(0, 0, 0, 11)));
@@ -1049,17 +1057,17 @@ public void test_add()
 }
 ```
 
-### 5.2.6 scale (Homework)
-```java
 MeasurementSystem.java
-
-public List<Integer> scale(int c, List<Integer> quantityVec)
+```java
+public List<Integer> add(List<Integer> quantityVec1, List<Integer> quantityVec2)
 {
-    return normalize(VecOp.scale(c, quantityVec));
+    return normalize(VecOp.add(quantityVec1, quantityVec2));
 }
+```
 
+### 5.2.6 scale (Homework)
 MeasurementSystemTest.java
-
+```java
 public void test_scale()
 {
     assertEquals(asList(0, 6, 0, 0), ms.scale(2, asList(0, 2, 3, 0)));
@@ -1067,13 +1075,38 @@ public void test_scale()
 }
 ```
 
+MeasurementSystem.java
+```java
+public List<Integer> scale(int c, List<Integer> quantityVec)
+{
+    return normalize(VecOp.scale(c, quantityVec));
+}
+```
+
 ## 5.3 Measurement System UI: MeasureSystemUI
 ### 5.3.1 parseUnitConversionDesc
 根据之前的设计，用户在构造MeasureSystemUI时，会传入(Conversion of Units)单位换算体系的描述，所以在构造MeasureSystemUI时，要从传入的unitConversionDesc中解析出sysUnits和stepFactors，并将两者都保存为成员变量，供其它方法使用。
 
+MeasureSystemUITest.java
 ```java
-MeasureSystemUI.java
+private MeasureSystemUI ui;
 
+protected void setUp()
+{
+    ui = new MeasureSystemUI("Imperial Length", "Mile 1760 Yard 3 Feet 12 Inch");
+}
+
+public void test_parseUnitConversionDesc()
+{
+    MeasureSystemUI actual = new MeasureSystemUI("", " Mile  1760 Yard 3 Feet 12 Inch  ");
+    
+    assertEquals(asList(Integer.MAX_VALUE, 1760, 3, 12), actual.getStepFactors());
+    assertEquals(asList("Mile", "Yard", "Feet", "Inch"), actual.getSysUnits());
+}
+```
+
+MeasureSystemUI.java
+```java
 @SuppressWarnings("unused")
 private String sysName;
 
@@ -1106,31 +1139,37 @@ private List<List<?>> parseUnitConversionDesc(String desc)
     
     return asList(stepFactors, sysUnits);
 }
-
-MeasureSystemUITest.java
-
-private MeasureSystemUI ui;
-
-protected void setUp()
-{
-    ui = new MeasureSystemUI("Imperial Length", "Mile 1760 Yard 3 Feet 12 Inch");
-}
-
-public void test_parseUnitConversionDesc()
-{
-    MeasureSystemUI actual = new MeasureSystemUI("", " Mile  1760 Yard 3 Feet 12 Inch  ");
-    
-    assertEquals(asList(Integer.MAX_VALUE, 1760, 3, 12), actual.getStepFactors());
-    assertEquals(asList("Mile", "Yard", "Feet", "Inch"), actual.getSysUnits());
-}
 ```
 
 ### 5.3.2 parseQuantity
 根据之前的设计，用户在调用MeasureSystemUI提供的equal、add等方法时，会传入数量的描述，需要先解析为Quantity Vector。
 
+MeasureSystemUITest.java
 ```java
-MeasureSystemUI.java
+public void test_parseQuantity()
+{
+    assertEquals(asList(1, 2, 3, 4), ui.parseQuantity(" 1 Mile  2 Yard 3 Feet 4 Inch  "));
+    assertEquals(asList(1, 2, 0, 4), ui.parseQuantity("1 Mile 4 Inch 2 Yard"));
+    assertEquals(asList(1, 2, 0, 4), ui.parseQuantity("1 Mile 2 Yard 4 Inch"));
+    assertEquals(asList(0, 0, 3, 0), ui.parseQuantity("3 Feet"));        
+}
 
+public void test_parseQuantity_when_illegal_unit()
+{
+    try
+    {
+        ui.parseQuantity("1 Meter 2 Decimeter");
+        assertTrue(false);
+    }
+    catch(IllegalParametersException e)
+    {
+        assertEquals("The unit of the quantity is illegal.", e.getMessage());
+    }
+}
+```
+
+MeasureSystemUI.java
+```java
 @SuppressWarnings("unchecked")
 List<Integer> parseQuantity(String quantity)
 {
@@ -1170,42 +1209,11 @@ private boolean isIllegalUnit(String unit)
 {
     return !sysUnits.contains(unit);
 }
-
-MeasureSystemUITest.java
-
-public void test_parseQuantity()
-{
-    assertEquals(asList(1, 2, 3, 4), ui.parseQuantity(" 1 Mile  2 Yard 3 Feet 4 Inch  "));
-    assertEquals(asList(1, 2, 0, 4), ui.parseQuantity("1 Mile 4 Inch 2 Yard"));
-    assertEquals(asList(1, 2, 0, 4), ui.parseQuantity("1 Mile 2 Yard 4 Inch"));
-    assertEquals(asList(0, 0, 3, 0), ui.parseQuantity("3 Feet"));        
-}
-
-public void test_parseQuantity_when_illegal_unit()
-{
-    try
-    {
-        ui.parseQuantity("1 Meter 2 Decimeter");
-        assertTrue(false);
-    }
-    catch(IllegalParametersException e)
-    {
-        assertEquals("The unit of the quantity is illegal.", e.getMessage());
-    }
-}
 ```
 
 ### 5.3.3 equal
-```java
-MeasureSystemUI.java
-
-public boolean equal(String quantity1, String quantity2)
-{
-    return ms.equal(parseQuantity(quantity1), parseQuantity(quantity2));
-}
-
 MeasureSystemUITest.java
-
+```java
 public void test_equal()
 {
     assertTrue(ui.equal("1 Mile 2 Yard 3 Feet 4 Inch", "63472 Inch"));
@@ -1214,10 +1222,26 @@ public void test_equal()
 }
 ```
 
-### 5.3.4 format
-```java
 MeasureSystemUI.java
+```java
+public boolean equal(String quantity1, String quantity2)
+{
+    return ms.equal(parseQuantity(quantity1), parseQuantity(quantity2));
+}
+```
 
+### 5.3.4 format
+MeasureSystemUITest.java
+```java
+public void test_format()
+{
+    assertEquals("1 Mile 3 Yard 4 Inch", ui.format(asList(1, 3, 0, 4)));
+    assertEquals("2 Feet 0 Inch", ui.format(asList(0, 0, 2, 0)));
+}
+```
+
+MeasureSystemUI.java
+```java
 public String format(List<Integer> quantityVec)
 {
     final String[] result = new String[]{""};
@@ -1236,27 +1260,11 @@ public String format(List<Integer> quantityVec)
     
     return result[0].substring(1);
 }
-
-MeasureSystemUITest.java
-
-public void test_format()
-{
-    assertEquals("1 Mile 3 Yard 4 Inch", ui.format(asList(1, 3, 0, 4)));
-    assertEquals("2 Feet 0 Inch", ui.format(asList(0, 0, 2, 0)));
-}
 ```
 
 ### 5.3.5 add
-```java
-MeasureSystemUI.java
-
-public String add(String quantity1, String quantity2)
-{
-    return format(ms.add(parseQuantity(quantity1), parseQuantity(quantity2)));
-}
-
 MeasureSystemUITest.java
-
+```java
 public void test_add()
 {
     assertEquals("2 Feet 0 Inch", ui.add("13 Inch", "11 Inch"));
@@ -1264,18 +1272,17 @@ public void test_add()
 }
 ```
 
-### 5.3.6 baseFormat
-```java
 MeasureSystemUI.java
-
-public String baseFormat(List<Integer> quantityVec)
+```java
+public String add(String quantity1, String quantity2)
 {
-    int basedValue = ms.base(quantityVec);
-    return String.join(" ", String.valueOf(basedValue), sysUnits.get(sysUnits.size() - 1));
+    return format(ms.add(parseQuantity(quantity1), parseQuantity(quantity2)));
 }
+```
 
+### 5.3.6 baseFormat
 MeasureSystemUITest.java
-
+```java
 public void test_baseFormat()
 {
     assertEquals("63472 Inch", ui.baseFormat(asList(1, 3, 0, 4)));
@@ -1283,17 +1290,18 @@ public void test_baseFormat()
 }
 ```
 
-### 5.3.7 scale (Homework)
-```java
 MeasureSystemUI.java
-
-public String scale(String c, String quantity)
+```java
+public String baseFormat(List<Integer> quantityVec)
 {
-    return format(ms.scale(Integer.parseInt(c), parseQuantity(quantity)));
+    int basedValue = ms.base(quantityVec);
+    return String.join(" ", String.valueOf(basedValue), sysUnits.get(sysUnits.size() - 1));
 }
+```
 
+### 5.3.7 scale (Homework)
 MeasureSystemUITest.java
-
+```java
 public void test_scale()
 {
     assertEquals("6 Yard 0 Inch", ui.scale("2", "2 Yard 3 Feet"));
@@ -1301,10 +1309,18 @@ public void test_scale()
 }
 ```
 
-## 5.4 User
-```java
 MeasureSystemUI.java
+```java
 
+public String scale(String c, String quantity)
+{
+    return format(ms.scale(Integer.parseInt(c), parseQuantity(quantity)));
+}
+```
+
+## 5.4 User
+MeasureSystemUI.java
+```java
 public static void main(String[] args)
 {
     MeasureSystemUI impLen = new MeasureSystemUI("Imperial Length", "Mile 1760 Yard 3 Feet 12 Inch");
@@ -1338,15 +1354,15 @@ public static void main(String[] args)
 ## 6.1 What is Design?
 **设计**就是把问题变成可计算的。
 
-![Design computable](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_computable.jpg)
+![design computable](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_computable.jpg)
 
 ## 6.2 What is Good Design?
 设计出的计算模型所提供的语义和问题领域的根本需求是否匹配，匹配就是**好的设计**，不匹配就是不好的设计。
 
-![Good design](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/good_design.jpg)
+![good design](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/good_design.jpg)
 
 ## 6.3 How to do Design?
-![How to do design](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/how_to_do_design.jpg)
+![how to do design](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/how_to_do_design.jpg)
 
 * 对问题领域进行深入分析，发现问题领域的核心需求；
 * 通过核心需求驱动出计算模型和语义；
@@ -1357,17 +1373,15 @@ public static void main(String[] args)
 这就是DSL！这才是DSL！
 
 ## 6.4 What is Programming?
-* “编程”不过是在某个计算模型上用某种语言去表达计算。  
-  用DSL编程不过是在问题领域的计算模型上用DSL来表达计算。
-* 计算模型是相应领域中的“通用机器”。  
-  问题领域的计算模型是问题领域的通用机器。
-* 编程语言不过是描述计算机器的一种方法。  
-  DSL描述的是DSL语言的计算机器。
-* 程序是对特定机器的描述，这个特定机器可以被通用机器仿真。
-  用DSL程序实现了问题领域中的某个功能，这个DSL程序就是对这个功能(特定机器)的描述。
+|                                      |                                      |
+|:-------------------------------------|:-------------------------------------|
+|“编程”不过是在某个计算模型上用某种语言去表达计算。|用DSL编程不过是在问题领域的计算模型上用DSL来表达计算。|
+|计算模型是相应领域中的“通用机器”。|问题领域的计算模型是问题领域的通用机器。|
+|编程语言不过是描述计算机器的一种方法。|DSL描述的是DSL语言的计算机器。|
+|程序是对特定机器的描述，这个特定机器可以被通用机器仿真。|用DSL程序实现了问题领域中的某个功能，这个DSL程序就是对这个功能(特定机器)的描述。|
 
 ## 6.5 Design & Programming
-![Design and programming](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_and_programming.jpg)
+![design and programming](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_and_programming.jpg)
 
 * 从问题领域导出核心需求，得到领域的计算模型(通用计算机器)，在上面可以包装一个DSL语言或者数据或者API，基于这些开发程序和应用。
 * 领域的计算模型和通用语言的计算模型之间存在鸿沟，可以用解释器或者编译器来填补。
@@ -1406,7 +1420,7 @@ No shortcuts.
 ```
 提示：这里会用到向量的标量乘法(scale)，公式如下：
 
-![Vector scale](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/vector_scale.jpg)
+![vector scale](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/vector_scale.jpg)
 
 其中，c为任意常数。
 

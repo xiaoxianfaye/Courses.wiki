@@ -2,6 +2,7 @@
 求任意n个自然数的最大公因数和最小公倍数。这个题目来自于小学四年级奥数。
 
 数学求解步骤是：
+
 * 将n个自然数逐个分解质因数；
 * 从这n个自然数的质因数中取出**共同**质因数，将这些质因数的**最小**次幂运算的结果乘起来得到这n个自然数的**最大公因数**；
 * 从这n个自然数的质因数中取出**所有不重复的**质因数，将这些质因数的**最大**次幂运算的结果乘起来得到这n个自然数的**最小公倍数**。
@@ -17,7 +18,6 @@
 下面以三个自然数“90、420、9450”为例，求出它们的最大公因数(GCD: Greatest Common Divisor)和最小公倍数(LCM: Least Common Multiple)。
 
 1. 将n个自然数逐个分解质因数
-
 ```
 90   = 2*3*3*5       = 2*(3^2)*5 
 420  = 2*2*3*5*7     = (2^2)*3*5*7    
@@ -62,7 +62,7 @@
 ## 4.1 Computing
 **设计**就是把问题变成可计算的。这个问题的可计算化比较简单。输入一组自然数，输出它们的最大公因数**或/和**最小公倍数。“或/和”在这里并不重要，先“或”，再“和”也很容易。
 
-![Design computing](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20GCD%20%26%20LCM%20of%20Natural%20Numbers/Images/design_computing.jpg)
+![design computing](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20GCD%20%26%20LCM%20of%20Natural%20Numbers/Images/design_computing.jpg)
 
 形式化地表达如下：
 ```
@@ -81,6 +81,7 @@ lcm: [90, 420, 9450] -> 18900
 
 ## 4.2 Core Concepts
 **核心概念**包括：
+
 * Prime factor (质因数)
 * Operations around the prime factor (围绕质因数有以下操作)：
     * Prime factorize (质因数分解) 
@@ -93,6 +94,7 @@ lcm: [90, 420, 9450] -> 18900
 
 ## 4.3 Semantics and Formalization
 **设计**或者说**建模**，一般分为两个步骤：
+
 1. 找到合适的同构语义领域；
 2. 用同构语义领域的语言精确地形式化地表达语义。
 
@@ -111,6 +113,7 @@ unified_proc: (gcd|lcm, [number]) -> result
 ```
 
 Main Steps of Unified Process (**统一过程**的主要步骤)：
+
 1. Prime factorize (质因数分解)
 2. Extract prime factors according to the specification (按规格说明提取质因数)
 3. Extract powers of the extracted prime factors according to the specification (按规格说明提取这些质因数的幂)
@@ -241,8 +244,7 @@ product_powers: [{pf, p}] -> result
 ```
 
 ## 4.4 Summary
-
-![Design unified process](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20GCD%20%26%20LCM%20of%20Natural%20Numbers/Images/design_unified_process.jpg)
+![design unified process](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20GCD%20%26%20LCM%20of%20Natural%20Numbers/Images/design_unified_process.jpg)
 
 # 5 Implementation
 **实现**：选择实现技术把逻辑框架的软件模型实现出来。
@@ -265,7 +267,6 @@ spec() ->
 
 ### 5.2.1 Unified Process Framework
 先把**统一过程**的框架写出来，再逐一实现框架中的具体步骤。
-
 ```erlang
 %% Unified Process
 unified_proc(SolutionType, Ns) ->
@@ -295,7 +296,6 @@ test_extract_spec_items() ->
 
 ### 5.2.3 Prime Factorize
 在Erlang中，没有**集合(set)**这种数据结构，在这里可以用List，可以满足语义要求。
-
 ```erlang
 % Prime Factorize
 prime_factorize_list(Ns) ->
@@ -375,7 +375,6 @@ test_prime_factorize_list() ->
 
 ### 5.2.4 Extract Prime Factors According to the Specification
 Erlang没有专门的集合操作的工具库，需要我们打造自己的工具箱。
-
 ```erlang
 % Extract Prime Factors According to the Specification
 extract_prime_factors(common, ListOfPfs) ->
@@ -570,15 +569,15 @@ switch/case一般会认为是一种bad smell，但switch/case并不总是魔鬼�
 ## 6.3 What is Design?
 **设计**就是把问题变成可计算的。
 
-![Design computable](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_computable.jpg)
+![design computable](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_computable.jpg)
 
 ## 6.4 What is Good Design?
 设计出的计算模型所提供的语义和问题领域的根本需求是否匹配，匹配就是**好的设计**，不匹配就是不好的设计。
 
-![Good design](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/good_design.jpg)
+![good design](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/good_design.jpg)
 
 ## 6.5 How to do Design?
-![How to do design](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/how_to_do_design.jpg)
+![how to do design](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/how_to_do_design.jpg)
 
 * 对问题领域进行深入分析，发现问题领域的核心需求；
 * 通过核心需求驱动出计算模型和语义；
@@ -599,7 +598,7 @@ switch/case一般会认为是一种bad smell，但switch/case并不总是魔鬼�
   用DSL程序实现了问题领域中的某个功能，这个DSL程序就是对这个功能(特定机器)的描述。
 
 ## 6.6 Design & Programming
-![Design and programming](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_and_programming.jpg)
+![design and programming](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_and_programming.jpg)
 
 * 从问题领域导出核心需求，得到领域的计算模型(通用计算机器)，在上面可以包装一个DSL语言或者数据或者API，基于这些开发程序和应用。
 * 领域的计算模型和通用语言的计算模型之间存在鸿沟，可以用解释器或者编译器来填补。
@@ -620,7 +619,7 @@ No shortcuts.
 
 **Solving Problem with Design, Not with the implementation language construction.**
 
-在前面的语义实现里，Spec是用我们自己设计的DSL写的程序，Interpreter是我们自己写的解释器，解释执行Spec。没有用到Erlang语言的函数式编程等高级特性，只用了最基本的语言特性。
+在前面的语义实现里，Specification是用我们自己设计的DSL写的程序，Interpreter是我们自己写的解释器，解释执行Specification。没有用到Erlang语言的函数式编程等高级特性，只用了最基本的语言特性。
 
 通过设计来解决问题，而不是用你选择的实现语言的构造来解决问题。先有设计，再选择合适的语言构造来表达，一定要强迫自己使用最简单的语言构造解决问题，除非实在没有办法，再选择高级的语言特性解决问题。
 
