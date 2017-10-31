@@ -56,7 +56,7 @@
 ### 3.2.3 If the Triangle is Moved or Rotated …
 如果把三角形移动或者旋转一下呢？
 
-![area triangle oordinate rotated](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/area_triangle_coordinate_rotated.jpg)
+![area triangle coordinate rotated](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/area_triangle_coordinate_rotated.jpg)
 
 ![area triangle rotated](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/area_triangle_rotated.jpg)
 
