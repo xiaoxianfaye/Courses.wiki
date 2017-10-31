@@ -416,13 +416,13 @@ FizzBuzzWhizz.java
             Optional<String> result1 = rule1.apply(n);
             if(!result1.isPresent())
             {
-                return result1;
+                return Optional.empty();
             }
             
             Optional<String> result2 = rule2.apply(n);
             if(!result2.isPresent())
             {
-                return result2;
+                return Optional.empty();
             }
             
             return Optional.of(result1.get() + result2.get());
@@ -481,7 +481,7 @@ FizzBuzzWhizz.java
     }
 ```
 
-如果不看类型，函数式实现方式里的specification和OO实现方式里的specification是一样的。
+如果不看类型，Functional实现方式里的specification和OO实现方式里的specification是一样的。
 
 ##### 1.3.2.1.5 Other Functions
 FizzBuzzWhizz.java
@@ -529,7 +529,7 @@ FizzBuzzWhizz.java
 # 3 Interpreter
 代码包路径：fayelab.ddd.fbwreloaded.interpreter
 
-## 3.1 Specification
+## 3.1 Review Specification
 ```java
     r1_3 = atom(times(3), toFizz());
     r1_5 = atom(times(5), toBuzz());
@@ -844,7 +844,7 @@ Interpreter.java
             case AND:
                 return applyAnd((And)rule.getData(), n);
             case OR:
-                return applyOr((Or)rule.getData(), n);
+                return applyOr((Or)rule.getData(), n);                
             default:
                 return Optional.empty();
         }
@@ -902,10 +902,8 @@ public class Interpreter
             case ATOM:
                 return applyAtom((Atom)rule.getData(), n);
             default:
-                break;
+                return Optional.empty();
         }
-        
-        return Optional.empty();
     }
 
     private static Optional<String> applyAtom(Atom atom, int n)
@@ -1008,10 +1006,8 @@ Interpreter.java
             case AND:
                 return applyAnd((And)rule.getData(), n);                
             default:
-                break;
+                return Optional.empty();
         }
-        
-        return Optional.empty();
     }
 
     private static Optional<String> applyAnd(And and, int n)
@@ -1076,10 +1072,8 @@ Interpreter.java
             case OR:
                 return applyOr((Or)rule.getData(), n);                
             default:
-                break;
+                return Optional.empty();
         }
-        
-        return Optional.empty();
     }
 
     private static Optional<String> applyOr(Or or, int n)
