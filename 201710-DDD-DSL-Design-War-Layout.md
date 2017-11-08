@@ -1455,6 +1455,7 @@ No shortcuts.
 实现“全局参数配置”功能的外观，如下图所示：  
 ![impl layout global param conf](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_global_param_conf.jpg)
 
+# 12 My Homework
 代码包路径：fayelab.ddd.layout.globalparamconf
 
 TestFrm类增加测试用例。
