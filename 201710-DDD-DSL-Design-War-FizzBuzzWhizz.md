@@ -209,16 +209,16 @@ r2 or r1_357 r1_35 r1_37 r1_57
 
 r3 atom contains 3 to_fizz
 
-rd atom always_true to_Str
+rd atom always_true to_str
 
 spec or r3 r2 r1 rd
 ```
 
-可以将这份Specification理解为一段代码，写这份Specification可以理解为是在编程。atom、and、or、times、contains、always_true、to_Fizz、to_Buzz、to_Whizz是我们专门为这个问题领域编写的特定语言(DSL)。我们针对这个问题领域编写DSL，并用DSL编程，和实现语言无关。
+可以将这份Specification理解为一段代码，写这份Specification可以理解为是在编程。atom、and、or、times、contains、always_true、to_fizz、to_buzz、to_whizz、to_str是我们专门为这个问题领域编写的特定语言(DSL)。我们针对这个问题领域编写DSL，并用DSL编程，和实现语言无关。
 
 可能有人会问用DSL编写的程序怎么运行呢？可以用实现语言写一个解析器，将程序转换为实现语言中的计算对象，再编写一个解释器或编译器执行这个程序即可。
 
-我们也可以提供一套API，不过就和实现语言相关了。以Java语言为例，atom、and、or、times、contains、always_true、to_Fizz、to_Buzz、to_Whizz都是API，用这些API编程写出的Specification如下：
+我们也可以提供一套API，不过就和实现语言相关了。以Java语言为例，atom、and、or、times、contains、alwaysTrue、toFizz、toBuzz、toWhizz、toStr都是API，用这些API编程写出的Specification如下：
 ```java
 public static Rule spec()
 {
@@ -331,23 +331,23 @@ public class TimesTest extends TestCase
 {
     public void test_times_3()
     {
-        Predication pred = new Times(3);
-        assertTrue(pred.predicate(6));
-        assertFalse(pred.predicate(5));
+        Predication times3 = new Times(3);
+        assertTrue(times3.predicate(6));
+        assertFalse(times3.predicate(5));
     }
     
     public void test_times_5()
     {
-        Predication pred = new Times(5);
-        assertTrue(pred.predicate(10));
-        assertFalse(pred.predicate(11));
+        Predication times5 = new Times(5);
+        assertTrue(times5.predicate(10));
+        assertFalse(times5.predicate(11));
     }
     
     public void test_times_7()
     {
-        Predication pred = new Times(7);
-        assertTrue(pred.predicate(14));
-        assertFalse(pred.predicate(15));
+        Predication times7 = new Times(7);
+        assertTrue(times7.predicate(14));
+        assertFalse(times7.predicate(15));
     }    
 }
 ```
@@ -392,8 +392,8 @@ public class ToFizzTest extends TestCase
 {
     public void test_toFizz()
     {
-        Action action = new ToFizz();
-        assertEquals("Fizz", action.act(3));
+        Action toFizz = new ToFizz();
+        assertEquals("Fizz", toFizz.act(3));
     }
 }
 ```
@@ -430,8 +430,8 @@ public class ToBuzzTest extends TestCase
 {
     public void test_toBuzz()
     {
-        Action action = new ToBuzz();
-        assertEquals("Buzz", action.act(5));
+        Action toBuzz = new ToBuzz();
+        assertEquals("Buzz", toBuzz.act(5));
     }
 }
 ```
@@ -458,8 +458,8 @@ public class ToWhizzTest extends TestCase
 {
     public void test_toWhizz()
     {
-        Action action = new ToWhizz();
-        assertEquals("Whizz", action.act(7));
+        Action toWhizz = new ToWhizz();
+        assertEquals("Whizz", toWhizz.act(7));
     }
 }
 ```
@@ -481,6 +481,8 @@ public class ToWhizz implements Action
 ### 5.1.3 Atom: r1_3 r1_5 r1_7
 #### 5.1.3.1 r1_3
 ##### 5.1.3.1.1 Coding
+这里之所以没有写专门的AtomTest、OrTest和AndTest等测试类，是因为后面还会有Rule 1、Rule 2和Specification等业务规则的测试，放在AtomTest、OrTest和AndTest都不合适，所以就都放在RuleTest测试类中了。这样做还有一个好处，重构后的checkResult不用重复出现在AtomTest、OrTest和AndTest中。
+
 RuleTest.java
 ```java
 package fayelab.ddd.fbw.original.rule;
@@ -571,7 +573,7 @@ public class Atom implements Rule
 1. RuleTest
    * 抽取checkResult()方法；
    * 新增SpecTool类，并在其中增加atom()、times()、toFizz()等静态工具方法。
-2. Result类中提供succeededResult()和failedResult()等静态工具方法，，且构造函数的访问属性改为private。
+2. Result类中提供succeededResult()和failedResult()等静态工具方法，且构造函数的访问属性改为private。
 3. Atom类改为调用Result类提供的静态方法。
 
 RuleTest.java
@@ -613,7 +615,7 @@ public class SpecTool
         return new ToFizz();
     }
     
-    public static Atom atom(Predication predication, Action action)
+    public static Rule atom(Predication predication, Action action)
     {
         return new Atom(predication, action);
     }
@@ -700,6 +702,7 @@ RuleTest.java
         Rule or_35 = or(r1_3, r1_5);
         checkResult(true, "Fizz", or_35.apply(6));
         checkResult(true, "Buzz", or_35.apply(10));
+        checkResult(true, "Fizz", or_35.apply(15));
         checkResult(false, "", or_35.apply(7));
     }
 ```
@@ -778,6 +781,8 @@ RuleTest.java
         Rule r1_5 = atom(times(5), toBuzz());
         
         Rule and_35 = and(r1_3, r1_5);
+        checkResult(false, "", and_35.apply(3));
+        checkResult(false, "", and_35.apply(5));
         checkResult(true, "FizzBuzz", and_35.apply(15));
         checkResult(false, "", and_35.apply(16));
     }
@@ -839,7 +844,10 @@ RuleTest.java
                       and(r1_3, r1_5),
                       and(r1_3, r1_7),
                       and(r1_5, r1_7));
-        checkResult(true, "FizzBuzzWhizz", r2.apply(105));
+        checkResult(false, "", r2.apply(3));
+        checkResult(false, "", r2.apply(5));
+        checkResult(false, "", r2.apply(7));
+        checkResult(true, "FizzBuzzWhizz", r2.apply(3*5*7));
         checkResult(false, "", r2.apply(104));
         checkResult(true, "FizzBuzz", r2.apply(15));
         checkResult(false, "", r2.apply(14));
@@ -875,14 +883,14 @@ public class ContainsTest extends TestCase
 {
     public void test_contains()
     {
-        Predication pred = new Contains(3);
-        assertTrue(pred.predicate(13));
-        assertTrue(pred.predicate(35));
-        assertTrue(pred.predicate(300));
-        assertFalse(pred.predicate(24));
+        Predication contains3 = new Contains(3);
+        assertTrue(contains3.predicate(13));
+        assertTrue(contains3.predicate(35));
+        assertTrue(contains3.predicate(300));
+        assertFalse(contains3.predicate(24));
         
-        Predication pred2 = contains(3);
-        assertTrue(pred2.predicate(13));
+        Predication contains3_t = contains(3);
+        assertTrue(contains3_t.predicate(13));
     }
 }
 ```
@@ -945,11 +953,13 @@ public class AlwaysTrueTest extends TestCase
 {
     public void test_alwaysTrue()
     {
-        Predication pred = new AlwaysTrue();
-        assertTrue(pred.predicate(4));
+        Predication alwaysTrue = new AlwaysTrue();
+        assertTrue(alwaysTrue.predicate(1));
+        assertTrue(alwaysTrue.predicate(3));
+        assertTrue(alwaysTrue.predicate(5));
         
-        Predication pred2 = alwaysTrue();
-        assertTrue(pred2.predicate(4));
+        Predication alwaysTrue_t = alwaysTrue();
+        assertTrue(alwaysTrue_t.predicate(1));
     }
 }
 ```
@@ -985,11 +995,12 @@ public class ToStrTest extends TestCase
 {
     public void test_toStr()
     {
-        Action action = new ToStr();
-        assertEquals("4", action.act(4));
+        Action toStr = new ToStr();
+        assertEquals("1", toStr.act(1));
+        assertEquals("10", toStr.act(10));
         
-        Action action2 = toStr();
-        assertEquals("4", action2.act(4));
+        Action toStr_t = toStr();
+        assertEquals("1", toStr_t.act(1));
     }
 }
 ```
@@ -1016,13 +1027,14 @@ public class ToStr implements Action
 }
 ```
 
-### 5.5.4 Atom: Defult Rule
+### 5.5.4 Atom: Default Rule
 RuleTest.java
 ```java
     public void test_default_rule()
     {
         Rule rd = atom(alwaysTrue(), toStr());
-        checkResult(true, "4", rd.apply(4));
+        checkResult(true, "1", rd.apply(1));
+        checkResult(true, "3", rd.apply(3));
     }
 ```
 
@@ -1064,48 +1076,63 @@ SpecTool.java
 ```
 
 ## 5.7 Test Suite
-action、predication包各自增加自己的Test Suite，最后再加一个总的Test Suite。
+action、predication、rule包各自增加自己的Test Suite，最后再加一个总的Test Suite。
 
-AllActionTests.java
+action.AllTests.java
 ```java
 package fayelab.ddd.fbw.original.action;
 
-public class AllActionTests
+public class AllTests
 {
     public static Test suite()
     {
-        TestSuite suite = new TestSuite(AllActionTests.class.getName());
+        TestSuite suite = new TestSuite(AllTests.class.getName());
         //$JUnit-BEGIN$
-        suite.addTestSuite(ToBuzzTest.class);
         suite.addTestSuite(ToFizzTest.class);
-        suite.addTestSuite(ToStrTest.class);
+        suite.addTestSuite(ToBuzzTest.class);
         suite.addTestSuite(ToWhizzTest.class);
+        suite.addTestSuite(ToStrTest.class);
         //$JUnit-END$
         return suite;
     }
 }
 ```
 
-AllPredicationTests.java
+predication.AllTests.java
 ```java
 package fayelab.ddd.fbw.original.predication;
 
-public class AllPredicationTests
+public class AllTests
 {
     public static Test suite()
     {
-        TestSuite suite = new TestSuite(AllPredicationTests.class.getName());
+        TestSuite suite = new TestSuite(AllTests.class.getName());
         //$JUnit-BEGIN$
-        suite.addTestSuite(AlwaysTrueTest.class);
-        suite.addTestSuite(ContainsTest.class);
         suite.addTestSuite(TimesTest.class);
+        suite.addTestSuite(ContainsTest.class);
+        suite.addTestSuite(AlwaysTrueTest.class);
         //$JUnit-END$
         return suite;
     }
 }
 ```
 
-AllTests.java
+rule.AllTests.java
+```java
+public class AllTests
+{
+    public static Test suite()
+    {
+        TestSuite suite = new TestSuite(AllTests.class.getName());
+        //$JUnit-BEGIN$
+        suite.addTestSuite(RuleTest.class);
+        //$JUnit-END$
+        return suite;
+    }
+}
+```
+
+fbw.AllTests.java
 ```java
 package fayelab.ddd.fbw.original;
 
@@ -1115,9 +1142,9 @@ public class AllTests
     {
         TestSuite suite = new TestSuite(AllTests.class.getName());
         //$JUnit-BEGIN$
-        suite.addTest(AllActionTests.suite());
-        suite.addTest(AllPredicationTests.suite());
-        suite.addTestSuite(RuleTest.class);
+        suite.addTest(fayelab.ddd.fbw.original.action.AllTests.suite());
+        suite.addTest(fayelab.ddd.fbw.original.predication.AllTests.suite());
+        suite.addTest(fayelab.ddd.fbw.original.rule.AllTests.suite());
         //$JUnit-END$
         return suite;
     }
@@ -1134,15 +1161,16 @@ public class FizzBuzzWhizz
 {
     public void run()
     {
+        Rule spec = spec();
         List<Result> results = IntStream.rangeClosed(1, 100)
-                                       .mapToObj(n -> spec().apply(n))
-                                       .collect(Collectors.toList());
+                                        .mapToObj(spec::apply)
+                                        .collect(Collectors.toList());
         output(results);
     }
     
     private void output(List<Result> results)
     {
-        results.stream().map(result -> result.getStr()).forEach(System.out::println);
+        results.stream().map(Result::getStr).forEach(System.out::println);
     }
 
     public static void main(String[] args)
@@ -1211,11 +1239,6 @@ No shortcuts.
 * 规则2增加：如果同时是三个特殊数的倍数，那么要说FizzBuzzWhizz，以此类推。如果同时是四个特殊数的倍数，那么要说FizzBuzzWhizzHazz。
 
 # 8 My Homework
-新增特殊数：8，除了以下规则有调整以外，题目中的其它内容不变：
-
-* 规则1增加：如果所报数字是第四个特殊数(8)的倍数，那么要说Hazz；
-* 规则2增加：如果同时是三个特殊数的倍数，那么要说FizzBuzzWhizz，以此类推。如果同时是四个特殊数的倍数，那么要说FizzBuzzWhizzHazz。
-
 做了两个版本，包路径如下：  
 直白的：fayelab.ddd.fbw.eight.straightforward  
 带组合计算的：fayelab.ddd.fbw.eight.combination
@@ -1230,16 +1253,16 @@ public class ToHazzTest extends TestCase
 {
     public void test_toHazz()
     {
-        Action action = new ToHazz();
-        assertEquals("Hazz", action.act(8));
+        Action toHazz = new ToHazz();
+        assertEquals("Hazz", toHazz.act(8));
         
-        Action action2 = toHazz();
-        assertEquals("Hazz", action2.act(8));
+        Action toHazz_t = toHazz();
+        assertEquals("Hazz", toHazz_t.act(8));
     }
 }
 ```
 
-AllActionTests.java
+action.AllTests.java
 ```java
 package fayelab.ddd.fbw.eight.action;
 
@@ -1247,12 +1270,12 @@ public class AllActionTests
 {
     public static Test suite()
     {
-        TestSuite suite = new TestSuite(AllActionTests.class.getName());
+        TestSuite suite = new TestSuite(AllTests.class.getName());
         //$JUnit-BEGIN$
-        suite.addTestSuite(ToBuzzTest.class);
         suite.addTestSuite(ToFizzTest.class);
-        suite.addTestSuite(ToStrTest.class);
+        suite.addTestSuite(ToBuzzTest.class);
         suite.addTestSuite(ToWhizzTest.class);
+        suite.addTestSuite(ToStrTest.class);
         suite.addTestSuite(ToHazzTest.class);
         //$JUnit-END$
         return suite;
@@ -1334,15 +1357,19 @@ RuleTest.java
                      and(r1_5, r1_8),
                      and(r1_7, r1_8));
         
-        checkResult(true, "FizzBuzzWhizzHazz", r2.apply(840));
+        checkResult(false, "", r2.apply(3));
+        checkResult(false, "", r2.apply(5));
+        checkResult(false, "", r2.apply(7));
+        checkResult(false, "", r2.apply(8));
+        checkResult(true, "FizzBuzzWhizzHazz", r2.apply(3*5*7*8));
         checkResult(false, "", r2.apply(841));
-        checkResult(true, "FizzBuzzWhizz", r2.apply(105));
+        checkResult(true, "FizzBuzzWhizz", r2.apply(3*5*7));
         checkResult(false, "", r2.apply(104));
-        checkResult(true, "FizzBuzzHazz", r2.apply(120));
+        checkResult(true, "FizzBuzzHazz", r2.apply(3*5*8));
         checkResult(false, "", r2.apply(121));
-        checkResult(true, "FizzWhizzHazz", r2.apply(168));
+        checkResult(true, "FizzWhizzHazz", r2.apply(3*7*8));
         checkResult(false, "", r2.apply(167));
-        checkResult(true, "BuzzWhizzHazz", r2.apply(280));
+        checkResult(true, "BuzzWhizzHazz", r2.apply(5*7*8));
         checkResult(false, "", r2.apply(281));
         checkResult(true, "FizzBuzz", r2.apply(15));
         checkResult(false, "", r2.apply(14));
@@ -1412,11 +1439,11 @@ RuleTest.java
         Rule spec = spec();
                 
         checkResult(true, "Fizz", spec.apply(35));
-        checkResult(true, "FizzBuzzWhizzHazz", spec.apply(840));
-        checkResult(true, "FizzBuzzWhizz", spec.apply(105));
-        checkResult(true, "FizzBuzzHazz", spec.apply(120));
-        checkResult(true, "FizzWhizzHazz", spec.apply(168));
-        checkResult(true, "BuzzWhizzHazz", spec.apply(280));
+        checkResult(true, "FizzBuzzWhizzHazz", spec.apply(3*5*7*8));
+        checkResult(true, "FizzBuzzWhizz", spec.apply(3*5*7));
+        checkResult(true, "FizzBuzzHazz", spec.apply(3*5*8));
+        checkResult(true, "FizzWhizzHazz", spec.apply(3*7*8));
+        checkResult(true, "BuzzWhizzHazz", spec.apply(5*7*8));
         checkResult(true, "FizzBuzz", spec.apply(15));
         checkResult(true, "FizzWhizz", spec.apply(21));
         checkResult(true, "FizzHazz", spec.apply(24));
@@ -1514,15 +1541,15 @@ public class ListToolTest extends TestCase
 }
 ```
 
-AllTests.java
+fbw.AllTests.java
 ```java
     public static Test suite()
     {
         TestSuite suite = new TestSuite(AllTests.class.getName());
         //$JUnit-BEGIN$
-        suite.addTest(AllActionTests.suite());
-        suite.addTest(AllPredicationTests.suite());
-        suite.addTestSuite(RuleTest.class);
+        suite.addTest(fayelab.ddd.fbw.eight.combination.action.AllTests.suite());
+        suite.addTest(fayelab.ddd.fbw.eight.combination.predication.AllTests.suite());
+        suite.addTest(fayelab.ddd.fbw.eight.combination.rule.AllTests.suite());
         suite.addTestSuite(ListToolTest.class);
         //$JUnit-END$
         return suite;
@@ -1623,16 +1650,20 @@ RuleTest.java
                                                      combinate(atomRules, 2)));
 
         Rule r2 = or(lstOfRules.stream().map(rules -> and(rules)).collect(toList()));
-                
-        checkResult(true, "FizzBuzzWhizzHazz", r2.apply(840));
+        
+        checkResult(false, "", r2.apply(3));
+        checkResult(false, "", r2.apply(5));
+        checkResult(false, "", r2.apply(7));
+        checkResult(false, "", r2.apply(8));
+        checkResult(true, "FizzBuzzWhizzHazz", r2.apply(3*5*7*8));
         checkResult(false, "", r2.apply(841));
-        checkResult(true, "FizzBuzzWhizz", r2.apply(105));
+        checkResult(true, "FizzBuzzWhizz", r2.apply(3*5*7));
         checkResult(false, "", r2.apply(104));
-        checkResult(true, "FizzBuzzHazz", r2.apply(120));
+        checkResult(true, "FizzBuzzHazz", r2.apply(3*5*8));
         checkResult(false, "", r2.apply(121));
-        checkResult(true, "FizzWhizzHazz", r2.apply(168));
+        checkResult(true, "FizzWhizzHazz", r2.apply(3*7*8));
         checkResult(false, "", r2.apply(167));
-        checkResult(true, "BuzzWhizzHazz", r2.apply(280));
+        checkResult(true, "BuzzWhizzHazz", r2.apply(5*7*8));
         checkResult(false, "", r2.apply(281));
         checkResult(true, "FizzBuzz", r2.apply(15));
         checkResult(false, "", r2.apply(14));
