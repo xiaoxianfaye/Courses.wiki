@@ -330,6 +330,7 @@ FizzBuzzWhizzTest.java
         Function<Integer, Optional<String>> or_35 = or(r1_3, r1_5);
         assertEquals("Fizz", or_35.apply(6).get());
         assertEquals("Buzz", or_35.apply(10).get());
+        assertEquals("Fizz", or_35.apply(15).get());
         assertEquals(Optional.empty(), or_35.apply(7));
         
         Function<Integer, Optional<String>> or_357 = or3(r1_3, r1_5, r1_7);
@@ -390,6 +391,8 @@ FizzBuzzWhizzTest.java
         Function<Integer, Optional<String>> r1_7 = atom(times(7), toWhizz());
         
         Function<Integer, Optional<String>> and_35 = and(r1_3, r1_5);
+        assertEquals(Optional.empty(), and_35.apply(3));
+        assertEquals(Optional.empty(), and_35.apply(5));
         assertEquals("FizzBuzz", and_35.apply(15).get());
         assertEquals(Optional.empty(), and_35.apply(16));
         
@@ -402,7 +405,7 @@ FizzBuzzWhizzTest.java
         assertEquals(Optional.empty(), and_37.apply(36));
         
         Function<Integer, Optional<String>> and_357 = and3(r1_3, r1_5, r1_7);
-        assertEquals("FizzBuzzWhizz", and_357.apply(105).get());
+        assertEquals("FizzBuzzWhizz", and_357.apply(3*5*7).get());
         assertEquals(Optional.empty(), and_357.apply(104));
     }
 ```
@@ -488,15 +491,16 @@ FizzBuzzWhizz.java
 ```java
     public void run()
     {
-        List<String> results = IntStream.rangeClosed(1, 100)
-                                                  .mapToObj(n -> spec().apply(n).get())
+        Function<Integer, Optional<String>> spec = spec();   
+        List<Optional<String>> results = IntStream.rangeClosed(1, 100)
+                                                  .mapToObj(spec::apply)
                                                   .collect(Collectors.toList());
         output(results);
     }
     
-    private void output(List<String> results)
+    private void output(List<Optional<String>> results)
     {
-        results.stream().forEach(System.out::println);
+        results.stream().map(Optional::get).forEach(System.out::println);
     }
 
     public static void main(String[] args)
@@ -841,10 +845,10 @@ Interpreter.java
         {
             case ATOM:
                 return applyAtom((Atom)rule.getData(), n);
-            case AND:
-                return applyAnd((And)rule.getData(), n);
             case OR:
-                return applyOr((Or)rule.getData(), n);                
+                return applyOr((Or)rule.getData(), n);
+            case AND:
+                return applyAnd((And)rule.getData(), n);           
             default:
                 return Optional.empty();
         }
@@ -968,67 +972,7 @@ public class Interpreter
 }
 ```
 
-### 3.4.3 And
-InterpreterTest.java
-```java
-    public void test_and()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
-        
-        Rule and_35 = and(r1_3, r1_5);
-        assertEquals("FizzBuzz", interpret(and_35, 15).get());
-        assertEquals(Optional.empty(), interpret(and_35, 16));
-        
-        Rule and_37 = and(r1_3, r1_7);
-        assertEquals("FizzWhizz", interpret(and_37, 21).get());
-        assertEquals(Optional.empty(), interpret(and_37, 22));
-        
-        Rule and_57 = and(r1_5, r1_7);
-        assertEquals("BuzzWhizz", interpret(and_57, 35).get());
-        assertEquals(Optional.empty(), interpret(and_57, 36));
-                
-        Rule and_357 = and3(r1_3, r1_5, r1_7);
-        assertEquals("FizzBuzzWhizz", interpret(and_357, 105).get());
-        assertEquals(Optional.empty(), interpret(and_357, 104));
-    }
-```
-
-Interpreter.java
-```java
-    private static Optional<String> applyRule(Rule rule, int n)
-    {
-        switch(rule.getType())
-        {
-            case ATOM:
-                return applyAtom((Atom)rule.getData(), n);
-            case AND:
-                return applyAnd((And)rule.getData(), n);                
-            default:
-                return Optional.empty();
-        }
-    }
-
-    private static Optional<String> applyAnd(And and, int n)
-    {
-        Optional<String> result1 = applyRule(and.getRule1(), n);
-        if(!result1.isPresent())
-        {
-            return Optional.empty();
-        }
-        
-        Optional<String> result2 = applyRule(and.getRule2(), n);
-        if(!result2.isPresent())
-        {
-            return Optional.empty();
-        }
-        
-        return Optional.of(result1.get() + result2.get());
-    }
-```
-
-### 3.4.4 Or
+### 3.4.3 Or
 InterpreterTest.java
 ```java
     public void test_or()
@@ -1042,6 +986,7 @@ InterpreterTest.java
         Rule or_35 = or(r1_3, r1_5);
         assertEquals("Fizz", interpret(or_35, 6).get());
         assertEquals("Buzz", interpret(or_35, 10).get());
+        assertEquals("Fizz", interpret(or_35, 15).get());
         assertEquals(Optional.empty(), interpret(or_35, 7));
         
         Rule or_357 = or3(r1_3, r1_5, r1_7);
@@ -1067,8 +1012,6 @@ Interpreter.java
         {
             case ATOM:
                 return applyAtom((Atom)rule.getData(), n);
-            case AND:
-                return applyAnd((And)rule.getData(), n);
             case OR:
                 return applyOr((Or)rule.getData(), n);                
             default:
@@ -1088,6 +1031,70 @@ Interpreter.java
     }
 ```
 
+### 3.4.4 And
+InterpreterTest.java
+```java
+    public void test_and()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+        
+        Rule and_35 = and(r1_3, r1_5);
+        assertEquals(Optional.empty(), interpret(and_35, 3));
+        assertEquals(Optional.empty(), interpret(and_35, 5));
+        assertEquals("FizzBuzz", interpret(and_35, 15).get());
+        assertEquals(Optional.empty(), interpret(and_35, 16));
+        
+        Rule and_37 = and(r1_3, r1_7);
+        assertEquals("FizzWhizz", interpret(and_37, 21).get());
+        assertEquals(Optional.empty(), interpret(and_37, 22));
+        
+        Rule and_57 = and(r1_5, r1_7);
+        assertEquals("BuzzWhizz", interpret(and_57, 35).get());
+        assertEquals(Optional.empty(), interpret(and_57, 36));
+                
+        Rule and_357 = and3(r1_3, r1_5, r1_7);
+        assertEquals("FizzBuzzWhizz", interpret(and_357, 3*5*7).get());
+        assertEquals(Optional.empty(), interpret(and_357, 104));
+    }
+```
+
+Interpreter.java
+```java
+    private static Optional<String> applyRule(Rule rule, int n)
+    {
+        switch(rule.getType())
+        {
+            case ATOM:
+                return applyAtom((Atom)rule.getData(), n);
+            case OR:
+                return applyOr((Or)rule.getData(), n);                
+            case AND:
+                return applyAnd((And)rule.getData(), n);                
+            default:
+                return Optional.empty();
+        }
+    }
+
+    private static Optional<String> applyAnd(And and, int n)
+    {
+        Optional<String> result1 = applyRule(and.getRule1(), n);
+        if(!result1.isPresent())
+        {
+            return Optional.empty();
+        }
+        
+        Optional<String> result2 = applyRule(and.getRule2(), n);
+        if(!result2.isPresent())
+        {
+            return Optional.empty();
+        }
+        
+        return Optional.of(result1.get() + result2.get());
+    }
+```
+
 ### 3.4.5 FizzBuzzWhizz
 FizzBuzzWhizz.java
 ```java
@@ -1097,15 +1104,15 @@ public class FizzBuzzWhizz
 {
     public void run()
     {
-        List<String> results = IntStream.rangeClosed(1, 100)
-                                        .mapToObj(n -> interpret(spec(), n).get())
+        List<Optional<String>> results = IntStream.rangeClosed(1, 100)
+                                        .mapToObj(n -> interpret(spec(), n))
                                         .collect(Collectors.toList());
         output(results);
     }
     
-    private void output(List<String> results)
+    private void output(List<Optional<String>> results)
     {
-        results.stream().forEach(System.out::println);
+        results.stream().map(Optional::get).forEach(System.out::println);
     }
 
     public static void main(String[] args)
@@ -1201,8 +1208,9 @@ r2 or r1_357 r1_35 r1_37 r1_57
 r3 atom contains 3 to_fizz
 
 rd atom always_true to_str
-
-spec  or r3 r2 r1 rd 
+  
+ spec  or r3 r2 r1  rd  
+ 
 ```
 
 这套小语言的语法非常简单：
@@ -1229,33 +1237,6 @@ spec  or r3 r2 r1 rd
 
 InterpreterTest.java
 ```java
-    public void test_and()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
-        
-        Rule and_35 = and(r1_3, r1_5);
-        assertEquals("FizzBuzz", interpret(and_35, 15).get());
-        assertEquals(Optional.empty(), interpret(and_35, 16));
-        
-        Rule and_37 = and(r1_3, r1_7);
-        assertEquals("FizzWhizz", interpret(and_37, 21).get());
-        assertEquals(Optional.empty(), interpret(and_37, 22));
-        
-        Rule and_57 = and(r1_5, r1_7);
-        assertEquals("BuzzWhizz", interpret(and_57, 35).get());
-        assertEquals(Optional.empty(), interpret(and_57, 36));
-                
-        Rule and_357 = and(r1_3, r1_5, r1_7);
-        assertEquals("FizzBuzzWhizz", interpret(and_357, 105).get());
-        assertEquals(Optional.empty(), interpret(and_357, 104));
-        
-        Rule and_357_2 = and(asList(r1_3, r1_5, r1_7));
-        assertEquals("FizzBuzzWhizz", interpret(and_357_2, 105).get());
-        assertEquals(Optional.empty(), interpret(and_357_2, 104));
-    }
-    
     public void test_or()
     {
         Rule r1_3 = atom(times(3), toFizz());
@@ -1267,6 +1248,7 @@ InterpreterTest.java
         Rule or_35 = or(r1_3, r1_5);
         assertEquals("Fizz", interpret(or_35, 6).get());
         assertEquals("Buzz", interpret(or_35, 10).get());
+        assertEquals("Fizz", interpret(or_35, 15).get());
         assertEquals(Optional.empty(), interpret(or_35, 7));
         
         Rule or_357 = or(r1_3, r1_5, r1_7);
@@ -1287,6 +1269,35 @@ InterpreterTest.java
         assertEquals("Buzz", interpret(or_357d_2, 10).get());
         assertEquals("Whizz", interpret(or_357d_2, 14).get());
         assertEquals("13", interpret(or_357d_2, 13).get());
+    }
+
+    public void test_and()
+    {
+        Rule r1_3 = atom(times(3), toFizz());
+        Rule r1_5 = atom(times(5), toBuzz());
+        Rule r1_7 = atom(times(7), toWhizz());
+        
+        Rule and_35 = and(r1_3, r1_5);
+        assertEquals(Optional.empty(), interpret(and_35, 3));
+        assertEquals(Optional.empty(), interpret(and_35, 5));
+        assertEquals("FizzBuzz", interpret(and_35, 15).get());
+        assertEquals(Optional.empty(), interpret(and_35, 16));
+        
+        Rule and_37 = and(r1_3, r1_7);
+        assertEquals("FizzWhizz", interpret(and_37, 21).get());
+        assertEquals(Optional.empty(), interpret(and_37, 22));
+        
+        Rule and_57 = and(r1_5, r1_7);
+        assertEquals("BuzzWhizz", interpret(and_57, 35).get());
+        assertEquals(Optional.empty(), interpret(and_57, 36));
+                
+        Rule and_357 = and(r1_3, r1_5, r1_7);
+        assertEquals("FizzBuzzWhizz", interpret(and_357, 3*5*7).get());
+        assertEquals(Optional.empty(), interpret(and_357, 104));
+        
+        Rule and_357_2 = and(asList(r1_3, r1_5, r1_7));
+        assertEquals("FizzBuzzWhizz", interpret(and_357_2, 3*5*7).get());
+        assertEquals(Optional.empty(), interpret(and_357_2, 104));
     }
 ```
 
@@ -2755,6 +2766,7 @@ CompilerTest.java
         Function<Integer, Optional<String>> c_or_35 = compileOr((Or)or_35.getData());
         assertEquals("Fizz", c_or_35.apply(6).get());
         assertEquals("Buzz", c_or_35.apply(10).get());
+        assertEquals("Fizz", c_or_35.apply(15).get());
         assertEquals(Optional.empty(), c_or_35.apply(7));
         
         Rule or_357 = or(r1_3, r1_5, r1_7);
@@ -2866,12 +2878,14 @@ CompilerTest.java
     {
         Rule and_35 = and(r1_3, r1_5);
         Function<Integer, Optional<String>> c_and_35 = compileAnd((And)and_35.getData());
+        assertEquals(Optional.empty(), c_and_35.apply(3));
+        assertEquals(Optional.empty(), c_and_35.apply(5));
         assertEquals("FizzBuzz", c_and_35.apply(15).get());
         assertEquals(Optional.empty(), c_and_35.apply(16));
         
         Rule and_357 = and(r1_3, r1_5, r1_7);
         Function<Integer, Optional<String>> c_and_357 = compileAnd((And)and_357.getData());
-        assertEquals("FizzBuzzWhizz", c_and_357.apply(105).get());
+        assertEquals("FizzBuzzWhizz", c_and_357.apply(3*5*7).get());
         assertEquals(Optional.empty(), c_and_357.apply(104));
     }
 ```
@@ -2997,19 +3011,19 @@ public class FizzBuzzWhizz
 另外，这一层不需要SpecTool。
 
 ##### 4.3.2.1.1 Compiled OO Predication
-AllOOPredicationTests.java
+predication.AllTests.java
 ```java
 package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.predication;
 
-public class AllOOPredicationTests
+public class AllTests
 {
     public static Test suite()
     {
-        TestSuite suite = new TestSuite(AllOOPredicationTests.class.getName());
+        TestSuite suite = new TestSuite(AllTests.class.getName());
         //$JUnit-BEGIN$
-        suite.addTestSuite(OOAlwaysTrueTest.class);
-        suite.addTestSuite(OOContainsTest.class);
         suite.addTestSuite(OOTimesTest.class);
+        suite.addTestSuite(OOContainsTest.class);
+        suite.addTestSuite(OOAlwaysTrueTest.class);
         //$JUnit-END$
         return suite;
     }
@@ -3034,24 +3048,24 @@ public class OOTimesTest extends TestCase
 {
     public void test_times_3()
     {
-        OOPredication pred = new OOTimes(3);
-        assertTrue(pred.predicate(6));
-        assertFalse(pred.predicate(5));
+        OOPredication times3 = new OOTimes(3);
+        assertTrue(times3.predicate(6));
+        assertFalse(times3.predicate(5));
     }
     
     public void test_times_5()
     {
-        OOPredication pred = new OOTimes(5);
-        assertTrue(pred.predicate(10));
-        assertFalse(pred.predicate(11));
+        OOPredication times5 = new OOTimes(5);
+        assertTrue(times5.predicate(10));
+        assertFalse(times5.predicate(11));
     }
     
     public void test_times_7()
     {
-        OOPredication pred = new OOTimes(7);
-        assertTrue(pred.predicate(14));
-        assertFalse(pred.predicate(15));
-    }    
+        OOPredication times7 = new OOTimes(7);
+        assertTrue(times7.predicate(14));
+        assertFalse(times7.predicate(15));
+    }
 }
 ```
 
@@ -3084,11 +3098,11 @@ public class OOContainsTest extends TestCase
 {
     public void test_contains()
     {
-        OOPredication pred = new OOContains(3);
-        assertTrue(pred.predicate(13));
-        assertTrue(pred.predicate(35));
-        assertTrue(pred.predicate(300));
-        assertFalse(pred.predicate(24));
+        OOPredication contains3 = new OOContains(3);
+        assertTrue(contains3.predicate(13));
+        assertTrue(contains3.predicate(35));
+        assertTrue(contains3.predicate(300));
+        assertFalse(contains3.predicate(24));
     }
 }
 ```
@@ -3126,8 +3140,10 @@ public class OOAlwaysTrueTest extends TestCase
 {
     public void test_alwaysTrue()
     {
-        OOPredication pred = new OOAlwaysTrue();
-        assertTrue(pred.predicate(4));
+        OOPredication alwaysTrue = new OOAlwaysTrue();
+        assertTrue(alwaysTrue.predicate(1));
+        assertTrue(alwaysTrue.predicate(3));
+        assertTrue(alwaysTrue.predicate(5));
     }
 }
 
@@ -3148,7 +3164,7 @@ public class OOAlwaysTrue implements OOPredication
 ```
 
 ##### 4.3.2.1.2 Compiled OO Action
-AllOOActionTests.java
+action.AllTests.java
 ```java
 package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.action;
 
@@ -3156,12 +3172,12 @@ public class AllOOActionTests
 {
     public static Test suite()
     {
-        TestSuite suite = new TestSuite(AllOOActionTests.class.getName());
+        TestSuite suite = new TestSuite(AllTests.class.getName());
         //$JUnit-BEGIN$
-        suite.addTestSuite(OOToBuzzTest.class);
         suite.addTestSuite(OOToFizzTest.class);
-        suite.addTestSuite(OOToStrTest.class);
+        suite.addTestSuite(OOToBuzzTest.class);
         suite.addTestSuite(OOToWhizzTest.class);
+        suite.addTestSuite(OOToStrTest.class);
         //$JUnit-END$
         return suite;
     }
@@ -3186,8 +3202,8 @@ public class OOToFizzTest extends TestCase
 {
     public void test_toFizz()
     {
-        OOAction action = new OOToFizz();
-        assertEquals("Fizz", action.act(3));
+        OOAction toFizz = new OOToFizz();
+        assertEquals("Fizz", toFizz.act(3));
     }
 }
 ```
@@ -3214,8 +3230,8 @@ public class OOToBuzzTest extends TestCase
 {
     public void test_toBuzz()
     {
-        OOAction action = new OOToBuzz();
-        assertEquals("Buzz", action.act(5));
+        OOAction toBuzz = new OOToBuzz();
+        assertEquals("Buzz", toBuzz.act(5));
     }
 }
 ```
@@ -3242,8 +3258,8 @@ public class OOToWhizzTest extends TestCase
 {
     public void test_toWhizz()
     {
-        OOAction action = new OOToWhizz();
-        assertEquals("Whizz", action.act(7));
+        OOAction toWhizz = new OOToWhizz();
+        assertEquals("Whizz", toWhizz.act(7));
     }
 }
 ```
@@ -3270,8 +3286,9 @@ public class OOToStrTest extends TestCase
 {
     public void test_toStr()
     {
-        OOAction action = new OOToStr();
-        assertEquals("4", action.act(4));
+        OOAction toStr = new OOToStr();
+        assertEquals("1", toStr.act(1));
+        assertEquals("10", toStr.act(10));
     }
 }
 ```
@@ -3291,6 +3308,23 @@ public class OOToStr implements OOAction
 ```
 
 ##### 4.3.2.1.3 Compiled OO Rule
+rule.AllTests.java
+```java
+package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.rule;
+
+public class AllTests
+{
+    public static Test suite()
+    {
+        TestSuite suite = new TestSuite(AllTests.class.getName());
+        //$JUnit-BEGIN$
+        suite.addTestSuite(OORuleTest.class);
+        //$JUnit-END$
+        return suite;
+    }
+}
+```
+
 OORuleTest.java
 ```java
 package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.rule;
@@ -3326,6 +3360,7 @@ public class OORuleTest extends TestCase
         OORule or_35 = new OOOr(r1_3, r1_5);
         assertEquals(Optional.of("Fizz"), or_35.apply(6));
         assertEquals(Optional.of("Buzz"), or_35.apply(10));
+        assertEquals(Optional.of("Fizz"), or_35.apply(15));
         assertEquals(Optional.empty(), or_35.apply(7));
     }
 
@@ -3348,6 +3383,8 @@ public class OORuleTest extends TestCase
         OORule r1_5 = new OOAtom(new OOTimes(5), new OOToBuzz());
         
         OORule and_35 = new OOAnd(r1_3, r1_5);
+        assertEquals(Optional.empty(), and_35.apply(3));
+        assertEquals(Optional.empty(), and_35.apply(5));
         assertEquals(Optional.of("FizzBuzz"), and_35.apply(15));
         assertEquals(Optional.empty(), and_35.apply(16));
     }
@@ -3362,7 +3399,10 @@ public class OORuleTest extends TestCase
                              new OOOr(new OOAnd(r1_3, r1_5),
                                       new OOOr(new OOAnd(r1_3, r1_7),
                                                new OOAnd(r1_5, r1_7))));
-        assertEquals(Optional.of("FizzBuzzWhizz"), r2.apply(105));
+        assertEquals(Optional.empty(), r2.apply(3));
+        assertEquals(Optional.empty(), r2.apply(5));
+        assertEquals(Optional.empty(), r2.apply(7)); 
+        assertEquals(Optional.of("FizzBuzzWhizz"), r2.apply(3*5*7));
         assertEquals(Optional.empty(), r2.apply(104));
         assertEquals(Optional.of("FizzBuzz"), r2.apply(15));
         assertEquals(Optional.empty(),  r2.apply(14));
@@ -3384,7 +3424,8 @@ public class OORuleTest extends TestCase
     public void test_default_rule()
     {
         OORule rd = new OOAtom(new OOAlwaysTrue(), new OOToStr());
-        assertEquals(Optional.of("4"), rd.apply(4));
+        assertEquals(Optional.of("1"), rd.apply(1));
+        assertEquals(Optional.of("3"), rd.apply(3));
     }
 }
 ```
@@ -3649,6 +3690,7 @@ CompilerTest.java
         OORule o_or_35 = compileOr((Or)or_35.getData());
         assertEquals("Fizz", o_or_35.apply(6).get());
         assertEquals("Buzz", o_or_35.apply(10).get());
+        assertEquals("Fizz", o_or_35.apply(15).get());
         assertEquals(Optional.empty(), o_or_35.apply(7));
         
         Rule or_357 = or(r1_3, r1_5, r1_7);
@@ -3691,12 +3733,14 @@ CompilerTest.java
     {
         Rule and_35 = and(r1_3, r1_5);
         OORule o_and_35 = compileAnd((And)and_35.getData());
+        assertEquals(Optional.empty(), o_and_35.apply(3));
+        assertEquals(Optional.empty(), o_and_35.apply(5));
         assertEquals("FizzBuzz", o_and_35.apply(15).get());
         assertEquals(Optional.empty(), o_and_35.apply(16));
         
         Rule and_357 = and(r1_3, r1_5, r1_7);
         OORule o_and_357 = compileAnd((And)and_357.getData());
-        assertEquals("FizzBuzzWhizz", o_and_357.apply(105).get());
+        assertEquals("FizzBuzzWhizz", o_and_357.apply(3*5*7).get());
         assertEquals(Optional.empty(), o_and_357.apply(104));
     }
 ```
@@ -3747,7 +3791,7 @@ public class AllTests
     {
         TestSuite suite = new TestSuite(AllTests.class.getName());
         //$JUnit-BEGIN$
-        suite.addTest(AllCompiledOOTests.suite());
+        suite.addTest(fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.AllTests.suite());
         suite.addTestSuite(CompilerTest.class);
         suite.addTestSuite(ParserTest.class);
         suite.addTestSuite(RuleDescToolTest.class);
