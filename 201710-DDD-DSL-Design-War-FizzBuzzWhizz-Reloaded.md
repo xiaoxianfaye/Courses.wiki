@@ -1310,7 +1310,7 @@ SpecTool.java
     
     public static Rule or(List<Rule> rules)
     {
-        return combine(rules, (rule1, rule2) -> or(rule1, rule2));
+        return combine(rules, SpecTool::or);
     }
     
     public static Rule and(Rule...rules)
@@ -1320,7 +1320,7 @@ SpecTool.java
     
     public static Rule and(List<Rule> rules)
     {
-        return combine(rules, (rule1, rule2) -> and(rule1, rule2));
+        return combine(rules, SpecTool::and);
     }
 
     private static Rule combine(List<Rule> rules, BiFunction<Rule, Rule, Rule> biCombine)
@@ -1330,9 +1330,7 @@ SpecTool.java
             return rules.get(0);
         }
         
-        List<Rule> newRules = new ArrayList<>(rules);
-        Rule firstRule = newRules.remove(0);
-        return biCombine.apply(firstRule, combine(newRules, biCombine));
+        return biCombine.apply(rules.get(0), combine(rules.subList(1, rules.size()), biCombine));
     }
 
     public static Rule spec()
@@ -1647,9 +1645,10 @@ public class Parser
     
     static List<List<String>> tokenize(List<String> ruleDescs)
     {        
-        return ruleDescs.stream().filter(line -> isNotBlank(line))
-                             .map(line -> asList(normalize(line).split(DELIMETER)))
-                             .collect(toList());
+        return ruleDescs.stream()
+                        .filter(line -> isNotBlank(line))
+                        .map(line -> asList(normalize(line).split(DELIMETER)))
+                        .collect(toList());
     }
 
     static boolean isNotBlank(String line)
@@ -1709,14 +1708,14 @@ ParserTest.java
 
 Parser.java
 ```java
-    private static Map<String, BiFunction<String, String, Predication>> predicationTypeAndFuncMap = null;
+    private static Map<String, Function<String, Predication>> predicationTypeAndFuncMap = null;
     
     static
     {
         predicationTypeAndFuncMap = new HashMap<>();
-        predicationTypeAndFuncMap.put("times", (type, param) -> times(Integer.parseInt(param)));
-        predicationTypeAndFuncMap.put("contains", (type, param) -> contains(Integer.parseInt(param)));
-        predicationTypeAndFuncMap.put("always_true", (type, param) -> alwaysTrue());
+        predicationTypeAndFuncMap.put("times", param -> times(Integer.parseInt(param)));
+        predicationTypeAndFuncMap.put("contains", param -> contains(Integer.parseInt(param)));
+        predicationTypeAndFuncMap.put("always_true", param -> alwaysTrue());
     }
     
     private static Map<String, Supplier<Action>> actionTypeAndFuncMap = null;
@@ -1724,10 +1723,10 @@ Parser.java
     static
     {
         actionTypeAndFuncMap = new HashMap<>();
-        actionTypeAndFuncMap.put("to_fizz", () -> toFizz());
-        actionTypeAndFuncMap.put("to_buzz", () -> toBuzz());
-        actionTypeAndFuncMap.put("to_whizz", () -> toWhizz());
-        actionTypeAndFuncMap.put("to_str", () -> toStr());
+        actionTypeAndFuncMap.put("to_fizz", SpecTool::toFizz);
+        actionTypeAndFuncMap.put("to_buzz", SpecTool::toBuzz);
+        actionTypeAndFuncMap.put("to_whizz", SpecTool::toWhizz);
+        actionTypeAndFuncMap.put("to_str", SpecTool::toStr);
     }
 
     static Rule parseAtom(List<String> ruleTokens)
@@ -1756,7 +1755,7 @@ Parser.java
     
     private static Predication parsePredication(String predicationType, String predicationParam)
     {
-        return predicationTypeAndFuncMap.get(predicationType).apply(predicationType, predicationParam);
+        return predicationTypeAndFuncMap.get(predicationType).apply(predicationParam);
     }
 
     private static Action parseAction(String actionType)
@@ -1790,8 +1789,9 @@ Parser.java
     {
         List<Rule> refRules = ruleTokens.subList(2, ruleTokens.size())
                                         .stream()
-                                        .map(name -> ruleNameAndRuleMap.get(name)).collect(toList());
-        return or(refRules);
+                                        .map(ruleNameAndRuleMap::get)
+                                        .collect(toList());
+        return refRules;
     }
 ```
 
@@ -1820,7 +1820,8 @@ Parser.java
     {
         List<Rule> refRules = ruleTokens.subList(2, ruleTokens.size())
                                         .stream()
-                                        .map(name -> ruleNameAndRuleMap.get(name)).collect(toList());
+                                        .map(ruleNameAndRuleMap::get)
+                                        .collect(toList());
         return and(refRules);
     }
 ```
@@ -1876,7 +1877,8 @@ Parser.java
     {
         List<Rule> refRules = ruleTokens.subList(2, ruleTokens.size())
                                         .stream()
-                                        .map(name -> ruleNameAndRuleMap.get(name)).collect(toList());
+                                        .map(ruleNameAndRuleMap::get)
+                                        .collect(toList());
         return refRules;
     }
 ```
@@ -2065,8 +2067,8 @@ Parser.java
     {
         ruleTypeAndFuncMap = new HashMap<>();
         ruleTypeAndFuncMap.put("atom", (ruleTokens, ruleNameAndRuleMap) -> parseAtom(ruleTokens));
-        ruleTypeAndFuncMap.put("or", (ruleTokens, ruleNameAndRuleMap) -> parseOr(ruleTokens, ruleNameAndRuleMap));
-        ruleTypeAndFuncMap.put("and", (ruleTokens, ruleNameAndRuleMap) -> parseAnd(ruleTokens, ruleNameAndRuleMap));
+        ruleTypeAndFuncMap.put("or", Parser::parseOr);
+        ruleTypeAndFuncMap.put("and", Parser::parseAnd);
     }
 
     static void parseRuleTokens(List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap)
@@ -2638,8 +2640,8 @@ public class Compiler
     static
     {
         predicationTypeAndFuncMap = new HashMap<>();
-        predicationTypeAndFuncMap.put(Predication.Type.TIMES, base -> times(base));
-        predicationTypeAndFuncMap.put(Predication.Type.CONTAINS, digit -> contains(digit));
+        predicationTypeAndFuncMap.put(Predication.Type.TIMES, Compiler::times);
+        predicationTypeAndFuncMap.put(Predication.Type.CONTAINS, Compiler::contains);
         predicationTypeAndFuncMap.put(Predication.Type.ALWAYSTRUE, any -> alwaysTrue());
     }
     
@@ -2689,10 +2691,10 @@ Compiler.java
     static
     {
         actionTypeAndFuncMap = new HashMap<>();
-        actionTypeAndFuncMap.put(Action.Type.TOFIZZ, () -> toFizz());
-        actionTypeAndFuncMap.put(Action.Type.TOBUZZ, () -> toBuzz());
-        actionTypeAndFuncMap.put(Action.Type.TOWHIZZ, () -> toWhizz());
-        actionTypeAndFuncMap.put(Action.Type.TOSTR, () -> toStr());
+        actionTypeAndFuncMap.put(Action.Type.TOFIZZ, Compiler::toFizz);
+        actionTypeAndFuncMap.put(Action.Type.TOBUZZ, Compiler::toBuzz);
+        actionTypeAndFuncMap.put(Action.Type.TOWHIZZ, Compiler::toWhizz);
+        actionTypeAndFuncMap.put(Action.Type.TOSTR, Compiler::toStr);
     }
 
     static Function<Integer, String> compileAction(Action action)
@@ -3569,8 +3571,8 @@ public class Compiler
     static
     {
         predicationTypeAndFuncMap = new HashMap<>();
-        predicationTypeAndFuncMap.put(Predication.Type.TIMES, base -> times(base));
-        predicationTypeAndFuncMap.put(Predication.Type.CONTAINS, digit -> contains(digit));
+        predicationTypeAndFuncMap.put(Predication.Type.TIMES, Compiler::times);
+        predicationTypeAndFuncMap.put(Predication.Type.CONTAINS, Compiler::contains);
         predicationTypeAndFuncMap.put(Predication.Type.ALWAYSTRUE, any -> alwaysTrue());
     }
     
@@ -3615,10 +3617,10 @@ Compiler.java
     static
     {
         actionTypeAndFuncMap = new HashMap<>();
-        actionTypeAndFuncMap.put(Action.Type.TOFIZZ, () -> toFizz());
-        actionTypeAndFuncMap.put(Action.Type.TOBUZZ, () -> toBuzz());
-        actionTypeAndFuncMap.put(Action.Type.TOWHIZZ, () -> toWhizz());
-        actionTypeAndFuncMap.put(Action.Type.TOSTR, () -> toStr());
+        actionTypeAndFuncMap.put(Action.Type.TOFIZZ, Compiler::toFizz);
+        actionTypeAndFuncMap.put(Action.Type.TOBUZZ, Compiler::toBuzz);
+        actionTypeAndFuncMap.put(Action.Type.TOWHIZZ, Compiler::toWhizz);
+        actionTypeAndFuncMap.put(Action.Type.TOSTR, Compiler::toStr);
     }
 
     static OOAction compileAction(Action action)
