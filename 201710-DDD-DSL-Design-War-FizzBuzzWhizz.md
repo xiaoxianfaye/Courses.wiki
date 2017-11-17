@@ -1393,16 +1393,9 @@ SpecTool类增加and4()、or(...)、or(List)方法。
         return or(asList(rules));
     }
     
-    public static Rule or(List<Rule> rules)
+    private static Rule or(List<Rule> rules)
     {
-        if(rules.size() == 1)
-        {
-            return rules.get(0);
-        }
-        
-        List<Rule> newRules = new ArrayList<>(rules);
-        Rule firstRule = newRules.remove(0);
-        return or(firstRule, or(newRules));
+        return rules.stream().reduce(Or::new).get();
     }
 
     public static Rule and4(Rule rule1, Rule rule2, Rule rule3, Rule rule4)
@@ -1611,7 +1604,7 @@ public class ListTool
 ```
 
 ### 8.2.2 Spec
-为了不区分and4、and4和and，SpecTool还要提供and(list)方法，为了跟or保持一致，也提供and(...)方法，并删除
+为了不区分and3、and4和and，SpecTool还要提供and(list)方法，为了跟or保持一致，也提供and(...)方法，并删除
 and3()和and4()方法。
 
 SpecTool.java
@@ -1623,14 +1616,7 @@ SpecTool.java
     
     public static Rule and(List<Rule> rules)
     {
-        if(rules.size() == 1)
-        {
-            return rules.get(0);
-        }
-        
-        List<Rule> newRules = new ArrayList<>(rules);
-        Rule firstRule = newRules.remove(0);
-        return and(firstRule, or(newRules));
+        return rules.stream().reduce(And::new).get();
     }
 ```
 
@@ -1705,27 +1691,20 @@ SpecTool.java
     }
 ```
 
-SpecTool中or(List)和and(List)有重复，通过函数式编程范式去重。
+SpecTool中or(List)和and(List)有重复，通过函数式编程范式消除重复。
 ```java
     public static Rule or(List<Rule> rules)
     {
-        return combine(rules, (rule1, rule2) -> or(rule1, rule2));
+        return combine(rules, Or::new);
     }
 
-    public static Rule and(Rule rule1, Rule rule2)
+    public static Rule and(List<Rule> rules)
     {
-        return new Rule(AND, new And(rule1, rule2));
+        return combine(rules, And::new);
     }
 
-    private static Rule combine(List<Rule> rules, BiFunction<Rule, Rule, Rule> biCombine)
+    private static Rule combine(List<Rule> rules, BinaryOperator<Rule> biCombine)
     {
-        if(rules.size() == 1)
-        {
-            return rules.get(0);
-        }
-        
-        List<Rule> newRules = new ArrayList<>(rules);
-        Rule firstRule = newRules.remove(0);
-        return biCombine.apply(firstRule, combine(newRules, biCombine));
+        return rules.stream().reduce(biCombine).get();
     }
 ```
