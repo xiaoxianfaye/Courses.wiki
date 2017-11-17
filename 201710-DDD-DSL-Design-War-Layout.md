@@ -3,11 +3,11 @@
 [https://www.ibm.com/developerworks/cn/java/j-lo-uidsl/](https://www.ibm.com/developerworks/cn/java/j-lo-uidsl/)
 
 # 2 Problem
-需求一：请先编写一个迷你计算器的外观程序，如图1所示。注意仅需要编写外观程序，不需要编写控件事件响应和具体计算逻辑。
+需求一：请先编写一个迷你计算器的外观程序，如下图所示。注意仅需要编写外观程序，不需要编写控件事件响应和具体计算逻辑。
 
 ![problem layout 1](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/problem_layout_1.jpg)
 
-需求二：请将所有数字以及操作按钮按照横向和纵向各2%进行留白，如图2所示：
+需求二：请将所有数字以及操作按钮按照横向和纵向各2%进行留白，如下图所示：
 
 ![problem layout 2](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/problem_layout_2.jpg)
 
@@ -377,7 +377,7 @@ public class Beside implements Component
 }
 ```
 
-我们用TDD实现Beside的业务逻辑，即左右两个Component各自对应的布局空间Rectangle是否正确。既然是测试环境，肯定不用真实的空间，用ComponentStub为Component接口打桩。
+我们用TDD实现Beside的业务逻辑，即左右两个Component各自对应的布局空间Rectangle是否正确。既然是测试环境，肯定不用真实的控件，用ComponentStub为Component接口打桩。
 
 BesideTest.java
 ```java
@@ -401,17 +401,17 @@ public class BesideTest extends TestCase
     
     public void test_at()
     {
-        beside.at(0, 0, 300, 60);
+        beside.at(20, 10, 300, 60);
         
-        checkRect(new int[]{0, 0, 240, 60}, left.getRect());
-        checkRect(new int[]{240, 0, 60, 60}, right.getRect());
+        checkRect(new int[]{20, 10, 240, 60}, left.getRect());
+        checkRect(new int[]{260, 10, 60, 60}, right.getRect());
     }
     
     public void test_in()
     {
         Container container = new Container();
         
-        beside.at(0, 0, 300, 60).in(container);
+        beside.in(container);
         
         assertSame(container, left.getContainer());
         assertSame(container, right.getContainer());
@@ -421,10 +421,8 @@ public class BesideTest extends TestCase
     {
         assertEquals(expected.length, actual.length);
         
-        for(int i = 0; i < expected.length; i++)
-        {
-            assertTrue(Math.abs(expected[i] - actual[i]) <= TOLERANCE);
-        }
+        assertTrue(IntStream.range(0, expected.length)
+                            .allMatch(idx -> Math.abs(expected[idx] - actual[idx]) <= TOLERANCE));
     }
 }
 ```
@@ -592,17 +590,17 @@ public class AboveTest extends TestCase
     
     public void test_at()
     {
-        above.at(0, 0, 300, 60);
+        above.at(20, 10, 300, 60);
         
-        checkRect(new int[]{0, 0, 300, 30}, up.getRect());
-        checkRect(new int[]{0, 30, 300, 30}, down.getRect());
+        checkRect(new int[]{20, 10, 300, 30}, up.getRect());
+        checkRect(new int[]{20, 40, 300, 30}, down.getRect());
     }
     
     public void test_in()
     {
         Container container = new Container();
         
-        above.at(0, 0, 300, 60).in(container);
+        above.in(container);
         
         assertSame(container, up.getContainer());
         assertSame(container, down.getContainer());
@@ -612,10 +610,8 @@ public class AboveTest extends TestCase
     {
         assertEquals(expected.length, actual.length);
         
-        for(int i = 0; i < expected.length; i++)
-        {
-            assertTrue(Math.abs(expected[i] - actual[i]) <= TOLERANCE);
-        }
+        assertTrue(IntStream.range(0, expected.length)
+                            .allMatch(idx -> Math.abs(expected[idx] - actual[idx]) <= TOLERANCE));
     }
 }
 ```
@@ -733,10 +729,8 @@ public class TestUtil
     {
         assertEquals(expected.length, actual.length);
         
-        for(int i = 0; i < expected.length; i++)
-        {
-            assertTrue(Math.abs(expected[i] - actual[i]) <= TOLERANCE);
-        }
+        assertTrue(IntStream.range(0, expected.length)
+                            .allMatch(idx -> Math.abs(expected[idx] - actual[idx]) <= TOLERANCE));
     }
 }
 ```
@@ -761,17 +755,17 @@ public class BesideTest extends TestCase
     
     public void test_at()
     {
-        beside.at(0, 0, 300, 60);
+        beside.at(20, 10, 300, 60);
         
-        checkRect(new int[]{0, 0, 240, 60}, left.getRect());
-        checkRect(new int[]{240, 0, 60, 60}, right.getRect());
+        checkRect(new int[]{20, 10, 240, 60}, left.getRect());
+        checkRect(new int[]{260, 10, 60, 60}, right.getRect());
     }
     
     public void test_in()
     {
         Container container = new Container();
         
-        beside.at(0, 0, 300, 60).in(container);
+        beside.in(container);
         
         assertSame(container, left.getContainer());
         assertSame(container, right.getContainer());
@@ -799,17 +793,17 @@ public class AboveTest extends TestCase
     
     public void test_at()
     {
-        above.at(0, 0, 300, 60);
+        above.at(20, 10, 300, 60);
         
-        checkRect(new int[]{0, 0, 300, 30}, up.getRect());
-        checkRect(new int[]{0, 30, 300, 30}, down.getRect());
+        checkRect(new int[]{20, 10, 300, 30}, up.getRect());
+        checkRect(new int[]{20, 40, 300, 30}, down.getRect());
     }
     
     public void test_in()
     {
         Container container = new Container();
         
-        above.at(0, 0, 300, 60).in(container);
+        above.in(container);
         
         assertSame(container, up.getContainer());
         assertSame(container, down.getContainer());
@@ -1022,27 +1016,12 @@ LayoutTool类新增hSeq()静态工具方法。
 ```java
     public static Component hSeq(Component...cmps)
     {
-        List<Component> cmpList = list(cmps);
-        
-        if(cmpList.size() == 1)
+        if(cmps.length == 1)
         {
-            return cmpList.get(0);
+            return cmps[0];
         }
         
-        float ratio = 1.0f / cmpList.size();
-        Component firstCmp = cmpList.get(0);
-        Component[] restCmps = array(cmpList.subList(1, cmpList.size()));
-        return beside(firstCmp, hSeq(restCmps), ratio);
-    }
-
-    private static List<Component> list(Component[] cmps)
-    {
-        return asList(cmps);
-    }
-    
-    private static Component[] array(List<Component> cmps)
-    {
-        return cmps.toArray(new Component[]{});
+        return beside(cmps[0], hSeq(Arrays.copyOfRange(cmps, 1, cmps.length)), 1.0f / cmps.length);
     }
 ```
 
@@ -1085,17 +1064,12 @@ LayoutTool类新增vSeq()静态工具方法。
 ```java
     public static Component vSeq(Component...cmps)
     {
-        List<Component> cmpList = list(cmps);
-        
-        if(cmpList.size() == 1)
+        if(cmps.length == 1)
         {
-            return cmpList.get(0);
+            return cmps[0];
         }
         
-        float ratio = 1.0f / cmpList.size();
-        Component firstCmp = cmpList.get(0);
-        Component[] restCmps = array(cmpList.subList(1, cmpList.size()));
-        return above(firstCmp, vSeq(restCmps), ratio);
+        return above(cmps[0], vSeq(Arrays.copyOfRange(cmps, 1, cmps.length)), 1.0f / cmps.length);
     }
 ```
 
@@ -1108,27 +1082,23 @@ LayoutTool类新增vSeq()静态工具方法。
 ```java
     public static Component hSeq(Component...cmps)
     {
-        return seq((cmp1, cmp2, ratio) -> beside(cmp1, cmp2, ratio), cmps);
+        return seq(LayoutTool::beside, cmps);
     }
     
     public static Component vSeq(Component...cmps)
     {
-        return seq((cmp1, cmp2, ratio) -> above(cmp1, cmp2, ratio), cmps);
+        return seq(LayoutTool::above, cmps);
     }
     
     private static Component seq(PositionLayout positionLayout, Component...cmps)
     {
-        List<Component> cmpList = list(cmps);
-        
-        if(cmpList.size() == 1)
+        if(cmps.length == 1)
         {
-            return cmpList.get(0);
+            return cmps[0];
         }
         
-        float ratio = 1.0f / cmpList.size();
-        Component firstCmp = cmpList.get(0);
-        Component[] restCmps = array(cmpList.subList(1, cmpList.size()));
-        return positionLayout.apply(firstCmp, seq(positionLayout, restCmps), ratio);
+        return positionLayout.apply(cmps[0], 
+                seq(positionLayout, Arrays.copyOfRange(cmps, 1, cmps.length)), 1.0f / cmps.length);
     }
     
     @FunctionalInterface
@@ -1149,8 +1119,7 @@ TestFrm类增加测试用例。
     {
         Component[] cmps = IntStream.rangeClosed(1, 11)
                                     .mapToObj(i -> button().title(String.valueOf(i)))
-                                    .collect(Collectors.toList())
-                                    .toArray(new Component[]{});
+                                    .toArray(Component[]::new);
                 
         block(cmps, 4, 3).at(0, 0, 545, 325).in(container);
     }
@@ -1179,8 +1148,10 @@ LayoutTool类新增block()静态工具方法。normalize()把一维组件列表�
     public static Component block(Component[] cmps, int rowNum, int colNum)
     {
         Collection<List<Component>> normalizedCmpList = normalize(rowNum, colNum, cmps);
-        List<Component> rows = normalizedCmpList.stream().map(rowCmps -> hSeq(array(rowCmps))).collect(toList());
-        return vSeq(array(rows));
+        Component[] rows = normalizedCmpList.stream()
+                                            .map(rowCmps -> hSeq(rowCmps.toArray(new Component[]{})))
+                                            .toArray(Component[]::new);
+        return vSeq(rows);
     }
 
     private static Collection<List<Component>> normalize(int rowNum, int colNum, Component[] cmps)
@@ -1188,19 +1159,17 @@ LayoutTool类新增block()静态工具方法。normalize()把一维组件列表�
         List<Component> cmpList = padding(rowNum, colNum, cmps);
       
         return IntStream.range(0, cmpList.size())
-                       .mapToObj(idx -> asList(idx, cmpList.get(idx)))
-                       .collect(groupingBy(idxAndCmp -> (Integer)idxAndCmp.get(0) / colNum, 
-                                mapping(idxAndCmp -> (Component)idxAndCmp.get(1), toList())))
-                       .values();
+                        .mapToObj(idx -> asList(idx, cmpList.get(idx)))
+                        .collect(groupingBy(idxAndCmp -> (Integer)idxAndCmp.get(0) / colNum, 
+                                            mapping(idxAndCmp -> (Component)idxAndCmp.get(1), toList())))
+                        .values();
     }
   
     private static List<Component> padding(int rowNum, int colNum, Component[] cmps)
     {
-        List<Component> cmpList = list(cmps);
-      
-        int paddingNum = rowNum * colNum - cmpList.size();
-        IntStream.range(0, paddingNum).forEach(i -> cmpList.add(empty()));
-        return cmpList;
+        int paddingNum = rowNum * colNum - cmps.length;
+        return Stream.concat(Stream.of(cmps), Collections.nCopies(paddingNum, empty()).stream())
+                     .collect(toList());
     }
 ```
 
@@ -1218,8 +1187,7 @@ TestFrm类增加测试用例。
     {
         Component[] cmps = IntStream.rangeClosed(1, 11)
                                     .mapToObj(i -> button().title(String.valueOf(i)))
-                                    .collect(Collectors.toList())
-                                    .toArray(new Component[]{});
+                                    .toArray(Component[]::new);
                 
         blockWithMargin(cmps, 4, 3, 0.1f, 0.1f).at(0, 0, 545, 325).in(container);
     }
@@ -1246,20 +1214,21 @@ TestFrm类增加测试用例。
 
 LayoutTool类新增blockWithMargin()静态工具方法。
 ```java
-    public static Component blockWithMargin(Component[] cmps, int rowNum, int colNum, float hRatio, float vRatio)
+    public static Component blockWithMargin(Component[] cmps, int rowNum, int colNum, 
+            float hRatio, float vRatio)
     {
-        List<Component> cmpList = list(cmps);
-        
-        List<Component> centeredCmpList = cmpList.stream().map(cmp -> center(cmp, hRatio, vRatio)).collect(toList());
-        
-        return block(array(centeredCmpList), rowNum, colNum);
+        return block(Stream.of(cmps)
+                           .map(cmp -> center(cmp, hRatio, vRatio))
+                           .toArray(Component[]::new), 
+                     rowNum, 
+                     colNum);
     }
 ```
 
 运行结果如下：  
 ![impl layout style blockwithmargin](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_style_blockwithmargin.jpg)
 
-# 9 Implementation - Mini-caculator
+# 9 Implementation - Mini-calculator
 我们来看一个稍微复杂一些的例子，我们将使用前面制作的一些布局样式构建一个迷你计算器的外观，如下图所示：
 
 ![design minicalc without margin](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_minicalc_without_margin.jpg)
