@@ -252,9 +252,9 @@ Lines           -> [['a', 'd', 'b'], ['a', 'c'], ['b', 'c'], ['c', 'd']]
 
 实现也应分层：
 
-* 用SetOp类来实现集合操作：subset、belong；
+* 用SetOp类来实现集合操作：subset；
 * 用Combinator(排列组合属于组合数学的范畴)来实现组合操作：combinate；
-* 用TriangleCounter来实现“数”和“三角形”。
+* 用TriangleCounter来实现“count”和“triangle”，以及支撑它们的connected、onALine和belong。
 
 ## 5.3 UI
 让用户以char List的形式输入所有点、以List嵌套char List的形式输入所有线，还是不太友好。
@@ -321,50 +321,27 @@ public class SetOp
 {
     public static <T> boolean subset(List<T> s1, List<T> s2)
     {
-        return s1.stream().allMatch(element1 -> s2.contains(element1));
+//        return s1.stream().allMatch(element1 -> s2.contains(element1));
+        return s2.containsAll(s1);
     }
 }
 ```
 
 ### 5.4.2 belong
-SetOpTest.java
-```java
-    public void test_belong()
-    {
-        assertTrue(belong(asList(2, 3), asList(asList(1, 2), asList(2, 3), asList(3, 4))));
-        assertFalse(belong(asList(2, 3), asList(asList(1, 2), asList(2, 4), asList(3, 4))));
-        
-        assertTrue(belong(asList('a', 'c', 'b'), asList(asList('a', 'c', 'b'), asList('c', 'd'))));
-        assertTrue(belong(asList('a', 'c'), asList(asList('a', 'c', 'b'), asList('c', 'd'))));
-        assertTrue(belong(asList('c', 'b'), asList(asList('a', 'c', 'b'), asList('c', 'd'))));
-        assertFalse(belong(asList('a', 'd'), asList(asList('a', 'c', 'b'), asList('c', 'd'))));
-        assertFalse(belong(asList('b', 'd'), asList(asList('a', 'c', 'b'), asList('c', 'd'))));
-    }
-```
-
-SetOp.java
-```java
-    public static <T> boolean belong(List<T> s, List<List<T>> sos)
-    {
-        return sos.stream().anyMatch(elementOfSos -> subset(s, elementOfSos));
-    }
-```
-
-### 5.4.3 connected
 TriangleCounterTest.java
 ```java
 package fayelab.ddd.trianglecounter.original;
 
 public class TriangleCounterTest extends TestCase
 {
-    public void test_connected()
+    public void test_belong()
     {
         List<List<Character>> lines = asList(asList('a', 'c', 'b'), asList('c', 'd'));
-        assertTrue(connected('a', 'c', lines));
-        assertTrue(connected('c', 'b', lines));
-        assertTrue(connected('c', 'd', lines));
-        assertFalse(connected('a', 'd', lines));
-        assertFalse(connected('b', 'd', lines));
+        assertTrue(belong(lines, 'a', 'c', 'b'));
+        assertTrue(belong(lines, 'a', 'c'));
+        assertTrue(belong(lines, 'c', 'b'));
+        assertFalse(belong(lines, 'a', 'd'));
+        assertFalse(belong(lines, 'b', 'd'));
     }
 }
 ```
@@ -375,11 +352,33 @@ package fayelab.ddd.trianglecounter.original;
 
 public class TriangleCounter
 {
-    static boolean connected(char p1, char p2, List<List<Character>> lines)
+    static boolean belong(List<List<Character>> lines, Character...points)
     {
-        return belong(asList(p1, p2), lines);
+        return lines.stream().anyMatch(line -> subset(asList(points), line));
     }
 }
+```
+
+### 5.4.3 connected
+TriangleCounterTest.java
+```java
+    public void test_connected()
+    {
+        List<List<Character>> lines = asList(asList('a', 'c', 'b'), asList('c', 'd'));
+        assertTrue(connected('a', 'c', lines));
+        assertTrue(connected('c', 'b', lines));
+        assertTrue(connected('c', 'd', lines));
+        assertFalse(connected('a', 'd', lines));
+        assertFalse(connected('b', 'd', lines));
+    }
+```
+
+TriangleCounter.java
+```java
+    static boolean connected(char p1, char p2, List<List<Character>> lines)
+    {
+        return belong(lines, p1, p2);
+    }
 ```
 
 ### 5.4.4 onALine
@@ -398,7 +397,7 @@ TriangleCounter.java
 ```java
     static boolean onALine(char p1, char p2, char p3, List<List<Character>> lines)
     {
-        return belong(asList(p1, p2, p3), lines);
+        return belong(lines, p1, p2, p3);
     }
 ```
 
@@ -431,7 +430,6 @@ TriangleCounter.java
 ```
 
 ## 5.5 Count
-
 根据设计，按以下顺序来实现：
 
 1. combinate
@@ -466,6 +464,33 @@ C(n, k) = C(n-1, k-1) + C(n-1, k)
 1. 选择特定的牌，从剩余的n-1张中选择k-1张的组合；
 2. 不选择特定的牌，从剩余的n-1张中选择k张的组合。
 
+再举一个例子，从集合{a, b, c, d, e}任取3个元素。
+
+分为“有a”和“无a”两种情况。
+
+* “有a”  
+从剩下的{b, c, d, e}中选取2个元素：  
+```
+{{b, c}, {b, d}, {b, e}, {c, d}, {c, e}, {d, e}}
+```
+
+再把a和这些集合分别合并：
+```
+{{a, b, c}, {a, b, d}, {a, b, e}, {a, c, d}, {a, c, e}, {a, d, e}}
+```
+
+* “无a”  
+从剩下的{b, c, d, e}中选取3个元素：
+```
+{{b, c, d}, {b, c, e}, {b, d, e}, {c, d, e}}
+```
+
+再把两种情况的结果合并：  
+```
+{{a, b, c}, {a, b, d}, {a, b, e}, {a, c, d}, {a, c, e}, {a, d, e}, 
+ {b, c, d}, {b, c, e}, {b, d, e}, {c, d, e}}
+```
+
 CombinatorTest.java
 ```java
 package fayelab.ddd.trianglecounter.original;
@@ -497,11 +522,6 @@ public class Combinator
 {
     public static <T> List<List<T>> combinate(List<T> lst, int n)
     {
-        if(n < 1 || n > lst.size())
-        {
-            return asList();
-        }
-        
         if(n == 1)
         {
             return lst.stream().map(ele -> asList(ele)).collect(toList());
@@ -523,9 +543,8 @@ public class Combinator
     
     private static <T> List<T> addHead(T head, List<T> lst)
     {
-        List<T> result = new ArrayList<>();
-        result.add(head);
-        result.addAll(lst);
+        List<T> result = new ArrayList<>(lst);
+        result.add(0, head);
         return result;
     }
 
@@ -551,11 +570,10 @@ TriangleCounter.java
 ```java
     static long count(List<Character> points, List<List<Character>> lines)
     {
-        List<List<Character>> allTriplePoints = combinate(points, 3);
-        return allTriplePoints.stream()
-                              .filter(triplePoints -> triangle(triplePoints.get(0), triplePoints.get(1),
-                                                               triplePoints.get(2), lines))
-                              .count();
+        return combinate(points, 3).stream()
+                                   .filter(triplePoints -> triangle(triplePoints.get(0), triplePoints.get(1),
+                                                                    triplePoints.get(2), lines))
+                                   .count();
     }
 ```
 
@@ -578,12 +596,12 @@ TriangleCounter.java
 ```java
     static List<Character> parsePoints(String pointsDesc)
     {
-        return pointsDesc.chars().mapToObj(element -> new Character((char)element)).collect(toList());
+        return pointsDesc.chars().mapToObj(p -> (char)p).collect(toList());
     }
     
     static List<List<Character>> parseLines(String...lineDescs)
     {
-        return Stream.of(lineDescs).map(lineDesc -> parsePoints(lineDesc)).collect(toList());
+        return Stream.of(lineDescs).map(TriangleCounter::parsePoints).collect(toList());
     }
 ```
 
