@@ -499,7 +499,7 @@ import static java.util.stream.Collectors.toList;
     }
 ```
 
-3. 抽取popOperand()方法和popOperator()。
+3. 抽取popOperand()和popOperator()方法。
 ```java
     private void calcOnce()
     {
