@@ -58,7 +58,7 @@
 * 当前字符为操作符时，如果操作符栈为空或当前操作符的优先级高于栈顶操作符时，压栈；如果当前操作符的优先级低于或等于栈顶操作符时，从操作数栈弹出两个操作数(注意顺序)，从操作符栈弹出一个操作符，进行运算，并将运算结果压入操作数栈；
 * 当到达表达式末尾时，依次弹出两个操作数和一个操作符进行运算，并将运算结果压入操作数栈，如此反复，直到操作符栈为空，此时操作数栈应该只有一个最终的运算结果。
 
-Quiz (向学员提问，看看是否真的理解了双栈算法)  
+**Quiz** (向学员提问，看看是否真的理解了双栈算法)  
 Q：操作数栈和操作符栈的大小是否有最大值？如果有，分别是多少？  
 A：操作数栈的最大长度是3，操作符栈的最大长度是2。  
 
@@ -80,15 +80,57 @@ A：操作数栈的最大长度是3，操作符栈的最大长度是2。
     * 测试三步曲：Environment、Action、Verify；  
     * 不要忘了测试代码也需要重构；  
     * 合理使用TestSuite。
-3. 规范：  
-    * 代码目录规范：testsrc、src；  
-    * 类名命名规范：XyzTest、Xyz。
-4. 每次修改代码，都运行一下测试用例，注意**红绿绿**的节奏。
-5. 写代码应做到：  
+3. 每次修改代码，都运行一下测试用例，注意**红绿绿**的节奏。
+4. 写代码应做到：  
     * 简洁明了：概念定义清晰、准确；简明清晰地表达语义；  
     * 表达到位：层次分明、表现意图；跟问题领域的概念、规则相吻合；  
     * 安全可靠：状态、时序管理得当；具有必要的测试安全网络。
-6. 开始写一个测试用例前，先让学员思考如何写测试、如何验证。
+5. 开始写一个测试用例前，先让学员思考如何写测试、如何验证。
+6. 规范(可探讨)： 
+    * 目录结构；
+    * 模块命名；
+    * 类和方法命名。
+
+目录结构
+```
+     func
+      |- tests
+      |    |- __init__.py
+      |    |- test_module_a.py
+      |    |- test_module_b.py
+      |- module_a.py
+      |- module_b.py
+      |- test_all.py
+```
+
+test_all.py
+```python
+import unittest
+
+from tests.test_module_a import TestClassA
+from tests.test_module_b import TestClassB
+
+if __name__ == '__main__':
+    unittest.main()
+```
+
+以module_a为例。
+
+test_module_a.py
+```python
+import unittest
+
+from module_a import ClassA
+
+class TestClassA(unittest.TestCase):
+    ...
+```
+
+module_a.py
+```python
+class ClassA(object):
+    ...
+```
 
 ## 5.2 DoubleStackProcessor
 ### 5.2.1 Test Cases
@@ -112,361 +154,203 @@ A：操作数栈的最大长度是3，操作符栈的最大长度是2。
 
 ##### 5.2.2.1.1 Add a Test
 新增一个测试用例。要注意：
+
 * 测试方法名要有含义，能体现测试场景；
 * Wishful Thinking。
 
-```java
-public class DoubleStackProcessorTest extends TestCase
-{
-    public void test_num()
-    {
-        DoubleStackProcessor dsp = new DoubleStackProcessor();
-        
-        dsp.process('3');
-        
-        assertEquals(1, dsp.getOperandStackSize());
-        assertEquals(3, dsp.getOperandFromStack(0));
-    }
-}
+test_all.py
+```python
+import unittest
+
+from tests.test_doublestackprocessor import TestDoubleStackProcessor
+
+if __name__ == '__main__':
+    unittest.main()
+```
+
+test_doublestackprocessor.py
+```python
+import unittest
+
+from doublestackprocessor import DoubleStackProcessor
+
+class TestDoubleStackProcessor(unittest.TestCase):
+    def test_num(self):
+        dsp = DoubleStackProcessor()
+
+        dsp.process('3')
+
+        self.assertEquals([3], dsp._dump_operandstack())
 ```
 
 ##### 5.2.2.1.2 Write the Code
 添加恰好足够的代码使所有(含新增)测试用例快速通过。要注意：
+
 * 用最直白的方式让代码尽快通过测试；
 * 测试失败时，注意仔细查看PyUnit的提示，根据提示分析解决问题，不要着急。
+* \_dump_operandstack()方法仅供测试调用，所以以下划线开头。
 
-```java
-public class DoubleStackProcessor
-{
-    private static final int OPERAND_STACK_MAX_SIZE = 3;
-    
-    private int[] operands = new int[OPERAND_STACK_MAX_SIZE];
-    private int idxOfOperands = 0;
-    
-    public void process(char c)
-    {
-        operands[idxOfOperands++] = c - '0'; 
-    }
+doublestackprocessor.py
+```python
+import copy
 
-    int getOperandStackSize()
-    {
-        return idxOfOperands;
-    }
+class DoubleStackProcessor(object):
+    def __init__(self):
+        self.operandstack = []
 
-    int getOperandFromStack(int idx)
-    {
-        return operands[idx];
-    }
-}
+    def process(self, c):
+        self.operandstack.append(int(c))
+
+    def _dump_operandstack(self):
+        return copy.copy(self.operandstack)
 ```
+
+!!!
 
 ##### 5.2.2.1.3 Refactor the Code
-1. 抽取toInt()方法。
-```java
-    public void process(char c)
-    {
-        operands[idxOfOperands++] = toInt(c); 
-    }
+抽取pushOperands()方法。
 
-    private int toInt(char c)
-    {
-        return c - '0';
-    }
-```
+doublestackprocessor.py
+```python
+    def process(self, c):
+        self.pushOperand(int(c))
 
-2. 抽取pushOperands()方法。
-首先，将toInt(c)提取为局部变量operand。
-```java
-    public void process(char c)
-    {
-        int operand = toInt(c);
-        operands[idxOfOperands++] = operand; 
-    }
-```
-
-然后，再提取pushOperand()方法。
-```java
-    public void process(char c)
-    {
-        int operand = toInt(c);
-        pushOperand(operand); 
-    }
-
-    private void pushOperand(int operand)
-    {
-        operands[idxOfOperands++] = operand;
-    }
-```
-
-最后，将局部变量operand内联入pushOperand()方法。
-```java
-    public void process(char c)
-    {
-        pushOperand(toInt(c)); 
-    }
+    def pushOperand(self, operand):
+        self.operandStack.append(operand)
 ```
 
 #### 5.2.2.2 Test Case 2：3+
 驱动出Operator Stack相关代码。
 
 ##### 5.2.2.2.1 Add a Test
-```java
-    public void test_num_plus()
-    {
-        DoubleStackProcessor dsp = new DoubleStackProcessor();
-        
-        dsp.process('3');
-        dsp.process('+');
-        
-        assertEquals(1, dsp.getOperandStackSize());
-        assertEquals(3, dsp.getOperandFromStack(0));
-        assertEquals(1, dsp.getOperatorStackSize());
-        assertEquals('+', dsp.getOperatorFromStack(0));
-    }
+test_doublestackprocessor.py
+```python
+    def test_num_plus(self):
+        dsp = DoubleStackProcessor()
+
+        dsp.process('3')
+        dsp.process('+')
+
+        self.assertEquals([3], dsp._dumpOperandStack())
+        self.assertEquals(['+'], dsp._dumpOperatorStack())
 ```
 
+说明：  
+
+* _dumpOperatorStack()方法仅供测试调用，所以以下划线开头。
+
 ##### 5.2.2.2.2 Write the Code
-getOperatorStackSize()和getOperatorFromStack(int idx)只供测试代码调用，因此访问属性是包可访问，而不是public。
-```java
-    private static final int OPERATOR_STACK_MAX_SIZE = 2;
+doublestackprocessor.py
+```python
+class DoubleStackProcessor(object):
+    def __init__(self):
+        self.operandStack = []
+        self.operatorStack = []
 
-    private char[] operators = new char[OPERATOR_STACK_MAX_SIZE];
-    private int idxOfOperators = 0;
+    def process(self, c):
+        if c.isdigit():
+            self.pushOperand(int(c))
+        else:
+            self.operatorStack.append(c)
 
-    public void process(char c)
-    {
-        if('0' <= c && c <= '9')
-        {
-            pushOperand(toInt(c));
-        }
-        else
-        {
-            operators[idxOfOperators++] = c;
-        }
-    }
+    def pushOperand(self, operand):
+        self.operandStack.append(operand)
 
-    int getOperatorStackSize()
-    {
-        return idxOfOperators;
-    }
+    def _dumpOperandStack(self):
+        return copy.copy(self.operandStack)
 
-    char getOperatorFromStack(int idx)
-    {
-        return operators[idx];
-    }
+    def _dumpOperatorStack(self):
+        return copy.copy(self.operatorStack)
 ```
 
 ##### 5.2.2.2.3 Refactor the Code
-重构产品代码。
+1. 重构产品代码，抽取pushOperator()方法。
 
-1. 抽取isDigit()方法。
-```java
-    public void process(char c)
-    {
-        if(isDigit(c))
-        {
-            pushOperand(toInt(c));
-        }
-        else
-        {
-            operators[idxOfOperators++] = c;
-        }
-    }
-
-    private boolean isDigit(char c)
-    {
-        return '0' <= c && c <= '9';
-    }
+doublestackprocessor.py
+```python
+    def process(self, c):
+        if c.isdigit():
+            self.pushOperand(int(c))
+        else:
+            self.pushOperator(c)
 ```
 
-2. 抽取pushOperator()方法。
-```java
-    public void process(char c)
-    {
-        if(isDigit(c))
-        {
-            pushOperand(toInt(c));
-        }
-        else
-        {
-            pushOperator(c);
-        }
-    }
+2. 重构测试代码，增加setUp()方法，将dsp提升为成员变量，在setUp()方法中初始化dsp。
 
-    private void pushOperator(char operator)
-    {
-        operators[idxOfOperators++] = operator;
-    }
-```
+test_doublestackprocessor.py
+```python
+class TestDoubleStackProcessor(unittest.TestCase):
+    def setUp(self):
+        self.dsp = DoubleStackProcessor()
 
-重构测试代码。
+    def test_num(self):
+        self.dsp.process('3')
 
-1. 将dsp提升为成员变量，增加setUp()方法，在setUp()方法中初始化dsp。
-```java
-    private DoubleStackProcessor dsp;
-    
-    @Override
-    protected void setUp()
-    {
-        dsp = new DoubleStackProcessor();
-    }
+        self.assertEquals([3], self.dsp._dumpOperandStack())
 
-    public void test_num()
-    {        
-        dsp.process('3');
-        
-        assertEquals(1, dsp.getOperandStackSize());
-        assertEquals(3, dsp.getOperandFromStack(0));
-    }
-    
-    public void test_num_plus()
-    {        
-        dsp.process('3');
-        dsp.process('+');
-        
-        assertEquals(1, dsp.getOperandStackSize());
-        assertEquals(3, dsp.getOperandFromStack(0));
-        assertEquals(1, dsp.getOperatorStackSize());
-        assertEquals('+', dsp.getOperatorFromStack(0));
-    }
-```
+    def test_num_plus(self):
+        self.dsp.process('3')
+        self.dsp.process('+')
 
-2. 改进Stack的assert。
-```java
-import static java.util.Arrays.asList;
-
-    public void test_num()
-    {        
-        dsp.process('3');
-        
-        assertEquals(asList(3), dsp.dumpOperandStack());
-        assertEquals(asList(), dsp.dumpOperatorStack());
-    }
-    
-    public void test_num_plus()
-    {        
-        dsp.process('3');
-        dsp.process('+');
-        
-        assertEquals(asList(3), dsp.dumpOperandStack());
-        assertEquals(asList('+'), dsp.dumpOperatorStack());
-    }
-```
-
-产品代码增加dumpOperandStack()和dumpOperatorStack()方法，删除getOperandStackLength()、getOperandFromStack()、getOperatorStackLength()和getOperatorFromStack()方法。
-```java
-import java.util.ArrayList;
-import java.util.List;
-
-    List<Integer> dumpOperandStack()
-    {
-        List<Integer> dumped = new ArrayList<>();
-        
-        for(int i = 0; i < idxOfOperands; i++)
-        {
-            dumped.add(operands[i]);
-        }
-        
-        return dumped;
-    }
-
-    List<Character> dumpOperatorStack()
-    {
-        List<Character> dumped = new ArrayList<>();
-        
-        for(int i = 0; i < idxOfOperators; i++)
-        {
-            dumped.add(operators[i]);
-        }
-        
-        return dumped;
-    }
-```
-
-dumpOperandStack()和dumpOperatorStack()之间有重复代码，可以引入Java8的新特性——流，减少重复代码。
-```java
-import java.util.stream.IntStream;
-import static java.util.stream.Collectors.toList;
-
-    List<Integer> dumpOperandStack()
-    {
-        return IntStream.range(0, idxOfOperands).mapToObj(i -> operands[i]).collect(toList());
-    }
-
-    List<Character> dumpOperatorStack()
-    {
-        return IntStream.range(0, idxOfOperators).mapToObj(i -> operators[i]).collect(toList());
-    }
+        self.assertEquals([3], self.dsp._dumpOperandStack())
+        self.assertEquals(['+'], self.dsp._dumpOperatorStack())
 ```
 
 #### 5.2.2.3 Test Case 3：3+2+
 驱动出calcOnce和加法计算。
 
 ##### 5.2.2.3.1 Add a Test
-```java
-    public void test_num_plus_num_plus()
-    {        
-        dsp.process('3');
-        dsp.process('+');
-        dsp.process('2');
-        dsp.process('+');
-        
-        assertEquals(asList(5), dsp.dumpOperandStack());
-        assertEquals(asList('+'), dsp.dumpOperatorStack());
-    }
+test_doublestackprocessor.py
+```python
+    def test_num_plus_num_plus(self):
+    self.dsp.process('3')
+    self.dsp.process('+')
+    self.dsp.process('2')
+    self.dsp.process('+')        
+
+    self.assertEquals([5], self.dsp._dumpOperandStack())
+    self.assertEquals(['+'], self.dsp._dumpOperatorStack())
 ```
 
 ##### 5.2.2.3.2 Write the Code
-```java
-    public void process(char c)
-    {
-        if(isDigit(c))
-        {
-            pushOperand(toInt(c));
-        }
-        else
-        {
-            if(idxOfOperators != 0)
-            {
-                int rOperand = operands[--idxOfOperands];
-                int lOperand = operands[--idxOfOperands];
-                char operator = operators[--idxOfOperators];
-                pushOperand(lOperand + rOperand);
-            }
-            
-            pushOperator(c);
-        }
-    }
+doublestackprocessor.py
+```python
+    def process(self, c):
+        if c.isdigit():
+            self.pushOperand(int(c))
+        else:
+            if len(self.operatorStack) != 0:
+                rOperand = self.operandStack.pop()
+                lOperand = self.operandStack.pop()
+                operator = self.operatorStack.pop()
+                self.pushOperand(lOperand + rOperand)
+
+            self.pushOperator(c)
 ```
 
 ##### 5.2.2.3.3 Refactor the Code
 1. 抽取notEmptyOperatorStack()方法。
-```java
-    public void process(char c)
-    {
-        if(isDigit(c))
-        {
-            pushOperand(toInt(c));
-        }
-        else
-        {
-            if(notEmptyOperatorStack())
-            {
-                int rOperand = operands[--idxOfOperands];
-                int lOperand = operands[--idxOfOperands];
-                char operator = operators[--idxOfOperators];
-                pushOperand(lOperand + rOperand);
-            }
-            
-            pushOperator(c);
-        }
-    }
 
-    private boolean notEmptyOperatorStack()
-    {
-        return idxOfOperators != 0;
-    }
+doublestackprocessor.py
+```python
+    def process(self, c):
+        if c.isdigit():
+            self.pushOperand(int(c))
+        else:
+            if self.not_empty_operatorstack():
+                rOperand = self.operandStack.pop()
+                lOperand = self.operandStack.pop()
+                operator = self.operatorStack.pop()
+                self.pushOperand(lOperand + rOperand)
+
+            self.pushOperator(c)
+
+    def not_empty_operatorstack(self):
+        return len(self.operatorStack) != 0
 ```
+
+
+！！！
 
 2. 抽取calcOnce()方法。
 ```java
