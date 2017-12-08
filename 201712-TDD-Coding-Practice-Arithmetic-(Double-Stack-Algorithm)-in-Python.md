@@ -678,161 +678,135 @@ class DoubleStackProcessor(object):
 
 ##### 5.3.2.1.1 Add a Test
 因为最终要实现括号相关的需求，括号中间的表达式称为“子表达式”。所以表达式字符串作为Expression的构造参数。
-```java
-public class ExpressionTest extends TestCase
-{
-    public void test_num()
-    {
-        Expression expr = new Expression("3");
-        assertEquals(3, expr.eval());
-    }
-}
+
+test_all.py
+```python
+import unittest
+
+from tests.test_doublestackprocessor import TestDoubleStackProcessor
+from tests.test_expression import TestExpression
+
+if __name__ == '__main__':
+    unittest.main()
+```
+
+test_expression.py
+```python
+import unittest
+
+from expression import Expression
+
+class TestExpression(unittest.TestCase):
+    def test_num(self):
+        expr = Expression("3")
+        self.assertEquals(3, expr.eval())
 ```
 
 ##### 5.3.2.1.2 Write the Code
-从构造函数传入的表达式字符串expr作为Expression的成员变量。每个表达式或子表达式都应该拥有自己的DoubleStackProcessor对象实例，所以DoubleStackProcessor dsp对象实例也作为Expression的成员变量。另外，还需要记住读取表达式字符串的当前位置，所以curIdx也作为Expression的成员变量。
+从构造函数传入的表达式字符串expr作为Expression的成员变量。每个表达式或子表达式都应该拥有自己的DoubleStackProcessor对象实例，所以DoubleStackProcessor dsp对象实例也作为Expression的成员变量。另外，还需要记住读取表达式字符串的当前位置，所以curidx也作为Expression的成员变量。
 
-Expression.java
-```java
-public class Expression
-{
-    private String expr;
-    private int curIdx;
-    private DoubleStackProcessor dsp;
+expression.py
+```python
+from doublestackprocessor import DoubleStackProcessor
 
-    public Expression(String expr)
-    {
-        this.expr = expr;
-        this.curIdx = 0;
+class Expression(object):
+    def __init__(self, expr):
+        self.expr = expr
+        self.curidx = 0
+        self.dsp = DoubleStackProcessor()
 
-        this.dsp = new DoubleStackProcessor();
-    }
+    def eval(self):
+        while self.curidx < len(self.expr):
+            self.dsp.process(self.expr[self.curidx])
+            self.curidx += 1
 
-    public int eval()
-    {
-        while(curIdx < expr.length())
-        {
-            dsp.process(expr.charAt(curIdx++));
-        }
-        
-        return dsp.result();
-    }
-}
+        return self.dsp.result()
 ```
 
-DoubleStackProcessor.java
-```java
-    public int result()
-    {
-        return popOperand();
-    }
+doublestackprocessor.py
+```python
+    def result(self):
+        return self.pop_operand()
 ```
 
 ##### 5.3.2.1.3 Refactor the Code
 重构Expression类。
 
-1. 抽取exprNotEnd()方法。
-```java
-    public int eval()
-    {
-        while(exprNotEnd())
-        {
-            dsp.process(expr.charAt(curIdx++));
-        }
-        
-        return dsp.result();
-    }
+1. 抽取expr_not_end()方法。
+```python
+    def eval(self):
+        while self.expr_not_end():
+            self.dsp.process(self.expr[self.curidx])
+            self.curidx += 1
 
-    private boolean exprNotEnd()
-    {
-        return curIdx < expr.length();
-    }
+        return self.dsp.result()
+
+    def expr_not_end(self):
+        return self.curidx < len(self.expr)
 ```
 
-2. 抽取nextChar()方法。
-```java
-    public int eval()
-    {
-        while(exprNotEnd())
-        {
-            dsp.process(nextChar());
-        }
-        
-        return dsp.result();
-    }
+2. 抽取next_char()方法。
+```python
+    def eval(self):
+        while self.expr_not_end():
+            self.dsp.process(self.next_char())
 
-    private char nextChar()
-    {
-        return expr.charAt(curIdx++);
-    }
+        return self.dsp.result()
+
+    def next_char(self):
+        c = self.expr[self.curidx]
+        self.curidx += 1
+        return c
 ```
 
 #### 5.3.2.2 Test Case 2："1+2"
 驱动出dsp.result()方法中关于Operator Stack非空的条件判断。
 
 ##### 5.3.2.2.1 Add a Test
-```java
-    public void test_expr_has_one_operator()
-    {
-        Expression expr = new Expression("1+2");
-        assertEquals(3, expr.eval());
-    }
+```python
+    def test_expr_has_one_operator(self):
+        expr = Expression("1+2")
+        self.assertEquals(3, expr.eval())
 ```
 
 ##### 5.3.2.2.2 Write the Code
 修改DoubleStackProcessor类的result()方法：
-```java
-    public int result()
-    {
-        if(notEmptyOperatorStack())
-        {
-            calcOnce();
-        }
+```python
+    def result(self):
+        if self.not_empty_operatorstack():
+            self.calc_once()
         
-        return popOperand();
-    }
+        return self.pop_operand()
 ```
 
 ##### 5.3.2.2.3 Refactor the Code
 抽取calc()方法。
-```java
-    public int result()
-    {
-        calc();
-        return popOperand();
-    }
+```python
+    def result(self):
+        self.calc()
+        return self.pop_operand()
 
-    private void calc()
-    {
-        if(notEmptyOperatorStack())
-        {
-            calcOnce();
-        }
-    }
+    def calc(self):
+        if self.not_empty_operatorstack():
+            self.calc_once()
 ```
 
 #### 5.3.2.3 Test Case 3："1+2*3"
 驱动出while{calcOnce}。
 
 ##### 5.3.2.3.1 Add a Test
-```java
-    public void test_expr_has_multiple_operators()
-    {
-        Expression expr = new Expression("1+2*3");
-        assertEquals(7, expr.eval());
-    }
+```python
+    def test_expr_has_multiple_operators(self):
+        expr = Expression("1+2*3")
+        self.assertEquals(7, expr.eval())
 ```
 
 ##### 5.3.2.3.2 Write the Code
 修改DoubleStackProcessor类的calc()方法。
-```java
-    private void calc()
-    {
-        while(notEmptyOperatorStack())
-        {
-            calcOnce();
-        }
-    }
+```python
+    def calc(self):
+        while self.not_empty_operatorstack():
+            self.calc_once()
 ```
 
 ##### 5.3.2.3.3 Refactor the Code
@@ -842,81 +816,58 @@ DoubleStackProcessor.java
 驱动出Context和括号相关的代码。
 
 ##### 5.3.2.4.1 Add a Test (Context)
-```java
-    public void test_expr_has_parentheses()
-    {
-        Expression expr = new Expression("2*(1+2)");
-        assertEquals(6, expr.eval());
-    }
+```python
+    def test_expr_has_parentheses(self):
+        expr = Expression("2*(1+2)")
+        self.assertEquals(6, expr.eval())
 ```
 
 表达式中有括号就意味着表达式可以嵌套，实现中肯定会包含递归调用。  
-首先，在整个递归调用中，需要一直准确地记录读取表达式字符串的当前位置(curIdx)。但在Java语言中int值是无法在递归调用中传递的，所以引入一个Context对象，包含curIdx。  
-其次，递归调用时Expression的构造方法肯定要传入子表达式字符串(expr)，所以把expr和curIdx封装为Context对象。
+首先，在整个递归调用中，需要一直准确地记录读取表达式字符串的当前位置(curidx)。但在Python语言中curidx是无法在递归调用中传递的，所以引入一个Context对象，包含curidx。  
+其次，递归调用时Expression的构造方法肯定要传入子表达式字符串(expr)，所以把expr和curidx封装为Context对象。
 
 暂时注释掉上面的括号相关的测试用例，增加Context相关的测试用例。
-```java
-    public void test_expr_context()
-    {
-        Expression expr = new Expression(new Context("3", 0));
-        assertEquals(3, expr.eval());
-    }
+```python
+from expression import Expression, Context
+
+    def test_expr_context(self):
+        expr = Expression("", Context("3", 0))
+        self.assertEquals(3, expr.eval())
 ```
 
 ##### 5.3.2.4.2 Write the Code (Context)
 增加Context类。
-```java
-class Context
-{
-    private String expr;
-    private int curIdx;
-    
-    Context(String expr, int curIdx)
-    {
-        this.expr = expr;
-        this.curIdx = curIdx;
-    }
-    
-    boolean exprNotEnd()
-    {
-        return curIdx < expr.length();
-    }
+```python
+class Context(object):
+    def __init__(self, expr, curidx):
+        self.expr = expr
+        self.curidx = curidx
 
-    char nextChar()
-    {
-        return expr.charAt(curIdx++);
-    }
-}
+    def expr_not_end(self):
+        return self.curidx < len(self.expr)
+
+    def next_char(self):
+        c = self.expr[self.curidx]
+        self.curidx += 1
+        return c
 ```
 
 围绕Context修改Expression类。
-```java
-public class Expression
-{
-    private Context ctx;
-    private DoubleStackProcessor dsp;
+```python
+class Expression(object):
+    def __init__(self, expr, context=None):
+        if context == None:
+            self.ctx = Context(expr, 0)
+        else:
+            self.ctx = context
 
-    public Expression(String expr)
-    {
-        this(new Context(expr, 0));
-    }
+        self.dsp = DoubleStackProcessor()
 
-    Expression(Context ctx)
-    {
-        this.ctx = ctx;
-        this.dsp = new DoubleStackProcessor();
-    }
+    def eval(self):
+        while self.ctx.expr_not_end():
+            self.dsp.process(self.ctx.next_char())
 
-    public int eval()
-    {
-        while(ctx.exprNotEnd())
-        {
-            dsp.process(ctx.nextChar());
-        }
-        
-        return dsp.result();
-    }
-}
+        return self.dsp.result()
 ```
 
 ##### 5.3.2.4.3 Refactor the Code (Context)
@@ -924,12 +875,10 @@ public class Expression
 
 ##### 5.3.2.4.4 Add a Test (Parentheses)
 放开之前注释的括号相关的测试用例。
-```java
-    public void test_expr_has_parentheses()
-    {
-        Expression expr = new Expression("2*(1+2)");
-        assertEquals(6, expr.eval());
-    }
+```python
+    def test_expr_has_parentheses(self):
+        expr = Expression("2*(1+2)")
+        self.assertEquals(6, expr.eval())
 ```
 
 ##### 5.3.2.4.2 Write the Code (Parentheses)
@@ -939,37 +888,18 @@ public class Expression
 * 当前字符为“)”时，说明子表达式即将结束，此时的dsp是子表达式的dsp，调用dsp.result()得到子表达式的计算结果并返回。
 * 其他情况下，属于一个表达式内部处理，交给自己的dsp处理即可。
 * 代码看上去是平面的，但运行起来是立体的，注意仔细体会。
-```java
-    public int eval()
-    {
-        while(ctx.exprNotEnd())
-        {
-            char c = ctx.nextChar();
-            
-            if('(' == c)
-            {
-                dsp.pushOperand(new Expression(ctx).eval());
-            }
-            else if(')' == c)
-            {
-                return dsp.result();
-            }
-            else
-            {
-                dsp.process(c);
-            }
-        }
-        
-        return dsp.result();
-    }
-```
+```python
+    def eval(self):
+        while self.ctx.expr_not_end():
+            c = self.ctx.next_char()
+            if '(' == c:
+                self.dsp.push_operand(Expression(self.ctx.expr, self.ctx).eval())
+            elif ')' == c:
+                return self.dsp.result()
+            else:
+                self.dsp.process(c)
 
-注意，要修改DoubleStackProcessor类pushOperand()方法的可见性，由private改为包可访问。
-```java
-    void pushOperand(int operand)
-    {
-        operands[idxOfOperands++] = operand;
-    }
+        return self.dsp.result()
 ```
 
 ##### 5.3.2.4.3 Refactor the Code (Parentheses)
@@ -977,38 +907,16 @@ public class Expression
 
 #### 5.3.2.5 Final Test Cases
 至此四则运算的代码已全部实现。这里只是用一些复杂的测试用例验证一下。
-```java
-    public void test_expr_final()
-    {
-        Expression expr = new Expression("((1+2)+1)*2");
-        assertEquals(8, expr.eval());
+```python
+    def test_expr_final(self):
+        expr = Expression("((1+2)+1)*2")
+        self.assertEquals(8, expr.eval())
         
-        expr = new Expression("(1+(1+2))*2");
-        assertEquals(8, expr.eval());
+        expr = Expression("(1+(1+2))*2")
+        self.assertEquals(8, expr.eval())
                 
-        expr = new Expression("(2-(1-2))*3+(2-(2+1))*3");
-        assertEquals(6, expr.eval());
-    }
-```
-
-## 5.4 Test Suite
-```java
-import junit.framework.Test;
-import junit.framework.TestSuite;
-
-public class AllTests
-{
-    public static Test suite()
-    {
-        TestSuite suite = new TestSuite(AllTests.class.getName());
-        //$JUnit-BEGIN$
-        suite.addTestSuite(DoubleStackProcessorTest.class);
-        suite.addTestSuite(ExpressionTest.class);
-        //$JUnit-END$
-        return suite;
-    }
-}
-
+        expr = Expression("(2-(1-2))*3+(2-(2+1))*3")
+        self.assertEquals(6, expr.eval())
 ```
 
 # 6. Summary
@@ -1020,16 +928,17 @@ public class AllTests
     * 测试三步曲：Environment、Action、Verify；  
     * 不要忘了测试代码也需要重构；  
     * 合理使用TestSuite。
-3. 规范：  
-    * 代码目录规范：testsrc、src；  
-    * 类名命名规范：XyzTest、Xyz。
-4. 每次修改代码，都运行一下测试用例，注意**红绿绿**的节奏。
-5. 写代码应做到：  
+3. 每次修改代码，都运行一下测试用例，注意**红绿绿**的节奏。
+4. 写代码应做到：  
     * 简洁明了：概念定义清晰、准确；简明清晰地表达语义；  
     * 表达到位：层次分明、表现意图；跟问题领域的概念、规则相吻合；  
     * 安全可靠：状态、时序管理得当；具有必要的测试安全网络。
+5. 规范
+    * 目录结构；
+    * 模块命名；
+    * 类和方法命名。
 
-代码包路径：fayelab.tdd.arithmetic.doublestack.original
+代码路径：original
 
 # 7. Homework
 1. 【必选】表达式支持“取余”操作符“%”，优先级与“*、/”一样。
@@ -1041,7 +950,7 @@ public class AllTests
 ## 8.1 Rem %
 表达式支持“取余”操作符“%”，优先级与“*、/”一样。
 
-代码包路径：fayelab.tdd.arithmetic.doublestack.rem
+代码包路径：rem
 
 ### 8.1.1 Test Cases
 测试用例如下：
@@ -3168,7 +3077,7 @@ Context Class:
 ```java
     boolean isCurCharLeadingExpr()
     {
-        return curIdx == 1;
+        return curidx == 1;
     }
 ```
 
@@ -3200,7 +3109,7 @@ Context Class:
 ```java
     public char prevChar()
     {
-        return expr.charAt(curIdx - 2);
+        return expr.charAt(curidx - 2);
     }
 ```
 
