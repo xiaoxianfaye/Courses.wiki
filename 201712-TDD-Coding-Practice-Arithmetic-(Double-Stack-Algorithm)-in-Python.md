@@ -950,7 +950,7 @@ class Expression(object):
 ## 8.1 Rem %
 表达式支持“取余”操作符“%”，优先级与“*、/”一样。
 
-代码包路径：rem
+代码路径：rem
 
 ### 8.1.1 Test Cases
 测试用例如下：
@@ -964,32 +964,22 @@ class Expression(object):
 驱动出“%”的优先级映射。
 
 ##### 8.1.2.1.1 Add a Test
-```java
-    public void test_num_plus_num_rem()
-    {
-        dsp.process('3');
-        dsp.process('+');
-        dsp.process('2');
-        dsp.process('%');
-                
-        assertEquals(asList(3, 2), dsp.dumpOperandStack());
-        assertEquals(asList('+', '%'), dsp.dumpOperatorStack());
-    }
+test_doublestackprocessor.py
+```python
+def test_num_plus_num_rem(self):
+        self.dsp.process('3')
+        self.dsp.process('+')
+        self.dsp.process('2')
+        self.dsp.process('%')
+        
+        self.assertEquals([3, 2], self.dsp._dump_operandstack())
+        self.assertEquals(['+', '%'], self.dsp._dump_operatorstack())
 ```
 
 ##### 8.1.2.1.2 Write the Code
-```java
-    private static Map<Character, Integer> operatorAndPriorityMap = null;
-    
-    static
-    {
-        operatorAndPriorityMap = new HashMap<>();
-        operatorAndPriorityMap.put('+', 1);
-        operatorAndPriorityMap.put('-', 1);
-        operatorAndPriorityMap.put('*', 2);
-        operatorAndPriorityMap.put('/', 2);
-        operatorAndPriorityMap.put('%', 2);
-    }
+doublestackprocessor.py
+```python
+    operator_priority_map = {'+':1, '-':1, '*':2, '/':2, '%':2}
 ```
 
 ##### 8.1.2.1.3 Refactor the Code
@@ -999,32 +989,24 @@ class Expression(object):
 驱动出“%”的计算函数映射。
 
 ##### 8.1.2.2.1 Add a Test
-```java
-    public void test_num_rem_num_plus()
-    {
-        dsp.process('3');
-        dsp.process('%');
-        dsp.process('2');
-        dsp.process('+');
-                
-        assertEquals(asList(1), dsp.dumpOperandStack());
-        assertEquals(asList('+'), dsp.dumpOperatorStack());
-    }
+```python
+    def test_num_rem_num_plus(self):
+        self.dsp.process('3')
+        self.dsp.process('%')
+        self.dsp.process('2')
+        self.dsp.process('+')
+        
+        self.assertEquals([1], self.dsp._dump_operandstack())
+        self.assertEquals(['+'], self.dsp._dump_operatorstack()) 
 ```
 
 ##### 8.1.2.2.2 Write the Code
-```java
-    private static Map<Character, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap = null;
-    
-    static
-    {
-        operatorAndFuncMap = new HashMap<>();
-        operatorAndFuncMap.put('+', (x, y) -> x + y);
-        operatorAndFuncMap.put('-', (x, y) -> x - y);
-        operatorAndFuncMap.put('*', (x, y) -> x * y);
-        operatorAndFuncMap.put('/', (x, y) -> x / y);
-        operatorAndFuncMap.put('%', (x, y) -> x % y);
-    }
+```python
+    operator_func_map = {'+':lambda x, y: x + y,
+                         '*':lambda x, y: x * y,
+                         '-':lambda x, y: x - y,
+                         '/':lambda x, y: x / y,
+                         '%':lambda x, y: x % y}
 ```
 
 ##### 8.1.2.2.3 Refactor the Code
@@ -1033,7 +1015,7 @@ class Expression(object):
 ## 8.2 Multi-digit Positive Integer
 表达式支持多位正整数。
 
-代码包路径：fayelab.tdd.arithmetic.doublestack.multidigit
+代码路径：multidigit
 
 由Expression类完成“多位正整数”操作数的解析。  
 DoubleStackProcessor类的process()方法不能只接受一个字符，改为接受字符串。
