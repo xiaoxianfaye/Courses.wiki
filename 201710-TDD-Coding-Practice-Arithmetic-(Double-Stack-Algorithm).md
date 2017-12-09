@@ -2992,7 +2992,7 @@ eval()中增加右括号紧跟右括号的处理逻辑。此时digitBuffer长度
 ```
 
 ####### 8.3.2.2.2.2.2 Write the Code
-操作符后紧跟着数字。
+操作符后面紧跟着左括号。
 ```java
     public int eval()
     {
@@ -3166,11 +3166,11 @@ eval()目前的实现存在几个代码的坏味道：代码比较长；操作�
 
 事实上，问题就出在这里。
 
-因为抽取了processOperator()方法，在方法外面创建的operatorBuffer对象传入方法时，实际是把operatorBuffer对象的引用赋值给了processOperator()方法的形参operatorBuffer变量。需要注意的是，形参的operatorBuffer变量跟传入方法的operatorBuffer对象虽然名字一样，但其实是完全不同的。为了讲述方便，将形参变量重新命名为operatorBuffer’。operatorBuffer和operatorBuffer’两个变量指向了同一个内存地址。如下图所示：
+因为抽取了processOperator()方法，在方法外面创建的operatorBuffer对象传入方法时，实际是把operatorBuffer对象的引用赋值给了processOperator()方法的形参operatorBuffer变量。需要注意的是，形参的operatorBuffer变量跟传入方法的operatorBuffer对象虽然名字一样，但其实是完全不同的。为了讲述方便，将形参变量重新命名为operatorBuffer'。operatorBuffer和operatorBuffer'两个变量指向了同一个内存地址。如下图所示：
 
 ![operator buffer 1](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20Arithmetic/Double%20Stack%20Algorithm/Images/operator_buffer_1.jpg)
 
-“new了一个新的StringBuffer对象并赋值给名为operatorBuffer的变量”这个操作修改的是operatorBuffer’变量，而operatorBuffer变量并未受到任何影响。如下图所示。所以出现了operatorBuffer没有清理干净的问题。
+“new了一个新的StringBuffer对象并赋值给名为operatorBuffer的变量”这个操作修改的是operatorBuffer'变量，而operatorBuffer变量并未受到任何影响。如下图所示。所以出现了operatorBuffer没有清理干净的问题。
 
 ![operator buffer 2](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20Arithmetic/Double%20Stack%20Algorithm/Images/operator_buffer_2.jpg)
 
@@ -3309,6 +3309,28 @@ delete操作修改的是两个对象引用共同指向的内存。operatorBuffer
             dsp.process(digitBuffer.toString());
             digitBuffer.delete(0, digitBuffer.length());
         } 
+    }
+```
+
+4. processOperator和processOperand()方法有重复，重构去重。
+```java
+    private void processOperand(StringBuffer digitBuffer)
+    {
+        processOperElement(digitBuffer); 
+    }
+
+    private void processOperator(StringBuffer operatorBuffer)
+    {
+        processOperElement(operatorBuffer); 
+    }
+    
+    private void processOperElement(StringBuffer buffer)
+    {
+        if(buffer.length() != 0)
+        {
+            dsp.process(buffer.toString());
+            buffer.delete(0, buffer.length());
+        }
     }
 ```
 
