@@ -3408,12 +3408,10 @@ eval()中增加表达式以负号开头的处理逻辑。
 
 ###### 8.4.2.2.1.1 Add a Test
 ```java
-    public void test_negative_num()
+    public void test_expr_with_minus_when_expr_starts_with_minus()
     {
-        dsp.process("-10");
-        
-        assertEquals(asList(-10), dsp.dumpOperandStack());
-        assertEquals(asList(), dsp.dumpOperatorStack());
+        Expression expr = new Expression("-12");
+        assertEquals(-12, expr.eval());
     }
 ```
 

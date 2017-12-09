@@ -417,7 +417,7 @@ class TestDoubleStackProcessor(unittest.TestCase):
 
 ##### 5.2.2.4.3 Refactor the Code
 抽取top_operator()方法。
-```java
+```python
     def process_operator(self, c):
         if self.not_empty_operatorstack():
             if c == '*' and self.top_operator() == '+':
@@ -1064,7 +1064,7 @@ def test_num(self):
 新增process(item)方法。
 
 doublestackprocessor.py
-```java
+```python
     def process(self, item):
         self.push_operand(int(item))
 ```
@@ -1325,7 +1325,7 @@ expression.py
 eval()中增加字符是数字或操作符号的判断分支。
 
 ###### 8.2.2.2.2.1 Add a Test
-```java
+```python
     public void test_expr_has_one_operator()
     {
         Expression expr = new Expression("12+34");
@@ -1942,10 +1942,10 @@ del操作修改的是两个对象引用共同指向的内存。operatorbuffer就
 ## 8.4 negative integer
 表达式支持负整数。
 
-代码包路径：fayelab.tdd.arithmetic.doublestack.negint
+代码路径：negint
 
 由Expression完成负数的解析。负号的判断方法是，首先它是一个“-”，其次，“-”是表达式的开头或者“-”前面是左括号。  
-因为操作数要支持负号，DoubleStackProcessor类中的allDigits()方法需要修改。
+isdigit()对于包含正负号的数字字符串无效，增加isint()方法。
 
 先后分别修改DoubleStackProcessor和Expression的测试代码和产品代码。
 
@@ -1963,35 +1963,26 @@ del操作修改的是两个对象引用共同指向的内存。operatorbuffer就
 操作数支持负号。
 
 ###### 8.4.1.2.1.1 Add a Test
-```java
-    public void test_negative_num()
-    {
-        dsp.process("-10");
+test_doublestackprocessor.py
+```python
+    def test_negative_num(self):
+        dsp.process('-10');
         
-        assertEquals(asList(-10), dsp.dumpOperandStack());
-        assertEquals(asList(), dsp.dumpOperatorStack());
-    }
+        self.assertEquals([-10], self.dsp._dump_operandstack())
+        self.assertEquals([], self.dsp._dump_operatorstack())    
 ```
 
 ###### 8.4.1.2.1.2 Write the Code
-allDigits()方法命名不再合适，改为isInteger()。
-```java
-    public void process(String item)
-    {
-        if(isInteger(item))
-        {
-            processOperand(item);
-        }
-        else
-        {
-            processOperator(item);
-        }
-    }
+doublestackprocessor.py
+```python
+    def process(self, item):
+        if isint(item):
+            self.process_operand(item)
+        else:
+            self.process_operator(item)
 
-    private boolean isInteger(String str)
-    {
-        return Pattern.matches("-?+\\d+", str);
-    }
+    def isint(self, item):
+        return re.match(r'-?\b[0-9]+\b', item)
 ```
 
 ###### 8.4.1.2.1.3 Refactor the Code
@@ -2012,77 +2003,61 @@ allDigits()方法命名不再合适，改为isInteger()。
 eval()中增加表达式以负号开头的处理逻辑。
 
 ###### 8.4.2.2.1.1 Add a Test
-```java
-    public void test_negative_num()
-    {
-        dsp.process("-10");
-        
-        assertEquals(asList(-10), dsp.dumpOperandStack());
-        assertEquals(asList(), dsp.dumpOperatorStack());
-    }
+test_expression.py
+```python
+    def test_expr_with_minus_when_expr_starts_with_minus(self):
+        expr = Expression("-12")
+        assertEquals(-12, expr.eval())
 ```
 
 ###### 8.4.2.2.1.2 Write the Code
-Expression.java
-```java
-    public int eval()
-    {
-        StringBuffer digitbuffer = new StringBuffer();
-        StringBuffer operatorBuffer = new StringBuffer();
-        
-        while(ctx.exprNotEnd())
-        {
-            char c = ctx.nextChar();
-            if('(' == c)
-            {
-                //else operatorBuffer.length() == 0 when operator followed by left parenthesis
-                processOperator(operatorBuffer);
-                dsp.pushOperand(new Expression(ctx).eval());
-            }
-            else if(')' == c)
-            {
-                //else digitbuffer.length() == 0 when right parenthesis followed by right parenthesis
-                processOperand(digitbuffer);
-                return dsp.result();
-            }
-            else
-            {
-                if(isDigit(c))
-                {
-                    //else operatorBuffer.length() == 0 when operator followed by digit
-                    processOperator(operatorBuffer);
-                    digitbuffer.append(c);
-                }
-                else if(isMinusLeadingExpr(c))
-                {
-                    digitbuffer.append(c);
-                }
-                else
-                {
-                    //else digitbuffer.length() == 0 when right parenthesis followed by an operator
-                    processOperand(digitbuffer);
-                    operatorBuffer.append(c);
-                }
-            }
-        }
-        
-        //else digitbuffer.length() == 0 when expr ends with right parenthesis
-        processOperand(digitbuffer);
-        return dsp.result();
-    }
+expression.py
 
-    private boolean isMinusLeadingExpr(char c)
-    {
-        return c == '-' && ctx.isCurCharLeadingExpr();
-    }
+Expression类
+```python
+    def eval(self):
+        digitbuffer = []
+        operatorbuffer = []
+
+        while self.ctx.expr_not_end():
+            c = self.ctx.next_char()
+            if '(' == c:
+                # else operatorBuffer.length() == 0 when operator followed by left parenthesis
+                self.process_operator(operatorbuffer)
+
+                self.dsp.push_operand(Expression(self.ctx.expr, self.ctx).eval())
+            elif ')' == c:
+                # else len(digitbuffer) == 0 when right parenthesis followed by right parenthesis
+                self.process_operand(digitbuffer)
+
+                return self.dsp.result()
+            else:
+                if c.isdigit():
+                    # else len(operatorbuffer) == 0 when operator followed by digit
+                    self.process_operator(operatorbuffer)
+
+                    digitbuffer += c
+                elif self.minus_leading_expr(c):
+                    digitbuffer.append(c)
+                else:
+                    # else len(digitbuffer) == 0 when right parenthesis followed by an operator
+                    self.process_operand(digitbuffer)
+
+                    operatorbuffer += c
+
+        # else len(digitbuffer) == 0 when expr ends with right parenthesis
+        self.process_operand(digitbuffer)
+        
+        return self.dsp.result()
+
+    def minus_leading_expr(self, c):
+        return c == '-' and self.ctx.curchar_leading_expr()
 ```
 
-Context Class:  
-```java
-    boolean isCurCharLeadingExpr()
-    {
-        return curidx == 1;
-    }
+Context类:  
+```python
+    def curchar_leading_expr(self):
+        return self.curidx == 1
 ```
 
 ###### 8.4.2.2.1.3 Refactor the Code
@@ -2092,29 +2067,23 @@ Context Class:
 eval()中增加负号前面是左括号的处理逻辑。
 
 ###### 8.4.2.2.2.1 Add a Test
-```java
-    public void test_expr_with_minus_when_negative_num_wrapped_with_parentheses()
-    {
-        Expression expr = new Expression("(-12)");
-        assertEquals(-12, expr.eval());
-    }
+```python
+    def test_expr_with_minus_when_negative_num_wrapped_with_parentheses(self):
+        expr = Expression("(-12)")
+        self.assertEquals(-12, expr.eval())
 ```
 
 ###### 8.4.2.2.2.2 Write the Code
-Expression.java
-```java
-    private boolean isMinusLeadingExpr(char c)
-    {
-        return c == '-' && (ctx.isCurCharLeadingExpr() || '(' == ctx.prevChar());
-    }
+Expression类
+```python
+    def minus_leading_expr(self, c):
+        return c == '-' and (self.ctx.curchar_leading_expr() or '(' == self.ctx.prev_char())
 ```
 
-Context Class:  
-```java
-    public char prevChar()
-    {
-        return expr.charAt(curidx - 2);
-    }
+Context类：
+```python
+    def prev_char(self):
+        return self.expr[self.curidx - 2]
 ```
 
 ###### 8.4.2.2.2.3 Refactor the Code
@@ -2122,28 +2091,26 @@ Context Class:
 
 #### 8.4.2.3 Final Test Cases
 至此支持负整数的代码已全部实现。这里只是用一些复杂的测试用例验证一下。
-```java
-    public void test_expr_with_minus()
-    {
-        Expression expr = new Expression("((12))");
-        assertEquals(12, expr.eval());
+```python
+    def test_expr_with_minus(self):
+        expr = Expression("((12))")
+        self.assertEquals(12, expr.eval())
         
-        Expression expr2 = new Expression("-10+20");
-        assertEquals(10, expr2.eval());
+        expr = Expression("-10+20")
+        self.assertEquals(10, expr.eval())
         
-        Expression expr3 = new Expression("(-10)+20");
-        assertEquals(10, expr3.eval());
+        expr = Expression("(-10)+20")
+        self.assertEquals(10, expr.eval())
         
-        Expression expr4 = new Expression("20+(-10)");
-        assertEquals(10, expr4.eval());
+        expr = Expression("20+(-10)")
+        self.assertEquals(10, expr.eval())
         
-        Expression expr5 = new Expression("(-11+12)*1-15+12/2");
-        assertEquals(-8, expr5.eval());
+        expr = Expression("(-11+12)*1-15+12/2")
+        self.assertEquals(-8, expr.eval())
         
-        Expression expr6 = new Expression("(11+12)*(-1)-(15+12/2)");
-        assertEquals(-44, expr6.eval());
+        expr = Expression("(11+12)*(-1)-(15+12/2)")
+        self.assertEquals(-44, expr.eval())
         
-        Expression expr7 = new Expression("((12+(-11))*2-11)*3");
-        assertEquals(-27, expr7.eval());
-    }
+        expr = Expression("((12+(-11))*2-11)*3")
+        self.assertEquals(-27, expr.eval())
 ```
