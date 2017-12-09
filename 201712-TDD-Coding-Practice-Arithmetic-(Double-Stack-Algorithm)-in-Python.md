@@ -1974,6 +1974,8 @@ test_doublestackprocessor.py
 ###### 8.4.1.2.1.2 Write the Code
 doublestackprocessor.py
 ```python
+import re
+
     def process(self, item):
         if isint(item):
             self.process_operand(item)

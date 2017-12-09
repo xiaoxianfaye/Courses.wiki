@@ -218,24 +218,22 @@ spec or r3 r2 r1 rd
 
 可能有人会问用DSL编写的程序怎么运行呢？可以用实现语言写一个解析器，将程序转换为实现语言中的计算对象，再编写一个解释器或编译器执行这个程序即可。
 
-我们也可以提供一套API，不过就和实现语言相关了。以Java语言为例，atom、and、or、times、contains、alwaysTrue、toFizz、toBuzz、toWhizz、toStr都是API，用这些API编程写出的Specification如下：
-```java
-public static Rule spec()
-{
-    Rule r1_3 = atom(times(3), toFizz());
-    Rule r1_5 = atom(times(5), toBuzz());
-    Rule r1_7 = atom(times(7), toWhizz());
+我们也可以提供一套API，不过就和实现语言相关了。以Python语言为例，Atom、AND、OR、Times、Contains、AlwaysTrue、ToFizz、ToBuzz、ToWhizz、ToStr都是API，用这些API编程写出的Specification如下：【待修改】
+```python
+    def spec():
+        r1_3 = Atom(Times(3), ToFizz())
+        r1_5 = Atom(Times(5), ToBuzz())
+        r1_7 = Atom(Times(7), ToWhizz())
 
-    Rule r1 = or3(r1_3, r1_5, r1_7);
-    Rule r2 = or4(and3(r1_3, r1_5, r1_7),
-                  and(r1_3, r1_5),
-                  and(r1_3, r1_7),
-                  and(r1_5, r1_7));
-    Rule r3 = atom(contains(3), toFizz());
-    Rule rd = atom(alwaysTrue(), toStr());
-    
-    return or4(r3, r2, r1, rd);
-}
+        r1 = OR3(r1_3, r1_5, r1_7)
+        r2 = OR4(AND3(r1_3, r1_5, r1_7), \
+                 AND(r1_3, r1_5), \
+                 AND(r1_3, r1_7), \
+                 AND(r1_5, r1_7))
+        r3 = Atom(Contains(3), ToFizz())
+        rd = atom(AlwaysTrue(), ToStr())
+        
+        return OR4(r3, r2, r1, rd)
 ```
 
 无论是用DSL还是API编写的Spec都是精确无二义、清晰、和需求对应的。
@@ -275,41 +273,40 @@ public static Rule spec()
 
 在这个课程中，我们用API方式实现，在后续的《FizzBuzzWhizz Reloaded》课程中，我们用DSL方式实现。
 
-```java
-    public static Rule spec()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
-    
-        Rule r1 = or3(r1_3, r1_5, r1_7);
-        Rule r2 = or4(and3(r1_3, r1_5, r1_7),
-                      and(r1_3, r1_5),
-                      and(r1_3, r1_7),
-                      and(r1_5, r1_7));
-        Rule r3 = atom(contains(3), toFizz());
-        Rule rd = atom(alwaysTrue(), toStr());
+【待修改】
+```python
+    def spec():
+        r1_3 = Atom(Times(3), ToFizz())
+        r1_5 = Atom(Times(5), ToBuzz())
+        r1_7 = Atom(Times(7), ToWhizz())
+
+        r1 = OR3(r1_3, r1_5, r1_7)
+        r2 = OR4(AND3(r1_3, r1_5, r1_7), \
+                 AND(r1_3, r1_5), \
+                 AND(r1_3, r1_7), \
+                 AND(r1_5, r1_7))
+        r3 = Atom(Contains(3), ToFizz())
+        rd = atom(AlwaysTrue(), ToStr())
         
-        return or4(r3, r2, r1, rd);
-    }
+        return OR4(r3, r2, r1, rd)
 ```
 
 实现步骤(Steps)：
 
 1. Atom Rules
-   实现r1_3、r1_5、r1_7这三个Atom Rule。构造Atom Rule需要Predication和Action，所以要先实现times这个Predication以及toFizz、toBuzz和toWhizz这三个Action。
+   实现r1_3、r1_5、r1_7这三个Atom Rule。构造Atom Rule需要Predication和Action，所以要先实现Times这个Predication以及ToFizz、ToBuzz和ToWhizz这三个Action。
 
 2. Or Rule，Rule 1  
-   实现Or Rule，构造出Rule1。
+   实现OR Rule，构造出Rule1。
 
 3. And Rule，Rule 2  
-   实现And Rule，构造出Rule2。
+   实现AND Rule，构造出Rule2。
 
 4. Rule 3  
-   实现contains Predication，构造出Rule3。
+   实现Contains Predication，构造出Rule3。
 
 5. Default Rule  
-   实现alwaysTrue Predication和toStr Action，构造出Default Rule。
+   实现AlwaysTrue Predication和ToStr Action，构造出Default Rule。
 
 6. Specification  
    用API编写spec。
@@ -317,110 +314,84 @@ public static Rule spec()
 7. FizzBuzzWhizz  
    最终实现FizzBuzzWhizz。
 
-代码包路径：fayelab.ddd.fbw.original
+代码路径：original
 
 ## 5.1 Atom Rules: r1_3 r1_5 r1_7
-实现r1_3、r1_5、r1_7这三个Atom Rule。构造Atom Rule需要Predication和Action，所以要先实现times这个Predication以及toFizz、toBuzz和toWhizz这三个Action。
+实现r1_3、r1_5、r1_7这三个Atom Rule。构造Atom Rule需要Predication和Action，所以要先实现Times这个Predication以及ToFizz、ToBuzz和ToWhizz这三个Action。
 
 ### 5.1.1 Predication: times
-TimesTest.java
-```java
-package fayelab.ddd.fbw.original.predication;
+test_all.py
+```python
+import unittest
 
-public class TimesTest extends TestCase
-{
-    public void test_times_3()
-    {
-        Predication times3 = new Times(3);
-        assertTrue(times3.predicate(6));
-        assertFalse(times3.predicate(5));
-    }
-    
-    public void test_times_5()
-    {
-        Predication times5 = new Times(5);
-        assertTrue(times5.predicate(10));
-        assertFalse(times5.predicate(11));
-    }
-    
-    public void test_times_7()
-    {
-        Predication times7 = new Times(7);
-        assertTrue(times7.predicate(14));
-        assertFalse(times7.predicate(15));
-    }    
-}
+from tests.predication.test_times import TestTimes
+
+if __name__ == '__main__':
+    unittest.main()
 ```
 
-Predication.java
-```java
-package fayelab.ddd.fbw.original.predication;
+test_times.py
+```python
+import unittest
 
-public interface Predication
-{
-    boolean predicate(int n);
-}
+from predication.times import Times
+
+class TestTimes(unittest.TestCase):
+    def test_times_3(self):
+        times3 = Times(3)
+        self.assertTrue(times3.predicate(6))
+        self.assertFalse(times3.predicate(5))
 ```
 
-Times.java
-```java
-package fayelab.ddd.fbw.original.predication;
-
-public class Times implements Predication
-{
-    private int base;
-
-    public Times(int base)
-    {
-        this.base = base;
-    }
-
-    @Override
-    public boolean predicate(int n)
-    {
-        return n % base == 0;
-    }
-}
+predication.py
+```python
+class Predication(object):
+    def predicate(self, n):
+        pass
 ```
 
-### 5.1.2 Action: toFizz toBuzz toWhizz
-ToFizzTest.java
-```java
-package fayelab.ddd.fbw.original.action;
+times.py
+```python
+from predication import Predication
 
-public class ToFizzTest extends TestCase
-{
-    public void test_toFizz()
-    {
-        Action toFizz = new ToFizz();
-        assertEquals("Fizz", toFizz.act(3));
-    }
-}
+class Times(Predication):
+    def __init__(self, base):
+        self.base = base
+
+    def predicate(self, n):
+        return n % self.base == 0
 ```
 
-Action.java
-```java
-package fayelab.ddd.fbw.original.action;
+### 5.1.2 Action: tofizz tobuzz towhizz
+test_tofizz.py
+```python
+import unittest
 
-public interface Action
-{
-    String act(int n);
-}
+from action.tofizz import ToFizz
+
+class TestToFizz(unittest.TestCase):
+    def test_tofizz(self):
+        toFizz = ToFizz()
+        self.assertEquals('Fizz', toFizz.act(3))
 ```
 
-ToFizz.java
-```java
-package fayelab.ddd.fbw.original.action;
-
-public class ToFizz implements Action
-{
-    @Override
-    public String act(int n)
-    {
-        return "Fizz";
-    }
-}
+action.py
+```python
+class Action(object):
+    def act(self, n):
+        pass
 ```
+
+tofizz.py
+```python
+from action import Action
+
+class ToFizz(Action):
+    def act(self, n):
+        return 'Fizz'
+```
+
+!!!
 
 ToBuzzTest.java
 ```java
