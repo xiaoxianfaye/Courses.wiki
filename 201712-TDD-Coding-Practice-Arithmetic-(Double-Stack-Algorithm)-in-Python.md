@@ -137,11 +137,11 @@ class ClassA(object):
 ```
 1.  3      (驱动出Operand Stack相关代码)
 2.  3+     (驱动出Operator Stack相关代码)
-3.  3+2+   (驱动出calcOnce和加法计算)
+3.  3+2+   (驱动出calc_once和加法计算)
 4.  3+2*   (驱动出当前操作符“+”和栈顶操作符“*”的条件判断)
 5.  3*2*   (驱动出apply和乘法计算)
 6.  3*2+   (测试用例直接测试通过，按照双栈算法描述重构代码)
-7.  3+2*3+ (驱动出while{calcOnce})
+7.  3+2*3+ (驱动出while{calc_once})
 8.  3+2-   (驱动出“-”的优先级映射)
 9.  3-2+   (驱动出“-”的计算函数映射)
 10. 4-2/   (驱动出“/”的优先级映射)
@@ -289,7 +289,7 @@ class TestDoubleStackProcessor(unittest.TestCase):
 ```
 
 #### 5.2.2.3 Test Case 3：3+2+
-驱动出calcOnce和加法计算。
+驱动出calc_once和加法计算。
 
 ##### 5.2.2.3.1 Add a Test
 ```python
@@ -538,7 +538,7 @@ class DoubleStackProcessor(object):
 ```
 
 #### 5.2.2.7 Test Case 7：3+2*3+
-驱动出while{calcOnce}。
+驱动出while{calc_once}。
 
 ##### 5.2.2.7.1 Add a Test
 ```python
@@ -668,7 +668,7 @@ class DoubleStackProcessor(object):
 ```
 1. "3"       (驱动出Expression的主体代码和dsp.result()方法)
 2. "1+2"     (驱动出dsp.result()方法中关于Operator Stack非空的条件判断)
-3. "1+2*3"   (驱动出while{calcOnce})
+3. "1+2*3"   (驱动出while{calc_once})
 4. "2*(1+2)" (驱动出Context和括号相关的代码)
 ```
 
@@ -792,7 +792,7 @@ doublestackprocessor.py
 ```
 
 #### 5.3.2.3 Test Case 3："1+2*3"
-驱动出while{calcOnce}。
+驱动出while{calc_once}。
 
 ##### 5.3.2.3.1 Add a Test
 ```python
@@ -1029,11 +1029,10 @@ DoubleStackProcessor类的process()方法不能只接受一个字符，改为接
 测试用例如下：
 ```
 1.  12        (新增process(item)方法)
-2.  12+       (process(String item)增加allDigits判断分支。  
-              新增allDigits()方法和toChar()方法)  
-3.  12+34+    (新增processOperand(String item)和processOperator(String item)方法。
-               其中processsOperator()中增加操作符栈是否为空的判断分支。)
-4.  12+34*    (processOperator()方法增加notPriorTo()判断分支。)
+2.  12+       (process(item)增加isdigit判断分支)  
+3.  12+34+    (新增process_operand(item)和process_operator(item)方法。
+               其中process_operator()中增加操作符栈是否为空的判断分支。)
+4.  12+34*    (process_operator()方法增加not_prior_to()判断分支。)
 5.  12*10*    (测试用例直接测试通过)
 6.  12*10+    (测试用例直接测试通过)
 7.  12+34-    (测试用例直接测试通过)
@@ -1042,7 +1041,7 @@ DoubleStackProcessor类的process()方法不能只接受一个字符，改为接
 10. 24/12+    (测试用例直接测试通过)
 11. 12+34%    (测试用例直接测试通过)
 12. 34%12+    (测试用例直接测试通过)
-13. 12+10*34+ (驱动出while{calcOnce})
+13. 12+10*34+ (驱动出while{calc_once})
 ```
 
 #### 8.2.1.2 Coding
@@ -1262,7 +1261,7 @@ process_operator()方法增加not_prior_to()判断分支。
 ```
 
 ###### 8.2.1.2.6.2 Write the Code
-驱动出while{calcOnce}。
+驱动出while{calc_once}。
 ```python
     def process_operator(self, item):
         while self.not_empty_operatorstack() and self.not_prior_to(item, self.top_operator()):
