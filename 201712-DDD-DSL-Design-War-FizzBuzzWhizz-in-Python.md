@@ -218,22 +218,22 @@ spec or r3 r2 r1 rd
 
 可能有人会问用DSL编写的程序怎么运行呢？可以用实现语言写一个解析器，将程序转换为实现语言中的计算对象，再编写一个解释器或编译器执行这个程序即可。
 
-我们也可以提供一套API，不过就和实现语言相关了。以Python语言为例，Atom、AND、OR、Times、Contains、AlwaysTrue、ToFizz、ToBuzz、ToWhizz、ToStr都是API，用这些API编程写出的Specification如下：【待修改】
+我们也可以提供一套API，不过就和实现语言相关了。以Python语言为例，Atom、AND、OR、Times、Contains、AlwaysTrue、ToFizz、ToBuzz、ToWhizz、ToStr都是API，用这些API编程写出的Specification如下：
 ```python
-    def spec():
-        r1_3 = Atom(Times(3), ToFizz())
-        r1_5 = Atom(Times(5), ToBuzz())
-        r1_7 = Atom(Times(7), ToWhizz())
+def spec():
+    r1_3 = Atom(Times(3), ToFizz())
+    r1_5 = Atom(Times(5), ToBuzz())
+    r1_7 = Atom(Times(7), ToWhizz())
 
-        r1 = OR3(r1_3, r1_5, r1_7)
-        r2 = OR4(AND3(r1_3, r1_5, r1_7), \
-                 AND(r1_3, r1_5), \
-                 AND(r1_3, r1_7), \
-                 AND(r1_5, r1_7))
-        r3 = Atom(Contains(3), ToFizz())
-        rd = atom(AlwaysTrue(), ToStr())
-        
-        return OR4(r3, r2, r1, rd)
+    r1 = OR3(r1_3, r1_5, r1_7)
+    r2 = OR4(AND3(r1_3, r1_5, r1_7),
+             AND(r1_3, r1_5),
+             AND(r1_3, r1_7),
+             AND(r1_5, r1_7))
+    r3 = Atom(Contains(3), ToFizz())
+    rd = Atom(AlwaysTrue(), ToStr())
+    
+    return OR4(r3, r2, r1, rd)
 ```
 
 无论是用DSL还是API编写的Spec都是精确无二义、清晰、和需求对应的。
@@ -273,22 +273,21 @@ spec or r3 r2 r1 rd
 
 在这个课程中，我们用API方式实现，在后续的《FizzBuzzWhizz Reloaded》课程中，我们用DSL方式实现。
 
-【待修改】
 ```python
-    def spec():
-        r1_3 = Atom(Times(3), ToFizz())
-        r1_5 = Atom(Times(5), ToBuzz())
-        r1_7 = Atom(Times(7), ToWhizz())
+def spec():
+    r1_3 = Atom(Times(3), ToFizz())
+    r1_5 = Atom(Times(5), ToBuzz())
+    r1_7 = Atom(Times(7), ToWhizz())
 
-        r1 = OR3(r1_3, r1_5, r1_7)
-        r2 = OR4(AND3(r1_3, r1_5, r1_7), \
-                 AND(r1_3, r1_5), \
-                 AND(r1_3, r1_7), \
-                 AND(r1_5, r1_7))
-        r3 = Atom(Contains(3), ToFizz())
-        rd = atom(AlwaysTrue(), ToStr())
-        
-        return OR4(r3, r2, r1, rd)
+    r1 = OR3(r1_3, r1_5, r1_7)
+    r2 = OR4(AND3(r1_3, r1_5, r1_7),
+             AND(r1_3, r1_5),
+             AND(r1_3, r1_7),
+             AND(r1_5, r1_7))
+    r3 = Atom(Contains(3), ToFizz())
+    rd = Atom(AlwaysTrue(), ToStr())
+    
+    return OR4(r3, r2, r1, rd)
 ```
 
 实现步骤(Steps)：
@@ -296,10 +295,10 @@ spec or r3 r2 r1 rd
 1. Atom Rules
    实现r1_3、r1_5、r1_7这三个Atom Rule。构造Atom Rule需要Predication和Action，所以要先实现Times这个Predication以及ToFizz、ToBuzz和ToWhizz这三个Action。
 
-2. Or Rule，Rule 1  
+2. OR Rule，Rule 1  
    实现OR Rule，构造出Rule1。
 
-3. And Rule，Rule 2  
+3. AND Rule，Rule 2  
    实现AND Rule，构造出Rule2。
 
 4. Rule 3  
@@ -319,25 +318,25 @@ spec or r3 r2 r1 rd
 ## 5.1 Atom Rules: r1_3 r1_5 r1_7
 实现r1_3、r1_5、r1_7这三个Atom Rule。构造Atom Rule需要Predication和Action，所以要先实现Times这个Predication以及ToFizz、ToBuzz和ToWhizz这三个Action。
 
-### 5.1.1 Predication: times
+### 5.1.1 Predication: Times
 test_all.py
 ```python
 import unittest
 
-from tests.predication.test_times import TestTimes
+from tests.predication.test_predication import TestTimes
 
 if __name__ == '__main__':
     unittest.main()
 ```
 
-test_times.py
+test_predication.py
 ```python
 import unittest
 
 from predication.times import Times
 
 class TestTimes(unittest.TestCase):
-    def test_times_3(self):
+    def test_times(self):
         times3 = Times(3)
         self.assertTrue(times3.predicate(6))
         self.assertFalse(times3.predicate(5))
@@ -348,11 +347,6 @@ predication.py
 class Predication(object):
     def predicate(self, n):
         pass
-```
-
-times.py
-```python
-from predication import Predication
 
 class Times(Predication):
     def __init__(self, base):
@@ -362,17 +356,32 @@ class Times(Predication):
         return n % self.base == 0
 ```
 
-### 5.1.2 Action: tofizz tobuzz towhizz
-test_tofizz.py
+### 5.1.2 Action: toFizz toBuzz toWhizz
+test_all.py
+```python
+from tests.test_action import TestToFizz, TestToBuzz, TestToWhizz
+```
+
+test_action.py
 ```python
 import unittest
 
-from action.tofizz import ToFizz
+from action import ToFizz, ToBuzz, ToWhizz
 
 class TestToFizz(unittest.TestCase):
-    def test_tofizz(self):
+    def test_toFizz(self):
         toFizz = ToFizz()
         self.assertEquals('Fizz', toFizz.act(3))
+
+class TestToBuzz(unittest.TestCase):
+    def test_toBuzz(self):
+        toBuzz = ToBuzz()
+        self.assertEquals('Buzz', toBuzz.act(5))
+
+class TestToWhizz(unittest.TestCase):
+    def test_toWhizz(self):
+        toWhizz = ToWhizz()
+        self.assertEquals('Whizz', toWhizz.act(7))
 ```
 
 action.py
@@ -380,775 +389,395 @@ action.py
 class Action(object):
     def act(self, n):
         pass
-```
-
-tofizz.py
-```python
-from action import Action
 
 class ToFizz(Action):
     def act(self, n):
         return 'Fizz'
-```
 
-!!!
+class ToBuzz(Action):
+    def act(self, n):
+        return 'Buzz'
 
-ToBuzzTest.java
-```java
-package fayelab.ddd.fbw.original.action;
-
-public class ToBuzzTest extends TestCase
-{
-    public void test_toBuzz()
-    {
-        Action toBuzz = new ToBuzz();
-        assertEquals("Buzz", toBuzz.act(5));
-    }
-}
-```
-
-ToBuzz.java
-```java
-package fayelab.ddd.fbw.original.action;
-
-public class ToBuzz implements Action
-{
-    @Override
-    public String act(int n)
-    {
-        return "Buzz";
-    }
-}
-```
-
-ToWhizzTest.java
-```java
-package fayelab.ddd.fbw.original.action;
-
-public class ToWhizzTest extends TestCase
-{
-    public void test_toWhizz()
-    {
-        Action toWhizz = new ToWhizz();
-        assertEquals("Whizz", toWhizz.act(7));
-    }
-}
-```
-
-ToWhizz.java
-```java
-package fayelab.ddd.fbw.original.action;
-
-public class ToWhizz implements Action
-{
-    @Override
-    public String act(int n)
-    {
-        return "Whizz";
-    }
-}
+class ToWhizz(Action):
+    def act(self, n):
+        return 'Whizz'
 ```
 
 ### 5.1.3 Atom: r1_3 r1_5 r1_7
 #### 5.1.3.1 r1_3
 ##### 5.1.3.1.1 Coding
-这里之所以没有写专门的AtomTest、OrTest和AndTest等测试类，是因为后面还会有Rule 1、Rule 2和Specification等业务规则的测试，放在AtomTest、OrTest和AndTest都不合适，所以就都放在RuleTest测试类中了。这样做还有一个好处，重构后的checkResult不用重复出现在AtomTest、OrTest和AndTest中。
-
-RuleTest.java
-```java
-package fayelab.ddd.fbw.original.rule;
-
-public class RuleTest extends TestCase
-{
-    public void test_atom_rule_1_3()
-    {
-        Rule r1_3 = new Atom(new Times(3), new ToFizz());
-        
-        Result actual1 = r1_3.apply(3);
-        assertTrue(actual1.isSucceeded());
-        assertEquals("Fizz", actual1.getStr());
-        
-        Result actual2 = r1_3.apply(4);
-        assertFalse(actual2.isSucceeded());
-        assertEquals("", actual2.getStr());
-    }
-}
+test_all.py
+```python
+from tests.test_rule import TestAtom
 ```
 
-Rule.java
-```java
-public interface Rule
-{
-    Result apply(int n);
-}
+test_rule.py TestAtom Class
+```python
+import unittest
+
+from rule import Atom
+from predication import Times
+from action import ToFizz
+
+class TestAtom(unittest.TestCase):
+    def test_atom_rule_1_3(self):
+        r1_3 = Atom(Times(3), ToFizz())
+        self.assertEquals((True, 'Fizz'), r1_3.apply(3))
+        self.assertEquals((False, ''), r1_3.apply(4))
 ```
 
-Result.java
-```java
-package fayelab.ddd.fbw.original.rule;
+rule.py Atom Class
+```python
+class Rule(object):
+    def apply(self, n):
+        pass
 
-public class Result
-{
-    private boolean isSucceeded;
-    private String str;
+class Atom(Rule):
+    def __init__(self, predication, action):
+        self.predication = predication
+        self.action = action
 
-    public Result(boolean isSucceeded, String str)
-    {
-        this.isSucceeded = isSucceeded;
-        this.str = str;
-    }
+    def apply(self, n):
+        if self.predication.predicate(n):
+            return True, self.action.act(n)
 
-    public boolean isSucceeded()
-    {
-        return isSucceeded;
-    }
-
-    public String getStr()
-    {
-        return str;
-    }
-}
-```
-
-Atom.java
-```java
-package fayelab.ddd.fbw.original.rule;
-
-public class Atom implements Rule
-{
-    private Predication predication;
-    private Action action;
-
-    public Atom(Predication predication, Action action)
-    {
-        this.predication = predication;
-        this.action = action;
-    }
-
-    @Override
-    public Result apply(int n)
-    {
-        if(predication.predicate(n))
-        {
-            return new Result(true, action.act(n));
-        }
-        
-        return new Result(false, "");
-    }
-}
+        return False, ''
 ```
 
 ##### 5.1.3.1.2 Refacting
-重构要点：
-
-1. RuleTest
-   * 抽取checkResult()方法；
-   * 新增SpecTool类，并在其中增加atom()、times()、toFizz()等静态工具方法。
-2. Result类中提供succeededResult()和failedResult()等静态工具方法，且构造函数的访问属性改为private。
-3. Atom类改为调用Result类提供的静态方法。
-
-RuleTest.java
-```java
-public class RuleTest extends TestCase
-{
-    public void test_atom_rule_1_3()
-    {
-        Rule r1_3 = new Atom(new Times(3), new ToFizz());
-        checkResult(true, "Fizz", r1_3.apply(3));
-        checkResult(false, "", r1_3.apply(4));
-        
-        Rule r1_3_t = atom(times(3), toFizz());
-        checkResult(true, "Fizz", r1_3_t.apply(3));
-        checkResult(false, "", r1_3_t.apply(4));
-    }
-
-    private void checkResult(boolean expectedSucceeded, String expectedStr, Result actual)
-    {
-        assertEquals(expectedSucceeded, actual.isSucceeded());
-        assertEquals(expectedStr, actual.getStr());
-    }
-}
-```
-
-SpecTool.java
-```java
-package fayelab.ddd.fbw.original;
-
-public class SpecTool
-{
-    public static Predication times(int n)
-    {
-        return new Times(n);
-    }
-    
-    public static Action toFizz()
-    {
-        return new ToFizz();
-    }
-    
-    public static Rule atom(Predication predication, Action action)
-    {
-        return new Atom(predication, action);
-    }
-}
-```
-
-Result.java
-```java
-    private Result(boolean isSucceeded, String str)
-    {
-        this.isSucceeded = isSucceeded;
-        this.str = str;
-    }
-
-    public static Result succeededResult(String str)
-    {
-        return new Result(true, str);
-    }
-
-    public static Result failedResult()
-    {
-        return new Result(false, "");
-    }
-```
-
-Atom.java
-```java
-    @Override
-    public Result apply(int n)
-    {
-        if(predication.predicate(n))
-        {
-            return Result.succeededResult(action.act(n));
-        }
-        
-        return Result.failedResult();
-    }
-```
+无。
 
 #### 5.1.3.2 r1_5 r1_7
-在SpecTool中补充toBuzz()、toWhizz()工具方法。调用SpecTool中的工具方法，继续补充r1_5和r1_7的测试用例。
+继续补充r1_5和r1_7的测试用例。
 
-RuleTest.java
-```java
-    public void test_atom_rule_1_5()
-    {
-        Rule r1_5 = atom(times(5), toBuzz());
-        checkResult(true, "Buzz", r1_5.apply(10));
-        checkResult(false, "", r1_5.apply(11));
-    }
+test_rule.py TestRule Class
+```python
+from action import ToFizz, ToBuzz, ToWhizz
+
+    def test_atom_rule_1_5(self):
+        r1_5 = Atom(Times(5), ToBuzz())
+        self.assertEquals((True, 'Buzz'), r1_5.apply(10))
+        self.assertEquals((False, ''), r1_5.apply(11))
     
-    public void test_atom_rule_1_7()
-    {
-        Rule r1_7 = atom(times(7), toWhizz());
-        checkResult(true, "Whizz", r1_7.apply(14));
-        checkResult(false, "", r1_7.apply(13));
-    }
+    def test_atom_rule_1_7(self):
+        r1_7 = Atom(Times(7), ToWhizz())
+        self.assertEquals((True, 'Whizz'), r1_7.apply(14))
+        self.assertEquals((False, ''), r1_7.apply(13))
 ```
 
-SpecTool.java
-```java
-    public static Action toBuzz()
-    {
-        return new ToBuzz();
-    }
-    
-    public static Action toWhizz()
-    {
-        return new ToWhizz();
-    }
+## 5.2 OR Rule & Rule 1
+实现OR Rule，构造出Rule1。
+
+### 5.2.1 OR Rule
+test_all.py
+```python
+from tests.test_rule import TestAtom, TestOR
 ```
 
-## 5.2 Or Rule & Rule 1
-实现Or Rule，构造出Rule1。
+test_rule.py TestOR Class
+```python
+from rule import Atom, OR
 
-### 5.2.1 Or Rule
-RuleTest.java
-```java
-    public void test_or_rule()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
+class TestOR(unittest.TestCase):
+    def test_or_rule(self):
+        r1_3 = Atom(Times(3), ToFizz())
+        r1_5 = Atom(Times(5), ToBuzz())
         
-        Rule or_35 = or(r1_3, r1_5);
-        checkResult(true, "Fizz", or_35.apply(6));
-        checkResult(true, "Buzz", or_35.apply(10));
-        checkResult(true, "Fizz", or_35.apply(15));
-        checkResult(false, "", or_35.apply(7));
-    }
+        or_35 = OR(r1_3, r1_5)
+        self.assertEquals((True, 'Fizz'), or_35.apply(6))
+        self.assertEquals((True, 'Buzz'), or_35.apply(10))
+        self.assertEquals((True, 'Fizz'), or_35.apply(15))
+        self.assertEquals((False, ''), or_35.apply(7))
 ```
 
-SpecTool.java
-```java
-    public static Rule or(Rule rule1, Rule rule2)
-    {
-        return new Or(rule1, rule2);
-    }
-```
+rule.py OR Class
+```python
+class OR(Rule):
+    def __init__(self, rule1, rule2):
+        self.rule1 = rule1
+        self.rule2 = rule2
 
-Or.java
-```java
-package fayelab.ddd.fbw.original.rule;
+    def apply(self, n):
+        result1 = self.rule1.apply(n)
+        if result1[0]:
+            return result1
 
-public class Or implements Rule
-{
-    private Rule rule1;
-    private Rule rule2;
-
-    public Or(Rule rule1, Rule rule2)
-    {
-        this.rule1 = rule1;
-        this.rule2 = rule2;
-    }
-
-    @Override
-    public Result apply(int n)
-    {
-        Result result1 = rule1.apply(n);
-        if(result1.isSucceeded())
-        {
-            return result1;
-        }
-        
-        return rule2.apply(n);
-    }
-}
+        return self.rule2.apply(n)
 ```
 
 ### 5.2.2 Rule 1
-RuleTest.java
-```java
-    public void test_rule_1()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
-        
-        Rule r1 = or3(r1_3, r1_5, r1_7);
-        checkResult(true, "Fizz", r1.apply(6));
-        checkResult(true, "Buzz", r1.apply(10));
-        checkResult(true, "Whizz", r1.apply(14));
-        checkResult(false, "", r1.apply(13));
-    }
+test_all.py
+```python
+from tests.test_rule import TestAtom, TestOR, TestRule
 ```
 
-SpecTool.java
-```java
-    public static Rule or3(Rule rule1, Rule rule2, Rule rule3)
-    {
-        return or(rule1, or(rule2, rule3));
-    }
+test_rule.py TestRule Class
+```python
+from rule import Atom, OR, OR3
+
+class TestRule(unittest.TestCase):
+    def test_rule_1(self):
+        r1_3 = Atom(Times(3), ToFizz())
+        r1_5 = Atom(Times(5), ToBuzz())
+        r1_7 = Atom(Times(7), ToWhizz())
+        
+        r1 = OR3(r1_3, r1_5, r1_7)
+        self.assertEquals((True, 'Fizz'), r1.apply(6))
+        self.assertEquals((True, 'Buzz'), r1.apply(10))
+        self.assertEquals((True, 'Whizz'), r1.apply(14))
+        self.assertEquals((False, ''), r1.apply(13))
 ```
 
-## 5.3 And Rule & Rule 2
-实现And Rule，构造出Rule2。
-
-### 5.3.1 And Rule
-RuleTest.java
-```java
-    public void test_and_rule()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        
-        Rule and_35 = and(r1_3, r1_5);
-        checkResult(false, "", and_35.apply(3));
-        checkResult(false, "", and_35.apply(5));
-        checkResult(true, "FizzBuzz", and_35.apply(15));
-        checkResult(false, "", and_35.apply(16));
-    }
+rule.py
+```python
+def OR3(rule1, rule2, rule3):
+    return OR(rule1, OR(rule2, rule3))
 ```
 
-SpecTool.java
-```java
-    public static Rule and(Rule rule1, Rule rule2)
-    {
-        return new And(rule1, rule2);
-    }
+## 5.3 AND Rule & Rule 2
+实现AND Rule，构造出Rule2。
+
+### 5.3.1 AND Rule
+test_all.py
+```python
+from tests.test_rule import TestAtom, TestOR, TestAND, TestRule
 ```
 
-And.java
-```java
-package fayelab.ddd.fbw.original.rule;
+test_rule.py TestAND Class
+```python
+from rule import Atom, OR, AND, OR3
 
-public class And implements Rule
-{
-    private Rule rule1;
-    private Rule rule2;
+class TestAND(unittest.TestCase):
+    def test_and_rule(self):
+        r1_3 = Atom(Times(3), ToFizz())
+        r1_5 = Atom(Times(5), ToBuzz())
 
-    public And(Rule rule1, Rule rule2)
-    {
-        this.rule1 = rule1;
-        this.rule2 = rule2;
-    }
+        and_35 = AND(r1_3, r1_5)
+        self.assertEquals((False, ''), and_35.apply(3))
+        self.assertEquals((False, ''), and_35.apply(5))
+        self.assertEquals((True, 'FizzBuzz'), and_35.apply(15))
+        self.assertEquals((False, ''), and_35.apply(16))
+```
 
-    @Override
-    public Result apply(int n)
-    {
-        Result result1 = rule1.apply(n);
-        if(!result1.isSucceeded())
-        {
-            return Result.failedResult();
-        }
-        
-        Result result2 = rule2.apply(n);
-        if(!result2.isSucceeded())
-        {
-            return Result.failedResult();
-        }
-        
-        return Result.succeededResult(result1.getStr() + result2.getStr());
-    }
-}
+rule.py AND Class
+```python
+class AND(Rule):
+    def __init__(self, rule1, rule2):
+        self.rule1 = rule1
+        self.rule2 = rule2
+
+    def apply(self, n):
+        result1 = self.rule1.apply(n)
+        if not result1[0]:
+            return False, ''
+
+        result2 = self.rule2.apply(n)
+        if not result2[0]:
+            return False, ''
+
+        return True, ''.join([result1[1], result2[1]])
 ```
 
 ### 5.3.2 Rule 2
-RuleTest.java
-```java
-    public void test_rule_2()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
+test_rule.py TestRule Class
+```python
+from rule import Atom, OR, AND, OR3, OR4, AND3
+
+    def test_rule_2(self):
+        r1_3 = Atom(Times(3), ToFizz())
+        r1_5 = Atom(Times(5), ToBuzz())
+        r1_7 = Atom(Times(7), ToWhizz())
         
-        Rule r2 = or4(and3(r1_3, r1_5, r1_7),
-                      and(r1_3, r1_5),
-                      and(r1_3, r1_7),
-                      and(r1_5, r1_7));
-        checkResult(false, "", r2.apply(3));
-        checkResult(false, "", r2.apply(5));
-        checkResult(false, "", r2.apply(7));
-        checkResult(true, "FizzBuzzWhizz", r2.apply(3*5*7));
-        checkResult(false, "", r2.apply(104));
-        checkResult(true, "FizzBuzz", r2.apply(15));
-        checkResult(false, "", r2.apply(14));
-        checkResult(true, "FizzWhizz", r2.apply(21));
-        checkResult(false, "", r2.apply(22));
-        checkResult(true, "BuzzWhizz", r2.apply(35));
-        checkResult(false, "", r2.apply(34));
-    }
+        r2 = OR4(AND3(r1_3, r1_5, r1_7),
+                 AND(r1_3, r1_5),
+                 AND(r1_3, r1_7),
+                 AND(r1_5, r1_7))
+        self.assertEquals((False, ''), r2.apply(3))
+        self.assertEquals((False, ''), r2.apply(5))
+        self.assertEquals((False, ''), r2.apply(7))
+        self.assertEquals((True, 'FizzBuzzWhizz'), r2.apply(3*5*7))
+        self.assertEquals((False, ''), r2.apply(104))
+        self.assertEquals((True, 'FizzBuzz'), r2.apply(15))
+        self.assertEquals((False, ''), r2.apply(14))
+        self.assertEquals((True, 'FizzWhizz'), r2.apply(21))
+        self.assertEquals((False, ''), r2.apply(22))
+        self.assertEquals((True, 'BuzzWhizz'), r2.apply(35))
+        self.assertEquals((False, ''), r2.apply(34))
 ```
 
-SpecTool.java
-```java
-    public static Rule or4(Rule rule1, Rule rule2, Rule rule3, Rule rule4)
-    {
-        return or(rule1, or3(rule2, rule3, rule4));
-    }
+rule.py
+```python
+def OR4(rule1, rule2, rule3, rule4):
+    return OR(rule1, OR3(rule2, rule3, rule4))
 
-    public static Rule and3(Rule rule1, Rule rule2, Rule rule3)
-    {
-        return and(rule1, and(rule2, rule3));
-    }
+def AND3(rule1, rule2, rule3):
+    return AND(rule1, AND(rule2, rule3))
 ```
 
 ## 5.4 Atom Rule: Rule 3
-实现contains Predication，构造出Rule3。
+实现Contains Predication，构造出Rule3。
 
-### 5.4.1 Predication: contains
-ContainsTest.java
-```java
-package fayelab.ddd.fbw.original.predication;
-
-public class ContainsTest extends TestCase
-{
-    public void test_contains()
-    {
-        Predication contains3 = new Contains(3);
-        assertTrue(contains3.predicate(13));
-        assertTrue(contains3.predicate(35));
-        assertTrue(contains3.predicate(300));
-        assertFalse(contains3.predicate(24));
-        
-        Predication contains3_t = contains(3);
-        assertTrue(contains3_t.predicate(13));
-    }
-}
+### 5.4.1 Predication: Contains
+test_all.py
+```python
+from tests.test_predication import TestTimes, TestContains
 ```
 
-SpecTool.java
-```java
-    public static Predication contains(int digit)
-    {
-        return new Contains(digit);
-    }
+test_predication.py
+```python
+from predication import Times, Contains
+
+class TestContains(unittest.TestCase):
+    def test_contains(self):
+        contains3 = Contains(3)
+        self.assertTrue(contains3.predicate(13))
+        self.assertTrue(contains3.predicate(35))
+        self.assertTrue(contains3.predicate(300))
+        self.assertFalse(contains3.predicate(24))
 ```
 
-Contains.java
-```java
-package fayelab.ddd.fbw.original.predication;
+predication.py
+```python
+class Contains(Predication):
+    def __init__(self, digit):
+        self.digit = digit
 
-public class Contains implements Predication
-{
-    private int digit;
-
-    public Contains(int digit)
-    {
-        this.digit = digit;
-    }
-
-    @Override
-    public boolean predicate(int n)
-    {
-        int p1 = n % 10;
-        int p2 = (n / 10) % 10;
-        int p3 = (n / 100) % 10;
-        
-        return p1 == digit || p2 == digit || p3 == digit;
-    }
-}
+    def predicate(self, n):
+        return str(self.digit) in str(n)
 ```
 
 ### 5.4.2 Atom: Rule 3
-RuleTest.java
-```java
-    public void test_rule_3()
-    {
-        Rule r3 = atom(contains(3), toFizz());
-        checkResult(true, "Fizz", r3.apply(3));
-        checkResult(true, "Fizz", r3.apply(13));
-        checkResult(true, "Fizz", r3.apply(31));
-        checkResult(false, "", r3.apply(24));
-    }
+test_rule.py TestRule Class
+```python
+from predication import Times, Contains
+
+    def test_rule_3(self):
+        r3 = Atom(Contains(3), ToFizz())
+        self.assertEquals((True, 'Fizz'), r3.apply(3))
+        self.assertEquals((True, 'Fizz'), r3.apply(13))
+        self.assertEquals((True, 'Fizz'), r3.apply(31))
+        self.assertEquals((False, ''), r3.apply(24))
 ```
 
 ## 5.5 Atom Rule: Default Rule
-实现alwaysTrue Predication和toStr Action，构造出Default Rule。
+实现AlwaysTrue Predication和ToStr Action，构造出Default Rule。
 
-### 5.5.1 Predication: alwaysTrue
-AlwaysTrueTest.java
-```java
-package fayelab.ddd.fbw.original.predication;
-
-public class AlwaysTrueTest extends TestCase
-{
-    public void test_alwaysTrue()
-    {
-        Predication alwaysTrue = new AlwaysTrue();
-        assertTrue(alwaysTrue.predicate(1));
-        assertTrue(alwaysTrue.predicate(3));
-        assertTrue(alwaysTrue.predicate(5));
-        
-        Predication alwaysTrue_t = alwaysTrue();
-        assertTrue(alwaysTrue_t.predicate(1));
-    }
-}
+### 5.5.1 Predication: AlwaysTrue
+test_all.py
+```python
+from tests.test_predication import TestTimes, TestContains, TestAlwaysTrue
 ```
 
-SpecTool.java
-```java
-    public static Predication alwaysTrue()
-    {
-        return new AlwaysTrue();
-    }
+test_predication.py
+```python
+from predication import Times, Contains, AlwaysTrue
+
+class TestAlwaysTrue(unittest.TestCase):
+    def test_alwaysTrue(self):
+        alwaysTrue = AlwaysTrue()
+        self.assertTrue(alwaysTrue.predicate(1))
+        self.assertTrue(alwaysTrue.predicate(3))
+        self.assertTrue(alwaysTrue.predicate(5))
 ```
 
-AlwaysTrue.java
-```java
-package fayelab.ddd.fbw.original.predication;
-
-public class AlwaysTrue implements Predication
-{
-    @Override
-    public boolean predicate(int n)
-    {
-        return true;
-    }
-}
+predication.py
+```python
+class AlwaysTrue(Predication):
+    def predicate(self, n):
+        return True
 ```
 
-### 5.5.2 Action: toStr
-ToStrTest.java
-```java
-package fayelab.ddd.fbw.original.action;
-
-public class ToStrTest extends TestCase
-{
-    public void test_toStr()
-    {
-        Action toStr = new ToStr();
-        assertEquals("1", toStr.act(1));
-        assertEquals("10", toStr.act(10));
-        
-        Action toStr_t = toStr();
-        assertEquals("1", toStr_t.act(1));
-    }
-}
+### 5.5.2 Action: ToStr
+test_all.py
+```python
+from tests.test_action import TestToFizz, TestToBuzz, TestToWhizz, TestToStr
 ```
 
-SpecTool.java
-```java
-    public static Action toStr()
-    {
-        return new ToStr();
-    }
+test_action.py
+```python
+from action import ToFizz, ToBuzz, ToWhizz, ToStr
+
+class TestToStr(unittest.TestCase):
+    def test_toStr(self):
+        toStr = ToStr()
+        self.assertEquals('1', toStr.act(1))
+        self.assertEquals('10', toStr.act(10))
 ```
 
-ToStr.java
-```java
-package fayelab.ddd.fbw.original.action;
-
-public class ToStr implements Action
-{
-    @Override
-    public String act(int n)
-    {
-        return String.valueOf(n);
-    }
-}
+action.py
+```python
+class ToStr(Action):
+    def act(self, n):
+        return str(n)
 ```
 
 ### 5.5.4 Atom: Default Rule
-RuleTest.java
-```java
-    public void test_default_rule()
-    {
-        Rule rd = atom(alwaysTrue(), toStr());
-        checkResult(true, "1", rd.apply(1));
-        checkResult(true, "3", rd.apply(3));
-    }
+test_rule.py TestRule Class
+```python
+from predication import Times, Contains, AlwaysTrue
+from action import ToFizz, ToBuzz, ToWhizz, ToStr
+
+    def test_default_rule(self):
+        rd = Atom(AlwaysTrue(), ToStr())
+        self.assertEquals((True, '1'), rd.apply(1))
+        self.assertEquals((True, '3'), rd.apply(3))
 ```
 
-## 5.6 Spec
-用API编写spec。
+## 5.6 Specification
+用API编写Specification。
 
-RuleTest.java
-```java
-    public void test_spec()
-    {
-        Rule spec = spec();
-        checkResult(true, "Fizz", spec.apply(35));
-        checkResult(true, "FizzBuzz", spec.apply(15));
-        checkResult(true, "FizzWhizz", spec.apply(21));
-        checkResult(true, "BuzzWhizz", spec.apply(70));
-        checkResult(true, "Fizz", spec.apply(9));
-        checkResult(true, "1", spec.apply(1));
-    }
+test_rule.py TestRule Class
+```python
+from rule import Atom, OR, AND, OR3, OR4, AND3, spec
+
+    def test_spec(self):
+        s = spec()
+        self.assertEquals((True, 'Fizz'), s.apply(35))
+        self.assertEquals((True, 'FizzBuzz'), s.apply(15))
+        self.assertEquals((True, 'FizzWhizz'), s.apply(21))
+        self.assertEquals((True, 'BuzzWhizz'), s.apply(70))
+        self.assertEquals((True, 'Fizz'), s.apply(9))
+        self.assertEquals((True, '1'), s.apply(1))
 ```
 
-SpecTool.java
-```java
-    public static Rule spec()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
+rule.py
+```python
+from predication import Times, Contains, AlwaysTrue
+from action import ToFizz, ToBuzz, ToWhizz, ToStr
+
+def spec():
+    r1_3 = Atom(Times(3), ToFizz())
+    r1_5 = Atom(Times(5), ToBuzz())
+    r1_7 = Atom(Times(7), ToWhizz())
+
+    r1 = OR3(r1_3, r1_5, r1_7)
+    r2 = OR4(AND3(r1_3, r1_5, r1_7),
+             AND(r1_3, r1_5),
+             AND(r1_3, r1_7),
+             AND(r1_5, r1_7))
+    r3 = Atom(Contains(3), ToFizz())
+    rd = Atom(AlwaysTrue(), ToStr())
     
-        Rule r1 = or3(r1_3, r1_5, r1_7);
-        Rule r2 = or4(and3(r1_3, r1_5, r1_7),
-                      and(r1_3, r1_5),
-                      and(r1_3, r1_7),
-                      and(r1_5, r1_7));
-        Rule r3 = atom(contains(3), toFizz());
-        Rule rd = atom(alwaysTrue(), toStr());
-        
-        return or4(r3, r2, r1, rd);
-    }
+    return OR4(r3, r2, r1, rd)
 ```
 
-## 5.7 Test Suite
-action、predication、rule包各自增加自己的Test Suite，最后再加一个总的Test Suite。
-
-action.AllTests.java
-```java
-package fayelab.ddd.fbw.original.action;
-
-public class AllTests
-{
-    public static Test suite()
-    {
-        TestSuite suite = new TestSuite(AllTests.class.getName());
-        //$JUnit-BEGIN$
-        suite.addTestSuite(ToFizzTest.class);
-        suite.addTestSuite(ToBuzzTest.class);
-        suite.addTestSuite(ToWhizzTest.class);
-        suite.addTestSuite(ToStrTest.class);
-        //$JUnit-END$
-        return suite;
-    }
-}
-```
-
-predication.AllTests.java
-```java
-package fayelab.ddd.fbw.original.predication;
-
-public class AllTests
-{
-    public static Test suite()
-    {
-        TestSuite suite = new TestSuite(AllTests.class.getName());
-        //$JUnit-BEGIN$
-        suite.addTestSuite(TimesTest.class);
-        suite.addTestSuite(ContainsTest.class);
-        suite.addTestSuite(AlwaysTrueTest.class);
-        //$JUnit-END$
-        return suite;
-    }
-}
-```
-
-rule.AllTests.java
-```java
-public class AllTests
-{
-    public static Test suite()
-    {
-        TestSuite suite = new TestSuite(AllTests.class.getName());
-        //$JUnit-BEGIN$
-        suite.addTestSuite(RuleTest.class);
-        //$JUnit-END$
-        return suite;
-    }
-}
-```
-
-fbw.AllTests.java
-```java
-package fayelab.ddd.fbw.original;
-
-public class AllTests
-{
-    public static Test suite()
-    {
-        TestSuite suite = new TestSuite(AllTests.class.getName());
-        //$JUnit-BEGIN$
-        suite.addTest(fayelab.ddd.fbw.original.action.AllTests.suite());
-        suite.addTest(fayelab.ddd.fbw.original.predication.AllTests.suite());
-        suite.addTest(fayelab.ddd.fbw.original.rule.AllTests.suite());
-        //$JUnit-END$
-        return suite;
-    }
-}
-```
-
-## 5.8 FizzBuzzWhizz
+## 5.7 FizzBuzzWhizz
 最终实现FizzBuzzWhizz。
 
-```java
-package fayelab.ddd.fbw.original;
+fizzbuzzwhizz.py
+```python
+from rule import spec
 
-public class FizzBuzzWhizz
-{
-    public void run()
-    {
-        Rule spec = spec();
-        List<Result> results = IntStream.rangeClosed(1, 100)
-                                        .mapToObj(spec::apply)
-                                        .collect(Collectors.toList());
-        output(results);
-    }
-    
-    private void output(List<Result> results)
-    {
-        results.stream().map(Result::getStr).forEach(System.out::println);
-    }
+def run():
+    s = spec()
+    results = [s.apply(n) for n in range(1, 101)]
+    output(results)
 
-    public static void main(String[] args)
-    {
-        new FizzBuzzWhizz().run();
-    }
-}
+def output(results):
+    print [result[1] for result in results]
+
+if __name__ == '__main__':
+    run()
 ```
 
 # 6 Summary
@@ -1210,244 +839,198 @@ No shortcuts.
 * 规则2增加：如果同时是三个特殊数的倍数，那么要说FizzBuzzWhizz，以此类推。如果同时是四个特殊数的倍数，那么要说FizzBuzzWhizzHazz。
 
 # 8 My Homework
-做了两个版本，包路径如下：  
-直白的：fayelab.ddd.fbw.eight.straightforward  
-带组合计算的：fayelab.ddd.fbw.eight.combination
+做了两个版本，路径如下：  
+直白的：eight.straightforward  
+带组合计算的：eight.combination
 
 ## 8.1 straightforward
 ### 8.1.1 ToHazz
-ToHazzTest.java
-```java
-package fayelab.ddd.fbw.eight.action;
-
-public class ToHazzTest extends TestCase
-{
-    public void test_toHazz()
-    {
-        Action toHazz = new ToHazz();
-        assertEquals("Hazz", toHazz.act(8));
-        
-        Action toHazz_t = toHazz();
-        assertEquals("Hazz", toHazz_t.act(8));
-    }
-}
+test_all.py
+```python
+from tests.test_action import TestToFizz, TestToBuzz, TestToWhizz, TestToStr, TestToHazz
 ```
 
-action.AllTests.java
-```java
-package fayelab.ddd.fbw.eight.action;
+test_action.py
+```python
+from action import ToFizz, ToBuzz, ToWhizz, ToStr, ToHazz
 
-public class AllActionTests
-{
-    public static Test suite()
-    {
-        TestSuite suite = new TestSuite(AllTests.class.getName());
-        //$JUnit-BEGIN$
-        suite.addTestSuite(ToFizzTest.class);
-        suite.addTestSuite(ToBuzzTest.class);
-        suite.addTestSuite(ToWhizzTest.class);
-        suite.addTestSuite(ToStrTest.class);
-        suite.addTestSuite(ToHazzTest.class);
-        //$JUnit-END$
-        return suite;
-    }
-}
+class TestToHazz(unittest.TestCase):
+    def test_toHazz(self):
+        toHazz = ToHazz()
+        self.assertEquals("Hazz", toHazz.act(8))
 ```
 
-SpecTool.java
-```java
-    public static Action toHazz()
-    {
-        return new ToHazz();
-    }
-```
-
-ToHazz.java
-```java
-package fayelab.ddd.fbw.eight.action;
-
-public class ToHazz implements Action
-{
-    @Override
-    public String act(int n)
-    {
-        return "Hazz";
-    }
-}
+action.py
+```python
+class ToHazz(Action):
+    def act(self, n):
+        return 'Hazz'
 ```
 
 ### 8.1.2 Rule 1_8
-RuleTest.java
-```java
-    public void test_atom_rule_1_8()
-    {
-        Rule r1_8 = atom(times(8), toHazz());
-        checkResult(true, "Hazz", r1_8.apply(16));
-        checkResult(false, "", r1_8.apply(13));
-    }
+test_rule.py TestAtom Class
+```python
+from action import ToFizz, ToBuzz, ToWhizz, ToStr, ToHazz
+
+    def test_atom_rule_1_8(self):
+        r1_8 = Atom(Times(8), ToHazz())
+        self.assertEquals((True, 'Hazz'), r1_8.apply(16))
+        self.assertEquals((False, ''), r1_8.apply(13))
 ```
 
 ### 8.1.3 Rule 1
-RuleTest.java
-```java
-    public void test_rule_1()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
-        Rule r1_8 = atom(times(8), toHazz());
+test_rule.py TestRule Class
+```python
+    def test_rule_1(self):
+        r1_3 = Atom(Times(3), ToFizz())
+        r1_5 = Atom(Times(5), ToBuzz())
+        r1_7 = Atom(Times(7), ToWhizz())
+        r1_8 = Atom(Times(8), ToHazz())
         
-        Rule r1 = or4(r1_3, r1_5, r1_7, r1_8);
-        checkResult(true, "Fizz", r1.apply(6));
-        checkResult(true, "Buzz", r1.apply(10));
-        checkResult(true, "Whizz", r1.apply(14));
-        checkResult(true, "Hazz", r1.apply(16));
-        checkResult(false, "", r1.apply(13));
-    }
+        r1 = OR4(r1_3, r1_5, r1_7, r1_8)
+        self.assertEquals((True, 'Fizz'), r1.apply(6))
+        self.assertEquals((True, 'Buzz'), r1.apply(10))
+        self.assertEquals((True, 'Whizz'), r1.apply(14))
+        self.assertEquals((True, 'Hazz'), r1.apply(16))
+        self.assertEquals((False, ''), r1.apply(13))
 ```
 
 ### 8.1.4 Rule 2
-RuleTest.java
-```java
-    public void test_rule_2()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
-        Rule r1_8 = atom(times(8), toHazz());
+test_rule.py TestRule Class
+```python
+from rule import Atom, OR, AND, OR3, OR4, ORN, AND3, AND4, spec
+
+    def test_rule_2(self):
+        r1_3 = Atom(Times(3), ToFizz())
+        r1_5 = Atom(Times(5), ToBuzz())
+        r1_7 = Atom(Times(7), ToWhizz())
+        r1_8 = Atom(Times(8), ToHazz())
         
-        Rule r2 = or(and4(r1_3, r1_5, r1_7, r1_8),
-                     and3(r1_3, r1_5, r1_7),
-                     and3(r1_3, r1_5, r1_8),
-                     and3(r1_3, r1_7, r1_8),
-                     and3(r1_5, r1_7, r1_8),
-                     and(r1_3, r1_5),
-                     and(r1_3, r1_7),
-                     and(r1_3, r1_8),
-                     and(r1_5, r1_7),
-                     and(r1_5, r1_8),
-                     and(r1_7, r1_8));
-        
-        checkResult(false, "", r2.apply(3));
-        checkResult(false, "", r2.apply(5));
-        checkResult(false, "", r2.apply(7));
-        checkResult(false, "", r2.apply(8));
-        checkResult(true, "FizzBuzzWhizzHazz", r2.apply(3*5*7*8));
-        checkResult(false, "", r2.apply(841));
-        checkResult(true, "FizzBuzzWhizz", r2.apply(3*5*7));
-        checkResult(false, "", r2.apply(104));
-        checkResult(true, "FizzBuzzHazz", r2.apply(3*5*8));
-        checkResult(false, "", r2.apply(121));
-        checkResult(true, "FizzWhizzHazz", r2.apply(3*7*8));
-        checkResult(false, "", r2.apply(167));
-        checkResult(true, "BuzzWhizzHazz", r2.apply(5*7*8));
-        checkResult(false, "", r2.apply(281));
-        checkResult(true, "FizzBuzz", r2.apply(15));
-        checkResult(false, "", r2.apply(14));
-        checkResult(true, "FizzWhizz", r2.apply(21));
-        checkResult(false, "", r2.apply(22));
-        checkResult(true, "FizzHazz", r2.apply(24));
-        checkResult(false, "", r2.apply(23));
-        checkResult(true, "BuzzWhizz", r2.apply(35));
-        checkResult(false, "", r2.apply(34));
-        checkResult(true, "BuzzHazz", r2.apply(40));
-        checkResult(false, "", r2.apply(41));
-        checkResult(true, "WhizzHazz", r2.apply(56));
-        checkResult(false, "", r2.apply(55));
-    }
+        r2 = ORN(AND4(r1_3, r1_5, r1_7, r1_8),
+                 AND3(r1_3, r1_5, r1_7),
+                 AND3(r1_3, r1_5, r1_8),
+                 AND3(r1_3, r1_7, r1_8),
+                 AND3(r1_5, r1_7, r1_8),
+                 AND(r1_3, r1_5),
+                 AND(r1_3, r1_7),
+                 AND(r1_3, r1_8),
+                 AND(r1_5, r1_7),
+                 AND(r1_5, r1_8),
+                 AND(r1_7, r1_8))
+
+        self.assertEquals((False, ''), r2.apply(3))
+        self.assertEquals((False, ''), r2.apply(5))
+        self.assertEquals((False, ''), r2.apply(7))
+        self.assertEquals((False, ''), r2.apply(8))
+        self.assertEquals((True, 'FizzBuzzWhizzHazz'), r2.apply(3*5*7*8))
+        self.assertEquals((False, ''), r2.apply(841))
+        self.assertEquals((True, 'FizzBuzzWhizz'), r2.apply(3*5*7))
+        self.assertEquals((False, ''), r2.apply(104))
+        self.assertEquals((True, 'FizzBuzzHazz'), r2.apply(3*5*8))
+        self.assertEquals((False, ''), r2.apply(121))
+        self.assertEquals((True, 'FizzWhizzHazz'), r2.apply(3*7*8))
+        self.assertEquals((False, ''), r2.apply(167))
+        self.assertEquals((True, 'BuzzWhizzHazz'), r2.apply(5*7*8))
+        self.assertEquals((False, ''), r2.apply(281))
+        self.assertEquals((True, 'FizzBuzz'), r2.apply(15))
+        self.assertEquals((False, ''), r2.apply(14))
+        self.assertEquals((True, 'FizzWhizz'), r2.apply(21))
+        self.assertEquals((False, ''), r2.apply(22))
+        self.assertEquals((True, 'FizzHazz'), r2.apply(24))
+        self.assertEquals((False, ''), r2.apply(23))
+        self.assertEquals((True, 'BuzzWhizz'), r2.apply(35))
+        self.assertEquals((False, ''), r2.apply(34))
+        self.assertEquals((True, 'BuzzHazz'), r2.apply(40))
+        self.assertEquals((False, ''), r2.apply(41))
+        self.assertEquals((True, 'WhizzHazz'), r2.apply(56))
+        self.assertEquals((False, ''), r2.apply(55))
 ```
 
-SpecTool类增加and4()、or(...)、or(List)方法。
-```java
-    public static Rule or(Rule...rules)
-    {
-        return or(asList(rules));
-    }
+rule.py，增加AND4()、ORN()、_ORN()函数。
+```python
+def AND4(rule1, rule2, rule3, rule4):
+    return AND(rule1, AND3(rule2, rule3, rule4))
+
+def ORN(*rules):
+    return _ORN(list(rules))
+
+def _ORN(rules):
+    if len(rules) == 1:
+        return rules[0]
+
+    return OR(rules[0], _ORN(rules[1:]))
+```
+
+增加ORN()函数后，OR3()和OR4()函数就可以删掉了。test_rule.TestRule类中调用OR3()和OR4()的地方全部改为调用ORN()。
+
+test_rule.py
+```python
+from rule import Atom, OR, AND, ORN, AND3, AND4, spec
+
+    def test_rule_1(self):
+        r1_3 = Atom(Times(3), ToFizz())
+        r1_5 = Atom(Times(5), ToBuzz())
+        r1_7 = Atom(Times(7), ToWhizz())
+        r1_8 = Atom(Times(8), ToHazz())
+        
+        r1 = ORN(r1_3, r1_5, r1_7, r1_8)
+        self.assertEquals((True, 'Fizz'), r1.apply(6))
+        self.assertEquals((True, 'Buzz'), r1.apply(10))
+        self.assertEquals((True, 'Whizz'), r1.apply(14))
+        self.assertEquals((True, 'Hazz'), r1.apply(16))
+        self.assertEquals((False, ''), r1.apply(13))
+```
+
+### 8.1.5 Specification
+test_rule.py TestRule Class
+```python
+    def test_spec(self):
+        s = spec()
+        self.assertEquals((True, 'Fizz'), s.apply(35))
+        self.assertEquals((True, 'FizzBuzzWhizzHazz'), s.apply(3*5*7*8))
+        self.assertEquals((True, 'FizzBuzzWhizz'), s.apply(3*5*7))
+        self.assertEquals((True, 'FizzBuzzHazz'), s.apply(3*5*8))
+        self.assertEquals((True, 'FizzWhizzHazz'), s.apply(3*7*8))
+        self.assertEquals((True, 'BuzzWhizzHazz'), s.apply(5*7*8))
+        self.assertEquals((True, 'FizzBuzz'), s.apply(15))
+        self.assertEquals((True, 'FizzWhizz'), s.apply(21))
+        self.assertEquals((True, 'FizzHazz'), s.apply(24))
+        self.assertEquals((True, 'BuzzWhizz'), s.apply(70))
+        self.assertEquals((True, 'BuzzHazz'), s.apply(40))
+        self.assertEquals((True, 'WhizzHazz'), s.apply(56))
+        self.assertEquals((True, 'Fizz'), s.apply(9))
+        self.assertEquals((True, 'Buzz'), s.apply(5))
+        self.assertEquals((True, 'Whizz'), s.apply(7))
+        self.assertEquals((True, 'Hazz'), s.apply(8))
+        self.assertEquals((True, '1'), s.apply(1))
+```
+
+rule.py 
+```python
+from action import ToFizz, ToBuzz, ToWhizz, ToStr, ToHazz
+
+def spec():
+    r1_3 = Atom(Times(3), ToFizz())
+    r1_5 = Atom(Times(5), ToBuzz())
+    r1_7 = Atom(Times(7), ToWhizz())
+    r1_8 = Atom(Times(8), ToHazz())
+
+    r1 = ORN(r1_3, r1_5, r1_7, r1_8)
+    r2 = ORN(AND4(r1_3, r1_5, r1_7, r1_8),
+             AND3(r1_3, r1_5, r1_7),
+             AND3(r1_3, r1_5, r1_8),
+             AND3(r1_3, r1_7, r1_8),
+             AND3(r1_5, r1_7, r1_8),
+             AND(r1_3, r1_5),
+             AND(r1_3, r1_7),
+             AND(r1_3, r1_8),
+             AND(r1_5, r1_7),
+             AND(r1_5, r1_8),
+             AND(r1_7, r1_8))
+    r3 = Atom(Contains(3), ToFizz())
+    rd = Atom(AlwaysTrue(), ToStr())
     
-    private static Rule or(List<Rule> rules)
-    {
-        return rules.stream().reduce(Or::new).get();
-    }
-
-    public static Rule and4(Rule rule1, Rule rule2, Rule rule3, Rule rule4)
-    {
-        return and(rule1, and3(rule2, rule3, rule4));
-    }
-```
-
-SpecTool类增加or(...)、or(List)方法后，or3()和or4()方法就可以删掉了。
-
-RuleTest.java中引用or4()的地方全部改为引用or(...)。
-```java
-    public void test_rule_1()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
-        Rule r1_8 = atom(times(8), toHazz());
-        
-        Rule r1 = or(r1_3, r1_5, r1_7, r1_8);
-        checkResult(true, "Fizz", r1.apply(6));
-        checkResult(true, "Buzz", r1.apply(10));
-        checkResult(true, "Whizz", r1.apply(14));
-        checkResult(true, "Hazz", r1.apply(16));
-        checkResult(false, "", r1.apply(13));
-    }
-```
-
-### 8.1.5 Spec
-RuleTest.java
-```java
-    public void test_spec()
-    {
-        Rule spec = spec();
-                
-        checkResult(true, "Fizz", spec.apply(35));
-        checkResult(true, "FizzBuzzWhizzHazz", spec.apply(3*5*7*8));
-        checkResult(true, "FizzBuzzWhizz", spec.apply(3*5*7));
-        checkResult(true, "FizzBuzzHazz", spec.apply(3*5*8));
-        checkResult(true, "FizzWhizzHazz", spec.apply(3*7*8));
-        checkResult(true, "BuzzWhizzHazz", spec.apply(5*7*8));
-        checkResult(true, "FizzBuzz", spec.apply(15));
-        checkResult(true, "FizzWhizz", spec.apply(21));
-        checkResult(true, "FizzHazz", spec.apply(24));
-        checkResult(true, "BuzzWhizz", spec.apply(70));
-        checkResult(true, "BuzzHazz", spec.apply(40));
-        checkResult(true, "WhizzHazz", spec.apply(56));
-        checkResult(true, "Fizz", spec.apply(9));
-        checkResult(true, "Buzz", spec.apply(5));
-        checkResult(true, "Whizz", spec.apply(7));
-        checkResult(true, "Hazz", spec.apply(8));
-        checkResult(true, "1", spec.apply(1));
-    }
-```
-
-SpecTool.java
-```java
-    public static Rule spec()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
-        Rule r1_8 = atom(times(8), toHazz());
-    
-        Rule r1 = or(r1_3, r1_5, r1_7, r1_8);
-        Rule r2 = or(and4(r1_3, r1_5, r1_7, r1_8),
-                     and3(r1_3, r1_5, r1_7),
-                     and3(r1_3, r1_5, r1_8),
-                     and3(r1_3, r1_7, r1_8),
-                     and3(r1_5, r1_7, r1_8),
-                     and(r1_3, r1_5),
-                     and(r1_3, r1_7),
-                     and(r1_3, r1_8),
-                     and(r1_5, r1_7),
-                     and(r1_5, r1_8),
-                     and(r1_7, r1_8));
-        Rule r3 = atom(contains(3), toFizz());
-        Rule rd = atom(alwaysTrue(), toStr());
-        
-        return or(r3, r2, r1, rd);
-    }
+    return ORN(r3, r2, r1, rd)
 ```
 
 ## 8.2 combination
@@ -1455,7 +1038,7 @@ SpecTool.java
 
 从元素个数为m的集合中任意抽取n个元素组成的集合的集合，记作C(m, n)。其中，C是Combination(组合)，1≤n≤m。r1_3、r1_5、r1_7和r1_8构成一个集合，那么r2由该集合的C(4, 4)、C(4, 3)、C(4, 2)拉平(flatten)以后的所有元素相or而成。
 
-### 8.2.1 ListTool
+### 8.2.1 combinate & flatten
 在ListTool列表工具类中实现两个方法：
 
 * combinate: (List(m), n) -> ListOfList  
@@ -1463,219 +1046,129 @@ SpecTool.java
 * flatten: ListOfList -> List  
   把列表的元素(列表)拉平。
 
-ListToolTest.java
-```java
-package fayelab.ddd.fbw.eight.combination;
+test_rule.py TestRule Class
+```python
+from rule import Atom, OR, AND, ORN, AND3, AND4, spec, combinate, flatten
 
-public class ListToolTest extends TestCase
-{
-    public void test_combinate()
-    {
-        List<Integer> lst = asList(1, 2, 3, 4);
+    def test_combinate(self):
+        lst = [1, 2, 3, 4]
+        self.assertEquals([[1], [2], [3], [4]], combinate(lst, 1))
+        self.assertEquals([[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]], combinate(lst, 2))
+        self.assertEquals([[1, 2, 3], [1, 2, 4], [1, 3, 4], [2, 3, 4]], combinate(lst, 3))
+        self.assertEquals([[1, 2, 3, 4]], combinate(lst, 4))
+
+    def test_flatten(self):
+        lstOfLst = [[1, 2], [3, 4, 5], [6]]
+        self.assertEquals([1, 2, 3, 4, 5, 6], flatten(lstOfLst))
         
-        assertEquals(asList(), combinate(lst, 0));
-        assertEquals(asList(), combinate(lst, 5));
+        lstOfLst = [[[1, 2], [3, 4]], [[5], [6]]]
+        self.assertEquals([[1, 2], [3, 4], [5], [6]], flatten(lstOfLst))
+```
+
+rule.py
+```python
+import itertools
+
+def combinate(lst, n):
+    return [list(ele) for ele in itertools.combinations(lst, n)]
+
+def flatten(embeddedlist):
+    return list(itertools.chain.from_iterable(embeddedlist))
+```
+
+### 8.2.2 Specification
+为了不区分AND3、AND4和AND，提供ANDN()和_ANDN()函数，并删除
+AND3()和AND4()方法。
+
+rule.py
+```python
+def ANDN(*rules):
+    return _ANDN(list(rules))
+
+def _ANDN(rules):
+    if len(rules) == 1:
+        return rules[0]
+
+    return AND(rules[0], _ANDN(rules[1:]))
+```
+
+test_rule.py TestRule Class
+```python
+from rule import Atom, OR, AND, ORN, _ORN, ANDN, _ANDN, spec, combinate, flatten
+
+    def test_rule_2(self):
+        r1_3 = Atom(Times(3), ToFizz())
+        r1_5 = Atom(Times(5), ToBuzz())
+        r1_7 = Atom(Times(7), ToWhizz())
+        r1_8 = Atom(Times(8), ToHazz())
+
+        atom_rules = [r1_3, r1_5, r1_7, r1_8]
+        combinated_rules = flatten([combinate(atom_rules, 4), 
+                                    combinate(atom_rules, 3), 
+                                    combinate(atom_rules, 2)])
+        r2 = _ORN([_ANDN(rules) for rules in combinated_rules])
         
-        assertEquals(asList(asList(1), asList(2), asList(3), asList(4)), 
-                     combinate(lst, 1));
-        
-        assertEquals(asList(asList(1, 2), asList(1, 3), asList(1, 4), 
-                            asList(2, 3), asList(2, 4),
-                            asList(3, 4)), 
-                     combinate(lst, 2));
-        
-        assertEquals(asList(asList(1, 2, 3), asList(1, 2, 4), asList(1, 3, 4), 
-                            asList(2, 3, 4)), 
-                     combinate(lst, 3));
-        
-        assertEquals(asList(asList(1, 2, 3, 4)), 
-                     combinate(lst, 4));
-    }
+        self.assertEquals((False, ''), r2.apply(3))
+        self.assertEquals((False, ''), r2.apply(5))
+        self.assertEquals((False, ''), r2.apply(7))
+        self.assertEquals((False, ''), r2.apply(8))
+        self.assertEquals((True, 'FizzBuzzWhizzHazz'), r2.apply(3*5*7*8))
+        self.assertEquals((False, ''), r2.apply(841))
+        self.assertEquals((True, 'FizzBuzzWhizz'), r2.apply(3*5*7))
+        self.assertEquals((False, ''), r2.apply(104))
+        self.assertEquals((True, 'FizzBuzzHazz'), r2.apply(3*5*8))
+        self.assertEquals((False, ''), r2.apply(121))
+        self.assertEquals((True, 'FizzWhizzHazz'), r2.apply(3*7*8))
+        self.assertEquals((False, ''), r2.apply(167))
+        self.assertEquals((True, 'BuzzWhizzHazz'), r2.apply(5*7*8))
+        self.assertEquals((False, ''), r2.apply(281))
+        self.assertEquals((True, 'FizzBuzz'), r2.apply(15))
+        self.assertEquals((False, ''), r2.apply(14))
+        self.assertEquals((True, 'FizzWhizz'), r2.apply(21))
+        self.assertEquals((False, ''), r2.apply(22))
+        self.assertEquals((True, 'FizzHazz'), r2.apply(24))
+        self.assertEquals((False, ''), r2.apply(23))
+        self.assertEquals((True, 'BuzzWhizz'), r2.apply(35))
+        self.assertEquals((False, ''), r2.apply(34))
+        self.assertEquals((True, 'BuzzHazz'), r2.apply(40))
+        self.assertEquals((False, ''), r2.apply(41))
+        self.assertEquals((True, 'WhizzHazz'), r2.apply(56))
+        self.assertEquals((False, ''), r2.apply(55))
+```
+
+rule.py
+```python
+def spec():
+    r1_3 = Atom(Times(3), ToFizz())
+    r1_5 = Atom(Times(5), ToBuzz())
+    r1_7 = Atom(Times(7), ToWhizz())
+    r1_8 = Atom(Times(8), ToHazz())
+
+    r1 = ORN(r1_3, r1_5, r1_7, r1_8)
+
+    atom_rules = [r1_3, r1_5, r1_7, r1_8]
+    combinated_rules = flatten([combinate(atom_rules, 4), 
+                                combinate(atom_rules, 3), 
+                                combinate(atom_rules, 2)])
+    r2 = _ORN([_ANDN(rules) for rules in combinated_rules])
+
+    r3 = Atom(Contains(3), ToFizz())
+    rd = Atom(AlwaysTrue(), ToStr())
     
-    public void test_flatten()
-    {
-        List<List<Integer>> lstOfLst = asList(asList(1, 2), asList(3, 4), asList(5));
-        assertEquals(asList(1, 2, 3, 4, 5), flatten(lstOfLst));
-        
-        List<List<List<Integer>>> lstOfLst2 = asList(asList(asList(1, 2), asList(3, 4)), 
-                                                     asList(asList(5), asList(6)));
-        assertEquals(asList(asList(1, 2), asList(3, 4), asList(5), asList(6)), 
-                     flatten(lstOfLst2));
-    }
-}
+    return ORN(r3, r2, r1, rd)
 ```
 
-fbw.AllTests.java
-```java
-    public static Test suite()
-    {
-        TestSuite suite = new TestSuite(AllTests.class.getName());
-        //$JUnit-BEGIN$
-        suite.addTest(fayelab.ddd.fbw.eight.combination.action.AllTests.suite());
-        suite.addTest(fayelab.ddd.fbw.eight.combination.predication.AllTests.suite());
-        suite.addTest(fayelab.ddd.fbw.eight.combination.rule.AllTests.suite());
-        suite.addTestSuite(ListToolTest.class);
-        //$JUnit-END$
-        return suite;
-    }
-```
+rule.py中的_ORN()和_ANDN()函数有重复，通过函数式编程范式消除重复。
+```python
+def _ORN(rules):
+    return _combine(rules, OR)
 
-ListTool.java
-```java
-package fayelab.ddd.fbw.eight.combination;
+def _ANDN(rules):
+    return _combine(rules, AND)
 
-public class ListTool
-{
-    public static <T> List<List<T>> combinate(List<T> lst, int n)
-    {
-        if(n < 1 || n > lst.size())
-        {
-            return asList();
-        }
-        
-        if(n == 1)
-        {
-            return lst.stream().map(ele -> asList(ele)).collect(toList());
-        }
-        
-        if(n == lst.size())
-        {
-            return asList(lst);
-        }
-        
-        T head = lst.get(0);
-        List<T> rest = lst.subList(1, lst.size());
-        List<List<T>> comb1 = combinate(rest, n - 1).stream()
-                                                    .map(ele -> addHead(head, ele))
-                                                    .collect(toList());
-        List<List<T>> comb2 = combinate(rest, n);
-        return concat(comb1, comb2);
-    }
-    
-    public static <T> List<T> flatten(List<List<T>> lstOfLst)
-    {
-        return lstOfLst.stream().collect(ArrayList::new, 
-                                         (result, lst) -> result.addAll(lst), 
-                                         ArrayList::addAll);
-    }
-    
-    private static <T> List<T> addHead(T head, List<T> lst)
-    {
-        List<T> result = new ArrayList<>();
-        result.add(head);
-        result.addAll(lst);
-        return result;
-    }
+def _combine(rules, func):
+    if len(rules) == 1:
+        return rules[0]
 
-    private static <T> List<List<T>> concat(List<List<T>> lstOfLst1, List<List<T>> lstOfLst2)
-    {
-        return Stream.concat(lstOfLst1.stream(), lstOfLst2.stream()).collect(toList());
-    }
-}
-```
-
-### 8.2.2 Spec
-为了不区分and3、and4和and，SpecTool还要提供and(list)方法，为了跟or保持一致，也提供and(...)方法，并删除
-and3()和and4()方法。
-
-SpecTool.java
-```java
-    public static Rule and(Rule...rules)
-    {
-        return and(asList(rules));
-    }
-    
-    public static Rule and(List<Rule> rules)
-    {
-        return rules.stream().reduce(And::new).get();
-    }
-```
-
-RuleTest.java
-```java
-    public void test_rule_2()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
-        Rule r1_8 = atom(times(8), toHazz());
-        
-        List<Rule> atomRules = asList(r1_3, r1_5, r1_7, r1_8);
-        
-        List<List<Rule>> lstOfRules = flatten(asList(combinate(atomRules, 4),
-                                                     combinate(atomRules, 3),
-                                                     combinate(atomRules, 2)));
-
-        Rule r2 = or(lstOfRules.stream().map(rules -> and(rules)).collect(toList()));
-        
-        checkResult(false, "", r2.apply(3));
-        checkResult(false, "", r2.apply(5));
-        checkResult(false, "", r2.apply(7));
-        checkResult(false, "", r2.apply(8));
-        checkResult(true, "FizzBuzzWhizzHazz", r2.apply(3*5*7*8));
-        checkResult(false, "", r2.apply(841));
-        checkResult(true, "FizzBuzzWhizz", r2.apply(3*5*7));
-        checkResult(false, "", r2.apply(104));
-        checkResult(true, "FizzBuzzHazz", r2.apply(3*5*8));
-        checkResult(false, "", r2.apply(121));
-        checkResult(true, "FizzWhizzHazz", r2.apply(3*7*8));
-        checkResult(false, "", r2.apply(167));
-        checkResult(true, "BuzzWhizzHazz", r2.apply(5*7*8));
-        checkResult(false, "", r2.apply(281));
-        checkResult(true, "FizzBuzz", r2.apply(15));
-        checkResult(false, "", r2.apply(14));
-        checkResult(true, "FizzWhizz", r2.apply(21));
-        checkResult(false, "", r2.apply(22));
-        checkResult(true, "FizzHazz", r2.apply(24));
-        checkResult(false, "", r2.apply(23));
-        checkResult(true, "BuzzWhizz", r2.apply(35));
-        checkResult(false, "", r2.apply(34));
-        checkResult(true, "BuzzHazz", r2.apply(40));
-        checkResult(false, "", r2.apply(41));
-        checkResult(true, "WhizzHazz", r2.apply(56));
-        checkResult(false, "", r2.apply(55));
-    }
-```
-
-SpecTool.java
-```java
-    public static Rule spec()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
-        Rule r1_8 = atom(times(8), toHazz());
-        
-        List<Rule> atomRules = asList(r1_3, r1_5, r1_7, r1_8);
-    
-        Rule r1 = or(atomRules);
-        
-        List<List<Rule>> lstOfRules = flatten(asList(combinate(atomRules, 4),
-                                                     combinate(atomRules, 3),
-                                                     combinate(atomRules, 2)));
-        Rule r2 = or(lstOfRules.stream().map(rules -> and(rules)).collect(toList()));
-
-        Rule r3 = atom(contains(3), toFizz());
-        Rule rd = atom(alwaysTrue(), toStr());
-        
-        return or(r3, r2, r1, rd);
-    }
-```
-
-SpecTool中or(List)和and(List)有重复，通过函数式编程范式消除重复。
-```java
-    public static Rule or(List<Rule> rules)
-    {
-        return combine(rules, Or::new);
-    }
-
-    public static Rule and(List<Rule> rules)
-    {
-        return combine(rules, And::new);
-    }
-
-    private static Rule combine(List<Rule> rules, BinaryOperator<Rule> biCombine)
-    {
-        return rules.stream().reduce(biCombine).get();
-    }
+    return func(rules[0], _combine(rules[1:], func))
 ```
