@@ -459,7 +459,7 @@ if __name__ == '__main__':
 如果没有接口，没有High-order Function，还能实现吗？如何实现呢？
 
 ## 2.2 Imperceptible Coupling in Implementations
-在OO实现方式和函数式实现方式中，我们将语义的表达和执行解耦了，还存在耦合吗？解耦还不够彻底，还存在不易察觉的耦合。执行还可以再细分为执行方式和执行时机。在OO实现方式和函数式实现方式中，语义的表达和执行时机确实解耦了，specification只是语义表达，定义specification的时候并未执行，apply的时候才执行。但语义的表达和执行方式并未解耦。在OO实现方式中，语义的表达和执行方式均定义在了Atom、And、Or等对象中。在函数式实现方式中，语义的表达和执行方式均定义在了高阶函数中。这也是一种耦合，只是不那么容易被察觉。
+在OO实现方式和函数式实现方式中，我们将语义的表达和执行解耦了，还存在耦合吗？解耦还不够彻底，还存在不易察觉的耦合。执行还可以再细分为执行方式和执行时机。在OO实现方式和函数式实现方式中，语义的表达和执行时机确实解耦了，Specification只是语义表达，定义Specification的时候并未执行，apply的时候才执行。但语义的表达和执行方式并未解耦。在OO实现方式中，语义的表达和执行方式均定义在了Atom、AND、OR等对象中。在函数式实现方式中，语义的表达和执行方式均定义在了高阶函数中。这也是一种耦合，只是不那么容易被察觉。
 
 举个例子，可以说得更清楚。现在要再实现一个功能——把FizzBuzzWhizz中的整个Rule的关系树打印出来。在OO实现方式和函数式实现方式中，要怎么修改代码呢？
 
@@ -468,292 +468,116 @@ if __name__ == '__main__':
 能不能将语义的表达、执行时机和执行方式这三者彻底解耦呢？
 
 # 3 Interpreter
-代码包路径：fayelab.ddd.fbwreloaded.interpreter
+代码路径：interpreter
 
 ## 3.1 Review Specification
-```java
-    r1_3 = atom(times(3), toFizz());
-    r1_5 = atom(times(5), toBuzz());
-    r1_7 = atom(times(7), toWhizz());
+```python
+    r1_3 = atom(times(3), tofizz())
+    r1_5 = atom(times(5), tobuzz())
+    r1_7 = atom(times(7), towhizz())
+
+    r1 = OR3(r1_3, r1_5, r1_7)
+    r2 = OR4(AND3(r1_3, r1_5, r1_7),
+             AND(r1_3, r1_5),
+             AND(r1_3, r1_7),
+             AND(r1_5, r1_7))
+    r3 = atom(contains(3), tofizz())
+    rd = atom(alwaystrue(), tostr())
     
-    r1 = or3(r1_3, r1_5, r1_7);
-    r2 = or4(and3(r1_3, r1_5, r1_7),
-             and(r1_3, r1_5),
-             and(r1_3, r1_7),
-             and(r1_5, r1_7));
-    r3 = atom(contains(3), toFizz());
-    rd = atom(alwaysTrue(), toStr());
-        
-    or4(r3, r2, r1, rd);
+    return OR4(r3, r2, r1, rd)
 ```
 
-无论如何实现，specification是不变的，语义是核心。specification中的times|contains|alwaysTrue、toFizz|toBuzz|toWhizz|toStr、atom|and|or都表达了一个个的概念和语义。它们可以是对象，也可以是函数，也可以既不是对象也不是函数，那是什么呢？它们可以只是“数据”，表达语义即可。语义什么时候执行、如何执行是另外一件事情。
+无论如何实现，Specification是不变的，语义是核心。Specification中的times|contains|alwaystrue、tofizz|tobuzz|towhizz|tostr、atom|AND|OR都表达了一个个的概念和语义。它们可以是对象，也可以是函数，也可以既不是对象也不是函数，那是什么呢？它们可以只是“数据”，表达语义即可。语义什么时候执行、如何执行是另外一件事情。
 
 通过**“数据”**来表达领域的核心概念、逻辑和关系。
 
 ## 3.2 Data Definition
-在Java语言中，所有自定义数据类型都需要用Class来定义。
-
 ### 3.2.1 Predication
-Predication.java
-```java
-package fayelab.ddd.fbwreloaded.interpreter;
+fizzbuzzwhizz.py
+```python
+def times(base):
+    return 'TIMES', base
 
-public class Predication
-{
-    enum Type {TIMES, CONTAINS, ALWAYSTRUE};
-    
-    private Type type;
-    private int param;
-    
-    public Predication(Type type, int param)
-    {
-        this.type = type;
-        this.param = param;
-    }
+def contains(digit):
+    return 'CONTAINS', digit
 
-    public Type getType()
-    {
-        return type;
-    }
-
-    public int getParam()
-    {
-        return param;
-    }
-}
+def alwaystrue():
+    return 'ALWAYSTRUE', None
 ```
 
-Predication不再是一个接口或者函数，而是一个纯数据类。用type标识Predication的类型，用param保存Predication所需要的参数。
+times()、contains()、alwaystrue()函数不再返回对象或函数，而是返回Tuple类型的数据，Tuple的第0个元素是用于标识Predication类型的字符串，第1个元素是times需要的base、contains需要的digit，alwaystrue不需要这个元素。
 
 ### 3.2.2 Action
-Action.java
-```java
-package fayelab.ddd.fbwreloaded.interpreter;
+fizzbuzzwhizz.py
+```python
+def tofizz():
+    return 'TOFIZZ'
 
-public class Action
-{
-    enum Type {TOFIZZ, TOBUZZ, TOWHIZZ, TOSTR};
+def tobuzz():
+    return 'TOBUZZ'
 
-    private Type type;
+def towhizz():
+    return 'TOWHIZZ'
 
-    public Action(Type type)
-    {
-        this.type = type;
-    }
-
-    public Type getType()
-    {
-        return type;
-    }
-}
+def tostr():
+    return 'TOSTR'
 ```
 
-Action不再是一个接口或者函数，而是一个纯数据类。用type标识Action的类型。
+tofizz()、tobuzz()、towhizz()、tostr()函数不再返回对象或函数，而是返回用于标识Action类型的字符串。
 
 ### 3.2.3 Rule
-Rule.java
-```java
-package fayelab.ddd.fbwreloaded.interpreter;
+fizzbuzzwhizz.py
+```python
+def atom(predication, action):
+    return 'ATOM', predication, action
 
-public class Rule
-{
-    enum Type {ATOM, AND, OR};
-    
-    private Type type;
-    private Object data;
-    
-    public Rule(Type type, Object data)
-    {
-        this.type = type;
-        this.data = data;
-    }
+def OR(rule1, rule2):
+    return 'OR', rule1, rule2
 
-    public Type getType()
-    {
-        return type;
-    }
-
-    public Object getData()
-    {
-        return data;
-    }
-}
-
-class Atom
-{
-    private Predication predication;
-    private Action action;
-
-    public Atom(Predication predication, Action action)
-    {
-        this.predication = predication;
-        this.action = action;
-    }
-
-    public Predication getPredication()
-    {
-        return predication;
-    }
-
-    public Action getAction()
-    {
-        return action;
-    }
-}
-
-class And
-{
-    private Rule rule1;
-    private Rule rule2;
-
-    public And(Rule rule1, Rule rule2)
-    {
-        this.rule1 = rule1;
-        this.rule2 = rule2;
-    }
-
-    public Rule getRule1()
-    {
-        return rule1;
-    }
-
-    public Rule getRule2()
-    {
-        return rule2;
-    }
-}
-
-class Or
-{
-    private Rule rule1;
-    private Rule rule2;
-
-    public Or(Rule rule1, Rule rule2)
-    {
-        this.rule1 = rule1;
-        this.rule2 = rule2;
-    }
-
-    public Rule getRule1()
-    {
-        return rule1;
-    }
-
-    public Rule getRule2()
-    {
-        return rule2;
-    }
-}
+def AND(rule1, rule2):
+    return 'AND', rule1, rule2
 ```
 
-Rule不再是一个接口或者函数，而是一个纯数据类，用type标识Rule的类型，用data保存Rule的具体数据。Atom、And和Or也不再是Rule接口的实现类或者函数，而是用来保存Rule具体数据的纯数据对象。这些纯数据对象中不包括任何行为。
+atom()、OR()、AND()函数不再返回对象或函数，而是返回Tuple类型的数据，Tuple的第0个元素是用于标识Rule类型的字符串，后面的元素是所需要的参数。
 
-And和Or的数据定义也是满足封闭性的。两个Rule用 And或Or组合以后还是一个Rule，组合后的Rule跟原子Rule一样还可以和其它的Rule再次组合，也就是说 ，And和Or组合子在Rule的世界里是封闭的。
+AND和OR还是满足封闭性的。两个Rule用AND或OR组合以后还是一个Rule，组合后的Rule跟原子Rule一样还可以和其它的Rule再次组合，也就是说，AND和OR组合子在Rule的世界里是封闭的。
 
-### 3.2.4 SpecTool
-SpecTool.java
-```java
-package fayelab.ddd.fbwreloaded.interpreter;
+### 3.2.4 Other Functions
+fizzbuzzwhizz.py
+```python
+def OR3(rule1, rule2, rule3):
+    return OR(rule1, OR(rule2, rule3))
 
-public class SpecTool
-{
-    private static int ANY_NUMBER = -1;
+def OR4(rule1, rule2, rule3, rule4):
+    return OR(rule1, OR3(rule2, rule3, rule4))
+
+def AND3(rule1, rule2, rule3):
+    return AND(rule1, AND(rule2, rule3))    
     
-    public static Predication times(int base)
-    {
-        return new Predication(TIMES, base);
-    }
+def spec():
+    r1_3 = atom(times(3), tofizz())
+    r1_5 = atom(times(5), tobuzz())
+    r1_7 = atom(times(7), towhizz())
+
+    r1 = OR3(r1_3, r1_5, r1_7)
+    r2 = OR4(AND3(r1_3, r1_5, r1_7),
+             AND(r1_3, r1_5),
+             AND(r1_3, r1_7),
+             AND(r1_5, r1_7))
+    r3 = atom(contains(3), tofizz())
+    rd = atom(alwaystrue(), tostr())
     
-    public static Predication contains(int digit)
-    {
-        return new Predication(CONTAINS, digit);
-    }
-    
-    public static Predication alwaysTrue()
-    {
-        return new Predication(ALWAYSTRUE, ANY_NUMBER);
-    }
-    
-    public static Action toFizz()
-    {
-        return new Action(TOFIZZ);
-    }
-    
-    public static Action toBuzz()
-    {
-        return new Action(TOBUZZ);
-    }
-    
-    public static Action toWhizz()
-    {
-        return new Action(TOWHIZZ);
-    }
-    
-    public static Action toStr()
-    {
-        return new Action(TOSTR);
-    }
-    
-    public static Rule atom(Predication predication, Action action)
-    {
-        return new Rule(ATOM, new Atom(predication, action));
-    }
-    
-    public static Rule or(Rule rule1, Rule rule2)
-    {
-        return new Rule(OR, new Or(rule1, rule2));
-    }
-    
-    public static Rule or3(Rule rule1, Rule rule2, Rule rule3)
-    {
-        return or(rule1, or(rule2, rule3));
-    } 
-    
-    public static Rule or4(Rule rule1, Rule rule2, Rule rule3, Rule rule4)
-    {
-        return or(rule1, or3(rule2, rule3, rule4));
-    } 
-    
-    public static Rule and(Rule rule1, Rule rule2)
-    {
-        return new Rule(AND, new And(rule1, rule2));
-    }
-    
-    public static Rule and3(Rule rule1, Rule rule2, Rule rule3)
-    {
-        return and(rule1, and(rule2, rule3));
-    }
-    
-    public static Rule spec()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
-    
-        Rule r1 = or3(r1_3, r1_5, r1_7);
-        Rule r2 = or4(and3(r1_3, r1_5, r1_7),
-                      and(r1_3, r1_5),
-                      and(r1_3, r1_7),
-                      and(r1_5, r1_7));
-        Rule r3 = atom(contains(3), toFizz());
-        Rule rd = atom(alwaysTrue(), toStr());
-        
-        return or4(r3, r2, r1, rd);
-    }
-}
+    return OR4(r3, r2, r1, rd)
 ```
-
-SpecTool中不再提供构造对象的工具方法，而是提供一系列构造数据的工具方法。
 
 ### 3.2.5 Summary
-specification看上去没变，但其实已经完全数据化了。OO实现方式和函数式实现方式中的specification既有数据又有代码(行为)。这里的specification只有数据，更抽象。
+Specification看上去没变，但其实已经完全数据化了。OO实现方式和函数式实现方式中的Specification既有数据又有代码(行为)。这里的Specification只有数据，更抽象。
 
 数据是声明性的(Declarative)，告诉我们做什么(What)。代码是命令性的(Imperative)，告诉我们如何做(How to)。声明性的语义表达力更强。
 
 这里有个前提：在定义数据的时候，要从语义层面声明性地、精确地表达领域的核心概念、逻辑和关系(What)，而不是从实现层面上定义数据结构(How to)。
 
-这里的Spec其实只是一堆符号，它的语义在于如何去解释。
+这里的Specification其实只是一堆符号，它的语义在于如何去解释。
 
 核心是数据，用数据去捕获领域的核心概念、逻辑和关系。
 
@@ -774,289 +598,285 @@ Specification定义好了，都是纯数据，怎么让它跑起来呢？
 
 ## 3.4 Interpreter Implementation
 ### 3.4.1 The Top of the Interpreter
-Interpreter.java
-```java
-    private static Optional<String> applyRule(Rule rule, int n)
-    {
-        switch(rule.getType())
-        {
-            case ATOM:
-                return applyAtom((Atom)rule.getData(), n);
-            case OR:
-                return applyOr((Or)rule.getData(), n);
-            case AND:
-                return applyAnd((And)rule.getData(), n);           
-            default:
-                return Optional.empty();
-        }
-    }
+fizzbuzzwhizz.py
+```python
+def apply_rule(rule, n):
+    if rule[0] == 'ATOM':
+        return apply_atom(rule[1], rule[2], n)
+    elif rule[0] == 'OR':
+        return apply_or(rule[1], rule[2], n)
+    elif rule[0] == 'AND':
+        return apply_and(rule[1], rule[2], n)
+    else:
+        return False, ''
 ```
 
 ### 3.4.2 Atom
-InterpreterTest.java
-```java
-package fayelab.ddd.fbwreloaded.interpreter;
+test_all.py
+```python
+import unittest
 
-public class InterpreterTest extends TestCase
-{
-    public void test_atom()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        assertEquals("Fizz", interpret(r1_3, 6).get());
-        assertEquals(Optional.empty(), interpret(r1_3, 7));
-        
-        Rule r1_5 = atom(times(5), toBuzz());
-        assertEquals("Buzz", interpret(r1_5, 10).get());
-        assertEquals(Optional.empty(), interpret(r1_5, 11));
-        
-        Rule r1_7 = atom(times(7), toWhizz());
-        assertEquals("Whizz", interpret(r1_7, 14).get());
-        assertEquals(Optional.empty(), interpret(r1_7, 13));
-        
-        Rule r3 = atom(contains(3), toFizz());
-        assertEquals("Fizz", interpret(r3, 3).get());
-        assertEquals("Fizz", interpret(r3, 13).get());
-        assertEquals("Fizz", interpret(r3, 31).get());
-        assertEquals(Optional.empty(), interpret(r3, 24));
-        
-        Rule rd = atom(alwaysTrue(), toStr());
-        assertEquals("6", interpret(rd, 6).get());
-    }
-}
+from tests.test_fizzbuzzwhizz import TestFizzBuzzWhizz
+
+if __name__ == '__main__':
+    unittest.main()
 ```
 
-Interpreter.java
-```java
-package fayelab.ddd.fbwreloaded.interpreter;
+test_fizzbuzzwhizz.py
+```python
+import unittest
 
-public class Interpreter
-{
-    public static Optional<String> interpret(Rule rule, int n)
-    {
-        return applyRule(rule, n);
-    }
+from fizzbuzzwhizz import *
 
-    private static Optional<String> applyRule(Rule rule, int n)
-    {
-        switch(rule.getType())
-        {
-            case ATOM:
-                return applyAtom((Atom)rule.getData(), n);
-            default:
-                return Optional.empty();
-        }
-    }
+class TestFizzBuzzWhizz(unittest.TestCase):
+    def test_atom(self):
+        r1_3 = atom(times(3), tofizz())
+        self.assertEquals((True, 'Fizz'), apply_rule(r1_3, 6))
+        self.assertEquals((False, ''), apply_rule(r1_3, 7))
 
-    private static Optional<String> applyAtom(Atom atom, int n)
-    {
-        if(applyPredication(atom.getPredication(), n))
-        {
-            return Optional.of(applyAction(atom.getAction(), n));
-        }
+        r1_5 = atom(times(5), tobuzz())
+        self.assertEquals((True, 'Buzz'), apply_rule(r1_5, 10))
+        self.assertEquals((False, ''), apply_rule(r1_5, 11))
+
+        r1_7 = atom(times(7), towhizz())
+        self.assertEquals((True, 'Whizz'), apply_rule(r1_7, 14))
+        self.assertEquals((False, ''), apply_rule(r1_7, 13))
         
-        return Optional.empty();
-    }
-
-    private static boolean applyPredication(Predication predication, int n)
-    {
-        switch(predication.getType())
-        {
-            case TIMES:
-                return times(predication.getParam(), n);
-            case CONTAINS:
-                return contains(predication.getParam(), n);
-            case ALWAYSTRUE:
-                return alwaysTrue();
-            default:
-                return false;
-        }
-    }
-
-    private static String applyAction(Action action, int n)
-    {
-        switch(action.getType())
-        {
-            case TOFIZZ:
-                return "Fizz";
-            case TOBUZZ:
-                return "Buzz";
-            case TOWHIZZ:
-                return "Whizz";
-            case TOSTR:
-                return String.valueOf(n);
-            default:
-                return "";
-        }
-    }
-    
-    private static boolean times(int base, int n)
-    {
-        return n % base == 0;
-    }
-
-    private static boolean contains(int digit, int n)
-    {
-        int p1 = n % 10;
-        int p2 = (n / 10) % 10;
-        int p3 = (n / 10 / 10) % 10;
-        return p1 == digit || p2 == digit || p3 == digit;
-    }
-
-    private static boolean alwaysTrue()
-    {
-        return true;
-    }
-}
+        r3 = atom(contains(3), tofizz())
+        self.assertEquals((True, 'Fizz'), apply_rule(r3, 3))
+        self.assertEquals((True, 'Fizz'), apply_rule(r3, 13))
+        self.assertEquals((True, 'Fizz'), apply_rule(r3, 31))
+        self.assertEquals((False, ''), apply_rule(r3, 24))
+        
+        rd = atom(alwaystrue(), tostr())
+        self.assertEquals((True, '1'), apply_rule(rd, 1))
+        self.assertEquals((True, '3'), apply_rule(rd, 3))
 ```
 
-### 3.4.3 Or
-InterpreterTest.java
-```java
-    public void test_or()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
-        
-        Rule rd = atom(alwaysTrue(), toStr());
-        
-        Rule or_35 = or(r1_3, r1_5);
-        assertEquals("Fizz", interpret(or_35, 6).get());
-        assertEquals("Buzz", interpret(or_35, 10).get());
-        assertEquals("Fizz", interpret(or_35, 15).get());
-        assertEquals(Optional.empty(), interpret(or_35, 7));
-        
-        Rule or_357 = or3(r1_3, r1_5, r1_7);
-        assertEquals("Fizz", interpret(or_357, 6).get());
-        assertEquals("Fizz", interpret(or_357, 6).get());
-        assertEquals("Buzz", interpret(or_357, 10).get());
-        assertEquals("Whizz", interpret(or_357, 14).get());
-        assertEquals(Optional.empty(), interpret(or_357, 13));
-        
-        Rule or_357d = or4(r1_3, r1_5, r1_7, rd);
-        assertEquals("Fizz", interpret(or_357d, 6).get());
-        assertEquals("Buzz", interpret(or_357d, 10).get());
-        assertEquals("Whizz", interpret(or_357d, 14).get());
-        assertEquals("13", interpret(or_357d, 13).get());
-    }
+fizzbuzzwhizz.py
+```python
+def apply_rule(rule, n):
+    if rule[0] == 'ATOM':
+        return apply_atom(rule[1], rule[2], n)
+    else:
+        return False, ''
+
+def apply_atom(predication, action, n):
+    if apply_predication(predication, n):
+        return True, apply_action(action, n)
+    return False, ''
+
+def apply_predication(predication, n):
+    if predication[0] == 'TIMES':
+        return _times(predication[1], n)
+    elif predication[0] == 'CONTAINS':
+        return _contains(predication[1], n)
+    elif predication[0] == 'ALWAYSTRUE':
+        return _alwaystrue()
+    else:
+        return False
+
+def apply_action(action, n):
+    if action == 'TOFIZZ':
+        return _tofizz()
+    elif action == 'TOBUZZ':
+        return _tobuzz()
+    elif action == 'TOWHIZZ':
+        return _towhizz()
+    elif action == 'TOSTR':
+        return _tostr(n)
+    else:
+        return ''
 ```
 
-Interpreter.java
-```java
-    private static Optional<String> applyRule(Rule rule, int n)
-    {
-        switch(rule.getType())
-        {
-            case ATOM:
-                return applyAtom((Atom)rule.getData(), n);
-            case OR:
-                return applyOr((Or)rule.getData(), n);                
-            default:
-                return Optional.empty();
-        }
-    }
+重构，将apply_predication()和apply_action()函数中的if/else换成映射。
+```python
+def _times(base, n):
+    return n % base == 0
 
-    private static Optional<String> applyOr(Or or, int n)
-    {
-        Optional<String> result1 = applyRule(or.getRule1(), n);
-        if(result1.isPresent())
-        {
-            return result1;
-        }
-        
-        return applyRule(or.getRule2(), n);
-    }
+def _contains(digit, n):
+    return str(digit) in str(n)
+
+def _alwaystrue(param, n):
+    return True
+
+def _tofizz(n):
+    return 'Fizz'
+
+def _tobuzz(n):
+    return 'Buzz'
+
+def _towhizz(n):
+    return 'Whizz'
+
+def _tostr(n):
+    return str(n)
+
+PREDICATION_MAP = {'TIMES': _times, 'CONTAINS':_contains, 'ALWAYSTRUE':_alwaystrue}
+ACTION_MAP = {'TOFIZZ':_tofizz, 'TOBUZZ':_tobuzz, 'TOWHIZZ':_towhizz, 'TOSTR':_tostr}
+
+def apply_predication(predication, n):
+    if predication[0] in PREDICATION_MAP:
+        return PREDICATION_MAP[predication[0]](predication[1], n)
+    return False
+
+def apply_action(action, n):
+    if action in ACTION_MAP:
+        return ACTION_MAP[action](n)
+    return ''
 ```
 
-### 3.4.4 And
-InterpreterTest.java
-```java
-    public void test_and()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
-        
-        Rule and_35 = and(r1_3, r1_5);
-        assertEquals(Optional.empty(), interpret(and_35, 3));
-        assertEquals(Optional.empty(), interpret(and_35, 5));
-        assertEquals("FizzBuzz", interpret(and_35, 15).get());
-        assertEquals(Optional.empty(), interpret(and_35, 16));
-        
-        Rule and_37 = and(r1_3, r1_7);
-        assertEquals("FizzWhizz", interpret(and_37, 21).get());
-        assertEquals(Optional.empty(), interpret(and_37, 22));
-        
-        Rule and_57 = and(r1_5, r1_7);
-        assertEquals("BuzzWhizz", interpret(and_57, 35).get());
-        assertEquals(Optional.empty(), interpret(and_57, 36));
-                
-        Rule and_357 = and3(r1_3, r1_5, r1_7);
-        assertEquals("FizzBuzzWhizz", interpret(and_357, 3*5*7).get());
-        assertEquals(Optional.empty(), interpret(and_357, 104));
-    }
+说明：
+
+* 以\_开头的函数定义要放在MAP定义之前。
+* \_alwaystrue()函数原来是不带参数的，为了PREDICATION_MAP写起来简单，\_alwaystrue()函数加了param和n两个参数，这样就跟\_times()和\_contains()函数的参数形式一样了。
+* \_tofizz()、\_tobuzz()、\_towhizz()函数原来时不带参数的，为了ACTION_MAP写起来简单，都增加了n这个参数，这样就跟\_tostr()函数的参数形式一样了。
+
+### 3.4.3 OR
+test_fizzbuzzwhizz.py
+```python
+    def test_OR(self):
+        r1_3 = atom(times(3), tofizz())
+        r1_5 = atom(times(5), tobuzz())
+        r1_7 = atom(times(7), towhizz())
+
+        rd = atom(alwaystrue(), tostr())
+
+        or_35 = OR(r1_3, r1_5)
+        self.assertEquals((True, 'Fizz'), apply_rule(or_35, 6))
+        self.assertEquals((True, 'Buzz'), apply_rule(or_35, 10))
+        self.assertEquals((True, 'Fizz'), apply_rule(or_35, 15))
+        self.assertEquals((False, ''), apply_rule(or_35, 7))
+
+        or_357 = OR3(r1_3, r1_5, r1_7)
+        self.assertEquals((True, 'Fizz'), apply_rule(or_357, 6))
+        self.assertEquals((True, 'Buzz'), apply_rule(or_357, 10))
+        self.assertEquals((True, 'Whizz'), apply_rule(or_357, 14))
+        self.assertEquals((False, ''), apply_rule(or_357, 13))
+
+        or_357d = OR4(r1_3, r1_5, r1_7, rd)
+        self.assertEquals((True, 'Fizz'), apply_rule(or_357d, 6))
+        self.assertEquals((True, 'Buzz'), apply_rule(or_357d, 10))
+        self.assertEquals((True, 'Whizz'), apply_rule(or_357d, 14))
+        self.assertEquals((True, '13'), apply_rule(or_357d, 13))
 ```
 
-Interpreter.java
-```java
-    private static Optional<String> applyRule(Rule rule, int n)
-    {
-        switch(rule.getType())
-        {
-            case ATOM:
-                return applyAtom((Atom)rule.getData(), n);
-            case OR:
-                return applyOr((Or)rule.getData(), n);                
-            case AND:
-                return applyAnd((And)rule.getData(), n);                
-            default:
-                return Optional.empty();
-        }
-    }
-
-    private static Optional<String> applyAnd(And and, int n)
-    {
-        Optional<String> result1 = applyRule(and.getRule1(), n);
-        if(!result1.isPresent())
-        {
-            return Optional.empty();
-        }
-        
-        Optional<String> result2 = applyRule(and.getRule2(), n);
-        if(!result2.isPresent())
-        {
-            return Optional.empty();
-        }
-        
-        return Optional.of(result1.get() + result2.get());
-    }
+fizzbuzzwhizz.py
+```python
+def apply_or(rule1, rule2, n):
+    result1 = apply_rule(rule1, n)
+    if result1[0]:
+        return result1
+    return apply_rule(rule2, n)
 ```
 
-### 3.4.5 FizzBuzzWhizz
-FizzBuzzWhizz.java
-```java
-package fayelab.ddd.fbwreloaded.interpreter;
+### 3.4.4 AND
+test_fizzbuzzwhizz.py
+```python
+    def test_AND(self):
+        r1_3 = atom(times(3), tofizz())
+        r1_5 = atom(times(5), tobuzz())
+        r1_7 = atom(times(7), towhizz())
 
-public class FizzBuzzWhizz
-{
-    public void run()
-    {
-        List<Optional<String>> results = IntStream.rangeClosed(1, 100)
-                                        .mapToObj(n -> interpret(spec(), n))
-                                        .collect(Collectors.toList());
-        output(results);
-    }
-    
-    private void output(List<Optional<String>> results)
-    {
-        results.stream().map(Optional::get).forEach(System.out::println);
-    }
+        and_35 = AND(r1_3, r1_5)
+        self.assertEquals((False, ''), apply_rule(and_35, 3))
+        self.assertEquals((False, ''), apply_rule(and_35, 5))
+        self.assertEquals((True, 'FizzBuzz'), apply_rule(and_35, 15))
+        self.assertEquals((False, ''), apply_rule(and_35, 16))
 
-    public static void main(String[] args)
-    {
-        new FizzBuzzWhizz().run();
-    }
-}
+        and_37 = AND(r1_3, r1_7)
+        self.assertEquals((True, 'FizzWhizz'), apply_rule(and_37, 21))
+        self.assertEquals((False, ''), apply_rule(and_37, 2))
+
+        and_57 = AND(r1_5, r1_7)
+        self.assertEquals((True, 'BuzzWhizz'), apply_rule(and_57, 35))
+        self.assertEquals((False, ''), apply_rule(and_57, 36))
+
+        and_357 = AND3(r1_3, r1_5, r1_7)
+        self.assertEquals((True, 'FizzBuzzWhizz'), apply_rule(and_357, 3*5*7))
+        self.assertEquals((False, ''), apply_rule(and_357, 104))
+```
+
+fizzbuzzwhizz.py
+```python
+def apply_rule(rule, n):
+    if rule[0] == 'ATOM':
+        return apply_atom(rule[1], rule[2], n)
+    elif rule[0] == 'OR':
+        return apply_or(rule[1], rule[2], n)
+    elif rule[0] == 'AND':
+        return apply_and(rule[1], rule[2], n)
+    else:
+        return False, ''
+
+def apply_and(rule1, rule2, n):
+    result1 = apply_rule(rule1, n)
+    if not result1[0]:
+        return False, ''
+    result2 = apply_rule(rule2, n)
+    if not result2[0]:
+        return False, ''
+    return True, ''.join([result1[1], result2[1]])
+```
+
+重构，将apply_rule()函数中的if/else换成映射。
+```python
+def apply_atom(predication, action, n):
+    if apply_predication(predication, n):
+        return True, apply_action(action, n)
+    return False, ''
+
+def apply_predication(predication, n):
+    if predication[0] in PREDICATION_MAP:
+        return PREDICATION_MAP[predication[0]](predication[1], n)
+    return False
+
+def apply_action(action, n):
+    if action in ACTION_MAP:
+        return ACTION_MAP[action](n)
+    return ''
+
+def apply_or(rule1, rule2, n):
+    result1 = apply_rule(rule1, n)
+    if result1[0]:
+        return result1
+    return apply_rule(rule2, n)
+
+def apply_and(rule1, rule2, n):
+    result1 = apply_rule(rule1, n)
+    if not result1[0]:
+        return False, ''
+    result2 = apply_rule(rule2, n)
+    if not result2[0]:
+        return False, ''
+    return True, ''.join([result1[1], result2[1]])
+
+RULE_MAP = {'ATOM':apply_atom, 'OR':apply_or, 'AND':apply_and}
+
+def apply_rule(rule, n):
+    if rule[0] in RULE_MAP:
+        return RULE_MAP[rule[0]](rule[1], rule[2], n)
+    else:
+        return False, ''
+```
+
+说明：
+
+* apply_atom()、apply_or()和apply_and()函数定义要放在MAP定义之前。
+
+### 3.4.5 Other Functions
+fizzbuzzwhizz.py
+```python
+def run():
+    s = spec()
+    results = [apply_rule(s, n) for n in range(1, 101)]
+    output(results)
+
+def output(results):
+    print [result[1] for result in results]
+
+if __name__ == '__main__':
+    run()  
 ```
 
 ## 3.5 Summary
@@ -1066,7 +886,7 @@ public class FizzBuzzWhizz
 3. Extract the components of the datum and do the right thing with them.
 
 ### 3.5.2 Solving Problem with Design, Not with the implementation language construction.
-在前面的语义实现里，Specification是用我们自己设计的DSL写的程序，Interpreter是我们自己写的解释器，解释执行Specification。没有用到Java语言的高级特性，例如接口、对象、高阶函数等，只用了Java语言最基本的语言特性。
+在前面的语义实现里，Specification是用我们自己设计的DSL写的程序，Interpreter是我们自己写的解释器，解释执行Specification。没有用到Java或Python语言的高级特性，例如接口、对象、高阶函数等，只用了语言最基本的语言特性。
 
 通过设计来解决问题，而不是用你选择的实现语言的构造来解决问题。先有设计，再选择合适的语言构造来表达，一定要强迫自己使用最简单的语言构造解决问题，除非实在没有办法，再选择高级的语言特性解决问题。要记住：语言越强，复杂性越高，而控制复杂性是软件工程里要解决的唯一问题。
 
@@ -1082,7 +902,7 @@ public class FizzBuzzWhizz
 ### 3.5.4 Switch/case is not always a devil.
 switch/case一般会认为是一种bad smell，但switch/case并不总是魔鬼。其实switch/case是一种非常好的语言构造。代码有switch/case不能说好，但好的代码一定存在switch/case，说明程序中存在层次。
 
-解释器的核心就是switch/case，switch/case的上面是Specification，switch/case下面是通用语言(Java/C)，switch/case把两者隔离开了。
+解释器的核心就是switch/case，switch/case的上面是Specification，switch/case下面是通用语言(Java/Python/C)，switch/case把两者隔离开了。
 
 所以，如果switch/case是用来解决层次问题的话，就是好的switch/case，千万不要把它改掉。一个好的程序一定是一个语义层次分明的程序，里面一定有switch/case，一层一层的，下层解释上层。
 
@@ -1122,7 +942,7 @@ FizzBuzzWhizz的AST如下：
 ## 4.2 Program + Parser + Interpreter
 下面来编写一个从Program到Parser到Interpreter的完整程序。
 
-代码包路径：fayelab.ddd.fbwreloaded.complete.interpreter
+代码路径：complete.interpreter
 
 ### 4.2.1 Program
 为了完整的展示Overview中的过程，基于之前设计的DSL简单设计了一套小语言，并用这套小语言编写了程序“prog_1.fbw”。
