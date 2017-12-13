@@ -1178,85 +1178,75 @@ test_all.py
 import unittest
 
 from tests.test_fizzbuzzwhizz import TestFizzBuzzWhizz
-from tests.test_parser import TestParser
+from tests.fbwparser.test_parser import TestParser
 
 if __name__ == '__main__':
     unittest.main()
 ```
 
-test_parser.py
-```java
-package fayelab.ddd.fbwreloaded.complete.interpreter;
+说明：  
 
-public class ParserTest extends TestCase
-{
-    private static final List<List<String>> SPEC_TOKENS = asList(
-            asList("r1_3", "atom", "times", "3", "to_fizz"),
-            asList("r1_5", "atom", "times", "5", "to_buzz"),
-            asList("r1_7", "atom", "times", "7", "to_whizz"),
-            asList("r1", "or", "r1_3", "r1_5", "r1_7"),
-            asList("r1_357", "and", "r1_3", "r1_5", "r1_7"),
-            asList("r1_35", "and", "r1_3", "r1_5"),
-            asList("r1_37", "and", "r1_3", "r1_7"),
-            asList("r1_57", "and", "r1_5", "r1_7"),
-            asList("r2", "or", "r1_357", "r1_35", "r1_37", "r1_57"),
-            asList("r3", "atom", "contains", "3", "to_fizz"),
-            asList("rd", "atom", "always_true", "to_str"),
-            asList("spec", "or", "r3", "r2", "r1", "rd"));
-    
-    public void test_tokenize()
-    {
-        List<String> ruleDescs = asList(
-                "r1_3 atom times 3 to_fizz",
-                "r1_5 atom times 5 to_buzz",
-                "r1_7 atom times 7 to_whizz",
-                "",
-                "r1 or r1_3 r1_5 r1_7",
-                "",
-                "r1_357 and r1_3 r1_5 r1_7",
-                "r1_35 and r1_3 r1_5",
-                "r1_37 and r1_3 r1_7",
-                "r1_57 and r1_5 r1_7",
-                "",
-                "r2 or r1_357 r1_35 r1_37 r1_57",
-                "",
-                "r3 atom contains 3 to_fizz",
-                "",
-                "rd atom always_true to_str",
-                "  ",
-                " spec  or r3 r2 r1  rd  ");
+* 在编写Python代码时，要特别小心自己起的模块名字跟Python自己的库模块重名。一般有两种处理方法。方法一，直接换个名字。方法二，把自己的模块放到一个包下，但要注意包名也不能重名。
+
+fbwparser/test_parser.py
+```python
+import unittest
+
+from fbwparser.parser import *
+
+class TestParser(unittest.TestCase):
+    SPEC_TOKENS = [['r1_3', 'atom', 'times', '3', 'to_fizz'],
+                   ['r1_5', 'atom', 'times', '5', 'to_buzz'],
+                   ['r1_7', 'atom', 'times', '7', 'to_whizz'],
+                   ['r1', 'or', 'r1_3', 'r1_5', 'r1_7'],
+                   ['r1_357', 'and', 'r1_3', 'r1_5', 'r1_7'],
+                   ['r1_35', 'and', 'r1_3', 'r1_5'],
+                   ['r1_37', 'and', 'r1_3', 'r1_7'],
+                   ['r1_57', 'and', 'r1_5', 'r1_7'],
+                   ['r2', 'or', 'r1_357', 'r1_35', 'r1_37', 'r1_57'],
+                   ['r3', 'atom', 'contains', '3', 'to_fizz'],
+                   ['rd', 'atom', 'always_true', 'to_str'],
+                   ['spec', 'or', 'r3', 'r2', 'r1', 'rd']]
+
+    def test_tokenize(self):
+        rule_descs = ["r1_3 atom times 3 to_fizz",
+                      "r1_5 atom times 5 to_buzz",
+                      "r1_7 atom times 7 to_whizz",
+                      "",
+                      "r1 or r1_3 r1_5 r1_7",
+                      "",
+                      "r1_357 and r1_3 r1_5 r1_7",
+                      "r1_35 and r1_3 r1_5",
+                      "r1_37 and r1_3 r1_7",
+                      "r1_57 and r1_5 r1_7",
+                      "",
+                      "r2 or r1_357 r1_35 r1_37 r1_57",
+                      "",
+                      "r3 atom contains 3 to_fizz",
+                      "",
+                      "rd atom always_true to_str",
+                      "  ",
+                      " spec  or r3 r2 r1  rd  ",
+                      " "]
         
-        assertEquals(SPEC_TOKENS, tokenize(ruleDescs));
-    }
-}
+        self.assertEquals(TestParser.SPEC_TOKENS, tokenize(rule_descs))
 ```
 
-Parser.java
-```java
-package fayelab.ddd.fbwreloaded.complete.interpreter;
+fbwparser/parser.py
+```python
+import re
 
-public class Parser
-{
-    private static final String DELIMETER = " ";
-    
-    static List<List<String>> tokenize(List<String> ruleDescs)
-    {        
-        return ruleDescs.stream()
-                        .filter(line -> isNotBlank(line))
-                        .map(line -> asList(normalize(line).split(DELIMETER)))
-                        .collect(toList());
-    }
+DELIMETER = ' '
 
-    static boolean isNotBlank(String line)
-    {
-        return !line.trim().isEmpty();
-    }
-    
-    static String normalize(String line)
-    {
-        return line.trim().replaceAll(" +", DELIMETER);
-    }
-}
+def tokenize(rule_descs):
+    return [_normalize(rule_desc).split(DELIMETER) \
+            for rule_desc in rule_descs if not _blank(rule_desc)]
+
+def _normalize(line):
+    return re.sub(r'\s+', DELIMETER, line.strip())
+
+def _blank(line):
+    return line.strip() == ''
 ```
 
 ##### 4.2.2.2.2 parse tokens
