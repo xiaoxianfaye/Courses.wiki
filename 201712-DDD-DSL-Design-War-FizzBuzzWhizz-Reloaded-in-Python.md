@@ -864,7 +864,37 @@ def apply_rule(rule, n):
 
 * apply_atom()、apply_or()和apply_and()函数定义要放在MAP定义之前。
 
-### 3.4.5 Other Functions
+### 3.4.5 Specifion
+test_fizzbuzzwhizz.py
+```python
+    def test_spec(self):
+        s = spec()
+        self.assertEquals((True, 'Fizz'), apply_rule(s, 35))
+        self.assertEquals((True, 'FizzWhizz'), apply_rule(s, 21))
+        self.assertEquals((True, 'BuzzWhizz'), apply_rule(s, 70))
+        self.assertEquals((True, 'Fizz'), apply_rule(s, 9))
+        self.assertEquals((True, '1'), apply_rule(s, 1))
+```
+
+fizzbuzzwhizz.py
+```python
+def spec():
+    r1_3 = atom(times(3), tofizz())
+    r1_5 = atom(times(5), tobuzz())
+    r1_7 = atom(times(7), towhizz())
+
+    r1 = OR3(r1_3, r1_5, r1_7)
+    r2 = OR4(AND3(r1_3, r1_5, r1_7),
+             AND(r1_3, r1_5),
+             AND(r1_3, r1_7),
+             AND(r1_5, r1_7))
+    r3 = atom(contains(3), tofizz())
+    rd = atom(alwaystrue(), tostr())
+    
+    return OR4(r3, r2, r1, rd)
+```
+
+### 3.4.6 Other Functions
 fizzbuzzwhizz.py
 ```python
 def run():
@@ -981,360 +1011,158 @@ rd atom always_true to_str
 5. 为了能够清晰表述，可以用空行分段，不小心多敲了空格也没关系。
 
 ### 4.2.2 Parser
-实现解析器，分三个步骤：
+实现解析器，包括以下步骤：
 
-1. 不想在Parser中区分“or2|3|4”和“and2|3”，所以在SpecTool类中增加or(...)、or(List)、and(...)和and(List)静态工具方法，并删除or3、or4和and3等静态工具方法。
-2. 在单元测试代码中需要比较期望Rule和实际解析出来的Rule的相等性，不想在Rule的各种数据对象中覆写equals()方法，所以实现RuleEqualityTool类提供Rule的相等性比较，后面会看到，从某种角度来说这其实也是一个解释器。
-3. 最终实现解析器Parser。
+1. 不想在Parser中区分“or2|3|4”和“and2|3”，所以新增ORN()、\_ORN()、ANDN()和\_ANDN()函数，并删除OR3()、OR4和AND3()函数。
+2. 实现解析器Parser。
 
 另外，由于只是练习演示需要，这里的Parser没有实现语法检查功能，只实现了简单的解析功能。
 
-#### 4.2.2.1 SpecTool
-不想在Parser中区分“or2|3|4”和“and2|3”，所以在SpecTool类中增加or(...)、or(List)、and(...)和and(List)静态工具方法，并删除or3、or4和and3等静态工具方法。
+#### 4.2.2.1 ORN & ANDN
+不想在Parser中区分“or2|3|4”和“and2|3”，所以新增ORN()、\_ORN()、ANDN()和\_ANDN()函数，并删除OR3()、OR4和AND3()函数。
 
-InterpreterTest.java
-```java
-    public void test_or()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
-        
-        Rule rd = atom(alwaysTrue(), toStr());
-        
-        Rule or_35 = or(r1_3, r1_5);
-        assertEquals("Fizz", interpret(or_35, 6).get());
-        assertEquals("Buzz", interpret(or_35, 10).get());
-        assertEquals("Fizz", interpret(or_35, 15).get());
-        assertEquals(Optional.empty(), interpret(or_35, 7));
-        
-        Rule or_357 = or(r1_3, r1_5, r1_7);
-        assertEquals("Fizz", interpret(or_357, 6).get());
-        assertEquals("Fizz", interpret(or_357, 6).get());
-        assertEquals("Buzz", interpret(or_357, 10).get());
-        assertEquals("Whizz", interpret(or_357, 14).get());
-        assertEquals(Optional.empty(), interpret(or_357, 13));
-        
-        Rule or_357d = or(r1_3, r1_5, r1_7, rd);
-        assertEquals("Fizz", interpret(or_357d, 6).get());
-        assertEquals("Buzz", interpret(or_357d, 10).get());
-        assertEquals("Whizz", interpret(or_357d, 14).get());
-        assertEquals("13", interpret(or_357d, 13).get());
-        
-        Rule or_357d_2 = or(asList(r1_3, r1_5, r1_7, rd));
-        assertEquals("Fizz", interpret(or_357d_2, 6).get());
-        assertEquals("Buzz", interpret(or_357d_2, 10).get());
-        assertEquals("Whizz", interpret(or_357d_2, 14).get());
-        assertEquals("13", interpret(or_357d_2, 13).get());
-    }
+test_all.py
+```python
+import unittest
 
-    public void test_and()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
-        
-        Rule and_35 = and(r1_3, r1_5);
-        assertEquals(Optional.empty(), interpret(and_35, 3));
-        assertEquals(Optional.empty(), interpret(and_35, 5));
-        assertEquals("FizzBuzz", interpret(and_35, 15).get());
-        assertEquals(Optional.empty(), interpret(and_35, 16));
-        
-        Rule and_37 = and(r1_3, r1_7);
-        assertEquals("FizzWhizz", interpret(and_37, 21).get());
-        assertEquals(Optional.empty(), interpret(and_37, 22));
-        
-        Rule and_57 = and(r1_5, r1_7);
-        assertEquals("BuzzWhizz", interpret(and_57, 35).get());
-        assertEquals(Optional.empty(), interpret(and_57, 36));
-                
-        Rule and_357 = and(r1_3, r1_5, r1_7);
-        assertEquals("FizzBuzzWhizz", interpret(and_357, 3*5*7).get());
-        assertEquals(Optional.empty(), interpret(and_357, 104));
-        
-        Rule and_357_2 = and(asList(r1_3, r1_5, r1_7));
-        assertEquals("FizzBuzzWhizz", interpret(and_357_2, 3*5*7).get());
-        assertEquals(Optional.empty(), interpret(and_357_2, 104));
-    }
+from tests.test_fizzbuzzwhizz import TestFizzBuzzWhizz
+
+if __name__ == '__main__':
+    unittest.main()
 ```
 
-SpecTool.java
-```java
-    public static Rule or(Rule...rules)
-    {
-        return or(asList(rules));
-    }
+test_fizzbuzzwhizz.py
+```python
+import unittest
+
+from fizzbuzzwhizz import *
+
+class TestFizzBuzzWhizz(unittest.TestCase):
+    def test_atom(self):
+        r1_3 = atom(times(3), tofizz())
+        self.assertEquals((True, 'Fizz'), apply_rule(r1_3, 6))
+        self.assertEquals((False, ''), apply_rule(r1_3, 7))
+
+        r1_5 = atom(times(5), tobuzz())
+        self.assertEquals((True, 'Buzz'), apply_rule(r1_5, 10))
+        self.assertEquals((False, ''), apply_rule(r1_5, 11))
+
+        r1_7 = atom(times(7), towhizz())
+        self.assertEquals((True, 'Whizz'), apply_rule(r1_7, 14))
+        self.assertEquals((False, ''), apply_rule(r1_7, 13))
+        
+        r3 = atom(contains(3), tofizz())
+        self.assertEquals((True, 'Fizz'), apply_rule(r3, 3))
+        self.assertEquals((True, 'Fizz'), apply_rule(r3, 13))
+        self.assertEquals((True, 'Fizz'), apply_rule(r3, 31))
+        self.assertEquals((False, ''), apply_rule(r3, 24))
+        
+        rd = atom(alwaystrue(), tostr())
+        self.assertEquals((True, '1'), apply_rule(rd, 1))
+        self.assertEquals((True, '3'), apply_rule(rd, 3))
+
+    def test_OR(self):
+        r1_3 = atom(times(3), tofizz())
+        r1_5 = atom(times(5), tobuzz())
+        r1_7 = atom(times(7), towhizz())
+
+        rd = atom(alwaystrue(), tostr())
+
+        or_35 = OR(r1_3, r1_5)
+        self.assertEquals((True, 'Fizz'), apply_rule(or_35, 6))
+        self.assertEquals((True, 'Buzz'), apply_rule(or_35, 10))
+        self.assertEquals((True, 'Fizz'), apply_rule(or_35, 15))
+        self.assertEquals((False, ''), apply_rule(or_35, 7))
+
+        or_357 = ORN(r1_3, r1_5, r1_7)
+        self.assertEquals((True, 'Fizz'), apply_rule(or_357, 6))
+        self.assertEquals((True, 'Buzz'), apply_rule(or_357, 10))
+        self.assertEquals((True, 'Whizz'), apply_rule(or_357, 14))
+        self.assertEquals((False, ''), apply_rule(or_357, 13))
+
+        or_357d = ORN(r1_3, r1_5, r1_7, rd)
+        self.assertEquals((True, 'Fizz'), apply_rule(or_357d, 6))
+        self.assertEquals((True, 'Buzz'), apply_rule(or_357d, 10))
+        self.assertEquals((True, 'Whizz'), apply_rule(or_357d, 14))
+        self.assertEquals((True, '13'), apply_rule(or_357d, 13))
+
+        or_357d = ORN(r1_3, r1_5, r1_7, rd)
+        self.assertEquals((True, 'Fizz'), apply_rule(or_357d, 6))
+        self.assertEquals((True, 'Buzz'), apply_rule(or_357d, 10))
+        self.assertEquals((True, 'Whizz'), apply_rule(or_357d, 14))
+        self.assertEquals((True, '13'), apply_rule(or_357d, 13))
+
+    def test_AND(self):
+        r1_3 = atom(times(3), tofizz())
+        r1_5 = atom(times(5), tobuzz())
+        r1_7 = atom(times(7), towhizz())
+
+        and_35 = AND(r1_3, r1_5)
+        self.assertEquals((False, ''), apply_rule(and_35, 3))
+        self.assertEquals((False, ''), apply_rule(and_35, 5))
+        self.assertEquals((True, 'FizzBuzz'), apply_rule(and_35, 15))
+        self.assertEquals((False, ''), apply_rule(and_35, 16))
+
+        and_37 = AND(r1_3, r1_7)
+        self.assertEquals((True, 'FizzWhizz'), apply_rule(and_37, 21))
+        self.assertEquals((False, ''), apply_rule(and_37, 2))
+
+        and_57 = AND(r1_5, r1_7)
+        self.assertEquals((True, 'BuzzWhizz'), apply_rule(and_57, 35))
+        self.assertEquals((False, ''), apply_rule(and_57, 36))
+
+        and_357 = ANDN(r1_3, r1_5, r1_7)
+        self.assertEquals((True, 'FizzBuzzWhizz'), apply_rule(and_357, 3*5*7))
+        self.assertEquals((False, ''), apply_rule(and_357, 104))
     
-    public static Rule or(List<Rule> rules)
-    {
-        return combine(rules, SpecTool::or);
-    }
-    
-    public static Rule and(Rule...rules)
-    {
-        return and(asList(rules));
-    }
-    
-    public static Rule and(List<Rule> rules)
-    {
-        return combine(rules, SpecTool::and);
-    }
-
-    private static Rule combine(List<Rule> rules, BiFunction<Rule, Rule, Rule> biCombine)
-    {
-        if(rules.size() == 1)
-        {
-            return rules.get(0);
-        }
-        
-        return biCombine.apply(rules.get(0), combine(rules.subList(1, rules.size()), biCombine));
-    }
-
-    public static Rule spec()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
-    
-        Rule r1 = or(r1_3, r1_5, r1_7);
-        Rule r2 = or(and(r1_3, r1_5, r1_7),
-                     and(r1_3, r1_5),
-                     and(r1_3, r1_7),
-                     and(r1_5, r1_7));
-        Rule r3 = atom(contains(3), toFizz());
-        Rule rd = atom(alwaysTrue(), toStr());
-        
-        return or(r3, r2, r1, rd);
-    }
+    def test_spec(self):
+        s = spec()
+        self.assertEquals((True, 'Fizz'), apply_rule(s, 35))
+        self.assertEquals((True, 'FizzWhizz'), apply_rule(s, 21))
+        self.assertEquals((True, 'BuzzWhizz'), apply_rule(s, 70))
+        self.assertEquals((True, 'Fizz'), apply_rule(s, 9))
+        self.assertEquals((True, '1'), apply_rule(s, 1))
 ```
 
-#### 4.2.2.2 RuleEqualityTool
-在单元测试代码中需要比较期望Rule和实际解析出来的Rule的相等性，不想在Rule的各种数据对象中覆写equals()方法，所以实现RuleEqualityTool类提供Rule的相等性比较。后面会看到，从某种角度来说这其实也是一个解释器。
+fizzbuzzwhizz.py
+```python
+def ORN(*rules):
+    return _ORN(list(rules))
 
-##### 4.2.2.2.1 equal predication
-RuleEqualityToolTest.java
-```java
-package fayelab.ddd.fbwreloaded.complete.interpreter;
+def _ORN(rules):
+    return _combine(rules, OR)
 
-public class RuleEqualityToolTest extends TestCase
-{
-    public void test_equal_predication()
-    {
-        assertTrue(equalPredication(times(3), times(3)));
-        assertFalse(equalPredication(times(3), contains(3)));
-        assertFalse(equalPredication(times(3), times(5)));
-    }
-}
+def ANDN(*rules):
+    return _ANDN(list(rules))
+
+def _ANDN(rules):
+    return _combine(rules, AND)
+
+def _combine(rules, func):
+    if len(rules) == 1:
+        return rules[0]
+
+    return func(rules[0], _combine(rules[1:], func))
+
+def spec():
+    r1_3 = atom(times(3), tofizz())
+    r1_5 = atom(times(5), tobuzz())
+    r1_7 = atom(times(7), towhizz())
+
+    r1 = ORN(r1_3, r1_5, r1_7)
+    r2 = ORN(ANDN(r1_3, r1_5, r1_7),
+             AND(r1_3, r1_5),
+             AND(r1_3, r1_7),
+             AND(r1_5, r1_7))
+    r3 = atom(contains(3), tofizz())
+    rd = atom(alwaystrue(), tostr())
 ```
 
-RuleEqualityTool.java
-```java
-package fayelab.ddd.fbwreloaded.complete.interpreter;
-
-public class RuleEqualityTool
-{
-    static boolean equalPredication(Predication predication1, Predication predication2)
-    {
-        return predication1.getType() == predication2.getType()
-            && predication1.getParam() == predication2.getParam();
-    }
-}
-```
-
-##### 4.2.2.2.2 equal action
-RuleEqualityToolTest.java
-```java
-    public void test_equal_action()
-    {
-        assertTrue(equalAction(toFizz(), toFizz()));
-        assertFalse(equalAction(toFizz(), toBuzz()));
-    }
-```
-
-RuleEqualityTool.java
-```java
-    static boolean equalAction(Action action1, Action action2)
-    {
-        return action1.getType() == action2.getType();
-    }
-```
-
-##### 4.2.2.2.3 equal atom
-RuleEqualityToolTest.java
-```java
-    public void test_equal_atom()
-    {        
-        assertTrue(equalAtom(new Atom(times(3), toFizz()), new Atom(times(3), toFizz())));
-        assertFalse(equalAtom(new Atom(times(3), toFizz()), new Atom(times(5), toFizz())));
-        assertFalse(equalAtom(new Atom(times(3), toFizz()), new Atom(times(3), toBuzz())));
-    }
-```
-
-RuleEqualityTool.java
-```java
-    static boolean equalAtom(Atom atom1, Atom atom2)
-    {
-        return equalPredication(atom1.getPredication(), atom2.getPredication()) 
-            && equalAction(atom1.getAction(), atom2.getAction());
-    }
-```
-
-##### 4.2.2.2.4 equal or
-涉及到递归调用，除了实现equalOr()，还要实现equal()的atom和or分支。
-
-RuleEqualityToolTest.java
-```java
-    public void test_equal_or()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
-
-        Or or_35_1 = new Or(r1_3, r1_5);
-        Or or_35_2 = new Or(r1_3, r1_5);
-        Or or_37 = new Or(r1_3, r1_7);
-        
-        Or or_357_1 = new Or(r1_3, or(r1_5, r1_7));
-        Or or_357_2 = new Or(or(r1_3, r1_5), r1_7);
-        
-        assertTrue(equalOr(or_35_1, or_35_2));
-        assertFalse(equalOr(or_35_1, or_37));
-        assertFalse(equalOr(or_357_1, or_357_2));
-    }
-```
-
-RuleEqualityTool.java
-```java
-      public static boolean equal(Rule rule1, Rule rule2)
-      {
-          if(rule1.getType() == rule2.getType())
-          {
-              switch(rule1.getType())
-              {
-                  case ATOM:
-                      return equalAtom((Atom)rule1.getData(), (Atom)rule2.getData());
-                  case OR:
-                      return equalOr((Or)rule1.getData(), (Or)rule2.getData());
-                  default:
-                      return false;
-              }
-          }
-          
-          return false;
-      }
-
-    static boolean equalOr(Or or1, Or or2)
-    {
-        return equal(or1.getRule1(), or2.getRule1())
-            && equal(or1.getRule2(), or2.getRule2());
-    }
-```
-
-##### 4.2.2.2.5 equal and
-涉及到递归调用，除了实现equalAnd()，还要实现equal()的and分支。
-
-RuleEqualityToolTest.java
-```java
-    public void test_equal_and()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
-
-        And and_35_1 = new And(r1_3, r1_5);
-        And and_35_2 = new And(r1_3, r1_5);
-        And and_37 = new And(r1_3, r1_7);
-        
-        And and_357_1 = new And(r1_3, and(r1_5, r1_7));
-        And and_357_2 = new And(and(r1_3, r1_5), r1_7);
-        
-        assertTrue(equalAnd(and_35_1, and_35_2));
-        assertFalse(equalAnd(and_35_1, and_37));
-        assertFalse(equalAnd(and_357_1, and_357_2));
-    }
-```
-
-RuleEqualityTool.java
-```java
-      public static boolean equal(Rule rule1, Rule rule2)
-      {
-          if(rule1.getType() == rule2.getType())
-          {
-              switch(rule1.getType())
-              {
-                  case ATOM:
-                      return equalAtom((Atom)rule1.getData(), (Atom)rule2.getData());
-                  case OR:
-                      return equalOr((Or)rule1.getData(), (Or)rule2.getData());
-                  case AND:
-                      return equalAnd((And)rule1.getData(), (And)rule2.getData());
-                  default:
-                      return false;
-              }
-          }
-          
-          return false;
-      }
-
-    static boolean equalAnd(And and1, And and2)
-    {
-        return equal(and1.getRule1(), and2.getRule1())
-            && equal(and1.getRule2(), and2.getRule2());
-    }
-```
-
-##### 4.2.2.2.6 equal
-在已有的equal()基础上增加一些异常情况的处理。
-
-RuleEqualityToolTest.java
-```java
-    public void test_equal()
-    {
-        Rule spec1 = spec();
-        Rule spec2 = spec();
-        
-        assertTrue(equal(spec1, spec1));
-        assertTrue(equal(null, null));
-        assertFalse(equal(spec1, null));
-        assertFalse(equal(null, spec1));
-
-        assertTrue(equal(spec1, spec2));
-    }
-```
-
-RuleEqualityTool.java
-```java
-    public static boolean equal(Rule rule1, Rule rule2)
-    {
-        if(rule1 == rule2)
-        {
-            return true;
-        }
-        
-        if(rule1 != null && rule2 != null && rule1.getType() == rule2.getType())
-        {
-            switch(rule1.getType())
-            {
-                case ATOM:
-                    return equalAtom((Atom)rule1.getData(), (Atom)rule2.getData());
-                case OR:
-                    return equalOr((Or)rule1.getData(), (Or)rule2.getData());
-                case AND:
-                    return equalAnd((And)rule1.getData(), (And)rule2.getData());
-                default:
-                    return false;
-            }
-        }
-        
-        return false;
-    }
-```
-
-#### 4.2.2.3 Parser
-##### 4.2.2.3.1 tokenize
+#### 4.2.2.2 Parser
+##### 4.2.2.2.1 tokenize
 编写tokenize()方法。
 
-从文件读入程序操作的输出是列表(List<String>)，列表的元素是一个规则的描述字符串，作为tokenize()方法的输入。tokenize()方法的输出是列表的列表(List<List<String>>)。内层列表的元素是规格描述字段。外层列表的元素是每一个规则对应的描述字段列表。
+从文件读入程序操作的输出是字符串列表，列表的元素是一个规则的描述字符串，作为tokenize()方法的输入。tokenize()方法的输出是列表的列表，内层列表的元素是规格描述字段，外层列表的元素是每一个规则对应的描述字段列表。
 
 ```
 tokenize: (List<String> ruleDescs) -> (List<List<String>> tokens)
@@ -1345,7 +1173,18 @@ tokenize操作分为以下几个步骤：
 2. 规格化每一个规则描述(normalize)：去掉前后空格，字段之间多于一个的空格替换为一个空格；
 3. 以一个空格为分隔符split每个规格化后的规则描述。
 
-ParserTest.java
+test_all.py
+```python
+import unittest
+
+from tests.test_fizzbuzzwhizz import TestFizzBuzzWhizz
+from tests.test_parser import TestParser
+
+if __name__ == '__main__':
+    unittest.main()
+```
+
+test_parser.py
 ```java
 package fayelab.ddd.fbwreloaded.complete.interpreter;
 
@@ -1420,7 +1259,7 @@ public class Parser
 }
 ```
 
-##### 4.2.2.3.2 parse tokens
+##### 4.2.2.2.2 parse tokens
 编写parseTokens()方法。
 
 tokenize()的输出(List<List<String>> tokens)是parseTokens()方法的输入，parseTokens()方法的输出是最终的specRule。
@@ -1452,7 +1291,7 @@ parseOr: (List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap) -> (Rul
 parseAnd: (List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap) -> (Rule andRule)
 ```
 
-###### 4.2.2.3.2.1 parse atom
+###### 4.2.2.2.2.1 parse atom
 ParserTest.java
 ```java
     public void test_parseAtom()
@@ -1521,7 +1360,7 @@ Parser.java
     }
 ```
 
-###### 4.2.2.3.2.2 parse or
+###### 4.2.2.2.2.2 parse or
 ParserTest.java
 ```java
     public void test_parseOr()
@@ -1552,7 +1391,7 @@ Parser.java
     }
 ```
 
-###### 4.2.2.3.2.3 parse and
+###### 4.2.2.2.2.3 parse and
 ParserTest.java
 ```java
     public void test_parseAnd()
@@ -1640,7 +1479,7 @@ Parser.java
     }
 ```
 
-###### 4.2.2.3.2.4 parseRuleTokens
+###### 4.2.2.2.2.4 parseRuleTokens
 先来解析atom rule tokens。
 
 ParserTest.java
@@ -1838,7 +1677,7 @@ Parser.java
     }
 ```
 
-###### 4.2.2.3.2.5 parseTokens
+###### 4.2.2.2.2.5 parseTokens
 ParserTest.java
 ```java
     public void test_parseTokens()
@@ -1857,7 +1696,7 @@ Parser.java
     }
 ```
 
-##### 4.2.2.3.3 parse
+##### 4.2.2.2.3 parse
 ParserTest.java
 ```java
     public void test_parse()
@@ -1929,7 +1768,7 @@ ParserTest.java
     }
 ```
 
-##### 4.2.2.3.4 parse from prog file
+##### 4.2.2.2.4 parse from prog file
 涉及到读取真实文件，不用单元测试保证，用main()方法集成测试一下。
 
 Parser.java
@@ -1954,8 +1793,8 @@ Parser.java
 
 本来打算写main()方法测试一下，发现无法直观地看到解析出来的Rule的结构。所以实现RuleDescTool类提供Rule的字符串描述，后面会看到这其实也是一个解释器。
 
-#### 4.2.2.4 RuleDescTool
-##### 4.2.2.4.1 desc predication
+#### 4.2.2.3 RuleDescTool
+##### 4.2.2.3.1 desc predication
 RuleDescToolTest.java
 ```java
 package fayelab.ddd.fbwreloaded.complete.interpreter;
@@ -2002,7 +1841,7 @@ public class RuleDescTool
 }
 ```
 
-##### 4.2.2.4.2 desc action
+##### 4.2.2.3.2 desc action
 RuleDescToolTest.java
 ```java
     public void test_desc_action()
@@ -2033,7 +1872,7 @@ RuleDescTool.java
     }
 ```
 
-##### 4.2.2.4.3 desc atom
+##### 4.2.2.3.3 desc atom
 RuleDescToolTest.java
 ```java
     public void test_desc_atom()
@@ -2064,7 +1903,7 @@ RuleDescTool.java
     }
 ```
 
-##### 4.2.2.4.4 desc or
+##### 4.2.2.3.4 desc or
 涉及到递归调用，除了实现descOr()，还要实现desc()的atom和or分支。
 
 RuleDescToolTest.java
@@ -2108,7 +1947,7 @@ RuleDescTool.java
     }
 ```
 
-##### 4.2.2.4.5 desc and
+##### 4.2.2.3.5 desc and
 涉及到递归调用，除了实现descAnd()，还要实现desc()的and分支。
 
 RuleDescToolTest.java
@@ -2148,7 +1987,7 @@ RuleDescTool.java
     }
 ```
 
-##### 4.2.2.4.6 desc
+##### 4.2.2.3.6 desc
 desc()其实已经完成了，这里用spec测试用例验证一下。
 
 RuleDescToolTest.java
@@ -2174,7 +2013,7 @@ RuleDescToolTest.java
     }    
 ```
 
-#### 4.2.2.5 Back to Parser
+#### 4.2.2.4 Back to Parser
 涉及到读取真实程序文件，不用单元测试保证，用main()方法集成测试一下。
 
 Parser.java
@@ -2225,7 +2064,7 @@ true
 {or, {atom, contains_3, to_fizz}, {or, {or, {and, {atom, times_3, to_fizz}, {and, {atom, times_5, to_buzz}, {atom, times_7, to_whizz}}}, {or, {and, {atom, times_3, to_fizz}, {atom, times_5, to_buzz}}, {or, {and, {atom, times_3, to_fizz}, {atom, times_7, to_whizz}}, {and, {atom, times_5, to_buzz}, {atom, times_7, to_whizz}}}}}, {or, {or, {atom, times_3, to_fizz}, {or, {atom, times_5, to_buzz}, {atom, times_7, to_whizz}}}, {atom, always_true, to_str}}}}
 ```
 
-#### 4.2.2.6 Test Suite
+#### 4.2.2.5 Test Suite
 ```java
 package fayelab.ddd.fbwreloaded.complete.interpreter;
 
