@@ -204,237 +204,195 @@ def alwaystrue():
 以 “times”为例。从语言层面来看，times(base)是一个High-order Function，因为返回的是一个函数。从语义层面来看，times(base)是一个函数，这个函数的输入是一个整数，输出是一个布尔值。从语义理解更重要、也更容易。
 
 ##### 1.3.2.1.2 Action Functions
-test_fizzbuzzwhizz.java
+test_fizzbuzzwhizz.py
+```python
+    def test_tofizz(self):
+        tf = tofizz()
+        self.assertEquals('Fizz', tf(3))
 
-!!!
+    def test_tobuzz(self):
+        tb = tobuzz()
+        self.assertEquals('Buzz', tb(5))
 
-```java
-    public void test_toFizz()
-    {
-        Function<Integer, String> toFizz = toFizz();
-        assertEquals("Fizz", toFizz.apply(3));
-    }
-    
-    public void test_toBuzz()
-    {
-        Function<Integer, String> toBuzz = toBuzz();
-        assertEquals("Buzz", toBuzz.apply(5));
-    }
-    
-    public void test_toWhizz()
-    {
-        Function<Integer, String> toWhizz = toWhizz();
-        assertEquals("Whizz", toWhizz.apply(7));
-    }
-    
-    public void test_toStr()
-    {
-        Function<Integer, String> toStr = toStr();
-        assertEquals("6", toStr.apply(6));
-    }
+    def test_towhizz(self):
+        tw = towhizz()
+        self.assertEquals('Whizz', tw(7))
+
+    def test_tostr(self):
+        ts = tostr()
+        self.assertEquals('6', ts(6))    
 ```
 
-FizzBuzzWhizz.java
-```java
-    static Function<Integer, String> toFizz()
-    {
-        return n -> "Fizz";
-    }
-    
-    static Function<Integer, String> toBuzz()
-    {
-        return n -> "Buzz";
-    }
+fizzbuzzwhizz.py
+```python
+def tofizz():
+    def act(n):
+        return 'Fizz'
+    return act
 
-    static Function<Integer, String> toWhizz()
-    {
-        return n -> "Whizz";
-    }
-    
-    static Function<Integer, String> toStr()
-    {
-        return n -> String.valueOf(n);
-    }
+def tobuzz():
+    def act(n):
+        return 'Buzz'
+    return act
+
+def towhizz():
+    def act(n):
+        return 'Whizz'
+    return act
+
+def tostr():
+    def act(n):
+        return str(n)
+    return act
 ```
 
-以 “toStr”为例。从语言层面来看，toStr()是一个High-order Function，因为返回的是一个函数。从语义层面来看，toStr()是一个函数，这个函数的输入是一个整数，输出是一个字符串。
+以 “tostr”为例。从语言层面来看，tostr()是一个High-order Function，因为返回的是一个函数。从语义层面来看，tostr()是一个函数，这个函数的输入是一个整数，输出是一个字符串。
 
 ##### 1.3.2.1.3 Rule Functions
 ###### 1.3.2.1.3.1 atom
-FizzBuzzWhizzTest.java
-```java
-    public void test_atom()
-    {
-        Function<Integer, Optional<String>> r1_3 = atom(times(3), toFizz());
-        assertEquals("Fizz", r1_3.apply(6).get());
-        assertEquals(Optional.empty(), r1_3.apply(7));
-        
-        Function<Integer, Optional<String>> r1_5 = atom(times(5), toBuzz());
-        assertEquals("Buzz", r1_5.apply(10).get());
-        assertEquals(Optional.empty(), r1_5.apply(11));
-        
-        Function<Integer, Optional<String>> r1_7 = atom(times(7), toWhizz());
-        assertEquals("Whizz", r1_7.apply(14).get());
-        assertEquals(Optional.empty(), r1_7.apply(13));
-        
-        Function<Integer, Optional<String>> r3 = atom(contains(3), toFizz());
-        assertEquals("Fizz", r3.apply(3).get());
-        assertEquals("Fizz", r3.apply(13).get());
-        assertEquals("Fizz", r3.apply(31).get());
-        assertEquals(Optional.empty(), r3.apply(24));
-        
-        Function<Integer, Optional<String>> rd = atom(alwaysTrue(), toStr());
-        assertEquals("6", rd.apply(6).get());
-    }
-```
+test_fizzbuzzwhizz.py
+```python
+    def test_atom(self):
+        r1_3 = atom(times(3), tofizz())
+        self.assertEquals((True, 'Fizz'), r1_3(3))
+        self.assertEquals((False, ''), r1_3(4))
 
-FizzBuzzWhizz.java
-```java
-    static Function<Integer, Optional<String>> atom(
-            Predicate<Integer> predication, Function<Integer, String> action)
-    {
-        return n -> {
-            if(predication.test(n))
-            {
-                return Optional.of(action.apply(n));
-            }
-            
-            return Optional.empty();
-        };
-    }
-```
-
-从语言层面来看，atom(predication, action)是一个High-order Function，因为返回的是一个函数。从语义层面来看，atom(predication, action)是一个函数，这个函数的输入是一个整数，输出是一个转换的结果，但也有可能没结果，用Optional这个语言构造来表达。
-
-atom(predication, action)是一个构造器，接受一个predication和一个action构造出一个原子rule。这里的rule不再是一个对象，而是一个函数。这个函数的输入是一个整数，输出是一个Optional<String>。
-
-###### 1.3.2.1.3.2 or
-FizzBuzzWhizzTest.java
-```java
-    public void test_or()
-    {
-        Function<Integer, Optional<String>> r1_3 = atom(times(3), toFizz());
-        Function<Integer, Optional<String>> r1_5 = atom(times(5), toBuzz());
-        Function<Integer, Optional<String>> r1_7 = atom(times(7), toWhizz());
-        
-        Function<Integer, Optional<String>> rd = atom(alwaysTrue(), toStr());
-        
-        Function<Integer, Optional<String>> or_35 = or(r1_3, r1_5);
-        assertEquals("Fizz", or_35.apply(6).get());
-        assertEquals("Buzz", or_35.apply(10).get());
-        assertEquals("Fizz", or_35.apply(15).get());
-        assertEquals(Optional.empty(), or_35.apply(7));
-        
-        Function<Integer, Optional<String>> or_357 = or3(r1_3, r1_5, r1_7);
-        assertEquals("Fizz", or_357.apply(6).get());
-        assertEquals("Buzz", or_357.apply(10).get());
-        assertEquals("Whizz", or_357.apply(14).get());
-        assertEquals(Optional.empty(), or_357.apply(13));
-        
-        Function<Integer, Optional<String>> or_357d = or4(r1_3, r1_5, r1_7, rd);
-        assertEquals("Fizz", or_357d.apply(6).get());
-        assertEquals("Buzz", or_357d.apply(10).get());
-        assertEquals("Whizz", or_357d.apply(14).get());
-        assertEquals("13", or_357d.apply(13).get());
-    }
-```
-
-FizzBuzzWhizz.java
-```java
-    static  Function<Integer, Optional<String>> or(
-            Function<Integer, Optional<String>> rule1, Function<Integer, Optional<String>> rule2)
-    {
-        return n -> {
-            Optional<String> result1 = rule1.apply(n);
-            if(result1.isPresent())
-            {
-                return result1;
-            }
-            
-            return rule2.apply(n);
-        };
-    }
-
-    static  Function<Integer, Optional<String>> or3(Function<Integer, Optional<String>> rule1,
-            Function<Integer, Optional<String>> rule2, Function<Integer, Optional<String>> rule3)
-    {
-        return or(rule1, or(rule2, rule3));
-    }
+        r1_5 = atom(times(5), tobuzz())
+        self.assertEquals((True, 'Buzz'), r1_5(10))
+        self.assertEquals((False, ''), r1_5(11))
     
-    static Function<Integer, Optional<String>> or4(Function<Integer, Optional<String>> rule1,
-            Function<Integer, Optional<String>> rule2, Function<Integer, Optional<String>> rule3,
-            Function<Integer, Optional<String>> rule4)
-    {
-        return or(rule1, or3(rule2, rule3, rule4));
-    }
+        r1_7 = atom(times(7), towhizz())
+        self.assertEquals((True, 'Whizz'), r1_7(14))
+        self.assertEquals((False, ''), r1_7(13))
+
+        r3 = atom(contains(3), tofizz())
+        self.assertEquals((True, 'Fizz'), r3(3))
+        self.assertEquals((True, 'Fizz'), r3(13))
+        self.assertEquals((True, 'Fizz'), r3(31))
+        self.assertEquals((False, ''), r3(24))
+
+        rd = atom(alwaystrue(), tostr())
+        self.assertEquals((True, '1'), rd(1))
+        self.assertEquals((True, '3'), rd(3))
 ```
 
-从语言层面来看，“or(rule1, rule2)”是一个High-order Function，因为返回的是一个函数。从语义层面来看，“or(rule1, rule2)”是一个函数，这个函数的输入是一个整数，输出是一个Optional<String>。
+fizzbuzzwhizz.py
+```python
+def atom(predication, action):
+    def apply(n):
+        if predication(n):
+            return True, action(n)
 
-or(rule1, rule2)是一个构造器，接受两个rule构造出一个新的rule。这里的rule不再是一个对象，而是一个函数。这个函数的输入是一个整数，输出是一个Optional<String>。
-
-###### 1.3.2.1.3.3 and
-FizzBuzzWhizzTest.java
-```java
-    public void test_and()
-    {
-        Function<Integer, Optional<String>> r1_3 = atom(times(3), toFizz());
-        Function<Integer, Optional<String>> r1_5 = atom(times(5), toBuzz());
-        Function<Integer, Optional<String>> r1_7 = atom(times(7), toWhizz());
-        
-        Function<Integer, Optional<String>> and_35 = and(r1_3, r1_5);
-        assertEquals(Optional.empty(), and_35.apply(3));
-        assertEquals(Optional.empty(), and_35.apply(5));
-        assertEquals("FizzBuzz", and_35.apply(15).get());
-        assertEquals(Optional.empty(), and_35.apply(16));
-        
-        Function<Integer, Optional<String>> and_37 = and(r1_3, r1_7);
-        assertEquals("FizzWhizz", and_37.apply(21).get());
-        assertEquals(Optional.empty(), and_37.apply(22));
-        
-        Function<Integer, Optional<String>> and_57 = and(r1_5, r1_7);
-        assertEquals("BuzzWhizz", and_57.apply(35).get());
-        assertEquals(Optional.empty(), and_37.apply(36));
-        
-        Function<Integer, Optional<String>> and_357 = and3(r1_3, r1_5, r1_7);
-        assertEquals("FizzBuzzWhizz", and_357.apply(3*5*7).get());
-        assertEquals(Optional.empty(), and_357.apply(104));
-    }
+        return False, ''
+    return apply
 ```
 
-FizzBuzzWhizz.java
-```java
-    static Function<Integer, Optional<String>> and(
-            Function<Integer, Optional<String>> rule1, Function<Integer, Optional<String>> rule2)
-    {
-        return n -> {
-            Optional<String> result1 = rule1.apply(n);
-            if(!result1.isPresent())
-            {
-                return Optional.empty();
-            }
-            
-            Optional<String> result2 = rule2.apply(n);
-            if(!result2.isPresent())
-            {
-                return Optional.empty();
-            }
-            
-            return Optional.of(result1.get() + result2.get());
-        };
-    }
-    
-    static  Function<Integer, Optional<String>> and3(Function<Integer, Optional<String>> rule1,
-            Function<Integer, Optional<String>> rule2, Function<Integer, Optional<String>> rule3)
-    {
-        return and(rule1, and(rule2, rule3));
-    }
+从语言层面来看，atom(predication, action)是一个High-order Function，因为返回的是一个函数。从语义层面来看，atom(predication, action)是一个函数，这个函数的输入是一个整数，输出二选一的"(True, String)|(False, '')"。
+
+atom(predication, action)是一个构造器，接受一个predication和一个action构造出一个原子rule。这里的rule不再是一个对象，而是一个函数。这个函数的输入是一个整数，输出是二选一的"(True, String)|(False, '')"。
+
+###### 1.3.2.1.3.2 OR
+test_fizzbuzzwhizz.py
+```python
+    def test_OR(self):
+        r1_3 = atom(times(3), tofizz())
+        r1_5 = atom(times(5), tobuzz())
+        r1_7 = atom(times(7), towhizz())
+
+        rd = atom(alwaystrue(), tostr())
+
+        or_35 = OR(r1_3, r1_5)
+        self.assertEquals((True, 'Fizz'), or_35(6))
+        self.assertEquals((True, 'Buzz'), or_35(10))
+        self.assertEquals((True, 'Fizz'), or_35(15))
+        self.assertEquals((False, ''), or_35(7))
+
+        or_357 = OR3(r1_3, r1_5, r1_7)
+        self.assertEquals((True, 'Fizz'), or_357(6))
+        self.assertEquals((True, 'Buzz'), or_357(10))
+        self.assertEquals((True, 'Whizz'), or_357(14))
+        self.assertEquals((False, ''), or_357(13))
+
+        or_357d = OR4(r1_3, r1_5, r1_7, rd)
+        self.assertEquals((True, 'Fizz'), or_357d(6))
+        self.assertEquals((True, 'Buzz'), or_357d(10))
+        self.assertEquals((True, 'Whizz'), or_357d(14))
+        self.assertEquals((True, '13'), or_357d(13))
 ```
+
+fizzbuzzwhizz.py
+```python
+def OR(rule1, rule2):
+    def apply(n):
+        result1 = rule1(n)
+        if result1[0]:
+            return result1
+        return rule2(n)
+    return apply
+
+def OR3(rule1, rule2, rule3):
+    return OR(rule1, OR(rule2, rule3))
+
+def OR4(rule1, rule2, rule3, rule4):
+    return OR(rule1, OR3(rule2, rule3, rule4))
+```
+
+从语言层面来看，“OR(rule1, rule2)”是一个High-order Function，因为返回的是一个函数。从语义层面来看，“OR(rule1, rule2)”是一个函数，这个函数的输入是一个整数，输出是二选一的"(True, String)|(False, '')"。
+
+OR(rule1, rule2)是一个构造器，接受两个rule构造出一个新的rule。这里的rule不再是一个对象，而是一个函数。这个函数的输入是一个整数，输出是二选一的"(True, String)|(False, '')"。
+
+###### 1.3.2.1.3.3 AND
+test_fizzbuzzwhizz.py
+```python
+    def test_AND(self):
+        r1_3 = atom(times(3), tofizz())
+        r1_5 = atom(times(5), tobuzz())
+        r1_7 = atom(times(7), towhizz())
+
+        and_35 = AND(r1_3, r1_5)
+        self.assertEquals((False, ''), and_35(3))
+        self.assertEquals((False, ''), and_35(5))
+        self.assertEquals((True, 'FizzBuzz'), and_35(15))
+        self.assertEquals((False, ''), and_35(16))
+
+        and_37 = AND(r1_3, r1_7)
+        self.assertEquals((True, 'FizzWhizz'), and_37(21))
+        self.assertEquals((False, ''), and_37(2))
+
+        and_57 = AND(r1_5, r1_7)
+        self.assertEquals((True, 'BuzzWhizz'), and_57(35))
+        self.assertEquals((False, ''), and_57(36))
+
+        and_357 = AND3(r1_3, r1_5, r1_7)
+        self.assertEquals((True, 'FizzBuzzWhizz'), and_357(3*5*7))
+        self.assertEquals((False, ''), and_357(104))
+```
+
+fizzbuzzwhizz.py
+```python
+def AND(rule1, rule2):
+    def apply(n):
+        result1 = rule1(n)
+        if not result1[0]:
+            return False, ''
+        result2 = rule2(n)
+        if not result2[0]:
+            return False, ''
+        return True, ''.join([result1[1], result2[1]])
+    return apply
+
+def AND3(rule1, rule2, rule3):
+    return AND(rule1, AND(rule2, rule3))
+```
+
+从语言层面来看，“AND(rule1, rule2)”是一个High-order Function，因为返回的是一个函数。从语义层面来看，“AND(rule1, rule2)”是一个函数，这个函数的输入是一个整数，输出是二选一的"(True, String)|(False, '')"。
+
+AND(rule1, rule2)是一个构造器，接受两个rule构造出一个新的rule。这里的rule不再是一个对象，而是一个函数。这个函数的输入是一个整数，输出是二选一的"(True, String)|(False, '')"。
 
 ###### 1.3.2.2.3.4 Closure
-对于and和or来说，参与计算的rule是原子rule还是组合rule都无所谓，只要实现同样的语义即可。这个语义就是一个函数，函数的输入是一个整数，输出是一个Optional<String>。
+对于AND和OR来说，参与计算的rule是原子rule还是组合rule都无所谓，只要实现同样的语义即可。这个语义就是一个函数，函数的输入是一个整数，输出是二选一的"(True, String)|(False, '')"。
 
-and和or是组合子。两个rule用and或or组合以后还是一个rule，组合后的rule跟原子rule一样还可以和其它的rule再次组合，也就是说，and和or组合子在rule的世界里是封闭的，我们称这种性质为闭包性(Closure)。
+AND和OR是组合子。两个rule用AND或OR组合以后还是一个rule，组合后的rule跟原子rule一样还可以和其它的rule再次组合，也就是说，AND和OR组合子在rule的世界里是封闭的，我们称这种性质为闭包性(Closure)。
 
 组合子满足封闭性非常重要，因为只有满足封闭性，组合子才能和其它原子或者组合子再组合……。可以想象，如果一个语言提供的组合手段是能够封闭的，那么它就能够高效地帮助你构建出非常复杂的东西。
 
@@ -442,63 +400,50 @@ and和or是组合子。两个rule用and或or组合以后还是一个rule，组�
 在Functional实现方式中，通常用“函数”表示“是什么”，函数的输入、输出决定了“什么”的特征。用“函数”实现组合子的封闭性，函数只要满足了输入输出特征就是“什么”。
 
 ##### 1.3.2.1.4 Specification
-FizzBuzzWhizzTest.java
-```java
-    public void test_spec()
-    {
-        Function<Integer, Optional<String>> spec = spec();
-        assertEquals("Fizz", spec.apply(35).get());
-        assertEquals("FizzWhizz", spec.apply(21).get());
-        assertEquals("BuzzWhizz", spec.apply(70).get());
-        assertEquals("Fizz", spec.apply(9).get());
-        assertEquals("1", spec.apply(1).get());
-    }
+test_fizzbuzzwhizz.py
+```python
+    def test_spec(self):
+        s = spec()
+        self.assertEquals((True, 'Fizz'), s(35))
+        self.assertEquals((True, 'FizzWhizz'), s(21))
+        self.assertEquals((True, 'BuzzWhizz'), s(70))
+        self.assertEquals((True, 'Fizz'), s(9))
+        self.assertEquals((True, '1'), s(1))
 ```
 
-FizzBuzzWhizz.java
-```java
-    static Function<Integer, Optional<String>> spec()
-    {
-        Function<Integer, Optional<String>> r1_3 = atom(times(3), toFizz());
-        Function<Integer, Optional<String>> r1_5 = atom(times(5), toBuzz());
-        Function<Integer, Optional<String>> r1_7 = atom(times(7), toWhizz());
-        
-        Function<Integer, Optional<String>> rd = atom(alwaysTrue(), toStr());
+fizzbuzzwhizz.py
+```python
+def spec():
+    r1_3 = atom(times(3), tofizz())
+    r1_5 = atom(times(5), tobuzz())
+    r1_7 = atom(times(7), towhizz())
+
+    r1 = OR3(r1_3, r1_5, r1_7)
+    r2 = OR4(AND3(r1_3, r1_5, r1_7),
+             AND(r1_3, r1_5),
+             AND(r1_3, r1_7),
+             AND(r1_5, r1_7))
+    r3 = atom(contains(3), tofizz())
+    rd = atom(alwaystrue(), tostr())
     
-        Function<Integer, Optional<String>> r1 = or3(r1_3, r1_5, r1_7);
-        Function<Integer, Optional<String>> r2 = or4(and3(r1_3, r1_5, r1_7),
-                                                     and(r1_3, r1_5),
-                                                     and(r1_3, r1_7),
-                                                     and(r1_5, r1_7));
-        Function<Integer, Optional<String>> r3 = atom(contains(3), toFizz());
-        
-        return or4(r3, r2, r1, rd);
-    }
+    return OR4(r3, r2, r1, rd)
 ```
 
-如果不看类型，Functional实现方式里的specification和OO实现方式里的specification是一样的。
+如果不看类型，Functional实现方式里的Specification和OO实现方式里的Specification是一样的。
 
 ##### 1.3.2.1.5 Other Functions
-FizzBuzzWhizz.java
-```java
-    public void run()
-    {
-        Function<Integer, Optional<String>> spec = spec();   
-        List<Optional<String>> results = IntStream.rangeClosed(1, 100)
-                                                  .mapToObj(spec::apply)
-                                                  .collect(Collectors.toList());
-        output(results);
-    }
-    
-    private void output(List<Optional<String>> results)
-    {
-        results.stream().map(Optional::get).forEach(System.out::println);
-    }
+fizzbuzzwhizz.py
+```python
+def run():
+    s = spec()
+    results = [s(n) for n in range(1, 101)]
+    output(results)
 
-    public static void main(String[] args)
-    {
-        new FizzBuzzWhizz().run();
-    }
+def output(results):
+    print [result[1] for result in results]
+
+if __name__ == '__main__':
+    run()
 ```
 
 # 2 Stop to Think

@@ -439,6 +439,10 @@ FizzBuzzWhizz.java
     }
 ```
 
+从语言层面来看，“and(rule1, rule2)”是一个High-order Function，因为返回的是一个函数。从语义层面来看，“and(rule1, rule2)”是一个函数，这个函数的输入是一个整数，输出是一个Optional<String>。
+
+and(rule1, rule2)是一个构造器，接受两个rule构造出一个新的rule。这里的rule不再是一个对象，而是一个函数。这个函数的输入是一个整数，输出是一个Optional<String>。
+
 ###### 1.3.2.2.3.4 Closure
 对于and和or来说，参与计算的rule是原子rule还是组合rule都无所谓，只要实现同样的语义即可。这个语义就是一个函数，函数的输入是一个整数，输出是一个Optional<String>。
 
@@ -484,7 +488,7 @@ FizzBuzzWhizz.java
     }
 ```
 
-如果不看类型，Functional实现方式里的specification和OO实现方式里的specification是一样的。
+如果不看类型，Functional实现方式里的Specification和OO实现方式里的Specification是一样的。
 
 ##### 1.3.2.1.5 Other Functions
 FizzBuzzWhizz.java
