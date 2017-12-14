@@ -1,3 +1,5 @@
+[TOC]
+
 # 1 Review
 ## 1.1 Problem
 你是一名体育老师，在某次课距离下课还有五分钟时，你决定搞一个游戏。此时有100名学生在上课。游戏的规则是：
@@ -493,7 +495,7 @@ if __name__ == '__main__':
 
 ## 3.2 Data Definition
 ### 3.2.1 Predication
-fizzbuzzwhizz.py
+rule.py
 ```python
 def times(base):
     return 'TIMES', base
@@ -505,10 +507,10 @@ def alwaystrue():
     return 'ALWAYSTRUE', None
 ```
 
-times()、contains()、alwaystrue()函数不再返回对象或函数，而是返回Tuple类型的数据，Tuple的第0个元素是用于标识Predication类型的字符串，第1个元素是times需要的base、contains需要的digit，alwaystrue不需要这个元素。
+times()、contains()、alwaystrue()函数不再返回对象或函数，而是返回Tuple类型的数据，Tuple的第0个元素是用于标识Predication类型的字符串，第1个元素是times需要的base、contains需要的digit，alwaystrue本来不需要这个元素，但为了后续写代码方便，用None占一下位。
 
 ### 3.2.2 Action
-fizzbuzzwhizz.py
+rule.py
 ```python
 def tofizz():
     return 'TOFIZZ'
@@ -526,7 +528,7 @@ def tostr():
 tofizz()、tobuzz()、towhizz()、tostr()函数不再返回对象或函数，而是返回用于标识Action类型的字符串。
 
 ### 3.2.3 Rule
-fizzbuzzwhizz.py
+rule.py
 ```python
 def atom(predication, action):
     return 'ATOM', predication, action
@@ -538,12 +540,12 @@ def AND(rule1, rule2):
     return 'AND', rule1, rule2
 ```
 
-atom()、OR()、AND()函数不再返回对象或函数，而是返回Tuple类型的数据，Tuple的第0个元素是用于标识Rule类型的字符串，后面的元素是所需要的参数。
+atom()、OR()、AND()函数不再返回对象或函数，而是返回Tuple类型的数据，Tuple的第0个元素是用于标识Rule类型的字符串，后面的元素是不同类型Rule所需要的参数。
 
 AND和OR还是满足封闭性的。两个Rule用AND或OR组合以后还是一个Rule，组合后的Rule跟原子Rule一样还可以和其它的Rule再次组合，也就是说，AND和OR组合子在Rule的世界里是封闭的。
 
 ### 3.2.4 Other Functions
-fizzbuzzwhizz.py
+rule.py
 ```python
 def OR3(rule1, rule2, rule3):
     return OR(rule1, OR(rule2, rule3))
@@ -598,7 +600,7 @@ Specification定义好了，都是纯数据，怎么让它跑起来呢？
 
 ## 3.4 Interpreter Implementation
 ### 3.4.1 The Top of the Interpreter
-fizzbuzzwhizz.py
+interpreter.py
 ```python
 def apply_rule(rule, n):
     if rule[0] == 'ATOM':
@@ -616,19 +618,20 @@ test_all.py
 ```python
 import unittest
 
-from tests.test_fizzbuzzwhizz import TestFizzBuzzWhizz
+from tests.test_interpreter import TestInterpreter
 
 if __name__ == '__main__':
     unittest.main()
 ```
 
-test_fizzbuzzwhizz.py
+test_interpreter.py
 ```python
 import unittest
 
-from fizzbuzzwhizz import *
+from rule import *
+from interpreter import *
 
-class TestFizzBuzzWhizz(unittest.TestCase):
+class TestInterpreter(unittest.TestCase):
     def test_atom(self):
         r1_3 = atom(times(3), tofizz())
         self.assertEquals((True, 'Fizz'), apply_rule(r1_3, 6))
@@ -653,7 +656,7 @@ class TestFizzBuzzWhizz(unittest.TestCase):
         self.assertEquals((True, '3'), apply_rule(rd, 3))
 ```
 
-fizzbuzzwhizz.py
+interpreter.py
 ```python
 def apply_rule(rule, n):
     if rule[0] == 'ATOM':
@@ -668,52 +671,79 @@ def apply_atom(predication, action, n):
 
 def apply_predication(predication, n):
     if predication[0] == 'TIMES':
-        return _times(predication[1], n)
+        return i_times(predication[1], n)
     elif predication[0] == 'CONTAINS':
-        return _contains(predication[1], n)
+        return i_contains(predication[1], n)
     elif predication[0] == 'ALWAYSTRUE':
-        return _alwaystrue()
+        return i_alwaystrue()
     else:
         return False
 
 def apply_action(action, n):
     if action == 'TOFIZZ':
-        return _tofizz()
+        return i_tofizz()
     elif action == 'TOBUZZ':
-        return _tobuzz()
+        return i_tobuzz()
     elif action == 'TOWHIZZ':
-        return _towhizz()
+        return i_towhizz()
     elif action == 'TOSTR':
-        return _tostr(n)
+        return i_tostr(n)
     else:
         return ''
-```
 
-重构，将apply_predication()和apply_action()函数中的if/else换成映射。
-```python
-def _times(base, n):
+def i_times(base, n):
     return n % base == 0
 
-def _contains(digit, n):
+def i_contains(digit, n):
     return str(digit) in str(n)
 
-def _alwaystrue(param, n):
+def i_alwaystrue():
     return True
 
-def _tofizz(n):
+def i_tofizz():
     return 'Fizz'
 
-def _tobuzz(n):
+def i_tobuzz():
     return 'Buzz'
 
-def _towhizz(n):
+def i_towhizz():
     return 'Whizz'
 
-def _tostr(n):
+def i_tostr(n):
+    return str(n)        
+```
+
+说明：   
+
+* 为了避免跟rule模块中的函数重名，interpreter模块中与rule模块函数名类似的函数名都加上"i\_"的前缀。
+
+重构，将apply_predication()和apply_action()函数中的if/else换成映射。
+
+interpreter.py
+```python
+def i_times(base, n):
+    return n % base == 0
+
+def i_contains(digit, n):
+    return str(digit) in str(n)
+
+def i_alwaystrue(param, n):
+    return True
+
+def i_tofizz(n):
+    return 'Fizz'
+
+def i_tobuzz(n):
+    return 'Buzz'
+
+def i_towhizz(n):
+    return 'Whizz'
+
+def i_tostr(n):
     return str(n)
 
-PREDICATION_MAP = {'TIMES': _times, 'CONTAINS':_contains, 'ALWAYSTRUE':_alwaystrue}
-ACTION_MAP = {'TOFIZZ':_tofizz, 'TOBUZZ':_tobuzz, 'TOWHIZZ':_towhizz, 'TOSTR':_tostr}
+PREDICATION_MAP = {'TIMES':i_times, 'CONTAINS':i_contains, 'ALWAYSTRUE':i_alwaystrue}
+ACTION_MAP = {'TOFIZZ':i_tofizz, 'TOBUZZ':i_tobuzz, 'TOWHIZZ':i_towhizz, 'TOSTR':i_tostr}
 
 def apply_predication(predication, n):
     if predication[0] in PREDICATION_MAP:
@@ -728,12 +758,12 @@ def apply_action(action, n):
 
 说明：
 
-* 以\_开头的函数定义要放在MAP定义之前。
-* \_alwaystrue()函数原来是不带参数的，为了PREDICATION_MAP写起来简单，\_alwaystrue()函数加了param和n两个参数，这样就跟\_times()和\_contains()函数的参数形式一样了。
-* \_tofizz()、\_tobuzz()、\_towhizz()函数原来时不带参数的，为了ACTION_MAP写起来简单，都增加了n这个参数，这样就跟\_tostr()函数的参数形式一样了。
+* 以"i\_"开头的函数定义要放在MAP定义之前。
+* i\_alwaystrue()函数原来是不带参数的，为了PREDICATION_MAP写起来简单，i\_alwaystrue()函数加了param和n两个参数，这样就跟i\_times()和i\_contains()函数的参数形式一样了。
+* i\_tofizz()、i\_tobuzz()、i\_towhizz()函数原来时不带参数的，为了ACTION_MAP写起来简单，都增加了n这个参数，这样就跟i\_tostr()函数的参数形式一样了。
 
 ### 3.4.3 OR
-test_fizzbuzzwhizz.py
+test_interpreter.py
 ```python
     def test_OR(self):
         r1_3 = atom(times(3), tofizz())
@@ -797,7 +827,7 @@ test_fizzbuzzwhizz.py
         self.assertEquals((False, ''), apply_rule(and_357, 104))
 ```
 
-fizzbuzzwhizz.py
+interpreter.py
 ```python
 def apply_rule(rule, n):
     if rule[0] == 'ATOM':
@@ -864,8 +894,8 @@ def apply_rule(rule, n):
 
 * apply_atom()、apply_or()和apply_and()函数定义要放在MAP定义之前。
 
-### 3.4.5 Specifion
-test_fizzbuzzwhizz.py
+### 3.4.5 Specification
+test_interpreter.py
 ```python
     def test_spec(self):
         s = spec()
@@ -876,7 +906,7 @@ test_fizzbuzzwhizz.py
         self.assertEquals((True, '1'), apply_rule(s, 1))
 ```
 
-fizzbuzzwhizz.py
+rule.py
 ```python
 def spec():
     r1_3 = atom(times(3), tofizz())
@@ -894,9 +924,12 @@ def spec():
     return OR4(r3, r2, r1, rd)
 ```
 
-### 3.4.6 Other Functions
+### 3.4.6 FizzBuzzWhizz
 fizzbuzzwhizz.py
 ```python
+from rule import *
+from interpreter import *
+
 def run():
     s = spec()
     results = [apply_rule(s, n) for n in range(1, 101)]
@@ -906,7 +939,7 @@ def output(results):
     print [result[1] for result in results]
 
 if __name__ == '__main__':
-    run()  
+    run()
 ```
 
 ## 3.5 Summary
@@ -1013,31 +1046,32 @@ rd atom always_true to_str
 ### 4.2.2 Parser
 实现解析器，包括以下步骤：
 
-1. 不想在Parser中区分“or2|3|4”和“and2|3”，所以新增ORN()、\_ORN()、ANDN()和\_ANDN()函数，并删除OR3()、OR4和AND3()函数。
+1. 不想在Parser中区分“or2|3|4”和“and2|3”，所以新增ORN()、ORN_list()、ANDN()和ANDN_list()函数，并删除OR3()、OR4和AND3()函数。
 2. 实现解析器Parser。
 
 另外，由于只是练习演示需要，这里的Parser没有实现语法检查功能，只实现了简单的解析功能。
 
 #### 4.2.2.1 ORN & ANDN
-不想在Parser中区分“or2|3|4”和“and2|3”，所以新增ORN()、\_ORN()、ANDN()和\_ANDN()函数，并删除OR3()、OR4和AND3()函数。
+不想在Parser中区分“or2|3|4”和“and2|3”，所以新增ORN()、ORN_list()、ANDN()和ANDN_list()函数，并删除OR3()、OR4和AND3()函数。
 
 test_all.py
 ```python
 import unittest
 
-from tests.test_fizzbuzzwhizz import TestFizzBuzzWhizz
+from tests.test_interpreter import TestInterpreter
 
 if __name__ == '__main__':
     unittest.main()
 ```
 
-test_fizzbuzzwhizz.py
+test_interpreter.py
 ```python
 import unittest
 
-from fizzbuzzwhizz import *
+from rule import *
+from interpreter import *
 
-class TestFizzBuzzWhizz(unittest.TestCase):
+class TestInterpreter(unittest.TestCase):
     def test_atom(self):
         r1_3 = atom(times(3), tofizz())
         self.assertEquals((True, 'Fizz'), apply_rule(r1_3, 6))
@@ -1124,18 +1158,18 @@ class TestFizzBuzzWhizz(unittest.TestCase):
         self.assertEquals((True, '1'), apply_rule(s, 1))
 ```
 
-fizzbuzzwhizz.py
+rule.py
 ```python
 def ORN(*rules):
-    return _ORN(list(rules))
+    return ORN_list(list(rules))
 
-def _ORN(rules):
+def ORN_list(rules):
     return _combine(rules, OR)
 
 def ANDN(*rules):
-    return _ANDN(list(rules))
+    return ANDN_list(list(rules))
 
-def _ANDN(rules):
+def ANDN_list(rules):
     return _combine(rules, AND)
 
 def _combine(rules, func):
@@ -1156,13 +1190,15 @@ def spec():
              AND(r1_5, r1_7))
     r3 = atom(contains(3), tofizz())
     rd = atom(alwaystrue(), tostr())
+    
+    return ORN(r3, r2, r1, rd)
 ```
 
 #### 4.2.2.2 Parser
 ##### 4.2.2.2.1 tokenize
-编写tokenize()方法。
+编写tokenize()函数。
 
-从文件读入程序操作的输出是字符串列表，列表的元素是一个规则的描述字符串，作为tokenize()方法的输入。tokenize()方法的输出是列表的列表，内层列表的元素是规格描述字段，外层列表的元素是每一个规则对应的描述字段列表。
+从文件读入程序操作的输出是列表(List)，列表的元素是一个规则的描述字符串，作为tokenize()函数的输入。tokenize()函数的输出是列表的列表(List<List>)。内层列表的元素是规格描述字段。外层列表的元素是每一个规则对应的描述字段列表。
 
 ```
 tokenize: (List<String> ruleDescs) -> (List<List<String>> tokens)
@@ -1177,7 +1213,7 @@ test_all.py
 ```python
 import unittest
 
-from tests.test_fizzbuzzwhizz import TestFizzBuzzWhizz
+from tests.test_interpreter import TestInterpreter
 from tests.fbwparser.test_parser import TestParser
 
 if __name__ == '__main__':
@@ -1195,7 +1231,27 @@ import unittest
 from fbwparser.parser import *
 
 class TestParser(unittest.TestCase):
-    SPEC_TOKENS = [['r1_3', 'atom', 'times', '3', 'to_fizz'],
+    RULE_DESCS = ["r1_3 atom times 3 to_fizz",
+                  "r1_5 atom times 5 to_buzz",
+                  "r1_7 atom times 7 to_whizz",
+                  "",
+                  "r1 or r1_3 r1_5 r1_7",
+                  "",
+                  "r1_357 and r1_3 r1_5 r1_7",
+                  "r1_35 and r1_3 r1_5",
+                  "r1_37 and r1_3 r1_7",
+                  "r1_57 and r1_5 r1_7",
+                  "",
+                  "r2 or r1_357 r1_35 r1_37 r1_57",
+                  "",
+                  "r3 atom contains 3 to_fizz",
+                  "",
+                  "rd atom always_true to_str",
+                  "  ",
+                  " spec  or r3 r2 r1  rd  ",
+                  " "]
+
+    RULE_TOKENS = [['r1_3', 'atom', 'times', '3', 'to_fizz'],
                    ['r1_5', 'atom', 'times', '5', 'to_buzz'],
                    ['r1_7', 'atom', 'times', '7', 'to_whizz'],
                    ['r1', 'or', 'r1_3', 'r1_5', 'r1_7'],
@@ -1209,27 +1265,7 @@ class TestParser(unittest.TestCase):
                    ['spec', 'or', 'r3', 'r2', 'r1', 'rd']]
 
     def test_tokenize(self):
-        rule_descs = ["r1_3 atom times 3 to_fizz",
-                      "r1_5 atom times 5 to_buzz",
-                      "r1_7 atom times 7 to_whizz",
-                      "",
-                      "r1 or r1_3 r1_5 r1_7",
-                      "",
-                      "r1_357 and r1_3 r1_5 r1_7",
-                      "r1_35 and r1_3 r1_5",
-                      "r1_37 and r1_3 r1_7",
-                      "r1_57 and r1_5 r1_7",
-                      "",
-                      "r2 or r1_357 r1_35 r1_37 r1_57",
-                      "",
-                      "r3 atom contains 3 to_fizz",
-                      "",
-                      "rd atom always_true to_str",
-                      "  ",
-                      " spec  or r3 r2 r1  rd  ",
-                      " "]
-        
-        self.assertEquals(TestParser.SPEC_TOKENS, tokenize(rule_descs))
+        self.assertEquals(TestParser.RULE_TOKENS, tokenize(TestParser.RULE_DESCS))
 ```
 
 fbwparser/parser.py
@@ -1250,870 +1286,394 @@ def _blank(line):
 ```
 
 ##### 4.2.2.2.2 parse tokens
-编写parseTokens()方法。
+编写parse_tokens()函数。
 
-tokenize()的输出(List<List<String>> tokens)是parseTokens()方法的输入，parseTokens()方法的输出是最终的specRule。
-
-```
-parseTokens: (List<List<String>> tokens) -> (Rule specRule)
-```
-
-在parseTokens()中，遍历输入列表，列表的每个元素是一个规则的描述字段列表，通过parseRuleTokens()方法先将这个规则描述解析为Rule对象。由于规则之间存在引用，所以用一个Key为Rule名称、Value为Rule对象的Map<String, Rule>保存由每个规则描述解析出的Rule名称和Rule对象。在parseRuleTokens()中解析出的Rule对象要放入这个Map中。
+tokenize()的输出(List<List<String>> tokens)是parse_tokens()函数的输入，parse_tokens()方法的输出是最终的Rule数据。
 
 ```
-parseRuleTokens: (List<String> ruleTokens, Map<String, Rule>) -> void
+parse_tokens: (List<List<String>> tokens) -> (Rule rule)
 ```
 
-parseRuleTokens()内部要区分Rule的类型。
+在parse_tokens()中，遍历输入列表，列表的每个元素是一个规则的描述字段列表，通过parse_rule_tokens()函数先将这个规则描述解析为atom、and或or的Tuple类型的Rule数据。由于规则之间存在引用，所以用一个Key为Rule名称、Value为Rule数据的Map<String, Rule>保存由每个规则描述解析出的Rule名称和Rule数据。在parse_rule_tokens()中解析出的Rule数据要放入这个Map中。
 
-所以，parseTokens()的实现步骤为：
-
-1. parseAtom
-2. parseOr
-3. parseAnd
-4. parseRuleTokens
-5. parseTokens
-
-其中，parseAtom()的输入是(List<String> ruleTokens)，但or和and因为引用了其他Rule，parseOr()和parseAnd()还需要Map作为第二个参数。它们的输出都是Rule，当然Rule的具体内容是不一样的。
 ```
-parseAtom: (List<String> ruleTokens) -> (Rule atomRule)
-parseOr: (List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap) -> (Rule orRule)
-parseAnd: (List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap) -> (Rule andRule)
+parse_rule_tokens: (List<String> rule_tokens, Map<String, Rule>) -> void
+```
+
+parse_rule_tokens()内部要区分Rule的类型。
+
+所以，parse_tokens()的实现步骤为：
+
+1. parse_atom
+2. parse_or
+3. parse_and
+4. parse_rule_tokens
+5. parse_tokens
+
+其中，parse_atom()的输入是(List<String> rule_tokens)，但or和and因为引用了其他Rule数据，parse_or()和parse_and()还需要Map作为第二个参数。它们的输出都是Rule数据，当然Rule数据的具体内容是不一样的。
+```
+parse_atom: (List<String> rule_tokens) -> (Rule atom_rule)
+parse_or: (List<String> rule_tokens, Map<String, Rule> rule_map) -> (Rule or_rule)
+parse_and: (List<String> rule_tokens, Map<String, Rule> rule_map) -> (Rule and_rule)
 ```
 
 ###### 4.2.2.2.2.1 parse atom
-ParserTest.java
-```java
-    public void test_parseAtom()
-    {
-        assertTrue(equal(atom(times(3), toFizz()), parseAtom(asList("r1_3", "atom", "times", "3", "to_fizz"))));
-        assertTrue(equal(atom(contains(3), toFizz()), parseAtom(asList("r3", "atom", "contains", "3", "to_fizz"))));
-        assertTrue(equal(atom(alwaysTrue(), toStr()), parseAtom(asList("rd", "atom", "always_true", "to_str"))));
-    }
+fbwparser/test_parser.py
+```python
+    def test_parse_atom(self):
+        self.assertEquals(atom(times(3), tofizz()), 
+                          parse_atom(['r1_3', 'atom', 'times', '3', 'to_fizz']))
+        self.assertEquals(atom(times(5), tobuzz()), 
+                          parse_atom(['r1_5', 'atom', 'times', '5', 'to_buzz']))
+        self.assertEquals(atom(times(7), towhizz()), 
+                          parse_atom(['r1_7', 'atom', 'times', '7', 'to_whizz']))        
+        self.assertEquals(atom(contains(3), tofizz()), 
+                          parse_atom(['r3', 'atom', 'contains', '3', 'to_fizz']))
+        self.assertEquals(atom(alwaystrue(), tostr()), 
+                          parse_atom(['rd', 'atom', 'always_true', 'to_str']))
 ```
 
-Parser.java
-```java
-    private static Map<String, Function<String, Predication>> predicationTypeAndFuncMap = null;
-    
-    static
-    {
-        predicationTypeAndFuncMap = new HashMap<>();
-        predicationTypeAndFuncMap.put("times", param -> times(Integer.parseInt(param)));
-        predicationTypeAndFuncMap.put("contains", param -> contains(Integer.parseInt(param)));
-        predicationTypeAndFuncMap.put("always_true", param -> alwaysTrue());
-    }
-    
-    private static Map<String, Supplier<Action>> actionTypeAndFuncMap = null;
-    
-    static
-    {
-        actionTypeAndFuncMap = new HashMap<>();
-        actionTypeAndFuncMap.put("to_fizz", SpecTool::toFizz);
-        actionTypeAndFuncMap.put("to_buzz", SpecTool::toBuzz);
-        actionTypeAndFuncMap.put("to_whizz", SpecTool::toWhizz);
-        actionTypeAndFuncMap.put("to_str", SpecTool::toStr);
-    }
+fbwparser/parser.py
+```python
+from rule import *
 
-    static Rule parseAtom(List<String> ruleTokens)
-    {
-        String predicationType = extractPredicationType(ruleTokens);
-        String predicationParam = extractPredicationParam(ruleTokens, predicationType);
-        String actionType = extractActionType(ruleTokens, predicationType);
+PREDICATION_MAP = {'times':lambda param: times(int(param)),
+                   'contains':lambda param: contains(int(param)),
+                   'always_true':lambda param: alwaystrue()}
 
-        return atom(parsePredication(predicationType, predicationParam), parseAction(actionType));
-    }
+ACTION_MAP = {'to_fizz':tofizz, 'to_buzz':tobuzz, 'to_whizz':towhizz, 'to_str':tostr}
     
-    private static String extractPredicationType(List<String> ruleTokens)
-    {
-        return ruleTokens.get(2);
-    }
+def parse_atom(rule_tokens, _rule_map):
+    predication_type = _extract_predication_type(rule_tokens)
+    predication_param = _extract_predication_param(rule_tokens, predication_type)
+    action_type = _extract_action_type(rule_tokens, predication_type)
+    return atom(_parse_predication(predication_type, predication_param), _parse_action(action_type))
 
-    private static String extractPredicationParam(List<String> ruleTokens, String predicationType)
-    {
-        return "always_true".equals(predicationType) ? null : ruleTokens.get(3);
-    }
+def _extract_predication_type(rule_tokens):
+    return rule_tokens[2]
 
-    private static String extractActionType(List<String> ruleTokens, String predicationType)
-    {
-        return "always_true".equals(predicationType) ? ruleTokens.get(3) : ruleTokens.get(4);
-    }
-    
-    private static Predication parsePredication(String predicationType, String predicationParam)
-    {
-        return predicationTypeAndFuncMap.get(predicationType).apply(predicationParam);
-    }
+def _extract_predication_param(rule_tokens, predication_type):
+    return None if predication_type == 'always_true' else rule_tokens[3]
 
-    private static Action parseAction(String actionType)
-    {
-        return actionTypeAndFuncMap.get(actionType).get();
-    }
+def _extract_action_type(rule_tokens, predication_type):
+    return rule_tokens[3] if predication_type == 'always_true' else rule_tokens[4]
+
+def _parse_predication(predication_type, predication_param):
+    return PREDICATION_MAP[predication_type](predication_param)
+
+def _parse_action(action_type):
+    return ACTION_MAP[action_type]()
 ```
 
 ###### 4.2.2.2.2.2 parse or
-ParserTest.java
-```java
-    public void test_parseOr()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
+fbwparser/test_parser.py
+```python
+    def test_parse_or(self):
+        r1_3 = atom(times(3), tofizz())
+        r1_5 = atom(times(5), tobuzz())
+        r1_7 = atom(times(7), towhizz())
+        rule_map = {'r1_3':r1_3, 'r1_5':r1_5, 'r1_7':r1_7}
         
-        Map<String, Rule> ruleNameAndRuleMap = new HashMap<String, Rule>();
-        ruleNameAndRuleMap.put("r1_3", r1_3);
-        ruleNameAndRuleMap.put("r1_5", r1_5);
-        ruleNameAndRuleMap.put("r1_7", r1_7);
-        
-        assertTrue(equal(or(r1_3, r1_5, r1_7), 
-                   parseOr(asList("or", "r1", "r1_3", "r1_5", "r1_7"), ruleNameAndRuleMap)));
-    }
+        self.assertEquals(ORN(r1_3, r1_5, r1_7), 
+                          parse_or(['r1', 'or', 'r1_3', 'r1_5', 'r1_7'], rule_map))
 ```
 
-Parser.java
-```java
-    static Rule parseOr(List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap)
-    {
-        List<Rule> refRules = ruleTokens.subList(2, ruleTokens.size())
-                                        .stream()
-                                        .map(ruleNameAndRuleMap::get)
-                                        .collect(toList());
-        return refRules;
-    }
+fbwparser/parser.py
+```python
+def parse_or(rule_tokens, rule_map):
+    ref_rules = [rule_map[rule_name] for rule_name in rule_tokens[2:]]
+    return ORN_list(ref_rules)
 ```
 
 ###### 4.2.2.2.2.3 parse and
-ParserTest.java
-```java
-    public void test_parseAnd()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
+fbwparser/test_parser.py
+```python
+    def test_parse_and(self):
+        r1_3 = atom(times(3), tofizz())
+        r1_5 = atom(times(5), tobuzz())
+        r1_7 = atom(times(7), towhizz())
+        rule_map = {'r1_3':r1_3, 'r1_5':r1_5, 'r1_7':r1_7}
         
-        Map<String, Rule> ruleNameAndRuleMap = new HashMap<String, Rule>();
-        ruleNameAndRuleMap.put("r1_3", r1_3);
-        ruleNameAndRuleMap.put("r1_5", r1_5);
-        ruleNameAndRuleMap.put("r1_7", r1_7);
-        
-        assertTrue(equal(and(r1_3, r1_5, r1_7), 
-                   parseAnd(asList("and", "r1_357", "r1_3", "r1_5", "r1_7"), ruleNameAndRuleMap)));
-    }
+        self.assertEquals(ANDN(r1_3, r1_5, r1_7), 
+                          parse_and(['r1_357', 'and', 'r1_3', 'r1_5', 'r1_7'], rule_map))
 ```
 
-Parser.java
-```java
-    static Rule parseAnd(List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap)
-    {
-        List<Rule> refRules = ruleTokens.subList(2, ruleTokens.size())
-                                        .stream()
-                                        .map(ruleNameAndRuleMap::get)
-                                        .collect(toList());
-        return and(refRules);
-    }
+fbwparser/parser.py
+```python
+def parse_and(rule_tokens, rule_map):
+    ref_rules = [rule_map[rule_name] for rule_name in rule_tokens[2:]]
+    return ANDN_list(ref_rules)
 ```
 
 测试代码和产品代码都有重复，重构一下。
 
-ParserTest.java
-```java
-    private Rule r1_3;
-    private Rule r1_5;
-    private Rule r1_7;
-    private Map<String, Rule> ruleNameAndRuleMap;
-    
-    @Override
-    protected void setUp()
-    {
-        r1_3 = atom(times(3), toFizz());
-        r1_5 = atom(times(5), toBuzz());
-        r1_7 = atom(times(7), toWhizz());
-        
-        ruleNameAndRuleMap = new HashMap<String, Rule>();
-        ruleNameAndRuleMap.put("r1_3", r1_3);
-        ruleNameAndRuleMap.put("r1_5", r1_5);
-        ruleNameAndRuleMap.put("r1_7", r1_7);
-    }
+fbwparser/test_parser.py
+```python
+    def setUp(self):
+        self.r1_3 = atom(times(3), tofizz())
+        self.r1_5 = atom(times(5), tobuzz())
+        self.r1_7 = atom(times(7), towhizz())
+        self.rule_map = {'r1_3':self.r1_3, 'r1_5':self.r1_5, 'r1_7':self.r1_7}
 
-    public void test_parseOr()
-    {
-        assertTrue(equal(or(r1_3, r1_5, r1_7), 
-                   parseOr(asList("or", "r1", "r1_3", "r1_5", "r1_7"), ruleNameAndRuleMap)));
-    }
-    
-    public void test_parseAnd()
-    {
-        assertTrue(equal(and(r1_3, r1_5, r1_7), 
-                   parseAnd(asList("and", "r1_357", "r1_3", "r1_5", "r1_7"), ruleNameAndRuleMap)));
-    }
+    def test_parse_or(self):
+        self.assertEquals(ORN(self.r1_3, self.r1_5, self.r1_7), 
+                          parse_or(['r1', 'or', 'r1_3', 'r1_5', 'r1_7'], self.rule_map))
+
+    def test_parse_and(self):
+        self.assertEquals(ANDN(self.r1_3, self.r1_5, self.r1_7), 
+                          parse_and(['r1_357', 'and', 'r1_3', 'r1_5', 'r1_7'], self.rule_map))
 ```
 
-Parser.java
-```java
-    static Rule parseOr(List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap)
-    {
-        return or(parseRefRules(ruleTokens, ruleNameAndRuleMap));
-    }
-    
-    static Rule parseAnd(List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap)
-    {
-        return and(parseRefRules(ruleTokens, ruleNameAndRuleMap));
-    }
+fbwparser/parser.py
+```python
+def parse_or(rule_tokens, rule_map):
+    return ORN_list(_parser_ref_rules(rule_tokens, rule_map))
 
-    private static List<Rule> parseRefRules(List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap)
-    {
-        List<Rule> refRules = ruleTokens.subList(2, ruleTokens.size())
-                                        .stream()
-                                        .map(ruleNameAndRuleMap::get)
-                                        .collect(toList());
-        return refRules;
-    }
+def parse_and(rule_tokens, rule_map):
+    return ANDN_list(_parser_ref_rules(rule_tokens, rule_map))
+
+def _parser_ref_rules(rule_tokens, rule_map):
+    return [rule_map[rule_name] for rule_name in rule_tokens[2:]]
 ```
 
-###### 4.2.2.2.2.4 parseRuleTokens
+###### 4.2.2.2.2.4 parse rule tokens
 先来解析atom rule tokens。
 
-ParserTest.java
-```java
-    public void test_parseRuleTokens_atom()
-    {
-        Map<String, Rule> actual = new HashMap<>();
-        parseRuleTokens(asList("r1_3", "atom", "times", "3", "to_fizz"), actual);
+fbwparser/test_parser.py
+```python
+    def test_parse_rule_tokens_when_atom(self):
+        rule_map = {}
+        parse_rule_tokens(['r1_3', 'atom', 'times', '3', 'to_fizz'], rule_map)
 
-        Map<String, Rule> expected = new HashMap<>(); 
-        expected.put("r1_3", r1_3);
-        
-        assertMap(expected, actual);
-    }
+        self.assertEquals({'r1_3':self.r1_3}, rule_map)
 ```
 
-Parser.java
-```java
-    static void parseRuleTokens(List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap)
-    {
-        String ruleName = extractRuleName(ruleTokens);
-        String ruleType = extractRuleType(ruleTokens);
+fbwparser/parser.py
+```python
+def parse_rule_tokens(rule_tokens, rule_map):
+    rule_name = _extract_rule_name(rule_tokens)
+    rule_type = _extract_rule_type(rule_tokens)
         
-        Rule rule = null;
-        if("atom".equals(ruleType))
-        {
-            rule = parseAtom(ruleTokens);
-        }
-       
-        ruleNameAndRuleMap.putIfAbsent(ruleName, rule);
-    }
+    if rule_type == 'atom':
+        rule_map[rule_name] = parse_atom(rule_tokens)
 
-    private static String extractRuleName(List<String> ruleTokens)
-    {
-        return ruleTokens.get(0);
-    }
+def _extract_rule_name(rule_tokens):
+    return rule_tokens[0]
 
-    private static String extractRuleType(List<String> ruleTokens)
-    {
-        return ruleTokens.get(1);
-    }
+def _extract_rule_type(rule_tokens):
+    return rule_tokens[1]
 ```
 
 再来解析or rule tokens。
-ParserTest.java
-```java
-    public void test_parseRuleTokens_or()
-    {   
-        Map<String, Rule> actual = new HashMap<>();
-        parseRuleTokens(asList("r1_3", "atom", "times", "3", "to_fizz"), actual);
-        parseRuleTokens(asList("r1_5", "atom", "times", "5", "to_buzz"), actual);
-        parseRuleTokens(asList("r1_7", "atom", "times", "7", "to_whizz"), actual);
-        parseRuleTokens(asList("r1", "or", "r1_3", "r1_5", "r1_7"), actual);
-     
-        Map<String, Rule> expected = new HashMap<>(); 
-        expected.put("r1_3", r1_3);
-        expected.put("r1_5", r1_5);
-        expected.put("r1_7", r1_7);
-        expected.put("r1", or(r1_3, r1_5, r1_7));
-        
-        assertMap(expected, actual);
-    }
+
+fbwparser/test_parser.py
+```python
+    def test_parse_rule_tokens_when_or(self):
+        rule_map = {}
+        parse_rule_tokens(['r1_3', 'atom', 'times', '3', 'to_fizz'], rule_map)
+        parse_rule_tokens(['r1_5', 'atom', 'times', '5', 'to_buzz'], rule_map)
+        parse_rule_tokens(['r1_7', 'atom', 'times', '7', 'to_whizz'], rule_map)
+        parse_rule_tokens(['r1', 'or', 'r1_3', 'r1_5', 'r1_7'], rule_map)
+
+        self.assertEquals({'r1_3':self.r1_3, 'r1_5':self.r1_5, 'r1_7':self.r1_7, 
+                           'r1':ORN(self.r1_3, self.r1_5, self.r1_7)}, rule_map)
 ```
 
-Parser.java
-```java
-    static void parseRuleTokens(List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap)
-    {
-        String ruleName = extractRuleName(ruleTokens);
-        String ruleType = extractRuleType(ruleTokens);
-        
-        Rule rule = null;
-        if("atom".equals(ruleType))
-        {
-            rule = parseAtom(ruleTokens);
-        }
-        else if("or".equals(ruleType))
-        {
-            rule = parseOr(ruleTokens, ruleNameAndRuleMap);
-        }
+fbwparser/parser.py
+```python
+def parse_rule_tokens(rule_tokens, rule_map):
+    rule_name = _extract_rule_name(rule_tokens)
+    rule_type = _extract_rule_type(rule_tokens)
+    
+    rule = None
+    if rule_type == 'atom':
+        rule = parse_atom(rule_tokens)
+    elif rule_type == 'or':
+        rule = parse_or(rule_tokens, rule_map)
 
-        ruleNameAndRuleMap.putIfAbsent(ruleName, rule);
-    }
+    rule_map[rule_name] = rule
 ```
 
 再来解析and rule tokens。
-ParserTest.java
-```java
-    public void test_parseRuleTokens_and()
-    {
-        Map<String, Rule> actual = new HashMap<>();
-        parseRuleTokens(asList("r1_3", "atom", "times", "3", "to_fizz"), actual);
-        parseRuleTokens(asList("r1_5", "atom", "times", "5", "to_buzz"), actual);
-        parseRuleTokens(asList("r1_7", "atom", "times", "7", "to_whizz"), actual);
-        parseRuleTokens(asList("r1_357", "and", "r1_3", "r1_5", "r1_7"), actual);
+
+fbwparser/test_parser.py
+```python
+    def test_parse_rule_tokens_when_and(self):
+        rule_map = {}
+        parse_rule_tokens(['r1_3', 'atom', 'times', '3', 'to_fizz'], rule_map)
+        parse_rule_tokens(['r1_5', 'atom', 'times', '5', 'to_buzz'], rule_map)
+        parse_rule_tokens(['r1_7', 'atom', 'times', '7', 'to_whizz'], rule_map)
+        parse_rule_tokens(['r1_357', 'and', 'r1_3', 'r1_5', 'r1_7'], rule_map)
         
-        Map<String, Rule> expected = new HashMap<>(); 
-        expected.put("r1_3", r1_3);
-        expected.put("r1_5", r1_5);
-        expected.put("r1_7", r1_7);
-        expected.put("r1_357", and(r1_3, r1_5, r1_7));
-        
-        assertMap(expected, actual);
-    }
+        self.assertEquals({'r1_3':self.r1_3, 'r1_5':self.r1_5, 'r1_7':self.r1_7, 
+                           'r1_357':ANDN(self.r1_3, self.r1_5, self.r1_7)}, rule_map)
 ```
 
-Parser.java
-```java
-    static void parseRuleTokens(List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap)
-    {
-        String ruleName = extractRuleName(ruleTokens);
-        String ruleType = extractRuleType(ruleTokens);
-        
-        Rule rule = null;
-        if("atom".equals(ruleType))
-        {
-            rule = parseAtom(ruleTokens);
-        }
-        else if("or".equals(ruleType))
-        {
-            rule = parseOr(ruleTokens, ruleNameAndRuleMap);
-        }
-        else
-        {
-            rule = parseAnd(ruleTokens, ruleNameAndRuleMap);
-        }
-        
-        ruleNameAndRuleMap.putIfAbsent(ruleName, rule);
-    }
-```
+fbwparser/parser.py
+```python
+def parse_rule_tokens(rule_tokens, rule_map):
+    rule_name = _extract_rule_name(rule_tokens)
+    rule_type = _extract_rule_type(rule_tokens)
+    
+    rule = None
+    if rule_type == 'atom':
+        rule = parse_atom(rule_tokens)
+    elif rule_type == 'or':
+        rule = parse_or(rule_tokens, rule_map)
+    elif rule_type == 'and':
+        rule = parse_and(rule_tokens, rule_map)
 
-最后解析spec，其实在这之前parseRuleTokens()的代码就已经写完了，这里只是用完整的spec测试一下，并做一下重构。
-
-ParserTest.java
-```java
-    public void test_parseRuleTokens_spec()
-    {
-        Map<String, Rule> actual = new HashMap<>();
-        SPEC_TOKENS.stream().forEach(ruleTokens -> parseRuleTokens(ruleTokens, actual));
-
-        Map<String, Rule> expected = new HashMap<>(); 
-        expected.put("r1_3", r1_3);
-        expected.put("r1_5", r1_5);
-        expected.put("r1_7", r1_7);
-        
-        Rule r1 = or(r1_3, r1_5, r1_7);
-        expected.put("r1", r1);
-        
-        Rule r1_357 = and(r1_3, r1_5, r1_7);
-        expected.put("r1_357", r1_357);
-        Rule r1_35 = and(r1_3, r1_5);
-        expected.put("r1_35", r1_35);
-        Rule r1_37 = and(r1_3, r1_7);
-        expected.put("r1_37", r1_37);
-        Rule r1_57 = and(r1_5, r1_7);
-        expected.put("r1_57", r1_57);
-        
-        Rule r2 = or(r1_357, r1_35, r1_37, r1_57);
-        expected.put("r2", r2);
-        
-        Rule r3 = atom(contains(3), toFizz());
-        expected.put("r3", r3);
-        
-        Rule rd = atom(alwaysTrue(), toStr());
-        expected.put("rd", rd);
-        
-        Rule spec = or(r3, r2, r1, rd);
-        expected.put("spec", spec);
-        
-        assertMap(expected, actual);
-    }
+    rule_map[rule_name] = rule
 ```
 
 重构一下产品代码。
 
-Parser.java
-```java
-    private static Map<String, BiFunction<List<String>, Map<String, Rule>, Rule>> ruleTypeAndFuncMap = null;
-    
-    static
-    {
-        ruleTypeAndFuncMap = new HashMap<>();
-        ruleTypeAndFuncMap.put("atom", (ruleTokens, ruleNameAndRuleMap) -> parseAtom(ruleTokens));
-        ruleTypeAndFuncMap.put("or", Parser::parseOr);
-        ruleTypeAndFuncMap.put("and", Parser::parseAnd);
-    }
+fbwparser/parser.py
+```python
+def parse_atom(rule_tokens, _rule_map):
+    predication_type = _extract_predication_type(rule_tokens)
+    predication_param = _extract_predication_param(rule_tokens, predication_type)
+    action_type = _extract_action_type(rule_tokens, predication_type)
+    return atom(parse_predication(predication_type, predication_param), parse_action(action_type))
 
-    static void parseRuleTokens(List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap)
-    {
-        String ruleName = extractRuleName(ruleTokens);
-        String ruleType = extractRuleType(ruleTokens);
+RULE_TYPE_AND_FUNC_MAP = {'atom':parse_atom, 'or':parse_or, 'and':parse_and}
+
+def parse_rule_tokens(rule_tokens, rule_map):
+    rule_name = _extract_rule_name(rule_tokens)
+    rule_type = _extract_rule_type(rule_tokens)
+
+    rule_map[rule_name] = RULE_TYPE_AND_FUNC_MAP[rule_type](rule_tokens, rule_map)    
+```
+
+fbwparser/test_parser.py
+```python
+    def test_parse_atom(self):
+        rule_map = {}
+
+        self.assertEquals(atom(times(3), tofizz()), 
+                          parse_atom(['r1_3', 'atom', 'times', '3', 'to_fizz'], rule_map))
+        self.assertEquals(atom(times(5), tobuzz()), 
+                          parse_atom(['r1_5', 'atom', 'times', '5', 'to_buzz'], rule_map))
+        self.assertEquals(atom(times(7), towhizz()), 
+                          parse_atom(['r1_7', 'atom', 'times', '7', 'to_whizz'], rule_map))
+        self.assertEquals(atom(contains(3), tofizz()), 
+                          parse_atom(['r3', 'atom', 'contains', '3', 'to_fizz'], rule_map))
+        self.assertEquals(atom(alwaystrue(), tostr()), 
+                          parse_atom(['rd', 'atom', 'always_true', 'to_str'], rule_map))
+```
+
+说明：  
+
+* parse_atom()、parse_or()和parse_and()函数定义要放在MAP定义之前。
+* parser_atom()函数原来只有一个参数rule_tokens，为了RULE_TYPE_AND_FUNC_MAP写起来简单，parse_atom()函数新增了\_rule_map参数，为了标识实际没用，加了\_的前缀，这样就跟parse_or()和parse_and()函数的参数形式一样了。受此影响，test_parse_atom()函数中调用的parse_atom()要增加rule_map参数。
+
+最后解析Specification，其实在这之前parse_rule_tokens()的代码就已经写完了，这里只是用完整的Specification测试一下。
+
+fbwparser/test_parser.py
+```python
+    def test_parse_rule_tokens_when_spec(self):
+        rule_map = {}
+        for rule_tokens in TestParser.SPEC_TOKENS:
+            parse_rule_tokens(rule_tokens, rule_map)
+
+        expected_rule_map = {
+            'r1_3':self.r1_3, 
+            'r1_5':self.r1_5, 
+            'r1_7':self.r1_7
+        }
+
+        r1 = ORN(self.r1_3, self.r1_5, self.r1_7)
+        expected_rule_map['r1'] = r1
+
+        r1_357 = ANDN(self.r1_3, self.r1_5, self.r1_7)
+        expected_rule_map['r1_357'] = r1_357
+        r1_35 = ANDN(self.r1_3, self.r1_5)
+        expected_rule_map['r1_35'] = r1_35
+        r1_37 = ANDN(self.r1_3, self.r1_7)
+        expected_rule_map['r1_37'] = r1_37
+        r1_57 = ANDN(self.r1_5, self.r1_7)
+        expected_rule_map['r1_57'] = r1_57
+        r2 = ORN(r1_357, r1_35, r1_37, r1_57)
+        expected_rule_map['r2'] = r2
         
-        Rule rule = ruleTypeAndFuncMap.get(ruleType).apply(ruleTokens, ruleNameAndRuleMap);
-        ruleNameAndRuleMap.putIfAbsent(ruleName, rule);
-    }
-```
-
-###### 4.2.2.2.2.5 parseTokens
-ParserTest.java
-```java
-    public void test_parseTokens()
-    {
-        assertTrue(equal(spec(), parseTokens(SPEC_TOKENS)));
-    }
-```
-
-Parser.java
-```java
-    static Rule parseTokens(List<List<String>> tokens)
-    {
-        Map<String, Rule> ruleNameAndRules = new HashMap<>();
-        tokens.stream().forEach(ruleTokens -> parseRuleTokens(ruleTokens, ruleNameAndRules));
-        return ruleNameAndRules.get("spec");
-    }
-```
-
-##### 4.2.2.2.3 parse
-ParserTest.java
-```java
-    public void test_parse()
-    {
-        List<String> ruleDescs = asList(
-                "r1_3 atom times 3 to_fizz",
-                "r1_5 atom times 5 to_buzz",
-                "r1_7 atom times 7 to_whizz",
-                "",
-                "r1 or r1_3 r1_5 r1_7",
-                "",
-                "r1_357 and r1_3 r1_5 r1_7",
-                "r1_35 and r1_3 r1_5",
-                "r1_37 and r1_3 r1_7",
-                "r1_57 and r1_5 r1_7",
-                "",
-                "r2 or r1_357 r1_35 r1_37 r1_57",
-                "",
-                "r3 atom contains 3 to_fizz",
-                "",
-                "rd atom always_true to_str",
-                "  ",
-                " spec  or r3 r2 r1  rd  ");
+        r3 = atom(contains(3), tofizz())
+        expected_rule_map['r3'] = r3
         
-        assertTrue(equal(spec(), parse(ruleDescs)));
-    }
+        rd = atom(alwaystrue(), tostr())
+        expected_rule_map['rd'] = rd
+        
+        spec = ORN(r3, r2, r1, rd)
+        expected_rule_map['spec'] = spec
+        
+        self.maxDiff = None
+        self.assertEquals(expected_rule_map, rule_map)
 ```
 
-Parser.java
-```java
-    static Rule parse(List<String> ruleDescs)
-    {
-        return parseTokens(tokenize(ruleDescs));
-    }
+###### 4.2.2.2.2.5 parse tokens
+fbwparser/test_parser.py
+```python
+    def test_parse_tokens(self):
+        self.assertEquals(spec(), parse_tokens(TestParser.RULE_TOKENS))
 ```
 
-ruleDescs定义有重复，重构一下测试代码。
+fbwparser/parser.py
+```python
+def parse_tokens(tokens):
+    rule_map = {}
+    for rule_tokens in tokens:
+        parse_rule_tokens(rule_tokens, rule_map)
+    return rule_map.get('spec')
+```
 
-ParserTest.java
-```java
-    private static final List<String> SPEC_DESC = asList(
-            "r1_3 atom times 3 to_fizz",
-            "r1_5 atom times 5 to_buzz",
-            "r1_7 atom times 7 to_whizz",
-            "",
-            "r1 or r1_3 r1_5 r1_7",
-            "",
-            "r1_357 and r1_3 r1_5 r1_7",
-            "r1_35 and r1_3 r1_5",
-            "r1_37 and r1_3 r1_7",
-            "r1_57 and r1_5 r1_7",
-            "",
-            "r2 or r1_357 r1_35 r1_37 r1_57",
-            "",
-            "r3 atom contains 3 to_fizz",
-            "",
-            "rd atom always_true to_str",
-            "  ",
-            " spec  or r3 r2 r1  rd  ");
+##### 4.2.2.2.3 parse rule descs
+fbwparser/test_parser.py
+```python
+    def test_parse_rule_descs(self):
+        self.assertEquals(spec(), parse_rule_descs(TestParser.RULE_DESCS))
+```
 
-    public void test_tokenize()
-    {
-        assertEquals(SPEC_TOKENS, tokenize(SPEC_DESC));
-    }
-
-    public void test_parse()
-    {
-        assertTrue(equal(spec(), parse(SPEC_DESC)));
-    }
+fbwparser/parser.py
+```python
+def parse_rule_descs(rule_descs):
+    return parse_tokens(tokenize(rule_descs))
 ```
 
 ##### 4.2.2.2.4 parse from prog file
-涉及到读取真实文件，不用单元测试保证，用main()方法集成测试一下。
+涉及到读取真实程序文件，不用单元测试保证，集成测试验证一下。
 
-Parser.java
-```java
-    public static Rule parse(String progFileName)
-    {
-        Rule rule = null;
-
-        try
-        {
-            Path progFilePath = FileSystems.getDefault().getPath("scripts", progFileName);
-            rule = parse(Files.readAllLines(progFilePath));
-        }
-        catch(IOException e)
-        {
-            e.printStackTrace();
-        }
-
-        return rule;
-    }
-```
-
-本来打算写main()方法测试一下，发现无法直观地看到解析出来的Rule的结构。所以实现RuleDescTool类提供Rule的字符串描述，后面会看到这其实也是一个解释器。
-
-#### 4.2.2.3 RuleDescTool
-##### 4.2.2.3.1 desc predication
-RuleDescToolTest.java
-```java
-package fayelab.ddd.fbwreloaded.complete.interpreter;
-
-public class RuleDescToolTest extends TestCase
-{
-    public void test_desc_predication()
-    {
-        assertEquals("times_3", descPredication(times(3)));
-        assertEquals("contains_3", descPredication(contains(3)));
-        assertEquals("always_true", descPredication(alwaysTrue()));
-    }
-}
-```
-
-RuleDescTool.java
-```java
-package fayelab.ddd.fbwreloaded.complete.interpreter;
-
-public class RuleDescTool
-{
-    private static Map<Predication.Type, Function<Predication, String>> predicationTypeAndFuncMap;
-    
-    static
-    {
-        predicationTypeAndFuncMap = new HashMap<>();
-        predicationTypeAndFuncMap.put(Predication.Type.TIMES, 
-                                      predication -> joinPredication("times", predication.getParam()));
-        predicationTypeAndFuncMap.put(Predication.Type.CONTAINS, 
-                                      predication -> joinPredication("contains", predication.getParam()));
-        predicationTypeAndFuncMap.put(Predication.Type.ALWAYSTRUE, 
-                                      predication -> "always_true");
-    }
-    
-    static String descPredication(Predication predication)
-    {
-        return predicationTypeAndFuncMap.get(predication.getType()).apply(predication);
-    }
-
-    private static String joinPredication(String type, int param)
-    {
-        return String.join("_", type, String.valueOf(param));
-    }
-}
-```
-
-##### 4.2.2.3.2 desc action
-RuleDescToolTest.java
-```java
-    public void test_desc_action()
-    {
-        assertEquals("to_fizz", descAction(toFizz()));
-        assertEquals("to_buzz", descAction(toBuzz()));
-        assertEquals("to_whizz", descAction(toWhizz()));
-        assertEquals("to_str", descAction(toStr()));
-    }
-```
-
-RuleDescTool.java
-```java
-    private static Map<Action.Type, Supplier<String>> actionTypeAndFuncMap;
-    
-    static
-    {
-        actionTypeAndFuncMap = new HashMap<>();
-        actionTypeAndFuncMap.put(Action.Type.TOFIZZ, () -> "to_fizz");
-        actionTypeAndFuncMap.put(Action.Type.TOBUZZ, () -> "to_buzz");
-        actionTypeAndFuncMap.put(Action.Type.TOWHIZZ, () -> "to_whizz");
-        actionTypeAndFuncMap.put(Action.Type.TOSTR, () -> "to_str");
-    }
-
-    static String descAction(Action action)
-    {
-        return actionTypeAndFuncMap.get(action.getType()).get();
-    }
-```
-
-##### 4.2.2.3.3 desc atom
-RuleDescToolTest.java
-```java
-    public void test_desc_atom()
-    {
-        assertEquals("{atom, times_3, to_fizz}", descAtom(new Atom(times(3), toFizz())));
-        assertEquals("{atom, times_5, to_buzz}", descAtom(new Atom(times(5), toBuzz())));
-        assertEquals("{atom, times_7, to_whizz}", descAtom(new Atom(times(7), toWhizz())));
-        assertEquals("{atom, contains_3, to_fizz}", descAtom(new Atom(contains(3), toFizz())));
-        assertEquals("{atom, always_true, to_str}", descAtom(new Atom(alwaysTrue(), toStr())));
-    }
-```
-
-RuleDescTool.java
-```java
-    static String descAtom(Atom atom)
-    {
-        return wrapWithBraces(joinRule("atom", descPredication(atom.getPredication()), descAction(atom.getAction())));
-    }
-    
-    private static String joinRule(String...ruleElementDescs)
-    {
-        return String.join(", ", ruleElementDescs);
-    }
-    
-    private static String wrapWithBraces(String str)
-    {
-        return String.format("{%s}", str);
-    }
-```
-
-##### 4.2.2.3.4 desc or
-涉及到递归调用，除了实现descOr()，还要实现desc()的atom和or分支。
-
-RuleDescToolTest.java
-```java
-    public void test_desc_or()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
-
-        Or or_57 = new Or(r1_5, r1_7);
-        assertEquals("{or, {atom, times_5, to_buzz}, {atom, times_7, to_whizz}}", descOr(or_57));
-                
-        Or or_357 = new Or(r1_3, or(r1_5, r1_7));
-        assertEquals("{or, {atom, times_3, to_fizz}, "
-                        + "{or, {atom, times_5, to_buzz}, "
-                             + "{atom, times_7, to_whizz}}}", 
-                     descOr(or_357));
-    }
-```
-
-RuleDescTool.java
-```java
-    private static Map<Rule.Type, Function<Rule, String>> ruleTypeAndFuncMap;
-    
-    static
-    {
-        ruleTypeAndFuncMap = new HashMap<>();
-        ruleTypeAndFuncMap.put(Rule.Type.ATOM, rule -> descAtom((Atom)rule.getData()));
-        ruleTypeAndFuncMap.put(Rule.Type.OR, rule -> descOr((Or)rule.getData()));
-    }
-        
-    static String desc(Rule rule)
-    {
-        return ruleTypeAndFuncMap.get(rule.getType()).apply(rule);
-    }
-
-    static String descOr(Or or)
-    {
-        return wrapWithBraces(joinRule("or", desc(or.getRule1()), desc(or.getRule2())));
-    }
-```
-
-##### 4.2.2.3.5 desc and
-涉及到递归调用，除了实现descAnd()，还要实现desc()的and分支。
-
-RuleDescToolTest.java
-```java
-    public void test_desc_and()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
-
-        And and_57 = new And(r1_5, r1_7);
-        assertEquals("{and, {atom, times_5, to_buzz}, {atom, times_7, to_whizz}}", descAnd(and_57));
-                
-        And and_357 = new And(r1_3, and(r1_5, r1_7));
-        assertEquals("{and, {atom, times_3, to_fizz}, "
-                         + "{and, {atom, times_5, to_buzz}, "
-                             + "{atom, times_7, to_whizz}}}", 
-                     descAnd(and_357));
-    }   
-```
-
-RuleDescTool.java
-```java
-    private static Map<Rule.Type, Function<Rule, String>> ruleTypeAndFuncMap;
-    
-    static
-    {
-        ruleTypeAndFuncMap = new HashMap<>();
-        ruleTypeAndFuncMap.put(Rule.Type.ATOM, rule -> descAtom((Atom)rule.getData()));
-        ruleTypeAndFuncMap.put(Rule.Type.OR, rule -> descOr((Or)rule.getData()));
-        ruleTypeAndFuncMap.put(Rule.Type.AND, rule -> descAnd((And)rule.getData()));
-    }
-
-    static String descAnd(And and)
-    {
-        return wrapWithBraces(joinRule("and", desc(and.getRule1()), desc(and.getRule2())));
-    }
-```
-
-##### 4.2.2.3.6 desc
-desc()其实已经完成了，这里用spec测试用例验证一下。
-
-RuleDescToolTest.java
-```java
-    public void test_desc_spec()
-    {
-        Rule spec = spec();
-        assertEquals("{or, {atom, contains_3, to_fizz}, "
-                        + "{or, {or, {and, {atom, times_3, to_fizz}, "
-                                        + "{and, {atom, times_5, to_buzz}, "
-                                              + "{atom, times_7, to_whizz}}}, "
-                                  + "{or, {and, {atom, times_3, to_fizz}, "
-                                             + "{atom, times_5, to_buzz}}, "
-                                       + "{or, {and, {atom, times_3, to_fizz}, "
-                                                  + "{atom, times_7, to_whizz}}, "
-                                            + "{and, {atom, times_5, to_buzz}, "
-                                                  + "{atom, times_7, to_whizz}}}}}, "
-                             + "{or, {or, {atom, times_3, to_fizz}, "
-                                       + "{or, {atom, times_5, to_buzz}, "
-                                            + "{atom, times_7, to_whizz}}}, "
-                                  + "{atom, always_true, to_str}}}}", 
-                     desc(spec));
-    }    
-```
-
-#### 4.2.2.4 Back to Parser
-涉及到读取真实程序文件，不用单元测试保证，用main()方法集成测试一下。
-
-Parser.java
-```java
-    public static Rule parse(String progFileName)
-    {
-        Rule rule = null;
-
-        try
-        {
-            Path progFilePath = FileSystems.getDefault().getPath("scripts", progFileName);
-            rule = parse(Files.readAllLines(progFilePath));
-        }
-        catch(IOException e)
-        {
-            e.printStackTrace();
-        }
-
-        return rule;
-    }
-
-    public static void main(String[] args)
-    {
-        String expected = "{or, {atom, contains_3, to_fizz}, "
-                             + "{or, {or, {and, {atom, times_3, to_fizz}, "
-                                             + "{and, {atom, times_5, to_buzz}, "
-                                                   + "{atom, times_7, to_whizz}}}, "
-                                       + "{or, {and, {atom, times_3, to_fizz}, "
-                                                  + "{atom, times_5, to_buzz}}, "
-                                            + "{or, {and, {atom, times_3, to_fizz}, "
-                                                       + "{atom, times_7, to_whizz}}, "
-                                                 + "{and, {atom, times_5, to_buzz}, "
-                                                       + "{atom, times_7, to_whizz}}}}}, "
-                                  + "{or, {or, {atom, times_3, to_fizz}, "
-                                            + "{or, {atom, times_5, to_buzz}, "
-                                                 + "{atom, times_7, to_whizz}}}, "
-                                       + "{atom, always_true, to_str}}}}";
-        String actual = RuleDescTool.desc(parse("prog_1.fbw"));
-        
-        System.out.println(expected.equals(actual));
-        System.out.println(actual);
-    }
-```
-
-运行结果如下：  
-```
-true
-{or, {atom, contains_3, to_fizz}, {or, {or, {and, {atom, times_3, to_fizz}, {and, {atom, times_5, to_buzz}, {atom, times_7, to_whizz}}}, {or, {and, {atom, times_3, to_fizz}, {atom, times_5, to_buzz}}, {or, {and, {atom, times_3, to_fizz}, {atom, times_7, to_whizz}}, {and, {atom, times_5, to_buzz}, {atom, times_7, to_whizz}}}}}, {or, {or, {atom, times_3, to_fizz}, {or, {atom, times_5, to_buzz}, {atom, times_7, to_whizz}}}, {atom, always_true, to_str}}}}
-```
-
-#### 4.2.2.5 Test Suite
-```java
-package fayelab.ddd.fbwreloaded.complete.interpreter;
-
-public class AllTests
-{
-    public static Test suite()
-    {
-        TestSuite suite = new TestSuite(AllTests.class.getName());
-        //$JUnit-BEGIN$
-        suite.addTestSuite(InterpreterTest.class);
-        suite.addTestSuite(ParserTest.class);
-        suite.addTestSuite(RuleDescToolTest.class);
-        suite.addTestSuite(RuleEqualityToolTest.class);
-        //$JUnit-END$
-        return suite;
-    }
-}
+fbwparser/parser.py
+```python
+def parse(prog_file_full_name):
+    with open(prog_file_full_name, 'r') as f:
+        rule = parse_rule_descs(f.readlines())
+    return rule
 ```
 
 ### 4.2.3 Interpreter
 解释器用的就是之前实现的Interpreter类，没有变化。
 
 ### 4.2.4 FizzBuzzWhizz
-为了支持读取程序文件，FizzBuzzWhizz类需要修改一下。
+为了支持读取程序文件，fizzbuzzwhizz.py需要修改一下。
 
-FizzBuzzWhizz.java
-```java
-package fayelab.ddd.fbwreloaded.complete.interpreter;
+fizzbuzzwhizz.py
+```python
+import sys
 
-public class FizzBuzzWhizz
-{
-    public void run()
-    {
-        output(runSpec(spec()));
-    }
-    
-    public void run(String progFileName)
-    {
-        output(runSpec(Parser.parse(progFileName)));
-    }
-    
-    private String runSpec(Rule spec)
-    {
-        return IntStream.rangeClosed(1, 100)
-                        .mapToObj(n -> asList(String.valueOf(n), interpret(spec, n).get()))
-                        .map(pair -> String.join(" -> ", pair.get(0), pair.get(1)))
-                        .collect(Collectors.joining("\n"));
-    }
-    
-    private void output(String result)
-    {
-        System.out.println(result);
-    }
+from fbwparser.parser import *
+from interpreter import *
 
-    public static void main(String[] args)
-    {
-        new FizzBuzzWhizz().run("prog_1.fbw");
-    }
-}
+def run(prog_file_name):
+    prog_file_full_name = ''.join([sys.path[0], '/scripts/', prog_file_name])
+    _output(_run_spec(parse(prog_file_full_name)))
+
+def _run_spec(s):
+    return [apply_rule(s, n) for n in range(1, 101)]
+
+def _output(results):
+    print [result[1] for result in results]
+
+if __name__ == '__main__':
+    run('prog_1.fbw')
 ```
 
 ### 4.2.5 Test
@@ -2171,6 +1731,8 @@ FizzBuzzWhizz运行结果如下图所示：
 ![test prog result 2 2](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20FizzBuzzWhizz%20Reloaded/Images/test_prog_result_2_2.jpg)
 
 ![test prog result 2 3](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20FizzBuzzWhizz%20Reloaded/Images/test_prog_result_2_3.jpg)
+
+!!!
 
 ## 4.3 Program + Parser + Compiler
 下面来编写一个从Program到Parser到Compiler的完整程序。
