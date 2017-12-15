@@ -791,7 +791,7 @@ test_interpreter.py
         self.assertEquals((True, '13'), apply_rule(or_357d, 13))
 ```
 
-fizzbuzzwhizz.py
+interpreter.py
 ```python
 def apply_or(rule1, rule2, n):
     result1 = apply_rule(rule1, n)
@@ -801,7 +801,7 @@ def apply_or(rule1, rule2, n):
 ```
 
 ### 3.4.4 AND
-test_fizzbuzzwhizz.py
+test_interpreter.py
 ```python
     def test_AND(self):
         r1_3 = atom(times(3), tofizz())
@@ -1667,10 +1667,11 @@ def run(prog_file_name):
     _output(_run_spec(parse(prog_file_full_name)))
 
 def _run_spec(s):
-    return [apply_rule(s, n) for n in range(1, 101)]
+    return [(n, apply_rule(s, n)) for n in range(1, 101)]
 
 def _output(results):
-    print [result[1] for result in results]
+    for result in results:
+        print ' -> '.join([str(result[0]), result[1][1]])
 
 if __name__ == '__main__':
     run('prog_1.fbw')
@@ -1732,24 +1733,22 @@ FizzBuzzWhizz运行结果如下图所示：
 
 ![test prog result 2 3](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20FizzBuzzWhizz%20Reloaded/Images/test_prog_result_2_3.jpg)
 
-!!!
-
 ## 4.3 Program + Parser + Compiler
 下面来编写一个从Program到Parser到Compiler的完整程序。
 
 出于练习演示的目的，写了一个编译器，将AST核心数据编译成了函数式实现，以体现出编译器的作用———保持语义的等价语法变换。
 
-函数式实现属于一种Embedded DSL，即利用Java 8语言新支持的函数式特性构造了和AST一一对应的函数式实现模型。
+函数式实现属于一种Embedded DSL，即利用Python语言支持的函数式特性构造了和AST一一对应的函数式实现模型。
 
-当然也可以将AST核心数据编译成OO实现。OO实现也属于Embedded DSL，即利用Java语言的OO特性构造了和AST一一对应的面向对象实现模型。
+当然也可以将AST核心数据编译成OO实现。OO实现也属于Embedded DSL，即利用Python语言的OO特性构造了和AST一一对应的面向对象实现模型。
 
 在函数式实现和OO实现中均包含了语义接口、语义的语法表现和语义实现。
 
 一般不会实现这种编译器，一般会编译成更底层的语言，并会做一些语义上的优化。
 
-代码包路径：  
-函数式实现：fayelab.ddd.fbwreloaded.complete.compiler.functional  
-OO式实现：fayelab.ddd.fbwreloaded.complete.compiler.oo
+代码路径：  
+函数式实现：complete.compiler.functional  
+OO式实现：complete.compiler.oo
 
 ### 4.3.1 Compiler Functional
 #### 4.3.1.1 Program
@@ -1760,927 +1759,607 @@ OO式实现：fayelab.ddd.fbwreloaded.complete.compiler.oo
 
 #### 4.3.1.3 Compiler
 ##### 4.3.1.3.1 Compile Predication
-CompilerTest.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.functional;
+test_all.py
+```python
+import unittest
 
-public class CompilerTest extends TestCase
-{
-    public void test_compile_predication()
-    {
-        assertTrue(compilePredication(times(3)).test(3));
-        assertFalse(compilePredication(times(3)).test(4));
-        assertTrue(compilePredication(contains(3)).test(3));
-        assertFalse(compilePredication(contains(3)).test(4));
-        assertTrue(compilePredication(alwaysTrue()).test(-1));
-    }
-}
+from tests.fbwparser.test_parser import TestParser
+from tests.test_compiler import TestCompiler
+
+if __name__ == '__main__':
+    unittest.main()
 ```
 
-Compiler.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.functional;
+test_compiler.py
+```python
+import unittest
 
-public class Compiler
-{
-    private static Map<Predication.Type, Function<Integer, Predicate<Integer>>> predicationTypeAndFuncMap;
-    
-    static
-    {
-        predicationTypeAndFuncMap = new HashMap<>();
-        predicationTypeAndFuncMap.put(Predication.Type.TIMES, Compiler::times);
-        predicationTypeAndFuncMap.put(Predication.Type.CONTAINS, Compiler::contains);
-        predicationTypeAndFuncMap.put(Predication.Type.ALWAYSTRUE, any -> alwaysTrue());
-    }
-    
-    static Predicate<Integer> compilePredication(Predication predication)
-    {
-        return predicationTypeAndFuncMap.get(predication.getType()).apply(predication.getParam());
-    }   
-    
-    private static Predicate<Integer> times(int base)
-    {
-        return n -> n % base == 0;
-    }
+from compiler import *
+from rule import *
 
-    private static Predicate<Integer> contains(int digit)
-    {
-        return n -> {
-            int p1 = n % 10;
-            int p2 = (n / 10) % 10;
-            int p3 = (n / 10 / 10) % 10;
-            return p1 == digit || p2 == digit || p3 == digit;
-        };
-    }
-
-    private static Predicate<Integer> alwaysTrue()
-    {
-        return n -> true;
-    }
-}
+class TestCompiler(unittest.TestCase):
+    def test_compile_predication(self):
+        self.assertTrue(compile_predication(times(3))(3))
+        self.assertFalse(compile_predication(times(3))(4))
+        self.assertTrue(compile_predication(contains(3))(3))
+        self.assertFalse(compile_predication(contains(3))(4))
+        self.assertTrue(compile_predication(alwaystrue())(-1))
 ```
+
+compiler.py
+```python
+from impl import *
+
+PREDICATION_MAP = {'TIMES':i_times, 'CONTAINS':i_contains, 'ALWAYSTRUE':i_alwaystrue}
+
+def compile_predication(predication):
+    return PREDICATION_MAP[predication[0]](predication[1])
+```
+
+impl.py
+```python
+def i_times(base):
+    def predicate(n):
+        return n % base == 0
+    return predicate
+
+def i_contains(digit):
+    def predicate(n):
+        return str(digit) in str(n)
+    return predicate
+
+def i_alwaystrue(param):
+    def predicate(n):
+        return True
+    return predicate
+```
+
+说明：  
+
+* impl.py是函数式实现模块。
+* i_alwaystrue()本来是不带参数的，但为了PREDICATION_MAP写起来简单，加了一个无用的param占一下位。
 
 ##### 4.3.1.3.2 Compile Action
-CompilerTest.java
-```java
-    public void test_compile_action()
-    {
-        assertEquals("Fizz", compileAction(toFizz()).apply(3));
-        assertEquals("Buzz", compileAction(toBuzz()).apply(5));
-        assertEquals("Whizz", compileAction(toWhizz()).apply(7));
-        assertEquals("1", compileAction(toStr()).apply(1));
-    }
+test_compiler.py
+```python
+    def test_compile_action(self):
+        self.assertEquals('Fizz', compile_action(tofizz())(3))
+        self.assertEquals('Buzz', compile_action(tobuzz())(5))
+        self.assertEquals('Whizz', compile_action(towhizz())(7))
+        self.assertEquals('1', compile_action(tostr())(1))
 ```
 
-Compiler.java
-```java
-    private static Map<Action.Type, Supplier<Function<Integer, String>>> actionTypeAndFuncMap;
-    
-    static
-    {
-        actionTypeAndFuncMap = new HashMap<>();
-        actionTypeAndFuncMap.put(Action.Type.TOFIZZ, Compiler::toFizz);
-        actionTypeAndFuncMap.put(Action.Type.TOBUZZ, Compiler::toBuzz);
-        actionTypeAndFuncMap.put(Action.Type.TOWHIZZ, Compiler::toWhizz);
-        actionTypeAndFuncMap.put(Action.Type.TOSTR, Compiler::toStr);
-    }
+compiler.py
+```python
+ACTION_MAP = {'TOFIZZ':i_tofizz, 'TOBUZZ':i_tobuzz, 'TOWHIZZ':i_towhizz, 'TOSTR':i_tostr}
 
-    static Function<Integer, String> compileAction(Action action)
-    {
-        return actionTypeAndFuncMap.get(action.getType()).get();
-    }
+def compile_action(action):
+    return ACTION_MAP[action]()
+```
+
+impl.py
+```python
+def i_tofizz():
+    def act(n):
+        return 'Fizz'
+    return act
+
+def i_tobuzz():
+    def act(n):
+        return 'Buzz'
+    return act
+
+def i_towhizz():
+    def act(n):
+        return 'Whizz'
+    return act
+
+def i_tostr():
+    def act(n):
+        return str(n)
+    return act
 ```
 
 ##### 4.3.1.3.3 Compile Atom
-CompilerTest.java
-```java
-    public void test_compile_atom()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Function<Integer, Optional<String>> c_r1_3 = compileAtom((Atom)r1_3.getData());
-        assertEquals("Fizz", c_r1_3.apply(6).get());
-        assertEquals(Optional.empty(), c_r1_3.apply(7));
+test_compiler.py
+```python
+    def test_compile_atom(self):
+        r1_3 = atom(times(3), tofizz())
+        c_r1_3 = compile_atom(r1_3)
+        self.assertEquals((True, 'Fizz'), c_r1_3(6))
+        self.assertEquals((False, ''), c_r1_3(7))
         
-        Rule r1_5 = atom(times(5), toBuzz());
-        Function<Integer, Optional<String>> c_r1_5 = compileAtom((Atom)r1_5.getData());
-        assertEquals("Buzz", c_r1_5.apply(10).get());
-        assertEquals(Optional.empty(), c_r1_5.apply(11));
+        r1_5 = atom(times(5), tobuzz())
+        c_r1_5 = compile_atom(r1_5)
+        self.assertEquals((True, 'Buzz'), c_r1_5(10))
+        self.assertEquals((False, ''), c_r1_5(11))
         
-        Rule r1_7 = atom(times(7), toWhizz());
-        Function<Integer, Optional<String>> c_r1_7 = compileAtom((Atom)r1_7.getData());
-        assertEquals("Whizz", c_r1_7.apply(14).get());
-        assertEquals(Optional.empty(), c_r1_7.apply(13));
+        r1_7 = atom(times(7), towhizz())
+        c_r1_7 = compile_atom(r1_7)
+        self.assertEquals((True, 'Whizz'), c_r1_7(14))
+        self.assertEquals((False, ''), c_r1_7(13))
         
-        Rule r3 = atom(contains(3), toFizz());
-        Function<Integer, Optional<String>> c_r3 = compileAtom((Atom)r3.getData());
-        assertEquals("Fizz", c_r3.apply(3).get());
-        assertEquals("Fizz", c_r3.apply(13).get());
-        assertEquals("Fizz", c_r3.apply(31).get());
-        assertEquals(Optional.empty(), c_r3.apply(24));
+        r3 = atom(contains(3), tofizz())
+        c_r3 = compile_atom(r3)
+        self.assertEquals((True, 'Fizz'), c_r3(3))
+        self.assertEquals((True, 'Fizz'), c_r3(13))
+        self.assertEquals((True, 'Fizz'), c_r3(31))
+        self.assertEquals((False, ''), c_r3(24))
         
-        Rule rd = atom(alwaysTrue(), toStr());
-        Function<Integer, Optional<String>> c_rd = compileAtom((Atom)rd.getData());
-        assertEquals("6", c_rd.apply(6).get());
-    }
+        rd = atom(alwaystrue(), tostr())
+        c_rd = compile_atom(rd)
+        self.assertEquals((True, '6'), c_rd(6))
 ```
 
-Compiler.java
-```java
-    static Function<Integer, Optional<String>> compileAtom(Atom atom)
-    {
-        return n -> {
-            Predicate<Integer> predication = compilePredication(atom.getPredication());
-            Function<Integer, String> action = compileAction(atom.getAction());
-            if(predication.test(n))
-            {
-                return Optional.of(action.apply(n));
-            }
-            
-            return Optional.empty();
-        };
-    }
+compiler.py
+```python
+def compile_atom(atom_rule):
+    return i_atom(compile_predication(atom_rule[1]), compile_action(atom_rule[2]))
 ```
 
 ##### 4.3.1.3.4 Compile Or
-涉及到递归调用，除了实现compileOr()，还要实现compile()的atom和or分支。
+涉及到递归调用，除了实现compile_or()，还要实现compile()的atom和or分支。
 
-CompilerTest.java
-```java
-    public void test_compile_or()
-    {
-        Rule r1_3 = atom(times(3), toFizz());
-        Rule r1_5 = atom(times(5), toBuzz());
-        Rule r1_7 = atom(times(7), toWhizz());
+test_compiler.py
+```python
+    def test_compile_or(self):
+        r1_3 = atom(times(3), tofizz())
+        r1_5 = atom(times(5), tobuzz())
+        r1_7 = atom(times(7), towhizz())
                 
-        Rule or_35 = or(r1_3, r1_5);
-        Function<Integer, Optional<String>> c_or_35 = compileOr((Or)or_35.getData());
-        assertEquals("Fizz", c_or_35.apply(6).get());
-        assertEquals("Buzz", c_or_35.apply(10).get());
-        assertEquals("Fizz", c_or_35.apply(15).get());
-        assertEquals(Optional.empty(), c_or_35.apply(7));
+        or_35 = OR(r1_3, r1_5)
+        c_or_35 = compile_or(or_35)
+        self.assertEquals((True, 'Fizz'), c_or_35(6))
+        self.assertEquals((True, 'Buzz'), c_or_35(10))
+        self.assertEquals((True, 'Fizz'), c_or_35(15))
+        self.assertEquals((False, ''), c_or_35(7))
         
-        Rule or_357 = or(r1_3, r1_5, r1_7);
-        Function<Integer, Optional<String>> c_or_357 = compileOr((Or)or_357.getData());
-        assertEquals("Fizz", c_or_357.apply(6).get());
-        assertEquals("Buzz", c_or_357.apply(10).get());
-        assertEquals("Whizz", c_or_357.apply(14).get());
-        assertEquals(Optional.empty(), c_or_357.apply(13));
-    }
+        or_357 = ORN(r1_3, r1_5, r1_7)
+        c_or_357 = compile_or(or_357)
+        self.assertEquals((True, 'Fizz'), c_or_357(6))
+        self.assertEquals((True, 'Buzz'), c_or_357(10))
+        self.assertEquals((True, 'Whizz'), c_or_357(14))
+        self.assertEquals((False, ''), c_or_357(13))
 ```
 
-Compiler.java
-```java
-    private static Map<Rule.Type, Function<Rule, Function<Integer, Optional<String>>>> ruleTypeAndFuncMap;
-    
-    static
-    {
-        ruleTypeAndFuncMap = new HashMap<>();
-        ruleTypeAndFuncMap.put(Rule.Type.ATOM, rule -> compileAtom((Atom)rule.getData()));
-        ruleTypeAndFuncMap.put(Rule.Type.OR, rule -> compileOr((Or)rule.getData()));
-    }
-    
-    public static Function<Integer, Optional<String>> compile(Rule rule)
-    {
-        return ruleTypeAndFuncMap.get(rule.getType()).apply(rule);
-    }
+compiler.py
+```python
+def compile_or(or_rule):
+    return i_or(compile(or_rule[1]), compile(or_rule[2]))
 
-    static Function<Integer, Optional<String>> compileOr(Or or)
-    {
-        return n -> {
-            Optional<String> result1 = compile(or.getRule1()).apply(n);
-            if(result1.isPresent())
-            {
-                return result1;
-            }
-            
-            return compile(or.getRule2()).apply(n);
-        };
-    }
+RULE_MAP = {'ATOM':compile_atom, 'OR':compile_or}
+
+def compile(rule):
+    return RULE_MAP[rule[0]](rule)
+```
+
+impl.py
+```python
+def i_or(rule1, rule2):
+    def apply(n):
+        result1 = rule1(n)
+        if result1[0]:
+            return result1
+        return rule2(n)
+    return apply
 ```
 
 测试代码有重复，重构一下。
 
-CompilerTest.java
-```java
-    private Rule r1_3;
-    private Rule r1_5;
-    private Rule r1_7;
-    private Rule r3;
-    private Rule rd;
+test_compiler.py
+```python
+    def setUp(self):
+        self.r1_3 = atom(times(3), tofizz())
+        self.r1_5 = atom(times(5), tobuzz())
+        self.r1_7 = atom(times(7), towhizz())
+        self.r3 = atom(contains(3), tofizz())
+        self.rd = atom(alwaystrue(), tostr())
     
-    @Override
-    protected void setUp()
-    {
-        r1_3 = atom(times(3), toFizz());
-        r1_5 = atom(times(5), toBuzz());
-        r1_7 = atom(times(7), toWhizz());
-        r3 = atom(contains(3), toFizz());
-        rd = atom(alwaysTrue(), toStr());
-    }
-    
-    public void test_compile_atom()
-    {
-        Function<Integer, Optional<String>> c_r1_3 = compileAtom((Atom)r1_3.getData());
-        assertEquals("Fizz", c_r1_3.apply(6).get());
-        assertEquals(Optional.empty(), c_r1_3.apply(7));
+        def test_compile_atom(self):
+        c_r1_3 = compile_atom(self.r1_3)
+        self.assertEquals((True, 'Fizz'), c_r1_3(6))
+        self.assertEquals((False, ''), c_r1_3(7))
         
-        Function<Integer, Optional<String>> c_r1_5 = compileAtom((Atom)r1_5.getData());
-        assertEquals("Buzz", c_r1_5.apply(10).get());
-        assertEquals(Optional.empty(), c_r1_5.apply(11));
+        c_r1_5 = compile_atom(self.r1_5)
+        self.assertEquals((True, 'Buzz'), c_r1_5(10))
+        self.assertEquals((False, ''), c_r1_5(11))
         
-        Function<Integer, Optional<String>> c_r1_7 = compileAtom((Atom)r1_7.getData());
-        assertEquals("Whizz", c_r1_7.apply(14).get());
-        assertEquals(Optional.empty(), c_r1_7.apply(13));
+        c_r1_7 = compile_atom(self.r1_7)
+        self.assertEquals((True, 'Whizz'), c_r1_7(14))
+        self.assertEquals((False, ''), c_r1_7(13))
         
-        Function<Integer, Optional<String>> c_r3 = compileAtom((Atom)r3.getData());
-        assertEquals("Fizz", c_r3.apply(3).get());
-        assertEquals("Fizz", c_r3.apply(13).get());
-        assertEquals("Fizz", c_r3.apply(31).get());
-        assertEquals(Optional.empty(), c_r3.apply(24));
+        c_r3 = compile_atom(self.r3)
+        self.assertEquals((True, 'Fizz'), c_r3(3))
+        self.assertEquals((True, 'Fizz'), c_r3(13))
+        self.assertEquals((True, 'Fizz'), c_r3(31))
+        self.assertEquals((False, ''), c_r3(24))
         
-        Function<Integer, Optional<String>> c_rd = compileAtom((Atom)rd.getData());
-        assertEquals("6", c_rd.apply(6).get());
-    }
-    
-    public void test_compile_or()
-    {
-        Rule or_35 = or(r1_3, r1_5);
-        Function<Integer, Optional<String>> c_or_35 = compileOr((Or)or_35.getData());
-        assertEquals("Fizz", c_or_35.apply(6).get());
-        assertEquals("Buzz", c_or_35.apply(10).get());
-        assertEquals(Optional.empty(), c_or_35.apply(7));
+        c_rd = compile_atom(self.rd)
+        self.assertEquals((True, '6'), c_rd(6))
+
+    def test_compile_or(self):
+        or_35 = OR(self.r1_3, self.r1_5)
+        c_or_35 = compile_or(or_35)
+        self.assertEquals((True, 'Fizz'), c_or_35(6))
+        self.assertEquals((True, 'Buzz'), c_or_35(10))
+        self.assertEquals((True, 'Fizz'), c_or_35(15))
+        self.assertEquals((False, ''), c_or_35(7))
         
-        Rule or_357 = or(r1_3, r1_5, r1_7);
-        Function<Integer, Optional<String>> c_or_357 = compileOr((Or)or_357.getData());
-        assertEquals("Fizz", c_or_357.apply(6).get());
-        assertEquals("Buzz", c_or_357.apply(10).get());
-        assertEquals("Whizz", c_or_357.apply(14).get());
-        assertEquals(Optional.empty(), c_or_357.apply(13));
-    }
+        or_357 = ORN(self.r1_3, self.r1_5, self.r1_7)
+        c_or_357 = compile_or(or_357)
+        self.assertEquals((True, 'Fizz'), c_or_357(6))
+        self.assertEquals((True, 'Buzz'), c_or_357(10))
+        self.assertEquals((True, 'Whizz'), c_or_357(14))
+        self.assertEquals((False, ''), c_or_357(13))
 ```
 
 ##### 4.3.1.3.5 Compile And
-涉及到递归调用，除了实现compileAnd()，还要实现compile()的and分支。
+涉及到递归调用，除了实现compile_and()，还要实现compile()的and分支。
 
-CompilerTest.java
-```java
-    public void test_compile_and()
-    {
-        Rule and_35 = and(r1_3, r1_5);
-        Function<Integer, Optional<String>> c_and_35 = compileAnd((And)and_35.getData());
-        assertEquals(Optional.empty(), c_and_35.apply(3));
-        assertEquals(Optional.empty(), c_and_35.apply(5));
-        assertEquals("FizzBuzz", c_and_35.apply(15).get());
-        assertEquals(Optional.empty(), c_and_35.apply(16));
+test_compiler.py
+```python
+    def test_compile_and(self):
+        and_35 = AND(self.r1_3, self.r1_5)
+        c_and_35 = compile_and(and_35)
+        self.assertEquals((False, ''), c_and_35(3))
+        self.assertEquals((False, ''), c_and_35(5))
+        self.assertEquals((True, 'FizzBuzz'), c_and_35(15))
+        self.assertEquals((False, ''), c_and_35(16))
         
-        Rule and_357 = and(r1_3, r1_5, r1_7);
-        Function<Integer, Optional<String>> c_and_357 = compileAnd((And)and_357.getData());
-        assertEquals("FizzBuzzWhizz", c_and_357.apply(3*5*7).get());
-        assertEquals(Optional.empty(), c_and_357.apply(104));
-    }
+        and_357 = ANDN(self.r1_3, self.r1_5, self.r1_7)
+        c_and_357 = compile_and(and_357)
+        self.assertEquals((True, 'FizzBuzzWhizz'), c_and_357(3*5*7))
+        self.assertEquals((False, ''), c_and_357(104))
 ```
 
-Compiler.java
-```java
-    private static Map<Rule.Type, Function<Rule, Function<Integer, Optional<String>>>> ruleTypeAndFuncMap;
-    
-    static
-    {
-        ruleTypeAndFuncMap = new HashMap<>();
-        ruleTypeAndFuncMap.put(Rule.Type.ATOM, rule -> compileAtom((Atom)rule.getData()));
-        ruleTypeAndFuncMap.put(Rule.Type.OR, rule -> compileOr((Or)rule.getData()));
-        ruleTypeAndFuncMap.put(Rule.Type.AND, rule -> compileAnd((And)rule.getData()));
-    }
+compiler.py
+```python
+def compile_and(and_rule):
+    return i_and(compile(and_rule[1]), compile(and_rule[2]))
 
-    static Function<Integer, Optional<String>> compileAnd(And and)
-    {
-        return n -> {
-            Optional<String> result1 = compile(and.getRule1()).apply(n);
-            if(!result1.isPresent())
-            {
-                return Optional.empty();
-            }
-            
-            Optional<String> result2 = compile(and.getRule2()).apply(n);
-            if(!result2.isPresent())
-            {
-                return Optional.empty();
-            }
-            
-            return Optional.of(result1.get() + result2.get());
-        };
-    }
+RULE_MAP = {'ATOM':compile_atom, 'OR':compile_or, 'AND':compile_and}
 ```
 
 ##### 4.3.1.3.6 Compile
-compile()其实已经完成了，这里用spec测试用例验证一下。
+compile()其实已经完成了，这里用Specification测试用例验证一下。
 
-CompilerTest.java
-```java
-    public void test_compile_spec()
-    {
-        Rule spec = spec();
-        Function<Integer, Optional<String>> c_spec = compile(spec);
-        assertEquals("Fizz", c_spec.apply(35).get());
-        assertEquals("FizzWhizz", c_spec.apply(21).get());
-        assertEquals("BuzzWhizz", c_spec.apply(70).get());
-        assertEquals("Fizz", c_spec.apply(9).get());
-        assertEquals("1", c_spec.apply(1).get());
-    } 
+test_compiler.py
+```python
+    def test_compile_spec(self):
+        c_spec = compile(spec());
+        self.assertEquals((True, 'Fizz'), c_spec(35))
+        self.assertEquals((True, 'FizzWhizz'), c_spec(21))
+        self.assertEquals((True, 'BuzzWhizz'), c_spec(70))
+        self.assertEquals((True, 'Fizz'), c_spec(9))
+        self.assertEquals((True, '1'), c_spec(1))
 ```
 
-#### 4.3.1.4 Test Suite
-AllTests.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.functional;
+#### 4.3.1.4 FizzBuzzWhizz
+因为要先编译，对比之前Interpreter的fizzbuzzwhizz，Compiler的fizzbuzzwhizz稍有不同。
 
-public class AllTests
-{
-    public static Test suite()
-    {
-        TestSuite suite = new TestSuite(AllTests.class.getName());
-        //$JUnit-BEGIN$
-        suite.addTestSuite(CompilerTest.class);
-        suite.addTestSuite(ParserTest.class);
-        suite.addTestSuite(RuleDescToolTest.class);
-        suite.addTestSuite(RuleEqualityToolTest.class);
-        //$JUnit-END$
-        return suite;
-    }
-}
+fizzbuzzwhizz.py
+```python
+import sys
+
+from fbwparser.parser import *
+from compiler import *
+
+def run(prog_file_name):
+    prog_file_full_name = ''.join([sys.path[0], '/scripts/', prog_file_name])
+    _output(_run_spec(parse(prog_file_full_name)))
+
+def _run_spec(s):
+    return [(n, compile(s)(n)) for n in range(1, 101)]
+
+def _output(results):
+    for result in results:
+        print ' -> '.join([str(result[0]), result[1][1]])
+
+if __name__ == '__main__':
+    run('prog_1.fbw')
 ```
 
-#### 4.3.1.5 FizzBuzzWhizz
-因为要先编译，对比之前Interpreter的FizzBuzzWhizz，Compiler的FizzBuzzWhizz稍有不同。
-
-FizzBuzzWhizz.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.functional;
-
-public class FizzBuzzWhizz
-{
-    public void run()
-    {
-        output(runSpec(spec()));
-    }
-    
-    public void run(String progFileName)
-    {
-        output(runSpec(Parser.parse(progFileName)));
-    }
-    
-    private String runSpec(Rule spec)
-    {
-        return IntStream.rangeClosed(1, 100)
-                        .mapToObj(n -> asList(String.valueOf(n), compile(spec).apply(n).get()))
-                        .map(pair -> String.join(" -> ", pair.get(0), pair.get(1)))
-                        .collect(Collectors.joining("\n"));
-    }
-    
-    private void output(String result)
-    {
-        System.out.println(result);
-    }
-
-    public static void main(String[] args)
-    {
-        new FizzBuzzWhizz().run("prog_1.fbw");
-    }
-}
-```
-
-#### 4.3.1.6 Test
+#### 4.3.1.5 Test
 测试过程和结果同Interpreter。
 
 ### 4.3.2 Compiler OO
 #### 4.3.2.1 Compiled OO
-由于编译前后的Predication、Action、Atom、Or和And等类虽然包名不同但类名相同，所以将编译后的Predication、Action、Atom、Or和And等类的类名都加上OO的前缀，并放到fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled包路径下。
-
-用Optional<String>替换之前的Result类，还有其他一些小改造。
-
-另外，这一层不需要SpecTool。
+由于编译前后的Predication、Action、Atom、Or和And等类虽然包名不同但类名相同，所以将编译后的Predication、Action、Atom、Or和And等类的类名都加上OO的前缀，并放到complete.compiler.oo.compiled路径下。
 
 ##### 4.3.2.1.1 Compiled OO Predication
-predication.AllTests.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.predication;
+tests/test_all.py
+```python
+import unittest
 
-public class AllTests
-{
-    public static Test suite()
-    {
-        TestSuite suite = new TestSuite(AllTests.class.getName());
-        //$JUnit-BEGIN$
-        suite.addTestSuite(OOTimesTest.class);
-        suite.addTestSuite(OOContainsTest.class);
-        suite.addTestSuite(OOAlwaysTrueTest.class);
-        //$JUnit-END$
-        return suite;
-    }
-}
+from tests.fbwparser.test_parser import TestParser
+
+from tests.compiled.test_predication import TestTimes, TestContains, TestAlwaysTrue
+from tests.compiled.test_action import TestToFizz, TestToBuzz, TestToWhizz, TestToStr
+from tests.compiled.test_rule import TestAtom, TestOR, TestAND, TestRule
+
+if __name__ == '__main__':
+    unittest.main()
 ```
 
-OOPredication.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.predication;
+tests/compiled/test_predication.py
+```python
+import unittest
 
-public interface OOPredication
-{
-    boolean predicate(int n);
-}
+from compiled.predication import *
+
+class TestTimes(unittest.TestCase):
+    def test_times(self):
+        times3 = OOTimes(3)
+        self.assertTrue(times3.predicate(6))
+        self.assertFalse(times3.predicate(5))
+
+class TestContains(unittest.TestCase):
+    def test_contains(self):
+        contains3 = OOContains(3)
+        self.assertTrue(contains3.predicate(13))
+        self.assertTrue(contains3.predicate(35))
+        self.assertTrue(contains3.predicate(300))
+        self.assertFalse(contains3.predicate(24))
+
+class TestAlwaysTrue(unittest.TestCase):
+    def test_alwaysTrue(self):
+        alwaysTrue = OOAlwaysTrue()
+        self.assertTrue(alwaysTrue.predicate(1))
+        self.assertTrue(alwaysTrue.predicate(3))
+        self.assertTrue(alwaysTrue.predicate(5))
 ```
 
-OOTimesTest.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.predication;
+compiled.predication.py
+```python
+class OOPredication(object):
+    def predicate(self, n):
+        pass
 
-public class OOTimesTest extends TestCase
-{
-    public void test_times_3()
-    {
-        OOPredication times3 = new OOTimes(3);
-        assertTrue(times3.predicate(6));
-        assertFalse(times3.predicate(5));
-    }
-    
-    public void test_times_5()
-    {
-        OOPredication times5 = new OOTimes(5);
-        assertTrue(times5.predicate(10));
-        assertFalse(times5.predicate(11));
-    }
-    
-    public void test_times_7()
-    {
-        OOPredication times7 = new OOTimes(7);
-        assertTrue(times7.predicate(14));
-        assertFalse(times7.predicate(15));
-    }
-}
-```
+class OOTimes(OOPredication):
+    def __init__(self, base):
+        self.base = base
 
-OOTimes.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.predication;
+    def predicate(self, n):
+        return n % self.base == 0
 
-public class OOTimes implements OOPredication
-{
-    private int base;
+class OOContains(OOPredication):
+    def __init__(self, digit):
+        self.digit = digit
 
-    public OOTimes(int base)
-    {
-        this.base = base;
-    }
+    def predicate(self, n):
+        return str(self.digit) in str(n)
 
-    @Override
-    public boolean predicate(int n)
-    {
-        return n % base == 0;
-    }
-}
-```
-
-OOContainsTest.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.predication;
-
-public class OOContainsTest extends TestCase
-{
-    public void test_contains()
-    {
-        OOPredication contains3 = new OOContains(3);
-        assertTrue(contains3.predicate(13));
-        assertTrue(contains3.predicate(35));
-        assertTrue(contains3.predicate(300));
-        assertFalse(contains3.predicate(24));
-    }
-}
-```
-
-OOContains.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.predication;
-
-public class OOContains implements OOPredication
-{
-    private int digit;
-
-    public OOContains(int digit)
-    {
-        this.digit = digit;
-    }
-
-    @Override
-    public boolean predicate(int n)
-    {
-        int p1 = n % 10;
-        int p2 = (n / 10) % 10;
-        int p3 = (n / 100) % 10;
-        
-        return p1 == digit || p2 == digit || p3 == digit;
-    }
-}
-```
-
-OOAlwaysTrueTest.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.predication;
-
-public class OOAlwaysTrueTest extends TestCase
-{
-    public void test_alwaysTrue()
-    {
-        OOPredication alwaysTrue = new OOAlwaysTrue();
-        assertTrue(alwaysTrue.predicate(1));
-        assertTrue(alwaysTrue.predicate(3));
-        assertTrue(alwaysTrue.predicate(5));
-    }
-}
-
-```
-
-OOAlwaysTrue.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.predication;
-
-public class OOAlwaysTrue implements OOPredication
-{
-    @Override
-    public boolean predicate(int n)
-    {
-        return true;
-    }
-}
+class OOAlwaysTrue(OOPredication):
+    def predicate(self, n):
+        return True
 ```
 
 ##### 4.3.2.1.2 Compiled OO Action
-action.AllTests.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.action;
+tests/compiled/test_action.py
+```python
+import unittest
 
-public class AllOOActionTests
-{
-    public static Test suite()
-    {
-        TestSuite suite = new TestSuite(AllTests.class.getName());
-        //$JUnit-BEGIN$
-        suite.addTestSuite(OOToFizzTest.class);
-        suite.addTestSuite(OOToBuzzTest.class);
-        suite.addTestSuite(OOToWhizzTest.class);
-        suite.addTestSuite(OOToStrTest.class);
-        //$JUnit-END$
-        return suite;
-    }
-}
+from compiled.action import *
+
+class TestToFizz(unittest.TestCase):
+    def test_toFizz(self):
+        toFizz = OOToFizz()
+        self.assertEquals('Fizz', toFizz.act(3))
+
+class TestToBuzz(unittest.TestCase):
+    def test_toBuzz(self):
+        toBuzz = OOToBuzz()
+        self.assertEquals('Buzz', toBuzz.act(5))
+
+class TestToWhizz(unittest.TestCase):
+    def test_toWhizz(self):
+        toWhizz = OOToWhizz()
+        self.assertEquals('Whizz', toWhizz.act(7))
+
+class TestToStr(unittest.TestCase):
+    def test_toStr(self):
+        toStr = OOToStr()
+        self.assertEquals('1', toStr.act(1))
+        self.assertEquals('10', toStr.act(10))
+
 ```
 
-OOAction.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.action;
+compiled.action.py
+```python
+class OOAction(object):
+    def act(self, n):
+        pass
 
-public interface OOAction
-{
-    String act(int n);
-}
-```
+class OOToFizz(OOAction):
+    def act(self, n):
+        return 'Fizz'
 
-OOToFizzTest.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.action;
+class OOToBuzz(OOAction):
+    def act(self, n):
+        return 'Buzz'
 
-public class OOToFizzTest extends TestCase
-{
-    public void test_toFizz()
-    {
-        OOAction toFizz = new OOToFizz();
-        assertEquals("Fizz", toFizz.act(3));
-    }
-}
-```
+class OOToWhizz(OOAction):
+    def act(self, n):
+        return 'Whizz'
 
-OOToFizz.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.action;
-
-public class OOToFizz implements OOAction
-{
-    @Override
-    public String act(int n)
-    {
-        return "Fizz";
-    }
-}
-```
-
-OOToBuzzTest.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.action;
-
-public class OOToBuzzTest extends TestCase
-{
-    public void test_toBuzz()
-    {
-        OOAction toBuzz = new OOToBuzz();
-        assertEquals("Buzz", toBuzz.act(5));
-    }
-}
-```
-
-OOToBuzz.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.action;
-
-public class OOToBuzz implements OOAction
-{
-    @Override
-    public String act(int n)
-    {
-        return "Buzz";
-    }
-}
-```
-
-OOToWhizzTest.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.action;
-
-public class OOToWhizzTest extends TestCase
-{
-    public void test_toWhizz()
-    {
-        OOAction toWhizz = new OOToWhizz();
-        assertEquals("Whizz", toWhizz.act(7));
-    }
-}
-```
-
-OOToWhizz.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.action;
-
-public class OOToWhizz implements OOAction
-{
-    @Override
-    public String act(int n)
-    {
-        return "Whizz";
-    }
-}
-```
-
-OOToStrTest.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.action;
-
-public class OOToStrTest extends TestCase
-{
-    public void test_toStr()
-    {
-        OOAction toStr = new OOToStr();
-        assertEquals("1", toStr.act(1));
-        assertEquals("10", toStr.act(10));
-    }
-}
-```
-
-OOToStr.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.action;
-
-public class OOToStr implements OOAction
-{
-    @Override
-    public String act(int n)
-    {
-        return String.valueOf(n);
-    }
-}
+class OOToStr(OOAction):
+    def act(self, n):
+        return str(n)
 ```
 
 ##### 4.3.2.1.3 Compiled OO Rule
-rule.AllTests.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.rule;
+tests/compiled/test_rule.py
+```python
+import unittest
 
-public class AllTests
-{
-    public static Test suite()
-    {
-        TestSuite suite = new TestSuite(AllTests.class.getName());
-        //$JUnit-BEGIN$
-        suite.addTestSuite(OORuleTest.class);
-        //$JUnit-END$
-        return suite;
-    }
-}
+from compiled.rule import *
+from compiled.predication import *
+from compiled.action import *
+
+class TestAtom(unittest.TestCase):
+    def test_atom_rule_1_3(self):
+        r1_3 = OOAtom(OOTimes(3), OOToFizz())
+        self.assertEquals((True, 'Fizz'), r1_3.apply(3))
+        self.assertEquals((False, ''), r1_3.apply(4))
+
+    def test_atom_rule_1_5(self):
+        r1_5 = OOAtom(OOTimes(5), OOToBuzz())
+        self.assertEquals((True, 'Buzz'), r1_5.apply(10))
+        self.assertEquals((False, ''), r1_5.apply(11))
+    
+    def test_atom_rule_1_7(self):
+        r1_7 = OOAtom(OOTimes(7), OOToWhizz())
+        self.assertEquals((True, 'Whizz'), r1_7.apply(14))
+        self.assertEquals((False, ''), r1_7.apply(13))
+
+class TestOR(unittest.TestCase):
+    def test_or_rule(self):
+        r1_3 = OOAtom(OOTimes(3), OOToFizz())
+        r1_5 = OOAtom(OOTimes(5), OOToBuzz())
+        
+        or_35 = OOOR(r1_3, r1_5)
+        self.assertEquals((True, 'Fizz'), or_35.apply(6))
+        self.assertEquals((True, 'Buzz'), or_35.apply(10))
+        self.assertEquals((True, 'Fizz'), or_35.apply(15))
+        self.assertEquals((False, ''), or_35.apply(7))
+
+class TestAND(unittest.TestCase):
+    def test_and_rule(self):
+        r1_3 = OOAtom(OOTimes(3), OOToFizz())
+        r1_5 = OOAtom(OOTimes(5), OOToBuzz())
+
+        and_35 = OOAND(r1_3, r1_5)
+        self.assertEquals((False, ''), and_35.apply(3))
+        self.assertEquals((False, ''), and_35.apply(5))
+        self.assertEquals((True, 'FizzBuzz'), and_35.apply(15))
+        self.assertEquals((False, ''), and_35.apply(16))
+
+class TestRule(unittest.TestCase):
+    def test_rule_1(self):
+        r1_3 = OOAtom(OOTimes(3), OOToFizz())
+        r1_5 = OOAtom(OOTimes(5), OOToBuzz())
+        r1_7 = OOAtom(OOTimes(7), OOToWhizz())
+        
+        r1 = OOOR3(r1_3, r1_5, r1_7)
+        self.assertEquals((True, 'Fizz'), r1.apply(6))
+        self.assertEquals((True, 'Buzz'), r1.apply(10))
+        self.assertEquals((True, 'Whizz'), r1.apply(14))
+        self.assertEquals((False, ''), r1.apply(13))
+
+    def test_rule_2(self):
+        r1_3 = OOAtom(OOTimes(3), OOToFizz())
+        r1_5 = OOAtom(OOTimes(5), OOToBuzz())
+        r1_7 = OOAtom(OOTimes(7), OOToWhizz())
+        
+        r2 = OOOR4(OOAND3(r1_3, r1_5, r1_7),
+                   OOAND(r1_3, r1_5),
+                   OOAND(r1_3, r1_7),
+                   OOAND(r1_5, r1_7))
+        self.assertEquals((False, ''), r2.apply(3))
+        self.assertEquals((False, ''), r2.apply(5))
+        self.assertEquals((False, ''), r2.apply(7))
+        self.assertEquals((True, 'FizzBuzzWhizz'), r2.apply(3*5*7))
+        self.assertEquals((False, ''), r2.apply(104))
+        self.assertEquals((True, 'FizzBuzz'), r2.apply(15))
+        self.assertEquals((False, ''), r2.apply(14))
+        self.assertEquals((True, 'FizzWhizz'), r2.apply(21))
+        self.assertEquals((False, ''), r2.apply(22))
+        self.assertEquals((True, 'BuzzWhizz'), r2.apply(35))
+        self.assertEquals((False, ''), r2.apply(34))
+
+    def test_rule_3(self):
+        r3 = OOAtom(OOContains(3), OOToFizz())
+        self.assertEquals((True, 'Fizz'), r3.apply(3))
+        self.assertEquals((True, 'Fizz'), r3.apply(13))
+        self.assertEquals((True, 'Fizz'), r3.apply(31))
+        self.assertEquals((False, ''), r3.apply(24))
+
+    def test_default_rule(self):
+        rd = OOAtom(OOAlwaysTrue(), OOToStr())
+        self.assertEquals((True, '1'), rd.apply(1))
+        self.assertEquals((True, '3'), rd.apply(3))
+
+    def test_spec(self):
+        s = spec()
+        self.assertEquals((True, 'Fizz'), s.apply(35))
+        self.assertEquals((True, 'FizzBuzz'), s.apply(15))
+        self.assertEquals((True, 'FizzWhizz'), s.apply(21))
+        self.assertEquals((True, 'BuzzWhizz'), s.apply(70))
+        self.assertEquals((True, 'Fizz'), s.apply(9))
+        self.assertEquals((True, '1'), s.apply(1))
 ```
 
-OORuleTest.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.rule;
+compiled.rule.py
+```python
+class OORule(object):
+    def apply(self, n):
+        pass
 
-public class OORuleTest extends TestCase
-{
-    public void test_atom_rule_1_3()
-    {
-        OORule r1_3 = new OOAtom(new OOTimes(3), new OOToFizz());
-        assertEquals(Optional.of("Fizz"), r1_3.apply(3));
-        assertEquals(Optional.empty(), r1_3.apply(4));
-    }
+class OOAtom(OORule):
+    def __init__(self, predication, action):
+        self.predication = predication
+        self.action = action
+
+    def apply(self, n):
+        if self.predication.predicate(n):
+            return True, self.action.act(n)
+
+        return False, ''
+
+class OOOR(OORule):
+    def __init__(self, rule1, rule2):
+        self.rule1 = rule1
+        self.rule2 = rule2
+
+    def apply(self, n):
+        result1 = self.rule1.apply(n)
+        if result1[0]:
+            return result1
+
+        return self.rule2.apply(n)
+
+class OOAND(OORule):
+    def __init__(self, rule1, rule2):
+        self.rule1 = rule1
+        self.rule2 = rule2
+
+    def apply(self, n):
+        result1 = self.rule1.apply(n)
+        if not result1[0]:
+            return False, ''
+
+        result2 = self.rule2.apply(n)
+        if not result2[0]:
+            return False, ''
+
+        return True, ''.join([result1[1], result2[1]])
+
+def OOOR3(rule1, rule2, rule3):
+    return OOOR(rule1, OOOR(rule2, rule3))
+
+def OOOR4(rule1, rule2, rule3, rule4):
+    return OOOR(rule1, OOOR3(rule2, rule3, rule4))
+
+def OOAND3(rule1, rule2, rule3):
+    return OOAND(rule1, OOAND(rule2, rule3))
+
+from compiled.predication import *
+from compiled.action import *
+
+def spec():
+    r1_3 = OOAtom(OOTimes(3), OOToFizz())
+    r1_5 = OOAtom(OOTimes(5), OOToBuzz())
+    r1_7 = OOAtom(OOTimes(7), OOToWhizz())
+
+    r1 = OOOR3(r1_3, r1_5, r1_7)
+    r2 = OOOR4(OOAND3(r1_3, r1_5, r1_7),
+               OOAND(r1_3, r1_5),
+               OOAND(r1_3, r1_7),
+               OOAND(r1_5, r1_7))
+    r3 = OOAtom(OOContains(3), OOToFizz())
+    rd = OOAtom(OOAlwaysTrue(), OOToStr())
     
-    public void test_atom_rule_1_5()
-    {
-        OORule r1_5 = new OOAtom(new OOTimes(5), new OOToBuzz());
-        assertEquals(Optional.of("Buzz"), r1_5.apply(10));
-        assertEquals(Optional.empty(), r1_5.apply(11));
-    }
-    
-    public void test_atom_rule_1_7()
-    {
-        OORule r1_7 = new OOAtom(new OOTimes(7), new OOToWhizz());
-        assertEquals(Optional.of("Whizz"), r1_7.apply(14));
-        assertEquals(Optional.empty(), r1_7.apply(13));
-    }
-    
-    public void test_or_rule()
-    {
-        OORule r1_3 = new OOAtom(new OOTimes(3), new OOToFizz());
-        OORule r1_5 = new OOAtom(new OOTimes(5), new OOToBuzz());
-        
-        OORule or_35 = new OOOr(r1_3, r1_5);
-        assertEquals(Optional.of("Fizz"), or_35.apply(6));
-        assertEquals(Optional.of("Buzz"), or_35.apply(10));
-        assertEquals(Optional.of("Fizz"), or_35.apply(15));
-        assertEquals(Optional.empty(), or_35.apply(7));
-    }
-
-    public void test_rule_1()
-    {
-        OORule r1_3 = new OOAtom(new OOTimes(3), new OOToFizz());
-        OORule r1_5 = new OOAtom(new OOTimes(5), new OOToBuzz());
-        OORule r1_7 = new OOAtom(new OOTimes(7), new OOToWhizz());
-        
-        OORule r1 = new OOOr(r1_3, new OOOr(r1_5, r1_7));
-        assertEquals(Optional.of("Fizz"), r1.apply(6));
-        assertEquals(Optional.of("Buzz"), r1.apply(10));
-        assertEquals(Optional.of("Whizz"), r1.apply(14));
-        assertEquals(Optional.empty(), r1.apply(13));
-    }
-    
-    public void test_and_rule()
-    {
-        OORule r1_3 = new OOAtom(new OOTimes(3), new OOToFizz());
-        OORule r1_5 = new OOAtom(new OOTimes(5), new OOToBuzz());
-        
-        OORule and_35 = new OOAnd(r1_3, r1_5);
-        assertEquals(Optional.empty(), and_35.apply(3));
-        assertEquals(Optional.empty(), and_35.apply(5));
-        assertEquals(Optional.of("FizzBuzz"), and_35.apply(15));
-        assertEquals(Optional.empty(), and_35.apply(16));
-    }
-    
-    public void test_rule_2()
-    {
-        OORule r1_3 = new OOAtom(new OOTimes(3), new OOToFizz());
-        OORule r1_5 = new OOAtom(new OOTimes(5), new OOToBuzz());
-        OORule r1_7 = new OOAtom(new OOTimes(7), new OOToWhizz());
-        
-        OORule r2 = new OOOr(new OOAnd(r1_3, new OOAnd(r1_5, r1_7)),
-                             new OOOr(new OOAnd(r1_3, r1_5),
-                                      new OOOr(new OOAnd(r1_3, r1_7),
-                                               new OOAnd(r1_5, r1_7))));
-        assertEquals(Optional.empty(), r2.apply(3));
-        assertEquals(Optional.empty(), r2.apply(5));
-        assertEquals(Optional.empty(), r2.apply(7)); 
-        assertEquals(Optional.of("FizzBuzzWhizz"), r2.apply(3*5*7));
-        assertEquals(Optional.empty(), r2.apply(104));
-        assertEquals(Optional.of("FizzBuzz"), r2.apply(15));
-        assertEquals(Optional.empty(),  r2.apply(14));
-        assertEquals(Optional.of("FizzWhizz"), r2.apply(21));
-        assertEquals(Optional.empty(), r2.apply(22));
-        assertEquals(Optional.of("BuzzWhizz"), r2.apply(35));
-        assertEquals(Optional.empty(), r2.apply(34));
-    }
-    
-    public void test_rule_3()
-    {
-        OORule r3 = new OOAtom(new OOContains(3), new OOToFizz());
-        assertEquals(Optional.of("Fizz"), r3.apply(3));
-        assertEquals(Optional.of("Fizz"), r3.apply(13));
-        assertEquals(Optional.of("Fizz"), r3.apply(31));
-        assertEquals(Optional.empty(), r3.apply(24));
-    }
-    
-    public void test_default_rule()
-    {
-        OORule rd = new OOAtom(new OOAlwaysTrue(), new OOToStr());
-        assertEquals(Optional.of("1"), rd.apply(1));
-        assertEquals(Optional.of("3"), rd.apply(3));
-    }
-}
-```
-
-OORule.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.rule;
-
-public interface OORule
-{
-    Optional<String> apply(int n);
-}
-```
-
-OOAtom.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.rule;
-
-public class OOAtom implements OORule
-{
-    private OOPredication predication;
-    private OOAction action;
-
-    public OOAtom(OOPredication predication, OOAction action)
-    {
-        this.predication = predication;
-        this.action = action;
-    }
-
-    @Override
-    public Optional<String> apply(int n)
-    {
-        if(predication.predicate(n))
-        {
-            return Optional.of(action.act(n));
-        }
-        
-        return Optional.empty();
-    }
-}
-```
-
-OOOr.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.rule;
-
-public class OOOr implements OORule
-{
-    private OORule rule1;
-    private OORule rule2;
-
-    public OOOr(OORule rule1, OORule rule2)
-    {
-        this.rule1 = rule1;
-        this.rule2 = rule2;
-    }
-
-    @Override
-    public Optional<String> apply(int n)
-    {
-        Optional<String> result1 = rule1.apply(n);
-        if(result1.isPresent())
-        {
-            return result1;
-        }
-        
-        return rule2.apply(n);
-    }
-}
-```
-
-OOAnd.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.rule;
-
-public class OOAnd implements OORule
-{
-    private OORule rule1;
-    private OORule rule2;
-
-    public OOAnd(OORule rule1, OORule rule2)
-    {
-        this.rule1 = rule1;
-        this.rule2 = rule2;
-    }
-
-    @Override
-    public Optional<String> apply(int n)
-    {
-        Optional<String> result1 = rule1.apply(n);
-        if(!result1.isPresent())
-        {
-            return Optional.empty();
-        }
-        
-        Optional<String> result2 = rule2.apply(n);
-        if(!result2.isPresent())
-        {
-            return Optional.empty();
-        }
-        
-        return Optional.of(result1.get() + result2.get());
-    }
-}
-
+    return OOOR4(r3, r2, r1, rd)
 ```
 
 #### 4.3.2.2 Program
@@ -2691,271 +2370,211 @@ public class OOAnd implements OORule
 
 #### 4.3.2.4 Compiler
 ##### 4.3.2.4.1 Compile Predication
-CompilerTest.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo;
+test_compiler.py
+```python
+import unittest
 
-public class CompilerTest extends TestCase
-{
-    public void test_compile_predication()
-    {
-        assertTrue(compilePredication(times(3)).predicate(3));
-        assertFalse(compilePredication(times(3)).predicate(4));
-        assertTrue(compilePredication(contains(3)).predicate(3));
-        assertFalse(compilePredication(contains(3)).predicate(4));
-        assertTrue(compilePredication(alwaysTrue()).predicate(-1));
-    }
-}
+from compiler import *
+from rule import *
+
+class TestCompiler(unittest.TestCase):
+    def test_compile_predication(self):
+        self.assertTrue(compile_predication(times(3)).predicate(3))
+        self.assertFalse(compile_predication(times(3)).predicate(4))
+        self.assertTrue(compile_predication(contains(3)).predicate(3))
+        self.assertFalse(compile_predication(contains(3)).predicate(4))
+        self.assertTrue(compile_predication(alwaystrue()).predicate(-1))
 ```
 
-Compiler.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo;
+compiler.py
+```python
+from compiled.predication import *
 
-public class Compiler
-{
-    private static Map<Predication.Type, Function<Integer, OOPredication>> predicationTypeAndFuncMap;
-    
-    static
-    {
-        predicationTypeAndFuncMap = new HashMap<>();
-        predicationTypeAndFuncMap.put(Predication.Type.TIMES, Compiler::times);
-        predicationTypeAndFuncMap.put(Predication.Type.CONTAINS, Compiler::contains);
-        predicationTypeAndFuncMap.put(Predication.Type.ALWAYSTRUE, any -> alwaysTrue());
-    }
-    
-    static OOPredication compilePredication(Predication predication)
-    {
-        return predicationTypeAndFuncMap.get(predication.getType()).apply(predication.getParam());
-    } 
-    
-    private static OOPredication times(int base)
-    {
-        return new OOTimes(base);
-    }
+def c_times(base):
+    return OOTimes(base)
 
-    private static OOPredication contains(int digit)
-    {
-        return new OOContains(digit);
-    }
+def c_contains(digit):
+    return OOContains(digit)
 
-    private static OOPredication alwaysTrue()
-    {
-        return new OOAlwaysTrue();
-    }
-}
+def c_alwaystrue(param):
+    return OOAlwaysTrue()
+
+PREDICATION_MAP = {'TIMES':c_times, 'CONTAINS':c_contains, 'ALWAYSTRUE':c_alwaystrue}
+
+def compile_predication(predication):
+    return PREDICATION_MAP[predication[0]](predication[1])
 ```
 
 ##### 4.3.2.4.2 Compile Action
-CompilerTest.java
-```java
-    public void test_compile_action()
-    {
-        assertEquals("Fizz", compileAction(toFizz()).act(3));
-        assertEquals("Buzz", compileAction(toBuzz()).act(5));
-        assertEquals("Whizz", compileAction(toWhizz()).act(7));
-        assertEquals("1", compileAction(toStr()).act(1));
-    }
+test_compile.py
+```python
+    def test_compile_action(self):
+        self.assertEquals('Fizz', compile_action(tofizz()).act(3))
+        self.assertEquals('Buzz', compile_action(tobuzz()).act(5))
+        self.assertEquals('Whizz', compile_action(towhizz()).act(7))
+        self.assertEquals('1', compile_action(tostr()).act(1))
 ```
 
-Compiler.java
-```java
-    private static Map<Action.Type, Supplier<OOAction>> actionTypeAndFuncMap;
-    
-    static
-    {
-        actionTypeAndFuncMap = new HashMap<>();
-        actionTypeAndFuncMap.put(Action.Type.TOFIZZ, Compiler::toFizz);
-        actionTypeAndFuncMap.put(Action.Type.TOBUZZ, Compiler::toBuzz);
-        actionTypeAndFuncMap.put(Action.Type.TOWHIZZ, Compiler::toWhizz);
-        actionTypeAndFuncMap.put(Action.Type.TOSTR, Compiler::toStr);
-    }
+compile.py
+```python
+from compiled.action import *
 
-    static OOAction compileAction(Action action)
-    {
-        return actionTypeAndFuncMap.get(action.getType()).get();
-    }
+def c_tofizz():
+    return OOToFizz()
+
+def c_tobuzz():
+    return OOToBuzz()
+
+def c_towhizz():
+    return OOToWhizz()
+
+def c_tostr():
+    return OOToStr()
+
+ACTION_MAP = {'TOFIZZ':c_tofizz, 'TOBUZZ':c_tobuzz, 'TOWHIZZ':c_towhizz, 'TOSTR':c_tostr}
+
+def compile_action(action):
+    return ACTION_MAP[action]()
 ```
 
 ##### 4.3.2.4.3 Compile Atom
-CompilerTest.java
-```java
-    private Rule r1_3;
-    private Rule r1_5;
-    private Rule r1_7;
-    private Rule r3;
-    private Rule rd;
+test_compile.py
+```python
+    def setUp(self):
+        self.r1_3 = atom(times(3), tofizz())
+        self.r1_5 = atom(times(5), tobuzz())
+        self.r1_7 = atom(times(7), towhizz())
+        self.r3 = atom(contains(3), tofizz())
+        self.rd = atom(alwaystrue(), tostr())
     
-    @Override
-    protected void setUp()
-    {
-        r1_3 = atom(times(3), toFizz());
-        r1_5 = atom(times(5), toBuzz());
-        r1_7 = atom(times(7), toWhizz());
-        r3 = atom(contains(3), toFizz());
-        rd = atom(alwaysTrue(), toStr());
-    }
-
-    public void test_compile_atom()
-    {
-        OOAtom o_r1_3 = compileAtom((Atom)r1_3.getData());
-        assertEquals("Fizz", o_r1_3.apply(6).get());
-        assertEquals(Optional.empty(), o_r1_3.apply(7));
+    def test_compile_atom(self):
+        c_r1_3 = compile_atom(self.r1_3)
+        self.assertEquals((True, 'Fizz'), c_r1_3.apply(6))
+        self.assertEquals((False, ''), c_r1_3.apply(7))
         
-        OOAtom o_r1_5 = compileAtom((Atom)r1_5.getData());
-        assertEquals("Buzz", o_r1_5.apply(10).get());
-        assertEquals(Optional.empty(), o_r1_5.apply(11));
+        c_r1_5 = compile_atom(self.r1_5)
+        self.assertEquals((True, 'Buzz'), c_r1_5.apply(10))
+        self.assertEquals((False, ''), c_r1_5.apply(11))
         
-        OOAtom o_r1_7 = compileAtom((Atom)r1_7.getData());
-        assertEquals("Whizz", o_r1_7.apply(14).get());
-        assertEquals(Optional.empty(), o_r1_7.apply(13));
+        c_r1_7 = compile_atom(self.r1_7)
+        self.assertEquals((True, 'Whizz'), c_r1_7.apply(14))
+        self.assertEquals((False, ''), c_r1_7.apply(13))
         
-        OOAtom o_r3 = compileAtom((Atom)r3.getData());
-        assertEquals("Fizz", o_r3.apply(3).get());
-        assertEquals("Fizz", o_r3.apply(13).get());
-        assertEquals("Fizz", o_r3.apply(31).get());
-        assertEquals(Optional.empty(), o_r3.apply(24));
+        c_r3 = compile_atom(self.r3)
+        self.assertEquals((True, 'Fizz'), c_r3.apply(3))
+        self.assertEquals((True, 'Fizz'), c_r3.apply(13))
+        self.assertEquals((True, 'Fizz'), c_r3.apply(31))
+        self.assertEquals((False, ''), c_r3.apply(24))
         
-        OOAtom o_rd = compileAtom((Atom)rd.getData());
-        assertEquals("6", o_rd.apply(6).get());
-    }
+        c_rd = compile_atom(self.rd)
+        self.assertEquals((True, '6'), c_rd.apply(6))
 ```
 
-Compiler.java
-```java
-    static OOAtom compileAtom(Atom atom)
-    {
-        return new OOAtom(compilePredication(atom.getPredication()), compileAction(atom.getAction()));
-    }
+compile.py
+```python
+from compiled.rule import *
+
+def compile_atom(atom_rule):
+    return OOAtom(compile_predication(atom_rule[1]), compile_action(atom_rule[2]))
 ```
 
 ##### 4.3.2.4.4 Compile Or
-涉及到递归调用，除了实现compileOr()，还要实现compile()的atom和or分支。
+涉及到递归调用，除了实现compile_or()，还要实现compile()的atom和or分支。
 
-CompilerTest.java
-```java
-    public void test_compile_or()
-    {
-        Rule or_35 = or(r1_3, r1_5);
-        OORule o_or_35 = compileOr((Or)or_35.getData());
-        assertEquals("Fizz", o_or_35.apply(6).get());
-        assertEquals("Buzz", o_or_35.apply(10).get());
-        assertEquals("Fizz", o_or_35.apply(15).get());
-        assertEquals(Optional.empty(), o_or_35.apply(7));
+test_compile.py
+```python
+    def test_compile_or(self):
+        or_35 = OR(self.r1_3, self.r1_5)
+        c_or_35 = compile_or(or_35)
+        self.assertEquals((True, 'Fizz'), c_or_35.apply(6))
+        self.assertEquals((True, 'Buzz'), c_or_35.apply(10))
+        self.assertEquals((True, 'Fizz'), c_or_35.apply(15))
+        self.assertEquals((False, ''), c_or_35.apply(7))
         
-        Rule or_357 = or(r1_3, r1_5, r1_7);
-        OORule o_or_357 = compileOr((Or)or_357.getData());
-        assertEquals("Fizz", o_or_357.apply(6).get());
-        assertEquals("Buzz", o_or_357.apply(10).get());
-        assertEquals("Whizz", o_or_357.apply(14).get());
-        assertEquals(Optional.empty(), o_or_357.apply(13));
-    }
+        or_357 = ORN(self.r1_3, self.r1_5, self.r1_7)
+        c_or_357 = compile_or(or_357)
+        self.assertEquals((True, 'Fizz'), c_or_357.apply(6))
+        self.assertEquals((True, 'Buzz'), c_or_357.apply(10))
+        self.assertEquals((True, 'Whizz'), c_or_357.apply(14))
+        self.assertEquals((False, ''), c_or_357.apply(13))
 ```
 
-Compiler.java
-```java
-    private static Map<Rule.Type, Function<Rule, OORule>> ruleTypeAndFuncMap;
+compile.py
+```python
+def compile_or(or_rule):
+    return OOOR(compile(or_rule[1]), compile(or_rule[2]))
     
-    static
-    {
-        ruleTypeAndFuncMap = new HashMap<>();
-        ruleTypeAndFuncMap.put(Rule.Type.ATOM, rule -> compileAtom((Atom)rule.getData()));
-        ruleTypeAndFuncMap.put(Rule.Type.OR, rule -> compileOr((Or)rule.getData()));
-    }
-    
-    public static OORule compile(Rule rule)
-    {
-        return ruleTypeAndFuncMap.get(rule.getType()).apply(rule);
-    }
+RULE_MAP = {'ATOM':compile_atom, 'OR':compile_or}
 
-    static OOOr compileOr(Or or)
-    {
-        return new OOOr(compile(or.getRule1()), compile(or.getRule2()));
-    }
+def compile(rule):
+    return RULE_MAP[rule[0]](rule)
 ```
 
 ##### 4.3.2.4.5 Compile And
-涉及到递归调用，除了实现compileAnd()，还要实现compile()的and分支。
+涉及到递归调用，除了实现compile_and()，还要实现compile()的and分支。
 
-CompilerTest.java
-```java
-    public void test_compile_and()
-    {
-        Rule and_35 = and(r1_3, r1_5);
-        OORule o_and_35 = compileAnd((And)and_35.getData());
-        assertEquals(Optional.empty(), o_and_35.apply(3));
-        assertEquals(Optional.empty(), o_and_35.apply(5));
-        assertEquals("FizzBuzz", o_and_35.apply(15).get());
-        assertEquals(Optional.empty(), o_and_35.apply(16));
+test_compile.py
+```python
+    def test_compile_and(self):
+        and_35 = AND(self.r1_3, self.r1_5)
+        c_and_35 = compile_and(and_35)
+        self.assertEquals((False, ''), c_and_35.apply(3))
+        self.assertEquals((False, ''), c_and_35.apply(5))
+        self.assertEquals((True, 'FizzBuzz'), c_and_35.apply(15))
+        self.assertEquals((False, ''), c_and_35.apply(16))
         
-        Rule and_357 = and(r1_3, r1_5, r1_7);
-        OORule o_and_357 = compileAnd((And)and_357.getData());
-        assertEquals("FizzBuzzWhizz", o_and_357.apply(3*5*7).get());
-        assertEquals(Optional.empty(), o_and_357.apply(104));
-    }
+        and_357 = ANDN(self.r1_3, self.r1_5, self.r1_7)
+        c_and_357 = compile_and(and_357)
+        self.assertEquals((True, 'FizzBuzzWhizz'), c_and_357.apply(3*5*7))
+        self.assertEquals((False, ''), c_and_357.apply(104))
 ```
 
-Compiler.java
-```java
-    private static Map<Rule.Type, Function<Rule, OORule>> ruleTypeAndFuncMap;
-    
-    static
-    {
-        ruleTypeAndFuncMap = new HashMap<>();
-        ruleTypeAndFuncMap.put(Rule.Type.ATOM, rule -> compileAtom((Atom)rule.getData()));
-        ruleTypeAndFuncMap.put(Rule.Type.OR, rule -> compileOr((Or)rule.getData()));
-        ruleTypeAndFuncMap.put(Rule.Type.AND, rule -> compileAnd((And)rule.getData()));
-    }
+compile.py
+```python
+def compile_and(and_rule):
+    return OOAND(compile(and_rule[1]), compile(and_rule[2]))
 
-    static OORule compileAnd(And and)
-    {
-        return new OOAnd(compile(and.getRule1()), compile(and.getRule2()));
-    }
+RULE_MAP = {'ATOM':compile_atom, 'OR':compile_or, 'AND':compile_and}
 ```
 
 ##### 4.3.2.4.6 Compile
 compile()其实已经完成了，这里用spec测试用例验证一下。
 
-CompilerTest.java
-```java
-    public void test_compile_spec()
-    {
-        Rule spec = spec();
-        OORule o_spec = compile(spec);
-        assertEquals("Fizz", o_spec.apply(35).get());
-        assertEquals("FizzWhizz", o_spec.apply(21).get());
-        assertEquals("BuzzWhizz", o_spec.apply(70).get());
-        assertEquals("Fizz", o_spec.apply(9).get());
-        assertEquals("1", o_spec.apply(1).get());
-    }
+test_compile.py
+```python
+    def test_compile_spec(self):
+        c_spec = compile(spec());
+        self.assertEquals((True, 'Fizz'), c_spec.apply(35))
+        self.assertEquals((True, 'FizzWhizz'), c_spec.apply(21))
+        self.assertEquals((True, 'BuzzWhizz'), c_spec.apply(70))
+        self.assertEquals((True, 'Fizz'), c_spec.apply(9))
+        self.assertEquals((True, '1'), c_spec.apply(1))
 ```
 
-#### 4.3.2.5 Test Suite
-AllTests.java
-```java
-package fayelab.ddd.fbwreloaded.complete.compiler.oo;
+#### 4.3.2.5 FizzBuzzWhizz
+fizzbuzzwhizz.py
+```python
+import sys
 
-public class AllTests
-{
-    public static Test suite()
-    {
-        TestSuite suite = new TestSuite(AllTests.class.getName());
-        //$JUnit-BEGIN$
-        suite.addTest(fayelab.ddd.fbwreloaded.complete.compiler.oo.compiled.AllTests.suite());
-        suite.addTestSuite(CompilerTest.class);
-        suite.addTestSuite(ParserTest.class);
-        suite.addTestSuite(RuleDescToolTest.class);
-        suite.addTestSuite(RuleEqualityToolTest.class);
-        //$JUnit-END$
-        return suite;
-    }
-}
+from fbwparser.parser import *
+from compiler import *
+
+def run(prog_file_name):
+    prog_file_full_name = ''.join([sys.path[0], '/scripts/', prog_file_name])
+    _output(_run_spec(parse(prog_file_full_name)))
+
+def _run_spec(s):
+    return [(n, compile(s).apply(n)) for n in range(1, 101)]
+
+def _output(results):
+    for result in results:
+        print ' -> '.join([str(result[0]), result[1][1]])
+
+if __name__ == '__main__':
+    run('prog_1.fbw')
 ```
 
-#### 4.3.2.6 FizzBuzzWhizz
-跟Compiler Functional的FizzBuzzWhizz一样。
-
-#### 4.3.2.7 Test
+#### 4.3.2.6 Test
 测试过程和结果同Interpreter和Compiler Functional。
 
 # 5 Summary
@@ -2990,34 +2609,213 @@ public class AllTests
 
 # 6 Homework
 1. 【必选】写一个解释器，把FizzBuzzWhizz中的整个Rule的关系树打印出来，测试用例之一如下：
-```java
-    public void test_desc_spec()
-    {
-        Rule spec = spec();
-        assertEquals("{or, {atom, contains_3, to_fizz}, "
-                        + "{or, {or, {and, {atom, times_3, to_fizz}, "
-                                        + "{and, {atom, times_5, to_buzz}, "
-                                              + "{atom, times_7, to_whizz}}}, "
-                                  + "{or, {and, {atom, times_3, to_fizz}, "
-                                             + "{atom, times_5, to_buzz}}, "
-                                       + "{or, {and, {atom, times_3, to_fizz}, "
-                                                  + "{atom, times_7, to_whizz}}, "
-                                            + "{and, {atom, times_5, to_buzz}, "
-                                                  + "{atom, times_7, to_whizz}}}}}, "
-                             + "{or, {or, {atom, times_3, to_fizz}, "
-                                       + "{or, {atom, times_5, to_buzz}, "
-                                            + "{atom, times_7, to_whizz}}}, "
-                                  + "{atom, always_true, to_str}}}}", 
-                     desc(spec));
-    }
+```python
+    def test_desc_spec(self):
+        self.assertEquals("{or, {atom, contains_3, to_fizz}, " \
+                               "{or, {or, {and, {atom, times_3, to_fizz}, " \
+                                               "{and, {atom, times_5, to_buzz}, " \
+                                                     "{atom, times_7, to_whizz}}}, " \
+                                         "{or, {and, {atom, times_3, to_fizz}, " \
+                                                    "{atom, times_5, to_buzz}}, " \
+                                              "{or, {and, {atom, times_3, to_fizz}, " \
+                                                         "{atom, times_7, to_whizz}}, " \
+                                                   "{and, {atom, times_5, to_buzz}, " \
+                                                         "{atom, times_7, to_whizz}}}}}, " \
+                                    "{or, {or, {atom, times_3, to_fizz}, " \
+                                              "{or, {atom, times_5, to_buzz}, " \
+                                                   "{atom, times_7, to_whizz}}}, " \
+                                         "{atom, always_true, to_str}}}}", 
+                          desc(spec())) 
 ```
-
-可参考：fayelab.ddd.fbwreloaded.complete.interpreter.RuleDescTool
 
 2. 【可选】用函数式编程实现FizzBuzzWhizz。
 
-可参考：fayelab.ddd.fbwreloaded.functional
-
 3. 【可选】写一个编译器，将FizzBuzzWhizz的AST核心数据编译为OO实现。
 
-可参考：fayelab.ddd.fbwreloaded.complete.compiler.oo
+# 7 My Homework
+## 7.1 Rule Describer
+写一个解释器，把FizzBuzzWhizz中的整个Rule的关系树打印出来。
+
+代码路径：complete.interpreter.ruledescriber
+
+### 7.1.1 Describe Predication
+test_all.py
+```python
+import unittest
+
+from tests.test_interpreter import TestInterpreter
+from tests.fbwparser.test_parser import TestParser
+from tests.test_ruledescriber import TestRuleDescriber
+
+if __name__ == '__main__':
+    unittest.main()
+```
+
+test_ruledescriber.py
+```python
+import unittest
+
+from rule import *
+from ruledescriber import *
+
+class TestRuleDescriber(unittest.TestCase):
+    def test_desc_predication(self):
+        self.assertEquals("times_3", desc_predication(times(3)))
+        self.assertEquals("contains_3", desc_predication(contains(3)))
+        self.assertEquals("always_true", desc_predication(alwaystrue()))
+```
+
+ruledescriber.py
+```python
+def join_predication(typedesc):
+    def join_typedesc_param(param):
+        if not param:
+            return typedesc
+        return '_'.join([typedesc, str(param)])
+    return join_typedesc_param
+
+PREDICATION_MAP = {'TIMES':join_predication('times'), 
+                   'CONTAINS':join_predication('contains'), 
+                   'ALWAYSTRUE':join_predication('always_true')}
+    
+def desc_predication(predication):
+    return PREDICATION_MAP[predication[0]](predication[1])
+```
+
+### 7.1.2 Describe Action
+test_ruledescriber.py
+```python
+    def test_desc_action(self):
+        self.assertEquals("to_fizz", desc_action(tofizz()))
+        self.assertEquals("to_buzz", desc_action(tobuzz()))
+        self.assertEquals("to_whizz", desc_action(towhizz()))
+        self.assertEquals("to_str", desc_action(tostr()))
+```
+
+ruledescriber.py
+```python
+ACTION_MAP = {'TOFIZZ':'to_fizz', 
+              'TOBUZZ':'to_buzz', 
+              'TOWHIZZ':'to_whizz', 
+              'TOSTR':'to_str'}
+
+def desc_action(action):
+    return ACTION_MAP[action]
+```
+
+### 7.1.3 Describe atom
+test_ruledescriber.py
+```python
+    def test_desc_atom(self):
+        self.assertEquals("{atom, times_3, to_fizz}", desc_atom(atom(times(3), tofizz())))
+        self.assertEquals("{atom, times_5, to_buzz}", desc_atom(atom(times(5), tobuzz())))
+        self.assertEquals("{atom, times_7, to_whizz}", desc_atom(atom(times(7), towhizz())))
+        self.assertEquals("{atom, contains_3, to_fizz}", desc_atom(atom(contains(3), tofizz())))
+        self.assertEquals("{atom, always_true, to_str}", desc_atom(atom(alwaystrue(), tostr())))
+```
+
+ruledescriber.py
+```python
+def join_rule(typedesc, param1desc, param2desc):
+    return ', '.join([typedesc, param1desc, param2desc])
+
+def wrap_braces(s):
+    return '{%s}' % (s)
+
+def desc_atom(atom_rule):
+    return wrap_braces(join_rule('atom', desc_predication(atom_rule[1]), desc_action(atom_rule[2])))
+```
+
+### 7.1.4 Describe OR
+涉及到递归调用，除了实现desc_or()，还要实现desc()的atom和or分支。
+
+test_ruledescriber.py
+```python
+    def test_desc_or(self):
+        r1_3 = atom(times(3), tofizz())
+        r1_5 = atom(times(5), tobuzz())
+        r1_7 = atom(times(7), towhizz())
+
+        or_57 = OR(r1_5, r1_7)
+        self.assertEquals("{or, {atom, times_5, to_buzz}, {atom, times_7, to_whizz}}", 
+                          desc_or(or_57))
+                
+        or_357 = ORN(r1_3, r1_5, r1_7)
+        self.assertEquals("{or, {atom, times_3, to_fizz}, " \
+                               "{or, {atom, times_5, to_buzz}, " \
+                                    "{atom, times_7, to_whizz}}}",
+                          desc_or(or_357))
+```
+
+ruledescriber.py
+```python
+def desc_or(or_rule):
+    return wrap_braces(join_rule('or', desc(or_rule[1]), desc(or_rule[2])))
+
+RULE_MAP = {'ATOM':desc_atom, 'OR':desc_or}
+
+def desc(rule):
+    return RULE_MAP[rule[0]](rule)
+```
+
+### 7.1.5 Describe AND
+涉及到递归调用，除了实现desc_and()，还要实现desc()的and分支。
+
+test_ruledescriber.py
+```python
+    def test_desc_and(self):
+        r1_3 = atom(times(3), tofizz())
+        r1_5 = atom(times(5), tobuzz())
+        r1_7 = atom(times(7), towhizz())
+
+        and_57 = AND(r1_5, r1_7)
+        self.assertEquals("{and, {atom, times_5, to_buzz}, {atom, times_7, to_whizz}}", 
+                          desc_and(and_57))
+                
+        and_357 = ANDN(r1_3, r1_5, r1_7)
+        self.assertEquals("{and, {atom, times_3, to_fizz}, " \
+                                "{and, {atom, times_5, to_buzz}, " \
+                                      "{atom, times_7, to_whizz}}}", 
+                          desc_and(and_357))   
+```
+
+ruledescriber.py
+```python
+def desc_and(and_rule):
+    return wrap_braces(join_rule('and', desc(and_rule[1]), desc(and_rule[2])))
+
+RULE_MAP = {'ATOM':desc_atom, 'OR':desc_or, 'AND':desc_and}
+```
+
+### 7.1.6 Describe Specification
+desc()其实已经完成了，这里用Specification测试用例验证一下。
+
+test_ruledescriber.py
+```python
+    def test_desc_spec(self):
+        self.assertEquals("{or, {atom, contains_3, to_fizz}, " \
+                               "{or, {or, {and, {atom, times_3, to_fizz}, " \
+                                               "{and, {atom, times_5, to_buzz}, " \
+                                                     "{atom, times_7, to_whizz}}}, " \
+                                         "{or, {and, {atom, times_3, to_fizz}, " \
+                                                    "{atom, times_5, to_buzz}}, " \
+                                              "{or, {and, {atom, times_3, to_fizz}, " \
+                                                         "{atom, times_7, to_whizz}}, " \
+                                                   "{and, {atom, times_5, to_buzz}, " \
+                                                         "{atom, times_7, to_whizz}}}}}, " \
+                                    "{or, {or, {atom, times_3, to_fizz}, " \
+                                              "{or, {atom, times_5, to_buzz}, " \
+                                                   "{atom, times_7, to_whizz}}}, " \
+                                         "{atom, always_true, to_str}}}}", 
+                          desc(spec()))  
+```
+
+## 7.2 Functional
+用函数式编程实现FizzBuzzWhizz。
+
+可参考代码路径：functional
+
+## 7.3 Compiler OO
+写一个编译器，将FizzBuzzWhizz的AST核心数据编译为OO实现。
+
+可参考代码路径：complete.compiler.oo
