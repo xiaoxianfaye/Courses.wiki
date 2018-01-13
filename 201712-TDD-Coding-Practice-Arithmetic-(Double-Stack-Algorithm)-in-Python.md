@@ -87,9 +87,10 @@ A：操作数栈的最大长度是3，操作符栈的最大长度是2。
     * 安全可靠：状态、时序管理得当；具有必要的测试安全网络。
 5. 开始写一个测试用例前，先让学员思考如何写测试、如何验证。
 6. 规范(可探讨)： 
-    * 目录结构；
-    * 模块命名；
-    * 类和方法命名。
+    * 目录结构：如下所示；
+    * 模块名：全小写、多个单词用下划线分隔；
+    * 类名：CamelCase、首字母大写、测试类名以Test开头
+    * 方法/函数名：全小写、多个单词用下划线分隔，内部方法/函数名以下划线开头。
 
 目录结构
 ```
@@ -235,7 +236,6 @@ class DoubleStackProcessor(object):
 
 ##### 5.2.2.2.2 Write the Code
 ```python
-class DoubleStackProcessor(object):
     def __init__(self):
         self.operandstack = []
         self.operatorstack = []
@@ -246,18 +246,12 @@ class DoubleStackProcessor(object):
         else:
             self.operatorstack.append(c)
 
-    def push_operand(self, operand):
-        self.operandstack.append(operand)
-
-    def _dump_operandstack(self):
-        return copy.copy(self.operandstack)
-
     def _dump_operatorstack(self):
         return copy.copy(self.operatorstack)
 ```
 
 ##### 5.2.2.2.3 Refactor the Code
-1. 重构产品代码，抽取push_operator()方法。
+1. 重构产品代码，抽取push_operator()和_dump_stack()方法。
 ```python
     def process(self, c):
         if c.isdigit():
@@ -266,12 +260,20 @@ class DoubleStackProcessor(object):
             self.push_operator(c)
 
     def push_operator(self, operator):
-        self.operatorstack.append(operator)            
+        self.operatorstack.append(operator)
+
+    def _dump_operandstack(self):
+        return self._dump_stack(self.operandstack)
+
+    def _dump_operatorstack(self):
+        return self._dump_stack(self.operatorstack)
+
+    def _dump_stack(self, stack):
+        return copy.copy(stack)        
 ```
 
 2. 重构测试代码，增加setUp()方法，将dsp提升为成员变量，在setUp()方法中初始化dsp。
 ```python
-class TestDoubleStackProcessor(unittest.TestCase):
     def setUp(self):
         self.dsp = DoubleStackProcessor()
 
@@ -457,9 +459,8 @@ class TestDoubleStackProcessor(unittest.TestCase):
         elif '*' == operator:
             result = l_operand * r_operand
         else:
-            result = 0
+            result = 0 # temporarily
         self.push_operand(result)
-    }
 ```
 
 ##### 5.2.2.5.3 Refactor the Code
@@ -477,7 +478,7 @@ class TestDoubleStackProcessor(unittest.TestCase):
         elif '*' == operator:
             result = l_operand * r_operand
         else:
-            result = 0
+            result = 0 # temporarily
         return result
 ```
 
@@ -525,7 +526,7 @@ class DoubleStackProcessor(object):
 
     def not_prior_to(self, operator1, operator2):
         return DoubleStackProcessor.operator_priority_map[operator1] \
-                <= DoubleStackProcessor.operator_priority_map[operator2]       
+                <= DoubleStackProcessor.operator_priority_map[operator2]
 ```
 
 继续改进not_prior_to()方法。
@@ -607,8 +608,8 @@ class DoubleStackProcessor(object):
 ##### 5.2.2.9.2 Write the Code
 ```python
     operator_func_map = {'+':lambda x, y: x + y,
-                         '*':lambda x, y: x * y,
-                         '-':lambda x, y: x - y}
+                         '-':lambda x, y: x - y,
+                         '*':lambda x, y: x * y}
 ```
 
 ##### 5.2.2.9.3 Refactor the Code
@@ -655,8 +656,8 @@ class DoubleStackProcessor(object):
 ##### 5.2.2.11.2 Write the Code
 ```python
     operator_func_map = {'+':lambda x, y: x + y,
-                         '*':lambda x, y: x * y,
                          '-':lambda x, y: x - y,
+                         '*':lambda x, y: x * y,
                          '/':lambda x, y: x / y}
 ```
 
@@ -831,7 +832,7 @@ doublestackprocessor.py
 from expression import Expression, Context
 
     def test_expr_context(self):
-        expr = Expression("", Context("3", 0))
+        expr = Expression(None, Context("3", 0))
         self.assertEquals(3, expr.eval())
 ```
 
@@ -869,6 +870,8 @@ class Expression(object):
 
         return self.dsp.result()
 ```
+
+Expression类的__init__()之所以这样写，是因为Expression类需要对外提供两种构造参数形式，一种是expr字符串，一种是context。
 
 ##### 5.3.2.4.3 Refactor the Code (Context)
 无。
@@ -935,8 +938,9 @@ class Expression(object):
     * 安全可靠：状态、时序管理得当；具有必要的测试安全网络。
 5. 规范
     * 目录结构；
-    * 模块命名；
-    * 类和方法命名。
+    * 模块名；
+    * 类名；
+    * 方法/函数名。
 
 代码路径：original
 
@@ -1003,8 +1007,8 @@ doublestackprocessor.py
 ##### 8.1.2.2.2 Write the Code
 ```python
     operator_func_map = {'+':lambda x, y: x + y,
-                         '*':lambda x, y: x * y,
                          '-':lambda x, y: x - y,
+                         '*':lambda x, y: x * y,
                          '/':lambda x, y: x / y,
                          '%':lambda x, y: x % y}
 ```
@@ -1583,8 +1587,8 @@ doublestackprocessor.py
 ###### 8.3.1.2.2.2 Write the Code
 ```python
     operator_func_map = {'+':lambda x, y: x + y,
-                         '*':lambda x, y: x * y,
                          '-':lambda x, y: x - y,
+                         '*':lambda x, y: x * y,
                          '/':lambda x, y: x / y,
                          '%':lambda x, y: x % y,
                          '**':lambda x, y: x ** y}
