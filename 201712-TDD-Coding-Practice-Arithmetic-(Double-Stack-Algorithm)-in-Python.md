@@ -940,7 +940,7 @@ Expression类的__init__()之所以这样写，是因为Expression类需要对�
     * 类名；
     * 方法/函数名。
 
-代码路径：original
+代码路径：oo.original
 
 # 7. Homework
 1. 【必选】表达式支持“取余”操作符“%”，优先级与“*、/”一样。
@@ -952,7 +952,7 @@ Expression类的__init__()之所以这样写，是因为Expression类需要对�
 ## 8.1 Rem %
 表达式支持“取余”操作符“%”，优先级与“*、/”一样。
 
-代码路径：rem
+代码路径：oo.rem
 
 ### 8.1.1 Test Cases
 测试用例如下：
@@ -1017,7 +1017,7 @@ doublestackprocessor.py
 ## 8.2 Multi-digit Positive Integer
 表达式支持多位正整数。
 
-代码路径：multidigit
+代码路径：oo.multidigit
 
 由Expression类完成“多位正整数”操作数的解析。  
 DoubleStackProcessor类的process()方法不能只接受一个字符，改为接受字符串。
@@ -1527,7 +1527,7 @@ eval()中增加右括号紧跟右括号的处理逻辑。此时digitbuffer长度
 ## 8.3 Pow **
 表达式支持“幂”操作符“\*\*”，优先级比“*、/”高。
 
-代码路径：pow
+代码路径：oo.pow
 
 由Expression类完成类似“\*\*”这种字符长度超过1的操作符的解析。
 
@@ -1943,7 +1943,7 @@ del操作修改的是两个对象引用共同指向的内存。operatorbuffer就
 ## 8.4 negative integer
 表达式支持负整数。
 
-代码路径：negint
+代码路径：oo.negint
 
 由Expression完成负数的解析。负号的判断方法是，首先它是一个“-”，其次，“-”是表达式的开头或者“-”前面是左括号。  
 isdigit()对于包含正负号的数字字符串无效，增加isint()方法。
@@ -2117,3 +2117,13 @@ Context类：
         expr = Expression("((12+(-11))*2-11)*3")
         self.assertEquals(-27, expr.eval())
 ```
+
+# 9. OO vs. Process
+前面都是用面向对象(Object-Oriented, OO)的方式实现的，也可以用面向过程(Process-Oriented, PO)的方式实现。
+
+在PO实现方式中，因为无法保存状态，操作数栈和操作符栈都需要以函数参数的形式从头传到尾。
+
+以OO方式实现的代码都在oo目录下，以PO方式实现的代码都在po目录下。
+
+用PO的方式实现了最基本的单位正整数的加、减、乘、除运算，代码路径：po.original。
+
