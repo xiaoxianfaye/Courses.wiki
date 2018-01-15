@@ -26,12 +26,12 @@
 # 3 What is Good Design?
 用不同的语言、不同的方法写程序，都是在做设计，都是在把问题变成可计算的。那么，什么是好的设计呢？
 
-## 3.1 Programming in Java vs. Programming in Assembly
-用Java语言写程序，用汇编语言写程序，区别在哪里？
+## 3.1 Programming in Java/Python vs. Programming in Assembly
+用Java/Python语言写程序，跟用汇编语言写程序，区别在哪里？
 
-用这两种语言写程序时，大脑中想的东西是不一样的。用Java编程时大脑中想到比较多的可能是类、接口、变量、方法等，用汇编语言编程时大脑中想到的比较多的可能是ADD、MOV、JMP等指令和寻址方式等。
+用这两类语言写程序时，大脑中想的东西是不一样的。用Java/Python编程时大脑中想到比较多的可能是类、接口、变量、方法/函数等，用汇编语言编程时大脑中想到的比较多的可能是ADD、MOV、JMP等指令和寻址方式等。
 
-在解决某些领域问题时，觉得Java比汇编好用的根本原因在于两者工作在不同的计算模型上。不同的计算模型提供的构建块不同，不同的构建块表达了不同的语义层次，Java语言的计算模型更丰富，提供了更多、更高层次的语义。
+在解决某些领域问题时，觉得Java/Python比汇编好用的根本原因在于两者工作在不同的计算模型上。不同的计算模型提供的构建块不同，不同的构建块表达了不同的语义层次，Java/Python等高级语言的计算模型更丰富，提供了更多、更高层次的语义。
 
 编程语言不过是计算模型的反映。
 
@@ -90,7 +90,7 @@
 
 从软件工程的发展历史上来看，也印证了这一观点。从机器语言到高级语言的发展其实就是提供了语义层次更高的计算模型。
 
-我们不能只停留在C、C++、Java等通用语言的语义，通用语言虽然提供了比汇编更丰富的语义构造，但和我们的问题领域还是有很大差距的。
+我们不能只停留在C、C++、Java、Python等通用语言的语义，通用语言虽然提供了比汇编更丰富的语义构造，但和我们的问题领域还是有很大差距的。
 
 # 4 How to do Design?
 ![how to do design](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/how_to_do_design.jpg)
@@ -122,7 +122,7 @@
 |Program language is a way of describing computing machines.|程序语言不过是描述计算机器的一种方法。|
 |Program is the description of a specific machine can be mimicked by the “universal machine”.|程序是对特定机器的描述，这个特定机器可以被通用机器仿真。|
 
-用“Java语言编程”来解释一下这几句话：
+用“Java语言编程”来解释一下这几句话，用Python等语言编程是类似的：
 
 |                                      |                                      |
 |:-------------------------------------|:-------------------------------------|
@@ -151,5 +151,5 @@
 * 领域的计算模型和通用语言的计算模型之间存在鸿沟，可以用解释器或者编译器来填补。
 * 解释器和编译器听起来很复杂，其实思想很简单，而且我们没有必要实现一个工业级别的、非常全面的解释器和编译器，只要借鉴这个思想实现我们的计算模型就够了。
 
-**Common Languages(Java/C) UML**对应Java通用语言。  
-**Common Languages(Java/C) UM**对应Java通用语言提供的计算模型(通用计算机器)。
+**Common Languages(Java/C) UML**对应Java/C/Python等通用语言。  
+**Common Languages(Java/C) UM**对应Java/C/Python等通用语言提供的计算模型(通用计算机器)。
