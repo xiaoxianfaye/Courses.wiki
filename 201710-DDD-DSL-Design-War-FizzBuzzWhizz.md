@@ -57,12 +57,13 @@ Rule: int -> {true, String} | {false, ""}
 
 一个Rule的工作流程是什么样的？  
 接受一个int输入，判断int是否满足条件，满足的话就做动作，输出{true, String}，不满足就输出{false, ""}。  
-(When an integer is inputted, predicate it. If predicated true, the relative action will be acted, {true, String} is outputted, otherwise, {false, ""} is outputted.)
+
+When an integer is inputted, predicate it. If predicated true, the relative action will be acted, {true, String} is outputted, otherwise, {false, ""} is outputted.
 
 构造一个Rule需要哪几个部分？
 ```
 Predication: int -> boolean             判断条件
-Action: int -> String                   判断条件满足时的动作
+Action: int -> String                   条件满足时的动作
 Result: {true, String} | {false, ""}    结果
 ```
 构造出来的Rule称为“原子Rule(Atom Rule)”。
@@ -113,7 +114,8 @@ Rule 2： or(and(r1_3, r1_5, r1_7),
 这里的“OR”和“AND”是什么？
 
 “OR”和“AND”用来定义Rule之间的Relation。它们都由两个Rule构造出来(多个Rule只是语法糖衣)，构造出来还是一个Rule，输入是int，输出是Result。它们被称为“组合子Rule”。
-(Both of them are constructed by two rules. Both of them are also rules, combination rules.)
+
+Both of them are constructed by two rules. Both of them are also rules, combination rules.
 
 ![design combination rule](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20FizzBuzzWhizz/Images/design_combination_rule.jpg)
 
@@ -146,7 +148,7 @@ r1_5 atom times 5 to_buzz
 r1_7 atom times 7 to_whizz
 ```
 
-以Rule1的第1个子规则为例，名字为r1_3，它是一个原子Rule(atom)。构造原子Rule需要Predication和Action。times是Predication，参数为3，to_Fizz是Action，不带参数。r1_5、r1_7同理。
+以Rule1的第1个子规则为例，名字为r1_3，它是一个原子Rule(atom)。构造原子Rule需要Predication和Action。times是Predication，参数为3，to_fizz是Action，不带参数。r1_5、r1_7同理。
 
 ### 4.4.2 Rule 1
 ```
@@ -174,14 +176,14 @@ Rule2的名字为r2，它由r1_357、r1_35、r1_37、r1_57这4个子Rule“and�
 r3 atom contains 3 to_fizz
 ```
 
-Rule3名字为r3，它是一个原子Rule(atom)。构造原子Rule需要Predication和Action。contains是Predication，参数为3，to_Fizz是Action，不带参数。
+Rule3名字为r3，它是一个原子Rule(atom)。构造原子Rule需要Predication和Action。contains是Predication，参数为3，to_fizz是Action，不带参数。
 
 ### 4.4.5 Default Rule
 ```
 rd atom always_true to_str
 ```
 
-Default Rule的名字为rd，它是一个原子Rule(atom)。构造原子Rule需要Predication和Action。always_true是Predication，不带参数，to_Str是Action，不带参数。
+Default Rule的名字为rd，它是一个原子Rule(atom)。构造原子Rule需要Predication和Action。always_true是Predication，不带参数，to_str是Action，不带参数。
 
 ### 4.4.6 Relations among Rule 1 Rule 2 Rule 3 and Default Rule
 最后，Rule1、Rule2、Rule3和Default Rule之间的关系表达如下：
@@ -216,7 +218,7 @@ spec or r3 r2 r1 rd
 
 可以将这份Specification理解为一段代码，写这份Specification可以理解为是在编程。atom、and、or、times、contains、always_true、to_fizz、to_buzz、to_whizz、to_str是我们专门为这个问题领域编写的特定语言(DSL)。我们针对这个问题领域编写DSL，并用DSL编程，和实现语言无关。
 
-可能有人会问用DSL编写的程序怎么运行呢？可以用实现语言写一个解析器，将程序转换为实现语言中的计算对象，再编写一个解释器或编译器执行这个程序即可。
+用DSL编写的程序怎么运行呢？可以用实现语言写一个解析器，将程序转换为实现语言中的计算对象，再编写一个解释器或编译器执行这个程序即可。
 
 我们也可以提供一套API，不过就和实现语言相关了。以Java语言为例，atom、and、or、times、contains、alwaysTrue、toFizz、toBuzz、toWhizz、toStr都是API，用这些API编程写出的Specification如下：
 ```java
@@ -255,7 +257,7 @@ public static Rule spec()
 ### 4.5.2 Core Concepts & Semantic Domain
 找到问题域中的核心概念，把问题域映射到语义域(Semantic Domain)，并站在语义域考虑如何执行，而不去考虑底层如何实现。
 
-在思考问题时，不从通用语言层面思考(例如Java类、接口、继承等)，正如我们在用Java语言写程序时不会像用汇编语言写程序那样思考，而是从问题本身找到它的语义域(Semantic Domain)，这个域最好是一个数学上的。
+在思考问题时，不从通用语言层面思考(例如Java类、接口、继承等)，正如我们在用Java/Python语言写程序时不会像用汇编语言写程序那样思考，而是从问题本身找到它的语义域(Semantic Domain)，这个域最好是一个数学上的。
 
 语义的计算模型是核心，DSL只是皮毛。
 
@@ -273,7 +275,7 @@ public static Rule spec()
 # 5 Implementation
 **实现**：选择实现技术把逻辑框架的软件模型实现出来。
 
-在这个课程中，我们用API方式实现，在后续的《FizzBuzzWhizz Reloaded》课程中，我们用DSL方式实现。
+在本课程中，我们用API方式实现，在后续的《FizzBuzzWhizz Reloaded》课程中，我们用DSL方式实现。
 
 ```java
     public static Rule spec()
@@ -567,7 +569,7 @@ public class Atom implements Rule
 }
 ```
 
-##### 5.1.3.1.2 Refacting
+##### 5.1.3.1.2 Refactoring
 重构要点：
 
 1. RuleTest
@@ -1222,8 +1224,8 @@ public class FizzBuzzWhizz
 * 领域的计算模型和通用语言的计算模型之间存在鸿沟，可以用解释器或者编译器来填补。
 * 解释器和编译器听起来很复杂，其实思想很简单，而且我们没有必要实现一个工业级别的、非常全面的解释器和编译器，只要借鉴这个思想实现我们的计算模型就够了。
 
-**Common Languages(Java/C) UML**对应Java通用语言。  
-**Common Languages(Java/C) UM**对应Java通用语言提供的计算模型(通用计算机器)。
+**Common Languages(Java/C) UML**对应Java/C/Python通用语言。  
+**Common Languages(Java/C) UM**对应Java/C/Python通用语言提供的计算模型(通用计算机器)。
 
 ## 6.7 How to improve Design Capability?
 **提升设计能力**的根本在于提升计算模型构造和语义定义能力。
