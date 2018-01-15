@@ -16,6 +16,7 @@ Welcome to the Faye's Courses World!
 * [201710 DDD/DSL Design War FizzBuzzWhizz Reloaded](https://github.com/xiaoxianfaye/Courses/wiki/201710-DDD-DSL-Design-War-FizzBuzzWhizz-Reloaded)
 * [201712 DDD/DSL Design War FizzBuzzWhizz Reloaded in Python](https://github.com/xiaoxianfaye/Courses/wiki/201712-DDD-DSL-Design-War-FizzBuzzWhizz-Reloaded-in-Python)
 * [201710 DDD/DSL Design War Layout](https://github.com/xiaoxianfaye/Courses/wiki/201710-DDD-DSL-Design-War-Layout)
+* [201801 DDD/DSL Design War Layout in Python](https://github.com/xiaoxianfaye/Courses/wiki/201801-DDD-DSL-Design-War-Layout-in-Python)
 * [201710 DDD/DSL Design War Semantics of How Many](https://github.com/xiaoxianfaye/Courses/wiki/201710-DDD-DSL-Design-War-Semantics-of-How-Many)
 
 
