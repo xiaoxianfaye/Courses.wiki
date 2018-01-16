@@ -1235,15 +1235,19 @@ Practice, practice and practice …
 No shortcuts. 
 
 # 7 Homework
-新增特殊数：8，除了以下规则有调整以外，题目中的其它内容不变：
+1. 【必选】新增特殊数：8，除了以下规则有调整以外，题目中的其它内容不变：
 
 * 规则1增加：如果所报数字是第四个特殊数(8)的倍数，那么要说Hazz；
 * 规则2增加：如果同时是三个特殊数的倍数，那么要说FizzBuzzWhizz，以此类推。如果同时是四个特殊数的倍数，那么要说FizzBuzzWhizzHazz。
 
+2. 【可选】用函数式编程方式实现FizzBuzzWhizz。
+
 # 8 My Homework
-做了两个版本，包路径如下：  
+第1题做了两个版本，包路径如下：  
 直白的：fayelab.ddd.fbw.eight.straightforward  
 带组合计算的：fayelab.ddd.fbw.eight.combination
+
+第2题参见FizzBuzzWhizz Reloaded，包路径：faylab.ddd.fbwreloaded.functional。
 
 ## 8.1 straightforward
 ### 8.1.1 ToHazz
