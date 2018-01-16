@@ -339,7 +339,7 @@ def OR4(rule1, rule2, rule3, rule4):
     return OR(rule1, OR3(rule2, rule3, rule4))
 ```
 
-从语言层面来看，“OR(rule1, rule2)”是一个High-order Function，因为返回的是一个函数。从语义层面来看，“OR(rule1, rule2)”是一个函数，这个函数的输入是一个整数，输出是二选一的"(True, String)|(False, '')"。
+从语言层面来看，OR(rule1, rule2)是一个High-order Function，因为返回的是一个函数。从语义层面来看，OR(rule1, rule2)是一个函数，这个函数的输入是一个整数，输出是二选一的"(True, String)|(False, '')"。
 
 OR(rule1, rule2)是一个构造器，接受两个rule构造出一个新的rule。这里的rule不再是一个对象，而是一个函数。这个函数的输入是一个整数，输出是二选一的"(True, String)|(False, '')"。
 
@@ -387,7 +387,7 @@ def AND3(rule1, rule2, rule3):
     return AND(rule1, AND(rule2, rule3))
 ```
 
-从语言层面来看，“AND(rule1, rule2)”是一个High-order Function，因为返回的是一个函数。从语义层面来看，“AND(rule1, rule2)”是一个函数，这个函数的输入是一个整数，输出是二选一的"(True, String)|(False, '')"。
+从语言层面来看，AND(rule1, rule2)是一个High-order Function，因为返回的是一个函数。从语义层面来看，AND(rule1, rule2)是一个函数，这个函数的输入是一个整数，输出是二选一的"(True, String)|(False, '')"。
 
 AND(rule1, rule2)是一个构造器，接受两个rule构造出一个新的rule。这里的rule不再是一个对象，而是一个函数。这个函数的输入是一个整数，输出是二选一的"(True, String)|(False, '')"。
 
@@ -596,7 +596,7 @@ Specification定义好了，都是纯数据，怎么让它跑起来呢？
 
 这里的解释器和编译器需要我们自己写。不用害怕，不是那么困难。因为这里的解释器和编译器同样是面向特定领域的。
 
-在这次课程里，我们重点讲一下解释器，编译器以后有机会再讲。
+本次课程里，我们重点讲一下解释器，编译器以后有机会再讲。
 
 ## 3.4 Interpreter Implementation
 ### 3.4.1 The Top of the Interpreter
@@ -2627,7 +2627,7 @@ if __name__ == '__main__':
                           desc(spec())) 
 ```
 
-2. 【可选】写一个编译器，将FizzBuzzWhizz的AST核心数据编译为OO实现。
+2. 【可选】写一个编译器，将FizzBuzzWhizz的AST核心数据编译为OO或函数式实现。
 
 # 7 My Homework
 ## 7.1 Rule Describer
@@ -2808,6 +2808,6 @@ test_ruledescriber.py
 ```
 
 ## 7.2 Compiler OO
-写一个编译器，将FizzBuzzWhizz的AST核心数据编译为OO实现。
+写一个编译器，将FizzBuzzWhizz的AST核心数据编译为OO或函数式实现。
 
-可参考代码路径：complete.compiler.oo
+可参考代码路径：complete.compiler.oo 或 complete.compiler.functional
