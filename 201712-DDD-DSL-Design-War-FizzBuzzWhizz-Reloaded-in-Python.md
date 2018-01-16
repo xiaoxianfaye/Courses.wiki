@@ -134,7 +134,7 @@ def spec():
 ### 1.3.2 Functional Implementation - High-order Functions
 在实现层面，用一系列“函数”来实现语义。
 
-代码包路径：functional
+代码路径：functional
 
 #### 1.3.2.1 Functions
 ##### 1.3.2.1.1 Predication Functions
@@ -431,7 +431,7 @@ def spec():
     return OR4(r3, r2, r1, rd)
 ```
 
-如果不看类型，Functional实现方式里的Specification和OO实现方式里的Specification是一样的。
+可以看到，Functional实现方式里的Specification和OO实现方式里的Specification是一样的。
 
 ##### 1.3.2.1.5 Other Functions
 fizzbuzzwhizz.py
@@ -760,7 +760,7 @@ def apply_action(action, n):
 
 * 以"i\_"开头的函数定义要放在MAP定义之前。
 * i\_alwaystrue()函数原来是不带参数的，为了PREDICATION_MAP写起来简单，i\_alwaystrue()函数加了param和n两个参数，这样就跟i\_times()和i\_contains()函数的参数形式一样了。
-* i\_tofizz()、i\_tobuzz()、i\_towhizz()函数原来时不带参数的，为了ACTION_MAP写起来简单，都增加了n这个参数，这样就跟i\_tostr()函数的参数形式一样了。
+* i\_tofizz()、i\_tobuzz()、i\_towhizz()函数原来是不带参数的，为了ACTION_MAP写起来简单，都增加了n这个参数，这样就跟i\_tostr()函数的参数形式一样了。
 
 ### 3.4.3 OR
 test_interpreter.py
@@ -1605,7 +1605,6 @@ fbwparser/test_parser.py
         spec = ORN(r3, r2, r1, rd)
         expected_rule_map['spec'] = spec
         
-        self.maxDiff = None
         self.assertEquals(expected_rule_map, rule_map)
 ```
 
@@ -2109,7 +2108,7 @@ class TestAlwaysTrue(unittest.TestCase):
         self.assertTrue(alwaysTrue.predicate(5))
 ```
 
-compiled.predication.py
+compiled/predication.py
 ```python
 class OOPredication(object):
     def predicate(self, n):
@@ -2164,7 +2163,7 @@ class TestToStr(unittest.TestCase):
 
 ```
 
-compiled.action.py
+compiled/action.py
 ```python
 class OOAction(object):
     def act(self, n):
@@ -2289,7 +2288,7 @@ class TestRule(unittest.TestCase):
         self.assertEquals((True, '1'), s.apply(1))
 ```
 
-compiled.rule.py
+compiled/rule.py
 ```python
 class OORule(object):
     def apply(self, n):
@@ -2604,8 +2603,8 @@ if __name__ == '__main__':
 * 领域的计算模型和通用语言的计算模型之间存在鸿沟，可以用解释器或者编译器来填补。
 * 解释器和编译器听起来很复杂，其实思想很简单，而且我们没有必要实现一个工业级别的、非常全面的解释器和编译器，只要借鉴这个思想实现我们的计算模型就够了。
 
-**Common Languages(Java/C) UML**对应Java通用语言。  
-**Common Languages(Java/C) UM**对应Java通用语言提供的计算模型(通用计算机器)。
+**Common Languages(Java/C) UML**对应Java/C/Python通用语言。  
+**Common Languages(Java/C) UM**对应Java/C/Python通用语言提供的计算模型(通用计算机器)。
 
 # 6 Homework
 1. 【必选】写一个解释器，把FizzBuzzWhizz中的整个Rule的关系树打印出来，测试用例之一如下：
@@ -2628,9 +2627,7 @@ if __name__ == '__main__':
                           desc(spec())) 
 ```
 
-2. 【可选】用函数式编程实现FizzBuzzWhizz。
-
-3. 【可选】写一个编译器，将FizzBuzzWhizz的AST核心数据编译为OO实现。
+2. 【可选】写一个编译器，将FizzBuzzWhizz的AST核心数据编译为OO实现。
 
 # 7 My Homework
 ## 7.1 Rule Describer
@@ -2810,12 +2807,7 @@ test_ruledescriber.py
                           desc(spec()))  
 ```
 
-## 7.2 Functional
-用函数式编程实现FizzBuzzWhizz。
-
-可参考代码路径：functional
-
-## 7.3 Compiler OO
+## 7.2 Compiler OO
 写一个编译器，将FizzBuzzWhizz的AST核心数据编译为OO实现。
 
 可参考代码路径：complete.compiler.oo
