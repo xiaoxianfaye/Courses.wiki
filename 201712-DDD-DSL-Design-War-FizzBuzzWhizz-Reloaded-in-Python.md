@@ -431,7 +431,7 @@ def spec():
     return OR4(r3, r2, r1, rd)
 ```
 
-可以看到，Functional实现方式里的Specification和OO实现方式里的Specification是一样的。
+可以看到，Functional实现方式里的Specification和OO实现方式里的Specification几乎是一样的。
 
 ##### 1.3.2.1.5 Other Functions
 fizzbuzzwhizz.py
