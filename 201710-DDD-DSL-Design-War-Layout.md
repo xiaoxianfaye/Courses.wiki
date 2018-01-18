@@ -328,13 +328,21 @@ LayoutTool类新增textField()静态工具方法。
 ```java
 package fayelab.ddd.layout.original.component;
 
-public class Button implements Component
+public class TextField implements Component
 {
-    private JButton btn = new JButton();
-    
-    public Component title(String text)
+    private JTextField textField = new JTextField();
+
+    @Override
+    public Component at(int x, int y, int width, int height)
     {
-        btn.setText(text);
+        textField.setBounds(x, y, width, height);
+        return this;
+    }
+
+    @Override
+    public Component in(Container container)
+    {
+        container.add(textField);
         return this;
     }
 }
