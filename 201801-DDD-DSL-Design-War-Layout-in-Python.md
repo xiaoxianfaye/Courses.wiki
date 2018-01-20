@@ -201,7 +201,7 @@ if __name__ == '__main__':
     LayoutTest()
 ```
 
-运行起来，如下图所示：  
+运行结果如下：  
 ![python impl layout test framework](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_test_framework.jpg)
 
 ### 7.1.4 Fluent Interface
@@ -635,7 +635,7 @@ layout_test.py
         self.test_beside_above()
 ```
 
-运行起来，如下图所示：  
+运行结果如下：  
 ![python impl layout beside above](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_beside_above.jpg)
 
 ### 7.2.6 Empty
@@ -1190,7 +1190,7 @@ class LabelCmp(BaseCmp):
         self.cmp = Label(text=text)
 ```
 
-运行起来，如下图所示：  
+运行结果如下：  
 ![python impl global param](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_global_param.jpg)
 
 ## 12.2 Functional
@@ -1223,9 +1223,6 @@ def main():
 if __name__ == '__main__':
     main()
 ```
-
-运行起来，如下图所示：  
-![python impl layout test framework](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_test_framework.jpg)
 
 ### 12.2.2 Language of Geometric Positions
 #### 12.2.2.1 Component
@@ -1261,9 +1258,6 @@ def button(text):
         return IN
     return AT
 ```
-
-运行结果如下：  
-![python impl layout component](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_component.jpg)
 
 #### 12.2.2.2 beside
 先实现entry。
@@ -1376,9 +1370,6 @@ def tests(container):
     test_beside(container)
 ```
 
-运行结果如下：  
-![python impl layout beside](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_beside.jpg)
-
 #### 12.2.2.3 above
 我们用TDD实现above的业务逻辑，即上下两个Component各自对应的布局空间Rectangle是否正确。既然是测试环境，肯定不用真实的控件，componentstub函数用来打桩，简单保存两个Component的rectangle参数和container引用。另外，为了更好地验证逻辑，rectangle左上角的坐标没有从(0, 0)开始。
 
@@ -1433,9 +1424,6 @@ def tests(container):
     # test_beside(container)
     test_above(container)
 ```
-
-运行结果如下：  
-![python impl layout above](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_above.jpg)
 
 #### 12.2.2.4 Refactoring
 观察test_layout.py，test_beside()和test_above()两个测试方法有重复代码，比如componentstub()方法和构造container的代码。
@@ -1494,9 +1482,6 @@ def tests(container):
     test_beside_above(container)
 ```
 
-运行起来，如下图所示：  
-![python impl layout beside above](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_beside_above.jpg)
-
 #### 12.2.2.6 Empty
 layout_test.py
 ```python
@@ -1522,9 +1507,6 @@ def empty():
     return AT
 ```
 
-运行结果如下：  
-![python impl layout empty](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_empty.jpg)
-
 ### 12.2.3 Language of Layout Style
 #### 12.2.3.1 Horizontal Center
 layout_test.py
@@ -1548,9 +1530,6 @@ def hcenter(cmp, ratio):
     return beside(empty(), beside(cmp, empty(), (1.0 - 2.0 * ratio) / (1.0 - ratio)), ratio)
 ```
 
-运行结果如下：  
-![python impl layout style hcenter](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_style_hcenter.jpg)
-
 #### 12.2.3.2 Vertical Center
 layout_test.py
 ```python
@@ -1573,9 +1552,6 @@ layout.py
 def vcenter(cmp, ratio):
     return above(empty(), above(cmp, empty(), (1.0 - 2.0 * ratio) / (1.0 - ratio)), ratio)
 ```
-
-运行结果如下：  
-![python impl layout style vcenter](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_style_vcenter.jpg)
 
 可以看到hcenter()和vcenter()之间除了beside、above不一样，其他代码都一样，用函数式编程范式重构去重。
 
@@ -1615,9 +1591,6 @@ def center(cmp, hratio, vratio):
     return vcenter(hcenter(cmp, hratio), vratio)
 ```
 
-运行结果如下：  
-![python impl layout style center](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_style_center.jpg)
-
 #### 12.2.3.4 Horizontal Sequence
 layout_test.py
 ```python
@@ -1645,9 +1618,6 @@ def hseq(cmps):
 
     return beside(cmps[0], hseq(cmps[1:]), 1.0 / len(cmps))
 ```
-
-运行结果如下：  
-![python impl layout style hseq](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_style_hseq.jpg)
 
 #### 12.2.3.5 Vertical Sequence
 layout_test.py
@@ -1677,9 +1647,6 @@ def vseq(cmps):
 
     return above(cmps[0], vseq(cmps[1:]), 1.0 / len(cmps))
 ```
-
-运行结果如下：  
-![python impl layout style vseq](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_style_vseq.jpg)
 
 可以看到hseq()和vseq()之间除了beside、above不一样，其他代码都一样，用函数式编程范式重构去重。
 
@@ -1733,9 +1700,6 @@ def _padding(cmps, total):
     return copiedcmps + [empty() for idx in range(0, total - len(cmps))]
 ```
 
-运行结果如下：  
-![python impl layout style block](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_style_block.jpg)
-
 #### 12.2.3.7 Block With Margin
 layout_test.py
 ```python
@@ -1764,9 +1728,6 @@ layout.py
 def blockm(cmps, rownum, colnum, hratio, vratio):
     return block([center(cmp, hratio, vratio) for cmp in cmps], rownum, colnum)
 ```
-
-运行结果如下：  
-![python impl layout style blockwithmargin](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_style_blockwithmargin.jpg)
 
 ### 12.2.4 Mini-calculator
 ![python impl minicalc](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_minicalc.jpg)
@@ -1801,11 +1762,7 @@ def tests(container):
     test_minicalc(container)
 ```
 
-如果我们现在希望将所有数字以及操作按钮按照横向和纵向各2%进行留白，如下图所示：
-
-![python impl minicalc margin](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_minicalc_margin.jpg)
-
-我们所要做的仅仅是一行的改动，就是把block()换成blockm()。
+如果我们现在希望将所有数字以及操作按钮按照横向和纵向各2%进行留白，我们所要做的仅仅是一行的改动，就是把block()换成blockm()。
 
 layout_test.py
 ```python
@@ -1888,6 +1845,3 @@ def label(text):
         return IN
     return AT
 ```
-
-运行起来，如下图所示：  
-![python impl global param](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_global_param.jpg)
