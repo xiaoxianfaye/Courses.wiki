@@ -1144,7 +1144,7 @@ No shortcuts.
 
 ![python impl layout global param](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_global_param.jpg)
 
-2. 【必选】用函数式编程方式实现Layout。
+2. 【可选】用函数式编程方式实现Layout。
 
 # 12 My Homework
 ## 12.1 Global Parameters
