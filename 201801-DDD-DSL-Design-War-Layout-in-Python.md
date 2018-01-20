@@ -202,7 +202,7 @@ if __name__ == '__main__':
 ```
 
 运行起来，如下图所示：  
-![python impl layout test framework](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_test_framework.jpg.jpg)
+![python impl layout test framework](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_test_framework.jpg)
 
 ### 7.1.4 Fluent Interface
 API的写法采用“Fluent Interface”风格。
@@ -710,6 +710,9 @@ def hcenter(cmp, ratio):
     return beside(empty(), beside(cmp, empty(), (1.0 - 2.0 * ratio) / (1.0 - ratio)), ratio)
 ```
 
+运行结果如下：  
+![python impl layout style hcenter](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_style_hcenter.jpg)
+
 ## 8.2 Vertical Center
 给定一个布局空间和一个布局组件，我们期望该组件能够按照指定的留白比例位于该布局空间的纵向中心地带。我们可以把该布局样式抽象出来，并命名为vcenter。
 
@@ -738,6 +741,9 @@ layout.py
 def vcenter(cmp, ratio):
     return above(empty(), above(cmp, empty(), (1.0 - 2.0 * ratio) / (1.0 - ratio)), ratio)
 ```
+
+运行结果如下：  
+![python impl layout style vcenter](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_style_vcenter.jpg)
 
 可以看到hcenter()和vcenter()之间除了beside、above不一样，其他代码都一样，用函数式编程范式重构去重。
 
@@ -1043,7 +1049,7 @@ layout_test.py
 界面设计者可以直接使用界面布局语言进行界面制作，可以直接针对布局进行编程，所写出来的界面代码就是布局规格说明。界面设计者完全可以摆脱那些呆板、机械又难以定制和扩展的布局管理器，可以轻松的把头脑中的布局创意直接描述出来，逐步形成自己的布局样式库，充分享受这种创造性的工作所带来的乐趣。
 
 ## 10.2 A Sequence of Layers of Language
-![summary layers of language python](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/summary_layers_of_language_python.jpg)
+![python summary layers of language](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_summary_layers_of_language.jpg)
 
 * Python界面开发语言：
     * 位于最底层。
@@ -1136,9 +1142,9 @@ No shortcuts.
 # 11 Homework
 1. 【必选】实现“全局参数配置”功能的外观，如下图所示：
 
-![impl layout global param conf](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_global_param_conf.jpg)
+![python impl layout global param](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_global_param.jpg)
 
-2. 【必选】用函数式编程方式实现layout。
+2. 【必选】用函数式编程方式实现Layout。
 
 # 12 My Homework
 ## 12.1 Global Parameters
@@ -1219,7 +1225,7 @@ if __name__ == '__main__':
 ```
 
 运行起来，如下图所示：  
-![python impl layout test framework](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_test_framework.jpg.jpg)
+![python impl layout test framework](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_test_framework.jpg)
 
 ### 12.2.2 Language of Geometric Positions
 #### 12.2.2.1 Component
@@ -1542,6 +1548,9 @@ def hcenter(cmp, ratio):
     return beside(empty(), beside(cmp, empty(), (1.0 - 2.0 * ratio) / (1.0 - ratio)), ratio)
 ```
 
+运行结果如下：  
+![python impl layout style hcenter](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_style_hcenter.jpg)
+
 #### 12.2.3.2 Vertical Center
 layout_test.py
 ```python
@@ -1564,6 +1573,9 @@ layout.py
 def vcenter(cmp, ratio):
     return above(empty(), above(cmp, empty(), (1.0 - 2.0 * ratio) / (1.0 - ratio)), ratio)
 ```
+
+运行结果如下：  
+![python impl layout style vcenter](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_style_vcenter.jpg)
 
 可以看到hcenter()和vcenter()之间除了beside、above不一样，其他代码都一样，用函数式编程范式重构去重。
 
