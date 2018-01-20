@@ -1185,7 +1185,6 @@ class LabelCmp(BaseCmp):
 ```
 
 运行起来，如下图所示：  
-
 ![python impl global param](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_global_param.jpg)
 
 ## 12.2 Functional
@@ -1877,5 +1876,4 @@ def label(text):
 ```
 
 运行起来，如下图所示：  
-
 ![python impl global param](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_global_param.jpg)
