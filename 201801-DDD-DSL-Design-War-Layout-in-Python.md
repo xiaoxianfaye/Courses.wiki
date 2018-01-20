@@ -152,10 +152,10 @@ beside(empty, button, 0.5).at(0, 0, 300, 60).in(container)
 ## 6.5 Language of Geometric Positions
 界面布局位置描述语言：
 
-* Primitive Components：Empty, Button, TextField ...
-* Combinator Components：beside, above
-* Rectangle：at
-* Container：in
+* Primitive Components: Empty, ButtonCmp, EntryCmp …
+* Combinator Components: beside, above
+* Rectangle：AT
+* Container：IN
 
 # 7 Implementation - Language of Geometric Positions
 **实现**：选择实现技术把逻辑框架的软件模型实现出来。
