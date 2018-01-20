@@ -1756,3 +1756,73 @@ def blockm(cmps, rownum, colnum, hratio, vratio):
 
 运行结果如下：  
 ![python impl layout style blockwithmargin](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_style_blockwithmargin.jpg)
+
+### 12.2.4 Mini-calculator
+![python impl minicalc](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_minicalc.jpg)
+
+layout_test.py
+```python
+def test_minicalc(container):
+    texts = ['0', '1', '2', '+',
+             '3', '4', '5', '-',
+             '6', '7', '8', '*',
+             '9', '=', '%', '/']
+    btns = [button(text) for text in texts]
+
+    above(above(entry(),
+                beside(button('BackSpace'), button('C'), 0.5), 0.5),
+          block(btns, 4, 4), 0.3)(rectangle(0, 0, 600, 400))(container)
+
+def tests(container):
+    # Invoking test cases here
+    # test_component(container)
+    # test_beside(container)
+    # test_above(container)
+    # test_beside_above(container)
+    # test_empty(container)
+    # test_hcenter(container)
+    # test_vcenter(container)
+    # test_center(container)
+    # test_hseq(container)
+    # test_vseq(container)
+    # test_block(container)
+    # test_blockm(container)
+    test_minicalc(container)
+```
+
+如果我们现在希望将所有数字以及操作按钮按照横向和纵向各2%进行留白，如下图所示：
+
+![python impl minicalc margin](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_minicalc_margin.jpg)
+
+我们所要做的仅仅是一行的改动，就是把block()换成blockm()。
+
+layout_test.py
+```python
+def test_minicalc_margin(container):
+    texts = ['0', '1', '2', '+',
+             '3', '4', '5', '-',
+             '6', '7', '8', '*',
+             '9', '=', '%', '/']
+    btns = [button(text) for text in texts]
+
+    above(above(entry(),
+                beside(button('BackSpace'), button('C'), 0.5), 0.5),
+          blockm(btns, 4, 4, 0.02, 0.02), 0.3)(rectangle(0, 0, 600, 400))(container)
+
+def tests(container):
+    # Invoking test cases here
+    # test_component(container)
+    # test_beside(container)
+    # test_above(container)
+    # test_beside_above(container)
+    # test_empty(container)
+    # test_hcenter(container)
+    # test_vcenter(container)
+    # test_center(container)
+    # test_hseq(container)
+    # test_vseq(container)
+    # test_block(container)
+    # test_blockm(container)
+    # test_minicalc(container)
+    test_minicalc_margin(container)
+```
