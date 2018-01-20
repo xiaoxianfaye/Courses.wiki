@@ -75,7 +75,7 @@ Component是一种基本的布局元素，可以对Component进行平移和伸�
 
 也就是说，只要给定了一个Rectangle和一个Container，一个Component就可以在界面上指定的布局位置呈现出来。
 
-![design rectangle](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_rectangle.jpg)
+![design rectangle](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_design_rectangle.jpg)
 
 例如，给定一个Rectangle(0, 0, 200, 60)和一个Container，将一个Button摆放到Rectangle中，描述如下：
 ```
@@ -1275,7 +1275,7 @@ def test_beside(container):
 
 def tests(container):
     # Invoking test cases here
-    test_component(container)
+    # test_component(container)
     test_beside(container)
 ```
 
@@ -1874,6 +1874,8 @@ def tests(container):
 
 layout.py
 ```python
+from Tkinter import Button, Entry, Label
+
 def label(text):
     def AT(_rectangle):
         def IN(_container):
