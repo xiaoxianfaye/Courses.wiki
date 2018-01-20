@@ -1826,3 +1826,56 @@ def tests(container):
     # test_minicalc(container)
     test_minicalc_margin(container)
 ```
+
+### 12.2.5 Global Parameters
+代码路径：globalparam.functional
+
+layout_test.py
+```python
+def test_globalparam(container):
+    param1 = center(beside(label('Parameter 1'), beside(empty(), entry(), 0.1), 0.3), 0.05, 0.3)
+    param2 = center(beside(label('Parameter 2'), beside(empty(), entry(), 0.1), 0.3), 0.05, 0.3)
+    param3 = center(beside(label('Parameter 3'), beside(empty(), entry(), 0.1), 0.3), 0.05, 0.3)
+    params = vseq([param1, param2, param3])
+
+    btns = beside(empty(), center(beside(button('Set'), beside(empty(), button('Close'), 0.1), 0.5), 0.06, 0.2), 0.2)
+
+    above(params, btns, 0.8)(rectangle(0, 0, 600, 400))(container)
+
+def tests(container):
+    # Invoking test cases here
+    # test_component(container)
+    # test_beside(container)
+    # test_above(container)
+    # test_beside_above(container)
+    # test_empty(container)
+    # test_hcenter(container)
+    # test_vcenter(container)
+    # test_center(container)
+    # test_hseq(container)
+    # test_vseq(container)
+    # test_block(container)
+    # test_blockm(container)
+    # test_minicalc(container)
+    # test_minicalc_margin(container)
+    test_globalparam(container)
+```
+
+layout.py
+```python
+def label(text):
+    def AT(_rectangle):
+        def IN(_container):
+            cmp = Label(_container, text=text)
+            _container.create_window(int(_rectangle['left'] + _rectangle['width'] * 0.5),
+                                     int(_rectangle['top'] + _rectangle['height'] * 0.5),
+                                     width = _rectangle['width'],
+                                     height = _rectangle['height'],
+                                     window = cmp)
+        return IN
+    return AT
+```
+
+运行起来，如下图所示：  
+
+![python impl global param](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_global_param.jpg)
