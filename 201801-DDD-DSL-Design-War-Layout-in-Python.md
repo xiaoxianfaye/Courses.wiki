@@ -75,7 +75,7 @@ Component是一种基本的布局元素，可以对Component进行平移和伸�
 
 也就是说，只要给定了一个Rectangle和一个Container，一个Component就可以在界面上指定的布局位置呈现出来。
 
-![design rectangle](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_design_rectangle.jpg)
+![design rectangle](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_rectangle.jpg)
 
 例如，给定一个Rectangle(0, 0, 200, 60)和一个Container，将一个Button摆放到Rectangle中，描述如下：
 ```
@@ -209,7 +209,7 @@ API的写法采用“Fluent Interface”风格。
 
 “Fluent Interface”是由《Domain Driven Design》的作者Eric Evans提出的概念。
 
-在这种风格中，为了能够将调用形成一个句子，每个调用在结束时都返回了this/self。另外，在给方法起名时也有不同的考虑，不只是关注该方法的职责和功能，而且更关注该方法名在整个句子的上下文中是否通顺、是否更富表达力。
+在这种风格中，为了能够将调用形成一个句子，每个调用在结束时都返回了self。另外，在给方法起名时也有不同的考虑，不只是关注该方法的职责和功能，而且更关注该方法名在整个句子的上下文中是否通顺、是否更富表达力。
 
 ### 7.1.5 Steps
 实现步骤：

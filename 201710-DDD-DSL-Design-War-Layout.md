@@ -152,8 +152,8 @@ beside(empty, button, 0.5).at(0, 0, 300, 60).in(container)
 ## 6.5 Language of Geometric Positions
 界面布局位置描述语言：
 
-* Primitive Components：Empty, Button, TextField ...
-* Combinator Components：beside, above
+* Primitive Components: Empty, Button, TextField ...
+* Combinator Components: beside, above
 * Rectangle：at
 * Container：in
 
@@ -161,10 +161,15 @@ beside(empty, button, 0.5).at(0, 0, 300, 60).in(container)
 **实现**：选择实现技术把逻辑框架的软件模型实现出来。
 
 ## 7.1 Overview
-### 7.1.1 Based on Java Swing
+### 7.1.1 OO && Functional
+可以用OO或Functional实现。课堂上用OO实现，Functional实现留作作业。
+
+代码包路径：fayelab.ddd.layout.original.oo
+
+### 7.1.2 Based on Java Swing
 我们基于Java Swing来实现界面布局位置描述语言。以后大家可以根据自己的需要在其它的语言和界面开发工具包上去实现该界面布局语言。
 
-### 7.1.2 About Test
+### 7.1.3 About Test
 关于测试，一部分代码只能通过肉眼观察布局展现来验证，另一部分代码可以通过TDD测试用例验证。
 
 因此，我们要准备一个用于测试的Test Frame。代码详见[TestFrm(Modify Package).java](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Reference/TestFrm(Modify%20Package).java)。需要注意的是：
@@ -175,25 +180,23 @@ beside(empty, button, 0.5).at(0, 0, 300, 60).in(container)
 this.container.setLayout(null);
 ```
 
-运行起来，如下图所示：  
+运行结果如下：  
 ![impl layout test framework](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_test_framework.jpg)
 
-### 7.1.3 Fluent Interface
+### 7.1.4 Fluent Interface
 API的写法采用“Fluent Interface”风格。
 
 “Fluent Interface”是由《Domain Driven Design》的作者Eric Evans提出的概念。
 
 在这种风格中，为了能够将调用形成一个句子，每个调用在结束时都返回了this。另外，在给方法起名时也有不同的考虑，不只是关注该方法的职责和功能，而且更关注该方法名在整个句子的上下文中是否通顺、是否更富表达力。
 
-### 7.1.4 Steps
+### 7.1.5 Steps
 实现步骤：
 
 * Component
 * beside
 * above
 * Empty
-
-代码包路径：fayelab.ddd.layout.original
 
 ## 7.2 Coding
 ### 7.2.1 Component
@@ -227,7 +230,7 @@ TestFrm类增加测试用例。
 
 新增LayoutTool类，并在其中增加button()静态工具方法。
 ```java
-package fayelab.ddd.layout.original;
+package fayelab.ddd.layout.original.oo;
 
 public class LayoutTool
 {
@@ -240,7 +243,7 @@ public class LayoutTool
 
 新增Button类。由于是基于Java Swing来实现界面布局位置描述语言，所以Button类中包括一个JButton的成员变量。为了实现Fluent Interface风格，Button类的所有方法的返回值类型都是Component接口，方法体中返回this，且Button类要实现Component接口。
 ```java
-package fayelab.ddd.layout.original.component;
+package fayelab.ddd.layout.original.oo.component;
 
 public class Button implements Component
 {
@@ -256,11 +259,11 @@ public class Button implements Component
 
 新增Component接口，包括at()和in()两个方法。
 ```java
-package fayelab.ddd.layout.original.component;
+package fayelab.ddd.layout.original.oo.component;
 
 public interface Component
 {
-    Component at(int x, int y, int width, int height);
+    Component at(int left, int top, int width, int height);
 
     Component in(Container container);
 }
@@ -269,9 +272,9 @@ public interface Component
 Button类实现Component接口新增的at()和in()方法。
 ```java
     @Override
-    public Component at(int x, int y, int width, int height)
+    public Component at(int left, int top, int width, int height)
     {
-        btn.setBounds(x, y, width, height);
+        btn.setBounds(left, top, width, height);
         return this;
     }
 
@@ -326,16 +329,16 @@ LayoutTool类新增textField()静态工具方法。
 
 新增TextField类。由于是基于Java Swing来实现界面布局位置描述语言，所以TextField类中包括一个JTextField的成员变量。为了实现Fluent Interface风格，TextField类的所有方法的返回值类型都是Component接口，方法体中返回this，且TextField类要实现Component接口。
 ```java
-package fayelab.ddd.layout.original.component;
+package fayelab.ddd.layout.original.oo.component;
 
 public class TextField implements Component
 {
     private JTextField textField = new JTextField();
 
     @Override
-    public Component at(int x, int y, int width, int height)
+    public Component at(int left, int top, int width, int height)
     {
-        textField.setBounds(x, y, width, height);
+        textField.setBounds(left, top, width, height);
         return this;
     }
 
@@ -352,25 +355,25 @@ public class TextField implements Component
 
 LayoutTool类新增beside()静态工具方法。
 ```java
-    public static Component beside(Component left, Component right, float ratio)
+    public static Component beside(Component leftCmp, Component rightCmp, float ratio)
     {
-        return new Beside(left, right, ratio);
+        return new Beside(leftCmp, rightCmp, ratio);
     }
 ```
 
 新增Beside类，先保证所有代码编译通过。
 ```java
-package fayelab.ddd.layout.original.position;
+package fayelab.ddd.layout.original.oo.position;
 
 public class Beside implements Component
 {
-    public Beside(Component left, Component right, float ratio)
+    public Beside(Component leftCmp, Component rightCmp, float ratio)
     {
         // TODO Auto-generated constructor stub
     }
 
     @Override
-    public Component at(int x, int y, int width, int height)
+    public Component at(int left, int top, int width, int height)
     {
         // TODO Auto-generated method stub
         return null;
@@ -389,30 +392,30 @@ public class Beside implements Component
 
 BesideTest.java
 ```java
-package fayelab.ddd.layout.original.position;
+package fayelab.ddd.layout.original.oo.position;
 
 public class BesideTest extends TestCase
 {
     private static final int TOLERANCE = 1;
     
-    private ComponentStub left;
-    private ComponentStub right;
+    private ComponentStub leftCmp;
+    private ComponentStub rightCmp;
     private Component beside;
     
     @Override
     protected void setUp()
     {
-        this.left = new ComponentStub();
-        this.right = new ComponentStub();
-        this.beside = new Beside(left, right, 0.8f);
+        this.leftCmp = new ComponentStub();
+        this.rightCmp = new ComponentStub();
+        this.beside = new Beside(leftCmp, rightCmp, 0.8f);
     }
     
     public void test_at()
     {
         beside.at(20, 10, 300, 60);
         
-        checkRect(new int[]{20, 10, 240, 60}, left.getRect());
-        checkRect(new int[]{260, 10, 60, 60}, right.getRect());
+        checkRectangle(new int[]{20, 10, 240, 60}, leftCmp.getRectangle());
+        checkRectangle(new int[]{260, 10, 60, 60}, rightCmp.getRectangle());
     }
     
     public void test_in()
@@ -421,11 +424,11 @@ public class BesideTest extends TestCase
         
         beside.in(container);
         
-        assertSame(container, left.getContainer());
-        assertSame(container, right.getContainer());
+        assertSame(container, leftCmp.getContainer());
+        assertSame(container, rightCmp.getContainer());
     }
 
-    private void checkRect(int[] expected, int[] actual)
+    private void checkRectangle(int[] expected, int[] actual)
     {
         assertEquals(expected.length, actual.length);
         
@@ -435,19 +438,19 @@ public class BesideTest extends TestCase
 }
 ```
 
-ComponentStub.java。打桩的方法是简单保存一下component的Rectangle参数和container引用，用于验证beside的at()和in()是否以正确的参数被调用过。
+ComponentStub.java。打桩的方法是简单保存一下Component的rectangle参数和container引用，用于验证beside的at()和in()是否以正确的参数被调用过。
 ```java
-package fayelab.ddd.layout.original.component;
+package fayelab.ddd.layout.original.oo.component;
 
 public class ComponentStub implements Component
 {
-    private int[] rect;
+    private int[] rectangle;
     private Container container;
 
     @Override
-    public Component at(int x, int y, int width, int height)
+    public Component at(int left, int top, int width, int height)
     {
-        this.rect = new int[]{x, y, width, height};
+        this.rectangle = new int[]{left, top, width, height};
         return this;
     }
 
@@ -458,9 +461,9 @@ public class ComponentStub implements Component
         return this;
     }
 
-    public int[] getRect()
+    public int[] getRectangle()
     {
-        return rect;
+        return rectangle;
     }
 
     public Container getContainer()
@@ -541,25 +544,25 @@ TestFrm类增加测试用例。
 
 LayoutTool类新增above()静态工具方法。
 ```java
-    public static Component above(Component up, Component down, float ratio)
+    public static Component above(Component upCmp, Component downCmp, float ratio)
     {
-        return new Above(up, down, ratio);
+        return new Above(upCmp, downCmp, ratio);
     }
 ```
 
 新增Above类，先保证所有代码编译通过。
 ```java
-package fayelab.ddd.layout.original.position;
+package fayelab.ddd.layout.original.oo.position;
 
 public class Above implements Component
 {
-    public Above(Component up, Component down, float ratio)
+    public Above(Component upCmp, Component downCmp, float ratio)
     {
         // TODO Auto-generated constructor stub
     }
 
     @Override
-    public Component at(int x, int y, int width, int height)
+    public Component at(int left, int top, int width, int height)
     {
         // TODO Auto-generated method stub
         return null;
@@ -578,30 +581,30 @@ public class Above implements Component
 
 AboveTest.java
 ```java
-package fayelab.ddd.layout.original.position;
+package fayelab.ddd.layout.original.oo.position;
 
 public class AboveTest extends TestCase
 {
     private static final int TOLERANCE = 1;
     
-    private ComponentStub up;
-    private ComponentStub down;
+    private ComponentStub upCmp;
+    private ComponentStub downCmp;
     private Component above;
     
     @Override
     protected void setUp()
     {
-        this.up = new ComponentStub();
-        this.down = new ComponentStub();
-        this.above = new Above(up, down, 0.5f);
+        this.upCmp = new ComponentStub();
+        this.downCmp = new ComponentStub();
+        this.above = new Above(upCmp, downCmp, 0.5f);
     }
     
     public void test_at()
     {
         above.at(20, 10, 300, 60);
         
-        checkRect(new int[]{20, 10, 300, 30}, up.getRect());
-        checkRect(new int[]{20, 40, 300, 30}, down.getRect());
+        checkRectangle(new int[]{20, 10, 300, 30}, upCmp.getRectangle());
+        checkRectangle(new int[]{20, 40, 300, 30}, downCmp.getRectangle());
     }
     
     public void test_in()
@@ -610,11 +613,11 @@ public class AboveTest extends TestCase
         
         above.in(container);
         
-        assertSame(container, up.getContainer());
-        assertSame(container, down.getContainer());
+        assertSame(container, upCmp.getContainer());
+        assertSame(container, downCmp.getContainer());
     }
 
-    private void checkRect(int[] expected, int[] actual)
+    private void checkRectangle(int[] expected, int[] actual)
     {
         assertEquals(expected.length, actual.length);
         
@@ -626,34 +629,34 @@ public class AboveTest extends TestCase
 
 补充了业务逻辑的Above类。
 ```java
-package fayelab.ddd.layout.original.position;
+package fayelab.ddd.layout.original.oo.position;
 
 public class Above implements Component
 {
-    private Component up;
-    private Component down;
+    private Component upCmp;
+    private Component downCmp;
     private float ratio;
 
-    public Above(Component up, Component down, float ratio)
+    public Above(Component upCmp, Component downCmp, float ratio)
     {
-        this.up = up;
-        this.down = down;
+        this.upCmp = upCmp;
+        this.downCmp = downCmp;
         this.ratio = ratio;
     }
 
     @Override
-    public Component at(int x, int y, int width, int height)
+    public Component at(int left, int top, int width, int height)
     {
-        up.at(x, y, width, (int)(height * ratio));
-        down.at(x, y + (int)(height * ratio), width, (int)(height * (1 - ratio)));
+        upCmp.at(left, top, width, (int)(height * ratio));
+        downCmp.at(left, top + (int)(height * ratio), width, (int)(height * (1 - ratio)));
         return this;
     }
 
     @Override
     public Component in(Container container)
     {
-        up.in(container);
-        down.in(container);
+        upCmp.in(container);
+        downCmp.in(container);
         return this;
     }
 }
@@ -668,16 +671,16 @@ public class Above implements Component
 
 BaseComponent.java
 ```java
-package fayelab.ddd.layout.original.component;
+package fayelab.ddd.layout.original.oo.component;
 
 public class BaseComponent implements Component
 {
     protected java.awt.Component awtComponent;
 
     @Override
-    public Component at(int x, int y, int width, int height)
+    public Component at(int left, int top, int width, int height)
     {
-        awtComponent.setBounds(x, y, width, height);
+        awtComponent.setBounds(left, top, width, height);
         return this;
     }
 
@@ -692,7 +695,7 @@ public class BaseComponent implements Component
 
 重构后的Button类。
 ```java
-package fayelab.ddd.layout.original.component;
+package fayelab.ddd.layout.original.oo.component;
 
 public class Button extends BaseComponent
 {
@@ -711,7 +714,7 @@ public class Button extends BaseComponent
 
 重构后的TextField类。
 ```java
-package fayelab.ddd.layout.original.component;
+package fayelab.ddd.layout.original.oo.component;
 
 public class TextField extends BaseComponent
 {    
@@ -723,17 +726,17 @@ public class TextField extends BaseComponent
 ```
 
 #### 7.2.4.2 Test Code
-观察BesideTest和AboveTest这两个测试类，也有一些重复代码，比如TOLERANCE常量定义、checkRect方法等，因此将重复代码提取到一个TestUtil工具类中。
+观察BesideTest和AboveTest这两个测试类，也有一些重复代码，比如TOLERANCE常量定义、checkRectangle方法等，因此将重复代码提取到一个TestUtil工具类中。
 
 TestUtil.java
 ```java
-package fayelab.ddd.layout.original.position;
+package fayelab.ddd.layout.original.oo.position;
 
 public class TestUtil
 {
     private static final int TOLERANCE = 1;
     
-    static void checkRect(int[] expected, int[] actual)
+    static void checkRectangle(int[] expected, int[] actual)
     {
         assertEquals(expected.length, actual.length);
         
@@ -745,28 +748,28 @@ public class TestUtil
 
 重构后的BesideTest类。
 ```java
-package fayelab.ddd.layout.original.position;
+package fayelab.ddd.layout.original.oo.position;
 
 public class BesideTest extends TestCase
 {
-    private ComponentStub left;
-    private ComponentStub right;
+    private ComponentStub leftCmp;
+    private ComponentStub rightCmp;
     private Component beside;
     
     @Override
     protected void setUp()
     {
-        this.left = new ComponentStub();
-        this.right = new ComponentStub();
-        this.beside = new Beside(left, right, 0.8f);
+        this.leftCmp = new ComponentStub();
+        this.rightCmp = new ComponentStub();
+        this.beside = new Beside(leftCmp, rightCmp, 0.8f);
     }
     
     public void test_at()
     {
         beside.at(20, 10, 300, 60);
         
-        checkRect(new int[]{20, 10, 240, 60}, left.getRect());
-        checkRect(new int[]{260, 10, 60, 60}, right.getRect());
+        checkRectangle(new int[]{20, 10, 240, 60}, leftCmp.getRectangle());
+        checkRectangle(new int[]{260, 10, 60, 60}, rightCmp.getRectangle());
     }
     
     public void test_in()
@@ -775,36 +778,36 @@ public class BesideTest extends TestCase
         
         beside.in(container);
         
-        assertSame(container, left.getContainer());
-        assertSame(container, right.getContainer());
+        assertSame(container, leftCmp.getContainer());
+        assertSame(container, rightCmp.getContainer());
     }
 }
 ```
 
 重构后的AboveTest类。
 ```java
-package fayelab.ddd.layout.original.position;
+package fayelab.ddd.layout.original.oo.position;
 
 public class AboveTest extends TestCase
 {    
-    private ComponentStub up;
-    private ComponentStub down;
+    private ComponentStub upCmp;
+    private ComponentStub downCmp;
     private Component above;
     
     @Override
     protected void setUp()
     {
-        this.up = new ComponentStub();
-        this.down = new ComponentStub();
-        this.above = new Above(up, down, 0.5f);
+        this.upCmp = new ComponentStub();
+        this.downCmp = new ComponentStub();
+        this.above = new Above(upCmp, downCmp, 0.5f);
     }
     
     public void test_at()
     {
         above.at(20, 10, 300, 60);
         
-        checkRect(new int[]{20, 10, 300, 30}, up.getRect());
-        checkRect(new int[]{20, 40, 300, 30}, down.getRect());
+        checkRectangle(new int[]{20, 10, 300, 30}, upCmp.getRectangle());
+        checkRectangle(new int[]{20, 40, 300, 30}, downCmp.getRectangle());
     }
     
     public void test_in()
@@ -813,15 +816,15 @@ public class AboveTest extends TestCase
         
         above.in(container);
         
-        assertSame(container, up.getContainer());
-        assertSame(container, down.getContainer());
+        assertSame(container, upCmp.getContainer());
+        assertSame(container, downCmp.getContainer());
     }
 }
 ```
 
 增加AllTests的Test Suite。
 ```java
-package fayelab.ddd.layout.original.position;
+package fayelab.ddd.layout.original.oo.position;
 
 public class AllTests
 {
@@ -870,7 +873,7 @@ TestFrm类增加测试用例。
     }
 ```
 
-运行起来，如下图所示：  
+运行结果如下：  
 ![impl layout beside above](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_beside_above.jpg)
 
 ### 7.2.6 Empty
@@ -916,12 +919,12 @@ LayoutTool类新增empty()静态工具方法。
 
 新增Empty类，实现Component接口。
 ```java
-package fayelab.ddd.layout.original.component;
+package fayelab.ddd.layout.original.oo.component;
 
 public class Empty implements Component
 {
     @Override
-    public Component at(int x, int y, int width, int height)
+    public Component at(int left, int top, int width, int height)
     {
         return this;
     }
@@ -940,18 +943,18 @@ public class Empty implements Component
 # 8 Implementation - Language of Layout Style
 有了前面的那些基础的布局元素和组合手段后，我们就可以通过组合手段来把一些典型的布局样式抽象出来。
 
-## 8.1 Center
-给定一个布局空间和一个布局组件，我们期望该组件能够按照指定的纵、横留白比例位于该布局空间的中心地带。我们可以把该布局样式抽象出来，并命名为center。
+## 8.1 Horizontal Center
+给定一个布局空间和一个布局组件，我们期望该组件能够按照指定的留白比例位于该布局空间的横向中心地带。我们可以把该布局样式抽象出来，并命名为hCenter。
 
-![design layout style center](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_style_center.jpg)
+![design layout style hcenter](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_style_hcenter.jpg)
 
-我们还可以在更复杂的布局样式中把center当作一个基本语素使用。
+我们还可以在更复杂的布局样式中把hCenter当作一个基本语素使用。
 
 TestFrm类增加测试用例。
 ```java
-    private void test_center()
+    private void test_hCenter()
     {
-        center(button().title("Center"), 0.2f, 0.1f).at(0, 0, 300, 60).in(container);
+        hCenter(button().title("Button"), 0.1f).at(0, 0, 545, 325).in(container);
     }
 
     public static void main(String[] args)
@@ -964,6 +967,117 @@ TestFrm类增加测试用例。
 //        frm.test_above();
 //        frm.test_beside_above();
 //        frm.test_empty();
+        frm.test_hCenter();
+        
+        frm.centerShow();
+    }
+```
+
+LayoutTool类新增hCenter()静态工具方法。
+```java
+    public static Component hCenter(Component cmp, float ratio)
+    {
+        return beside(empty(), beside(cmp, empty(), (1 - 2 * ratio) / (1 - ratio)), ratio);
+    }
+```
+
+运行结果如下：  
+![impl layout style hcenter](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_style_hcenter.jpg)
+
+## 8.2 Vertical Center
+给定一个布局空间和一个布局组件，我们期望该组件能够按照指定的留白比例位于该布局空间的纵向中心地带。我们可以把该布局样式抽象出来，并命名为vCenter。
+
+![design layout style vcenter](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_style_vcenter.jpg)
+
+我们还可以在更复杂的布局样式中把vCenter当作一个基本语素使用。
+
+TestFrm类增加测试用例。
+```java
+    private void test_hCenter()
+    {
+        hCenter(button().title("Button"), 0.1f).at(0, 0, 545, 325).in(container);
+    }
+
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+//        frm.test_beside_above();
+//        frm.test_empty();
+//        frm.test_hCenter();
+        frm.test_vCenter();
+        
+        frm.centerShow();
+    }
+```
+
+LayoutTool类新增vCenter()静态工具方法。
+```java
+    public static Component vCenter(Component cmp, float ratio)
+    {
+        return above(empty(), above(cmp, empty(), (1 - 2 * ratio) / (1 - ratio)), ratio);
+    }
+```
+
+运行结果如下：  
+![impl layout style vcenter](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_style_vcenter.jpg)
+
+可以看到hCenter()和vCenter()之间除了beside、above不一样，其他代码都一样，用函数式编程范式重构去重。
+
+重构后的LayoutTool类。
+```java
+    @FunctionalInterface
+    interface PositionLayout
+    {
+        Component apply(Component cmp1, Component cmp2, float ratio);
+    }
+    
+    public static Component hCenter(Component cmp, float ratio)
+    {
+        return xCenter(LayoutTool::beside, cmp, ratio);
+    }
+    
+    public static Component vCenter(Component cmp, float ratio)
+    {
+        return xCenter(LayoutTool::above, cmp, ratio);
+    }
+    
+    private static Component xCenter(PositionLayout positionLayout, Component cmp, float ratio)
+    {
+        return positionLayout.apply(empty(), positionLayout.apply(cmp, empty(), (1 - 2 * ratio) / (1 - ratio)), ratio);
+    }
+```
+
+## 8.3 Center
+给定一个布局空间和一个布局组件，我们期望该组件能够按照指定的纵、横留白比例位于该布局空间的中心地带。我们可以把该布局样式抽象出来，并命名为center。
+
+![design layout style center](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_style_center.jpg)
+
+我们可以通过hCenter和vCenter组合实现center。我们也可以在更复杂的布局样式中把center当作一个基本语素使用。
+
+TestFrm类增加测试用例。
+```java
+    private void test_center()
+    {
+        center(button().title("Center"), 0.2f, 0.1f).at(0, 0, 545, 325).in(container);
+    }
+
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+//        frm.test_beside_above();
+//        frm.test_empty();
+//        frm.test_hCenter();
+//        frm.test_vCenter();
         frm.test_center();
         
         frm.centerShow();
@@ -974,22 +1088,14 @@ LayoutTool类新增center()静态工具方法。
 ```java
     public static Component center(Component cmp, float hRatio, float vRatio)
     {
-        return beside(empty(), 
-                      beside(above(empty(), 
-                                   above(cmp,
-                                         empty(),
-                                         (1 - 2 * vRatio) / (1 - vRatio)), 
-                                   vRatio),
-                             empty(),
-                             (1 - 2 * hRatio) / (1 - hRatio)), 
-                      hRatio);
+        return vCenter(hCenter(cmp, hRatio), vRatio);
     }
 ```
 
 运行结果如下：  
 ![impl layout style center](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_style_center.jpg)
 
-## 8.2 Horizontal Sequence
+## 8.4 Horizontal Sequence
 给定一个布局空间和一组布局元素，把这组给定的布局元素横向顺序排列。我们可以把该布局样式抽象出来，并命名为hSeq。
 
 ![design layout style hseq](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_style_hseq.jpg)
@@ -1013,6 +1119,8 @@ TestFrm类增加测试用例。
 //        frm.test_above();
 //        frm.test_beside_above();
 //        frm.test_empty();
+//        frm.test_hCenter();
+//        frm.test_vCenter();
 //        frm.test_center();
         frm.test_hSeq();
         
@@ -1036,7 +1144,7 @@ LayoutTool类新增hSeq()静态工具方法。
 运行结果如下：  
 ![impl layout style hseq](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_style_hseq.jpg)
 
-## 8.3 Vertical Sequence
+## 8.5 Vertical Sequence
 我们希望抽象出这样一种布局样式：给定一个布局空间和一组布局元素，把这组给定的布局元素纵向顺序排列。我们可以把该布局样式抽象出来，并命名为vSeq。
 
 ![design layout style vseq](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_style_vseq.jpg)
@@ -1060,6 +1168,8 @@ private void test_vSeq()
 //        frm.test_above();
 //        frm.test_beside_above();
 //        frm.test_empty();
+//        frm.test_hCenter();
+//        frm.test_vCenter();
 //        frm.test_center();
 //        frm.test_hSeq();
         frm.test_vSeq();
@@ -1108,15 +1218,9 @@ LayoutTool类新增vSeq()静态工具方法。
         return positionLayout.apply(cmps[0], 
                 seq(positionLayout, Arrays.copyOfRange(cmps, 1, cmps.length)), 1.0f / cmps.length);
     }
-    
-    @FunctionalInterface
-    interface PositionLayout
-    {
-        Component apply(Component cmp1, Component cmp2, float ratio);
-    }
 ```
 
-## 8.4 Block
+## 8.6 Block
 在center、hSeq、vSeq这些布局样式的基础上，我们还可以定义出更加高阶的样式。比如，给定一个布局元素序列，我们希望它们在给定的布局空间中按照N行、M列排列。我们可以把该布局样式抽象出来，并命名为block。
 
 ![design layout style block](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_style_block.jpg)
@@ -1142,6 +1246,8 @@ TestFrm类增加测试用例。
 //        frm.test_above();
 //        frm.test_beside_above();
 //        frm.test_empty();
+//        frm.test_hCenter();
+//        frm.test_vCenter();
 //        frm.test_center();
 //        frm.test_hSeq();
 //        frm.test_vSeq();
@@ -1184,7 +1290,7 @@ LayoutTool类新增block()静态工具方法。normalize()把一维组件列表�
 运行结果如下：  
 ![impl layout style block](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_style_block.jpg)
 
-## 8.5 Block With Margin
+## 8.7 Block With Margin
 在block布局样式的基础上，希望每个元素都可以指定一些横向和纵向的留白，我们可以把该布局样式抽象出来，并命名为blockWithMargin。
 
 ![design layout style blockwithmargin](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_style_blockwithmargin.jpg)
@@ -1210,6 +1316,8 @@ TestFrm类增加测试用例。
 //        frm.test_above();
 //        frm.test_beside_above();
 //        frm.test_empty();
+//        frm.test_hCenter();
+//        frm.test_vCenter();
 //        frm.test_center();
 //        frm.test_hSeq();
 //        frm.test_vSeq();
@@ -1265,6 +1373,8 @@ TestFrm类增加测试用例。
 //        frm.test_above();
 //        frm.test_beside_above();
 //        frm.test_empty();
+//        frm.test_hCenter();
+//        frm.test_vCenter();
 //        frm.test_center();
 //        frm.test_hSeq();
 //        frm.test_vSeq();
@@ -1306,6 +1416,8 @@ TestFrm类增加测试用例。
 //        frm.test_above();
 //        frm.test_beside_above();
 //        frm.test_empty();
+//        frm.test_hCenter();
+//        frm.test_vCenter();
 //        frm.test_center();
 //        frm.test_hSeq();
 //        frm.test_vSeq();
@@ -1349,14 +1461,14 @@ TestFrm类增加测试用例。
 
 * 界面布局样式描述语言
     * 基于界面布局位置描述语言，构建出用来定义和表达各种布局样式的界面布局样式描述语言。
-    * center, hSeq, vSeq, block, blockWithMargin …
+    * hCenter, vCenter, center, hSeq, vSeq, block, blockWithMargin …
 
 在界面布局语言的设计上，我们没有采用定制的面向对象的设计，而是由一组处于不同层次的语言组成，每个层次都是通过对该层的基本原子进行组合构造而来，每个层次所构造出来的实体，则可以作为上一层语言的基本原子使用。这样，我们就在通用的Java语言之上，逐步构建出了一种专用于表达界面布局的语言。比起传统的对象设计，这种方法具有更高的抽象层次和通用性。
 
 * 程序的健壮性    
 界面布局语言是分层的，这种设计非常有助于构建健壮的程序。这里健壮的含意是指：问题领域中的一个小的更改，所导致的程序更改也应当是相应地小的，呈线性是最好的。
 
-比如，我们在构建迷你计算器时，希望所有数字以及运算符按钮都在横向和纵向留一些空白，这个问题领域中的一个小的更改，所对应的程序更改就是把block更改为blockWithMargine而已。
+比如，我们在构建迷你计算器时，希望所有数字以及运算符按钮都在横向和纵向留一些空白，这个问题领域中的一个小的更改，所对应的程序更改就是把block更改为blockWithMargin而已。
 
 * 程序的隔离性  
 此外，由于分层的存在，我们可以自由地修改不同层次的表达细节而对其他层次不会造成任何影响。也就是说，每一层提供了用于表达系统特征的不同词汇以及不同的更改方式和能力。
@@ -1370,7 +1482,7 @@ TestFrm类增加测试用例。
 
 比如，我们可以这样描述一个Button：
 ```java
-button().title(“button1”).ownby(btn1Controller);
+button().title(“button1”).ownby(btnController);
 ```
 
 关于Button的所有事件处理和操控都在btnController中完成。
@@ -1429,37 +1541,33 @@ Practice, practice and practice …
 No shortcuts. 
 
 # 11 Homework
-实现“全局参数配置”功能的外观，如下图所示：  
-![impl layout global param conf](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_global_param_conf.jpg)
+1. 【必选】实现“全局参数配置”功能的外观，如下图所示：
+
+![impl global param](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_global_param.jpg)
+
+2. 【可选】用函数式编程方式实现Layout。
 
 # 12 My Homework
-代码包路径：fayelab.ddd.layout.globalparamconf
+## 12.1 Global Parameters
+代码包路径：fayelab.ddd.layout.globalparam.oo
 
 TestFrm类增加测试用例。
 ```java
-    private void test_global_param_conf()
+    private void test_global_param()
     {
-        Component param1Cmps = beside(center(label().title("Parameter 1"), 0.2f, 0.1f), 
-                                      center(beside(textField(), empty(), 0.9f), 0.0f, 0.3f), 
-                                      0.4f);
-        Component param2Cmps = beside(center(label().title("Parameter 2"), 0.2f, 0.1f), 
-                                      center(beside(textField(), empty(), 0.9f), 0.0f, 0.3f), 
-                                      0.4f);
-        Component param3Cmps = beside(center(label().title("Parameter 3"), 0.2f, 0.1f), 
-                                      center(beside(textField(), empty(), 0.9f), 0.0f, 0.3f), 
-                                      0.4f);
-        Component centerCmps = vSeq(param1Cmps, param2Cmps, param3Cmps);
-        
-        Component setBtn = beside(empty(), button().title("Set"), 0.1f);
-        Component closeBtn = beside(empty(), button().title("Close"), 0.1f);
-        Component btns = beside(empty(),
-                                beside(center(beside(setBtn, closeBtn, 0.5f), 0.0f, 0.1f),
-                                       empty(),
-                                       0.9f),
-                                0.4f);
-        Component southCmps = above(empty(), btns, 0.3f);
-        
-        above(centerCmps, southCmps, 0.8f).at(0, 0, 545, 320).in(container);        
+        Component param1Cmps = center(beside(label().title("Parameter 1"), 
+                                             beside(empty(), textField(), 0.1f), 0.3f), 0.05f, 0.3f);
+        Component param2Cmps = center(beside(label().title("Parameter 2"), 
+                                             beside(empty(), textField(), 0.1f), 0.3f), 0.05f, 0.3f);
+        Component param3Cmps = center(beside(label().title("Parameter 3"), 
+                                             beside(empty(), textField(), 0.1f), 0.3f), 0.05f, 0.3f);
+        Component paramCmps = vSeq(param1Cmps, param2Cmps, param3Cmps);
+
+        Component btnCmps = beside(empty(), 
+                                   center(beside(button().title("Set"), 
+                                                 beside(empty(), button().title("Close"), 0.1f), 0.5f), 0.06f, 0.2f), 0.2f);
+
+        above(paramCmps, btnCmps, 0.8f).at(0, 0, 545, 320).in(container);
     }
     
     public static void main(String[] args)
@@ -1479,7 +1587,7 @@ TestFrm类增加测试用例。
 //        frm.test_blockWithMargin();
 //        frm.test_minicalc_without_margin();
 //        frm.test_minicalc_with_margin();
-        frm.test_global_param_conf();
+        frm.test_global_param();
         
         frm.centerShow();
     }
@@ -1495,7 +1603,7 @@ LayoutTool类新增label()静态工具方法。
 
 新增Label类。
 ```java
-package fayelab.ddd.layout.globalparamconf.component;
+package fayelab.ddd.layout.globalparam.oo.component;
 
 public class Label extends BaseComponent
 {
@@ -1510,4 +1618,660 @@ public class Label extends BaseComponent
         return this;
     }
 }
+```
+
+运行结果如下：  
+![impl global param](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_global_param.jpg)
+
+## 12.2 Functional (TODO)
+### 12.2.1 About Test
+用于测试布局效果的测试框架代码详见[layout_test(framework_functional).py](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Reference/layout_test(framework_functional).py)。拷贝到开发环境中时，注意修改文件名为layout_test.py。
+
+layout_test.py
+```python
+from Tkinter import Tk, Canvas
+
+# Definiting Test cases here
+
+
+def tests(container):
+    # Invoking test cases here
+    pass
+
+def main():
+    root = Tk()
+    root.title('Layout Test')
+
+    container = Canvas(root, width=600, height=400)
+    container.create_rectangle(0, 0, 600, 400, fill='light grey')
+    container.pack()
+
+    tests(container)
+
+    root.mainloop()
+
+if __name__ == '__main__':
+    main()
+```
+
+### 12.2.2 Language of Geometric Positions
+#### 12.2.2.1 Component
+layout_test.py
+```python
+from layout import *
+
+# Definiting Test cases here
+def test_component(container):
+    button('Button')(rectangle(0, 0, 200, 60))(container)
+
+def tests(container):
+    # Invoking test cases here
+    test_component(container)
+```
+
+layout.py
+```python
+from Tkinter import Button
+
+def rectangle(left, top, width, height):
+    return {'left':left, 'top':top, 'width':width, 'height':height}
+
+def button(text):
+    def AT(_rectangle):
+        def IN(_container):
+            cmp = Button(_container, text=text)
+            _container.create_window(int(_rectangle['left'] + _rectangle['width'] * 0.5),
+                                     int(_rectangle['top'] + _rectangle['height'] * 0.5),
+                                     width = _rectangle['width'],
+                                     height = _rectangle['height'],
+                                     window = cmp)
+        return IN
+    return AT
+```
+
+#### 12.2.2.2 beside
+先实现entry。
+
+layout_test.py
+```python
+def test_beside(container):
+    beside(entry(), button('Btn'), 0.8)(rectangle(0, 0, 300, 60))(container)
+
+def tests(container):
+    # Invoking test cases here
+    # test_component(container)
+    test_beside(container)
+```
+
+layout.py
+```python
+from Tkinter import Button, Entry
+
+def entry():
+    def AT(_rectangle):
+        def IN(_container):
+            cmp = Entry(_container)
+            _container.create_window(int(_rectangle['left'] + _rectangle['width'] * 0.5),
+                                     int(_rectangle['top'] + _rectangle['height'] * 0.5),
+                                     width = _rectangle['width'],
+                                     height = _rectangle['height'],
+                                     window = cmp)
+        return IN
+    return AT
+```
+
+再来实现beside。
+
+我们用TDD实现beside的业务逻辑，即左右两个Component各自对应的布局空间Rectangle是否正确。既然是测试环境，肯定不用真实的控件，componentstub函数用来打桩，简单保存两个Component的rectangle参数和container引用。另外，为了更好地验证逻辑，rectangle左上角的坐标没有从(0, 0)开始。
+
+test_all.py
+```python
+import unittest
+
+from tests.test_layout import TestLayout
+
+if '__name__' == '__main__':
+    unittest.main()
+```
+
+tests/test_layout.py
+```python
+import unittest
+
+from layout import *
+
+from Tkinter import Tk, Canvas
+
+TOLERANCE = 1
+
+class TestLayout(unittest.TestCase):
+    def test_beside(self):
+        rectangles = []
+        containers = []
+
+        def componentstub():
+            def AT(_rectangle):
+                def IN(_container):
+                    rectangles.append(_rectangle)
+                    containers.append(_container)
+                return IN
+            return AT
+
+        leftcmp = componentstub()
+        rightcmp = componentstub()
+        container = Canvas(Tk())
+
+        beside(leftcmp, rightcmp, 0.8)(rectangle(20, 10, 300, 60))(container)
+
+        self._check_rectangle(rectangle(20, 10, 240, 60), rectangles[0])
+        self._check_rectangle(rectangle(260, 10, 60, 60), rectangles[1])
+
+        self.assertTrue(container == containers[0])
+        self.assertTrue(container == containers[1])
+
+    def _check_rectangle(self, expected, actual):
+        self.assertEquals(len(expected), len(actual))
+        for (k, v) in actual.items():
+            self.assertTrue(k in expected.keys())
+            self.assertAlmostEquals(expected[k], v, delta=TOLERANCE)
+```
+
+layout.py
+```python
+def beside(leftcmp, rightcmp, ratio):
+    def AT(_rectangle):
+        def IN(_container):
+            leftcmp(rectangle(_rectangle['left'], _rectangle['top'],
+                              int(_rectangle['width'] * ratio), _rectangle['height']))(_container)
+            rightcmp(rectangle(_rectangle['left'] + int(_rectangle['width'] * ratio), _rectangle['top'],
+                               int(_rectangle['width'] * (1 - ratio)), _rectangle['height']))(_container)
+        return IN
+    return AT
+```
+
+layout_test.py
+```python
+def test_beside(container):
+    beside(entry(), button('Btn'), 0.8)(rectangle(0, 0, 300, 60))(container)
+
+def tests(container):
+    # Invoking test cases here
+    # test_component(container)
+    test_beside(container)
+```
+
+#### 12.2.2.3 above
+我们用TDD实现above的业务逻辑，即上下两个Component各自对应的布局空间Rectangle是否正确。既然是测试环境，肯定不用真实的控件，componentstub函数用来打桩，简单保存两个Component的rectangle参数和container引用。另外，为了更好地验证逻辑，rectangle左上角的坐标没有从(0, 0)开始。
+
+tests/test_layout.py
+```python
+    def test_above(self):
+        rectangles = []
+        containers = []
+
+        def componentstub():
+            def AT(_rectangle):
+                def IN(_container):
+                    rectangles.append(_rectangle)
+                    containers.append(_container)
+                return IN
+            return AT
+
+        upcmp = componentstub()
+        downcmp = componentstub()
+        container = Canvas(Tk())
+
+        above(upcmp, downcmp, 0.5)(rectangle(20, 10, 300, 60))(container)
+
+        self._check_rectangle(rectangle(20, 10, 300, 30), rectangles[0])
+        self._check_rectangle(rectangle(20, 40, 300, 30), rectangles[1])
+
+        self.assertTrue(container == containers[0])
+        self.assertTrue(container == containers[1])
+```
+
+layout.py
+```python
+def above(upcmp, downcmp, ratio):
+    def AT(_rectangle):
+        def IN(_container):
+            upcmp(rectangle(_rectangle['left'], _rectangle['top'],
+                            _rectangle['width'], int(_rectangle['height'] * ratio)))(_container)
+            downcmp(rectangle(_rectangle['left'], _rectangle['top'] + int(_rectangle['height'] * ratio),
+                              _rectangle['width'], int(_rectangle['height'] * (1 - ratio))))(_container)
+        return IN
+    return AT
+```
+
+layout_test.py
+```python
+def test_above(container):
+    above(entry(), button('Button'), 0.5)(rectangle(0, 0, 300, 60))(container)
+
+def tests(container):
+    # Invoking test cases here
+    # test_component(container)
+    # test_beside(container)
+    test_above(container)
+```
+
+#### 12.2.2.4 Refactoring
+观察test_layout.py，test_beside()和test_above()两个测试方法有重复代码，比如componentstub()方法和构造container的代码。
+
+test_layout.py
+```python
+    def setUp(self):
+        self.rectangles = []
+        self.containers = []
+        self.container = Canvas(Tk())
+
+    def test_beside(self):
+        leftcmp = self._componentstub()
+        rightcmp = self._componentstub()
+
+        beside(leftcmp, rightcmp, 0.8)(rectangle(20, 10, 300, 60))(self.container)
+
+        self._check_rectangle(rectangle(20, 10, 240, 60), self.rectangles[0])
+        self._check_rectangle(rectangle(260, 10, 60, 60), self.rectangles[1])
+
+        self.assertTrue(self.container == self.containers[0])
+        self.assertTrue(self.container == self.containers[1])
+
+    def test_above(self):
+        upcmp = self._componentstub()
+        downcmp = self._componentstub()
+
+        above(upcmp, downcmp, 0.5)(rectangle(20, 10, 300, 60))(self.container)
+
+        self._check_rectangle(rectangle(20, 10, 300, 30), self.rectangles[0])
+        self._check_rectangle(rectangle(20, 40, 300, 30), self.rectangles[1])
+
+        self.assertTrue(self.container == self.containers[0])
+        self.assertTrue(self.container == self.containers[1])
+
+    def _componentstub(self):
+        def AT(_rectangle):
+            def IN(_container):
+                self.rectangles.append(_rectangle)
+                self.containers.append(_container)
+            return IN
+        return AT
+```
+
+#### 12.2.2.5 The components' world is Closed
+layout_test.py
+```python
+def test_beside_above(container):
+    above(beside(entry(), button('Btn1'), 0.8), button('Btn2'), 0.5)(rectangle(0, 0, 300, 60))(container)
+
+def tests(container):
+    # Invoking test cases here
+    # test_component(container)
+    # test_beside(container)
+    # test_above(container)
+    test_beside_above(container)
+```
+
+#### 12.2.2.6 Empty
+layout_test.py
+```python
+def test_empty(container):
+    beside(empty(), button('Button'), 0.5)(rectangle(0, 0, 300, 60))(container)
+
+def tests(container):
+    # Invoking test cases here
+    # test_component(container)
+    # test_beside(container)
+    # test_above(container)
+    # test_beside_above(container)
+    test_empty(container)
+```
+
+layout.py
+```python
+def empty():
+    def AT(_rectangle):
+        def IN(_container):
+            pass
+        return IN
+    return AT
+```
+
+### 12.2.3 Language of Layout Style
+#### 12.2.3.1 Horizontal Center
+layout_test.py
+```python
+def test_hcenter(container):
+    hcenter(button('Button'), 0.1)(rectangle(0, 0, 600, 400))(container)
+
+def tests(container):
+    # Invoking test cases here
+    # test_component(container)
+    # test_beside(container)
+    # test_above(container)
+    # test_beside_above(container)
+    # test_empty(container)
+    test_hcenter(container)
+```
+
+layout.py
+```python
+def hcenter(cmp, ratio):
+    return beside(empty(), beside(cmp, empty(), (1.0 - 2.0 * ratio) / (1.0 - ratio)), ratio)
+```
+
+#### 12.2.3.2 Vertical Center
+layout_test.py
+```python
+def test_vcenter(container):
+    vcenter(button('Button'), 0.1)(rectangle(0, 0, 600, 400))(container)
+
+def tests(container):
+    # Invoking test cases here
+    # test_component(container)
+    # test_beside(container)
+    # test_above(container)
+    # test_beside_above(container)
+    # test_empty(container)
+    # test_hcenter(container)
+    test_vcenter(container)
+```
+
+layout.py
+```python
+def vcenter(cmp, ratio):
+    return above(empty(), above(cmp, empty(), (1.0 - 2.0 * ratio) / (1.0 - ratio)), ratio)
+```
+
+可以看到hcenter()和vcenter()之间除了beside、above不一样，其他代码都一样，用函数式编程范式重构去重。
+
+layout.py
+```python
+def hcenter(cmp, ratio):
+    return _center(beside, cmp, ratio)
+
+def vcenter(cmp, ratio):
+    return _center(above, cmp, ratio)
+
+def _center(poslayout, cmp, ratio):
+    return poslayout(empty(), poslayout(cmp, empty(), (1.0 - 2.0 * ratio) / (1.0 - ratio)), ratio)
+```
+
+#### 12.2.3.3 Center
+layout_test.py
+```python
+def test_center(container):
+    center(button('Center'), 0.2, 0.1)(rectangle(0, 0, 600, 400))(container)
+
+def tests(container):
+    # Invoking test cases here
+    # test_component(container)
+    # test_beside(container)
+    # test_above(container)
+    # test_beside_above(container)
+    # test_empty(container)
+    # test_hcenter(container)
+    # test_vcenter(container)
+    test_center(container)
+```
+
+layout.py
+```python
+def center(cmp, hratio, vratio):
+    return vcenter(hcenter(cmp, hratio), vratio)
+```
+
+#### 12.2.3.4 Horizontal Sequence
+layout_test.py
+```python
+def test_hseq(container):
+    hseq([button('1'), button('2'), button('3')])(rectangle(0, 0, 300, 60))(container)
+
+def tests(container):
+    # Invoking test cases here
+    # test_component(container)
+    # test_beside(container)
+    # test_above(container)
+    # test_beside_above(container)
+    # test_empty(container)
+    # test_hcenter(container)
+    # test_vcenter(container)
+    # test_center(container)
+    test_hseq(container)
+```
+
+layout.py
+```python
+def hseq(cmps):
+    if len(cmps) == 1:
+        return cmps[0]
+
+    return beside(cmps[0], hseq(cmps[1:]), 1.0 / len(cmps))
+```
+
+#### 12.2.3.5 Vertical Sequence
+layout_test.py
+```python
+def test_vseq(container):
+    vseq([button('1'), button('2'), button('3')])(rectangle(0, 0, 150, 200))(container)
+
+def tests(container):
+    # Invoking test cases here
+    # test_component(container)
+    # test_beside(container)
+    # test_above(container)
+    # test_beside_above(container)
+    # test_empty(container)
+    # test_hcenter(container)
+    # test_vcenter(container)
+    # test_center(container)
+    # test_hseq(container)
+    test_vseq(container)
+```
+
+layout.py
+```python
+def vseq(cmps):
+    if len(cmps) == 1:
+        return cmps[0]
+
+    return above(cmps[0], vseq(cmps[1:]), 1.0 / len(cmps))
+```
+
+可以看到hseq()和vseq()之间除了beside、above不一样，其他代码都一样，用函数式编程范式重构去重。
+
+layout.py
+```python
+def hseq(cmps):
+    return _seq(beside, cmps)
+
+def vseq(cmps):
+    return _seq(above, cmps)
+
+def _seq(poslayout, cmps):
+    if len(cmps) == 1:
+        return cmps[0]
+
+    return poslayout(cmps[0], _seq(poslayout, cmps[1:]), 1.0 / len(cmps))
+```
+
+#### 12.2.3.6 Block
+layout_test.py
+```python
+def test_block(container):
+    cmps = [button(str(i)) for i in range(1, 12)]
+    block(cmps, 4, 3)(rectangle(0, 0, 600, 400))(container)
+
+def tests(container):
+    # Invoking test cases here
+    # test_component(container)
+    # test_beside(container)
+    # test_above(container)
+    # test_beside_above(container)
+    # test_empty(container)
+    # test_hcenter(container)
+    # test_vcenter(container)
+    # test_center(container)
+    # test_hseq(container)
+    # test_vseq(container)
+    test_block(container)
+```
+
+layout.py
+```python
+import copy
+
+def block(cmps, rownum, colnum):
+    paddedcmps = _padding(cmps, rownum * colnum)
+    return vseq([hseq(paddedcmps[idx:idx + colnum]) for idx in range(0, rownum * colnum, colnum)])
+
+def _padding(cmps, total):
+    copiedcmps = copy.copy(cmps)
+    return copiedcmps + [empty() for idx in range(0, total - len(cmps))]
+```
+
+#### 12.2.3.7 Block With Margin
+layout_test.py
+```python
+def test_blockm(container):
+    cmps = [button(str(i)) for i in range(1, 12)]
+    blockm(cmps, 4, 3, 0.1, 0.1)(rectangle(0, 0, 600, 400))(container)
+
+def tests(container):
+    # Invoking test cases here
+    # test_component(container)
+    # test_beside(container)
+    # test_above(container)
+    # test_beside_above(container)
+    # test_empty(container)
+    # test_hcenter(container)
+    # test_vcenter(container)
+    # test_center(container)
+    # test_hseq(container)
+    # test_vseq(container)
+    # test_block(container)
+    test_blockm(container)
+```
+
+layout.py
+```python
+def blockm(cmps, rownum, colnum, hratio, vratio):
+    return block([center(cmp, hratio, vratio) for cmp in cmps], rownum, colnum)
+```
+
+### 12.2.4 Mini-calculator
+![python impl minicalc](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_minicalc.jpg)
+
+layout_test.py
+```python
+def test_minicalc(container):
+    texts = ['0', '1', '2', '+',
+             '3', '4', '5', '-',
+             '6', '7', '8', '*',
+             '9', '=', '%', '/']
+    btns = [button(text) for text in texts]
+
+    above(above(entry(),
+                beside(button('BackSpace'), button('C'), 0.5), 0.5),
+          block(btns, 4, 4), 0.3)(rectangle(0, 0, 600, 400))(container)
+
+def tests(container):
+    # Invoking test cases here
+    # test_component(container)
+    # test_beside(container)
+    # test_above(container)
+    # test_beside_above(container)
+    # test_empty(container)
+    # test_hcenter(container)
+    # test_vcenter(container)
+    # test_center(container)
+    # test_hseq(container)
+    # test_vseq(container)
+    # test_block(container)
+    # test_blockm(container)
+    test_minicalc(container)
+```
+
+如果我们现在希望将所有数字以及操作按钮按照横向和纵向各2%进行留白，我们所要做的仅仅是一行的改动，就是把block()换成blockm()。
+
+layout_test.py
+```python
+def test_minicalc_margin(container):
+    texts = ['0', '1', '2', '+',
+             '3', '4', '5', '-',
+             '6', '7', '8', '*',
+             '9', '=', '%', '/']
+    btns = [button(text) for text in texts]
+
+    above(above(entry(),
+                beside(button('BackSpace'), button('C'), 0.5), 0.5),
+          blockm(btns, 4, 4, 0.02, 0.02), 0.3)(rectangle(0, 0, 600, 400))(container)
+
+def tests(container):
+    # Invoking test cases here
+    # test_component(container)
+    # test_beside(container)
+    # test_above(container)
+    # test_beside_above(container)
+    # test_empty(container)
+    # test_hcenter(container)
+    # test_vcenter(container)
+    # test_center(container)
+    # test_hseq(container)
+    # test_vseq(container)
+    # test_block(container)
+    # test_blockm(container)
+    # test_minicalc(container)
+    test_minicalc_margin(container)
+```
+
+### 12.2.5 Global Parameters
+代码路径：globalparam.functional
+
+layout_test.py
+```python
+def test_globalparam(container):
+    param1 = center(beside(label('Parameter 1'), beside(empty(), entry(), 0.1), 0.3), 0.05, 0.3)
+    param2 = center(beside(label('Parameter 2'), beside(empty(), entry(), 0.1), 0.3), 0.05, 0.3)
+    param3 = center(beside(label('Parameter 3'), beside(empty(), entry(), 0.1), 0.3), 0.05, 0.3)
+    params = vseq([param1, param2, param3])
+
+    btns = beside(empty(), center(beside(button('Set'), beside(empty(), button('Close'), 0.1), 0.5), 0.06, 0.2), 0.2)
+
+    above(params, btns, 0.8)(rectangle(0, 0, 600, 400))(container)
+
+def tests(container):
+    # Invoking test cases here
+    # test_component(container)
+    # test_beside(container)
+    # test_above(container)
+    # test_beside_above(container)
+    # test_empty(container)
+    # test_hcenter(container)
+    # test_vcenter(container)
+    # test_center(container)
+    # test_hseq(container)
+    # test_vseq(container)
+    # test_block(container)
+    # test_blockm(container)
+    # test_minicalc(container)
+    # test_minicalc_margin(container)
+    test_globalparam(container)
+```
+
+layout.py
+```python
+from Tkinter import Button, Entry, Label
+
+def label(text):
+    def AT(_rectangle):
+        def IN(_container):
+            cmp = Label(_container, text=text)
+            _container.create_window(int(_rectangle['left'] + _rectangle['width'] * 0.5),
+                                     int(_rectangle['top'] + _rectangle['height'] * 0.5),
+                                     width = _rectangle['width'],
+                                     height = _rectangle['height'],
+                                     window = cmp)
+        return IN
+    return AT
 ```
