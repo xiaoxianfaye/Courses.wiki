@@ -1580,6 +1580,8 @@ TestFrm类增加测试用例。
 //        frm.test_above();
 //        frm.test_beside_above();
 //        frm.test_empty();
+//        frm.test_hCenter();
+//        frm.test_vCenter();
 //        frm.test_center();
 //        frm.test_hSeq();
 //        frm.test_vSeq();
