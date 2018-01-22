@@ -1197,6 +1197,8 @@ class LabelCmp(BaseCmp):
 ### 12.2.1 About Test
 用于测试布局效果的测试框架代码详见[layout_test(framework_functional).py](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Reference/layout_test(framework_functional).py)。拷贝到开发环境中时，注意修改文件名为layout_test.py。
 
+代码路径：original.functional
+
 layout_test.py
 ```python
 from Tkinter import Tk, Canvas
