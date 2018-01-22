@@ -1361,15 +1361,27 @@ def beside(leftcmp, rightcmp, ratio):
     return AT
 ```
 
-layout_test.py
-```python
-def test_beside(container):
-    beside(entry(), button('Btn'), 0.8)(rectangle(0, 0, 300, 60))(container)
+button()和entry()这两个函数存在重复代码，将重复代码抽取到函数中。
 
-def tests(container):
-    # Invoking test cases here
-    # test_component(container)
-    test_beside(container)
+layout.py
+```python
+def _AT_IN(cmp):
+    def AT(_rectangle):
+        def IN(_container):
+            cmp.master = _container
+            _container.create_window(int(_rectangle['left'] + _rectangle['width'] * 0.5),
+                                     int(_rectangle['top'] + _rectangle['height'] * 0.5),
+                                     width = _rectangle['width'],
+                                     height = _rectangle['height'],
+                                     window = cmp)
+        return IN
+    return AT
+
+def button(text):
+    return _AT_IN(Button(text=text))
+
+def entry():
+    return _AT_IN(Entry())
 ```
 
 #### 12.2.2.3 above
@@ -1836,14 +1848,5 @@ layout.py
 from Tkinter import Button, Entry, Label
 
 def label(text):
-    def AT(_rectangle):
-        def IN(_container):
-            cmp = Label(_container, text=text)
-            _container.create_window(int(_rectangle['left'] + _rectangle['width'] * 0.5),
-                                     int(_rectangle['top'] + _rectangle['height'] * 0.5),
-                                     width = _rectangle['width'],
-                                     height = _rectangle['height'],
-                                     window = cmp)
-        return IN
-    return AT
+    return _AT_IN(Label(text))
 ```
