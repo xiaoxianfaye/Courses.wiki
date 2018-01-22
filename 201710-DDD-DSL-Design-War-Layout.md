@@ -1625,262 +1625,220 @@ public class Label extends BaseComponent
 运行结果如下：  
 ![impl global param](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_global_param.jpg)
 
-## 12.2 Functional (TODO)
+## 12.2 Functional
 ### 12.2.1 About Test
-用于测试布局效果的测试框架代码详见[layout_test(framework_functional).py](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Reference/layout_test(framework_functional).py)。拷贝到开发环境中时，注意修改文件名为layout_test.py。
-
-layout_test.py
-```python
-from Tkinter import Tk, Canvas
-
-# Definiting Test cases here
-
-
-def tests(container):
-    # Invoking test cases here
-    pass
-
-def main():
-    root = Tk()
-    root.title('Layout Test')
-
-    container = Canvas(root, width=600, height=400)
-    container.create_rectangle(0, 0, 600, 400, fill='light grey')
-    container.pack()
-
-    tests(container)
-
-    root.mainloop()
-
-if __name__ == '__main__':
-    main()
-```
+用于测试的Test Frame同OO实现。
 
 ### 12.2.2 Language of Geometric Positions
 #### 12.2.2.1 Component
-layout_test.py
-```python
-from layout import *
+TestFrm.java
+```java
+    private void test_component()
+    {
+        button("Button").apply(rectangle(0, 0, 200, 60)).accept(container);
+    }
 
-# Definiting Test cases here
-def test_component(container):
-    button('Button')(rectangle(0, 0, 200, 60))(container)
-
-def tests(container):
-    # Invoking test cases here
-    test_component(container)
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+        frm.test_component();
+        
+        frm.centerShow();
+    }
 ```
 
-layout.py
-```python
-from Tkinter import Button
-
-def rectangle(left, top, width, height):
-    return {'left':left, 'top':top, 'width':width, 'height':height}
-
-def button(text):
-    def AT(_rectangle):
-        def IN(_container):
-            cmp = Button(_container, text=text)
-            _container.create_window(int(_rectangle['left'] + _rectangle['width'] * 0.5),
-                                     int(_rectangle['top'] + _rectangle['height'] * 0.5),
-                                     width = _rectangle['width'],
-                                     height = _rectangle['height'],
-                                     window = cmp)
-        return IN
-    return AT
+Layout.java
+```java
+public class Layout
+{
+    public static Rectangle rectangle(int left, int top, int width, int height)
+    {
+        return new Rectangle(left, top, width, height);
+    }
+    
+    public static Function<Rectangle, Consumer<Container>> button(String text)
+    {
+        JButton btn = new JButton(text);
+        return rectangle -> {
+            btn.setBounds(rectangle);
+            return container -> container.add(btn);
+        };
+    }
+}
 ```
 
 #### 12.2.2.2 beside
-先实现entry。
+先实现TextField。
 
-layout_test.py
-```python
-def test_beside(container):
-    beside(entry(), button('Btn'), 0.8)(rectangle(0, 0, 300, 60))(container)
+TestFrm.java
+```java
+    private void test_beside()
+    {
+        beside(textField(), button("Btn"), 0.8f).apply(rectangle(0, 0, 300, 60)).accept(container);
+    }
 
-def tests(container):
-    # Invoking test cases here
-    # test_component(container)
-    test_beside(container)
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+        frm.test_beside();
+
+        frm.centerShow();
+    }
 ```
 
-layout.py
-```python
-from Tkinter import Button, Entry
-
-def entry():
-    def AT(_rectangle):
-        def IN(_container):
-            cmp = Entry(_container)
-            _container.create_window(int(_rectangle['left'] + _rectangle['width'] * 0.5),
-                                     int(_rectangle['top'] + _rectangle['height'] * 0.5),
-                                     width = _rectangle['width'],
-                                     height = _rectangle['height'],
-                                     window = cmp)
-        return IN
-    return AT
+Layout.java
+```java
+    public static Function<Rectangle, Consumer<Container>> textField()
+    {
+        JTextField textField = new JTextField();
+        return rectangle -> {
+            textField.setBounds(rectangle);
+            return container -> container.add(textField);
+        };
+    }
 ```
 
 再来实现beside。
 
 我们用TDD实现beside的业务逻辑，即左右两个Component各自对应的布局空间Rectangle是否正确。既然是测试环境，肯定不用真实的控件，componentstub函数用来打桩，简单保存两个Component的rectangle参数和container引用。另外，为了更好地验证逻辑，rectangle左上角的坐标没有从(0, 0)开始。
 
-test_all.py
-```python
-import unittest
+LayoutTest.java
+```java
+package fayelab.ddd.layout.original.functional;
 
-from tests.test_layout import TestLayout
+public class LayoutTest extends TestCase
+{
+    private static final int TOLERANCE = 1;
+    
+    private ArrayList<Rectangle> rectangles;
+    private ArrayList<Container> containers;
 
-if '__name__' == '__main__':
-    unittest.main()
+    protected void setUp()
+    {
+        this.rectangles = new ArrayList<>();
+        this.containers = new ArrayList<>();
+    }
+    
+    public void test_beside()
+    {
+        Function<Rectangle, Consumer<Container>> leftCmp = componentStub();
+        Function<Rectangle, Consumer<Container>> rightCmp = componentStub();
+        Container container = new Container();
+        
+        beside(leftCmp, rightCmp, 0.8f).apply(rectangle(20, 10, 300, 60)).accept(container);
+        
+        checkRectangle(rectangle(20, 10, 240, 60), rectangles.get(0));
+        checkRectangle(rectangle(260, 10, 60, 60), rectangles.get(1));
+        
+        assertSame(container, containers.get(0));
+        assertSame(container, containers.get(1));
+    }
+
+    private Function<Rectangle, Consumer<Container>> componentStub()
+    {
+        return rectangle -> {
+            rectangles.add(rectangle);
+            return container -> containers.add(container);
+        };
+    }
+    
+    private void checkRectangle(Rectangle expected, Rectangle actual)
+    {
+        assertEquals((int)expected.getX(), (int)actual.getX(), TOLERANCE);
+        assertEquals((int)expected.getY(), (int)actual.getY(), TOLERANCE);
+        assertEquals((int)expected.getWidth(), (int)actual.getWidth(), TOLERANCE);
+        assertEquals((int)expected.getHeight(), (int)actual.getHeight(), TOLERANCE);
+    }
+}
 ```
 
-tests/test_layout.py
-```python
-import unittest
-
-from layout import *
-
-from Tkinter import Tk, Canvas
-
-TOLERANCE = 1
-
-class TestLayout(unittest.TestCase):
-    def test_beside(self):
-        rectangles = []
-        containers = []
-
-        def componentstub():
-            def AT(_rectangle):
-                def IN(_container):
-                    rectangles.append(_rectangle)
-                    containers.append(_container)
-                return IN
-            return AT
-
-        leftcmp = componentstub()
-        rightcmp = componentstub()
-        container = Canvas(Tk())
-
-        beside(leftcmp, rightcmp, 0.8)(rectangle(20, 10, 300, 60))(container)
-
-        self._check_rectangle(rectangle(20, 10, 240, 60), rectangles[0])
-        self._check_rectangle(rectangle(260, 10, 60, 60), rectangles[1])
-
-        self.assertTrue(container == containers[0])
-        self.assertTrue(container == containers[1])
-
-    def _check_rectangle(self, expected, actual):
-        self.assertEquals(len(expected), len(actual))
-        for (k, v) in actual.items():
-            self.assertTrue(k in expected.keys())
-            self.assertAlmostEquals(expected[k], v, delta=TOLERANCE)
+Layout.java
+```java
+    public static Function<Rectangle, Consumer<Container>> beside(Function<Rectangle, Consumer<Container>> leftCmp, 
+            Function<Rectangle, Consumer<Container>> rightCmp, float ratio)
+    {
+        return outerRectangle -> container -> {
+            leftCmp.apply(rectangle((int)outerRectangle.getX(), 
+                                    (int)outerRectangle.getY(),
+                                    (int)(outerRectangle.getWidth() * ratio), 
+                                    (int)outerRectangle.getHeight())).accept(container);;
+            rightCmp.apply(rectangle((int)(outerRectangle.getX() + outerRectangle.getWidth() * ratio), 
+                                     (int)outerRectangle.getY(),
+                                     (int)(outerRectangle.getWidth() * (1 - ratio)), 
+                                     (int)outerRectangle.getHeight())).accept(container);
+        };
+    }
 ```
 
-layout.py
-```python
-def beside(leftcmp, rightcmp, ratio):
-    def AT(_rectangle):
-        def IN(_container):
-            leftcmp(rectangle(_rectangle['left'], _rectangle['top'],
-                              int(_rectangle['width'] * ratio), _rectangle['height']))(_container)
-            rightcmp(rectangle(_rectangle['left'] + int(_rectangle['width'] * ratio), _rectangle['top'],
-                               int(_rectangle['width'] * (1 - ratio)), _rectangle['height']))(_container)
-        return IN
-    return AT
-```
+button()和textField()这两个函数存在重复代码，将重复代码抽取到函数中。
 
-layout_test.py
-```python
-def test_beside(container):
-    beside(entry(), button('Btn'), 0.8)(rectangle(0, 0, 300, 60))(container)
-
-def tests(container):
-    # Invoking test cases here
-    # test_component(container)
-    test_beside(container)
-```
-
-button()和entry()这两个函数存在重复代码，将重复代码抽取到函数中。
-
-layout.py
-```python
-def _AT_IN(cmp):
-    def AT(_rectangle):
-        def IN(_container):
-            cmp.master = _container
-            _container.create_window(int(_rectangle['left'] + _rectangle['width'] * 0.5),
-                                     int(_rectangle['top'] + _rectangle['height'] * 0.5),
-                                     width=_rectangle['width'],
-                                     height=_rectangle['height'],
-                                     window=cmp)
-        return IN
-    return AT
-
-def button(text):
-    return _AT_IN(Button(text=text))
-
-def entry():
-    return _AT_IN(Entry())
-```
+TODO
 
 #### 12.2.2.3 above
 我们用TDD实现above的业务逻辑，即上下两个Component各自对应的布局空间Rectangle是否正确。既然是测试环境，肯定不用真实的控件，componentstub函数用来打桩，简单保存两个Component的rectangle参数和container引用。另外，为了更好地验证逻辑，rectangle左上角的坐标没有从(0, 0)开始。
 
-tests/test_layout.py
-```python
-    def test_above(self):
-        rectangles = []
-        containers = []
-
-        def componentstub():
-            def AT(_rectangle):
-                def IN(_container):
-                    rectangles.append(_rectangle)
-                    containers.append(_container)
-                return IN
-            return AT
-
-        upcmp = componentstub()
-        downcmp = componentstub()
-        container = Canvas(Tk())
-
-        above(upcmp, downcmp, 0.5)(rectangle(20, 10, 300, 60))(container)
-
-        self._check_rectangle(rectangle(20, 10, 300, 30), rectangles[0])
-        self._check_rectangle(rectangle(20, 40, 300, 30), rectangles[1])
-
-        self.assertTrue(container == containers[0])
-        self.assertTrue(container == containers[1])
+LayoutTest.java
+```java
+    public void test_above()
+    {
+        Function<Rectangle, Consumer<Container>> upCmp = componentStub();
+        Function<Rectangle, Consumer<Container>> downCmp = componentStub();
+        Container container = new Container();
+        
+        above(upCmp, downCmp, 0.5f).apply(rectangle(20, 10, 300, 60)).accept(container);
+        
+        checkRectangle(rectangle(20, 10, 300, 30), rectangles.get(0));
+        checkRectangle(rectangle(20, 40, 300, 30), rectangles.get(1));
+        
+        assertSame(container, containers.get(0));
+        assertSame(container, containers.get(1));
+    }
 ```
 
-layout.py
-```python
-def above(upcmp, downcmp, ratio):
-    def AT(_rectangle):
-        def IN(_container):
-            upcmp(rectangle(_rectangle['left'], _rectangle['top'],
-                            _rectangle['width'], int(_rectangle['height'] * ratio)))(_container)
-            downcmp(rectangle(_rectangle['left'], _rectangle['top'] + int(_rectangle['height'] * ratio),
-                              _rectangle['width'], int(_rectangle['height'] * (1 - ratio))))(_container)
-        return IN
-    return AT
+Layout.java
+```java
+    public static Function<Rectangle, Consumer<Container>> above(Function<Rectangle, Consumer<Container>> upCmp, 
+            Function<Rectangle, Consumer<Container>> downCmp, float ratio)
+    {
+        return outerRectangle -> container -> {
+            upCmp.apply(rectangle((int)outerRectangle.getX(), 
+                                  (int)outerRectangle.getY(),
+                                  (int)outerRectangle.getWidth(), 
+                                  (int)(outerRectangle.getHeight() * ratio))).accept(container);
+            downCmp.apply(rectangle((int)outerRectangle.getX(), 
+                                    (int)(outerRectangle.getY() + outerRectangle.getHeight() * ratio),
+                                    (int)outerRectangle.getWidth(), 
+                                    (int)(outerRectangle.getHeight() * (1 - ratio)))).accept(container);
+        };
+    }
 ```
 
-layout_test.py
-```python
-def test_above(container):
-    above(entry(), button('Button'), 0.5)(rectangle(0, 0, 300, 60))(container)
+TestFrm.java
+```java
+    private void test_above()
+    {
+        above(textField(), button("Button"), 0.5f).apply(rectangle(0, 0, 300, 60)).accept(container);
+    }
 
-def tests(container):
-    # Invoking test cases here
-    # test_component(container)
-    # test_beside(container)
-    test_above(container)
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+        frm.test_above();
+        
+        frm.centerShow();
+    }
 ```
 
-#### 12.2.2.4 Refactoring
+#### 12.2.2.4 Refactoring (TODO)
 观察test_layout.py，test_beside()和test_above()两个测试方法有重复代码，比如componentstub()方法和构造container的代码。
 
 test_layout.py
