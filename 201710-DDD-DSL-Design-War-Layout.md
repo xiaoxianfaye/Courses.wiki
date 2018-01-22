@@ -1802,6 +1802,29 @@ def tests(container):
     test_beside(container)
 ```
 
+button()和entry()这两个函数存在重复代码，将重复代码抽取到函数中。
+
+layout.py
+```python
+def _AT_IN(cmp):
+    def AT(_rectangle):
+        def IN(_container):
+            cmp.master = _container
+            _container.create_window(int(_rectangle['left'] + _rectangle['width'] * 0.5),
+                                     int(_rectangle['top'] + _rectangle['height'] * 0.5),
+                                     width=_rectangle['width'],
+                                     height=_rectangle['height'],
+                                     window=cmp)
+        return IN
+    return AT
+
+def button(text):
+    return _AT_IN(Button(text=text))
+
+def entry():
+    return _AT_IN(Entry())
+```
+
 #### 12.2.2.3 above
 我们用TDD实现above的业务逻辑，即上下两个Component各自对应的布局空间Rectangle是否正确。既然是测试环境，肯定不用真实的控件，componentstub函数用来打桩，简单保存两个Component的rectangle参数和container引用。另外，为了更好地验证逻辑，rectangle左上角的坐标没有从(0, 0)开始。
 
@@ -2266,14 +2289,5 @@ layout.py
 from Tkinter import Button, Entry, Label
 
 def label(text):
-    def AT(_rectangle):
-        def IN(_container):
-            cmp = Label(_container, text=text)
-            _container.create_window(int(_rectangle['left'] + _rectangle['width'] * 0.5),
-                                     int(_rectangle['top'] + _rectangle['height'] * 0.5),
-                                     width = _rectangle['width'],
-                                     height = _rectangle['height'],
-                                     window = cmp)
-        return IN
-    return AT
+    return _AT_IN(Label(text=text))
 ```
