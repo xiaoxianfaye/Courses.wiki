@@ -1254,9 +1254,9 @@ def button(text):
             cmp = Button(_container, text=text)
             _container.create_window(int(_rectangle['left'] + _rectangle['width'] * 0.5),
                                      int(_rectangle['top'] + _rectangle['height'] * 0.5),
-                                     width = _rectangle['width'],
-                                     height = _rectangle['height'],
-                                     window = cmp)
+                                     width=_rectangle['width'],
+                                     height=_rectangle['height'],
+                                     window=cmp)
         return IN
     return AT
 ```
@@ -1285,9 +1285,9 @@ def entry():
             cmp = Entry(_container)
             _container.create_window(int(_rectangle['left'] + _rectangle['width'] * 0.5),
                                      int(_rectangle['top'] + _rectangle['height'] * 0.5),
-                                     width = _rectangle['width'],
-                                     height = _rectangle['height'],
-                                     window = cmp)
+                                     width=_rectangle['width'],
+                                     height=_rectangle['height'],
+                                     window=cmp)
         return IN
     return AT
 ```
@@ -1371,9 +1371,9 @@ def _AT_IN(cmp):
             cmp.master = _container
             _container.create_window(int(_rectangle['left'] + _rectangle['width'] * 0.5),
                                      int(_rectangle['top'] + _rectangle['height'] * 0.5),
-                                     width = _rectangle['width'],
-                                     height = _rectangle['height'],
-                                     window = cmp)
+                                     width=_rectangle['width'],
+                                     height=_rectangle['height'],
+                                     window=cmp)
         return IN
     return AT
 
