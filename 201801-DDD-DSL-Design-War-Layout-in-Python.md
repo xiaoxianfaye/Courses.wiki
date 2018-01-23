@@ -1848,5 +1848,5 @@ layout.py
 from Tkinter import Button, Entry, Label
 
 def label(text):
-    return _AT_IN(Label(text))
+    return _AT_IN(Label(text=text))
 ```
