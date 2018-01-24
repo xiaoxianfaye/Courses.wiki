@@ -1777,7 +1777,26 @@ Layout.java
 
 button()和textField()这两个函数存在重复代码，将重复代码抽取到函数中。
 
-TODO
+Layout.java
+```java
+    public static Function<Rectangle, Consumer<Container>> button(String text)
+    {
+        return atIn(new JButton(text));
+    }
+    
+    public static Function<Rectangle, Consumer<Container>> textField()
+    {
+        return atIn(new JTextField());
+    }
+    
+    private static Function<Rectangle, Consumer<Container>> atIn(Component cmp)
+    {
+        return rectangle -> {
+            cmp.setBounds(rectangle);
+            return container -> container.add(cmp);
+        };
+    }
+```
 
 #### 12.2.2.3 above
 我们用TDD实现above的业务逻辑，即上下两个Component各自对应的布局空间Rectangle是否正确。既然是测试环境，肯定不用真实的控件，componentStub函数用来打桩，简单保存两个Component的rectangle参数和container引用。另外，为了更好地验证逻辑，rectangle左上角的坐标没有从(0, 0)开始。
