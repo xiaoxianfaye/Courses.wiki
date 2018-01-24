@@ -1297,7 +1297,7 @@ LayoutTool类新增block()静态工具方法。normalize()把一维组件列表�
 
 TestFrm类增加测试用例。
 ```java
-    private void test_blockWithMargin()
+    private void test_blockm()
     {
         Component[] cmps = IntStream.rangeClosed(1, 11)
                                     .mapToObj(i -> button().title(String.valueOf(i)))
@@ -1322,7 +1322,7 @@ TestFrm类增加测试用例。
 //        frm.test_hSeq();
 //        frm.test_vSeq();
 //        frm.test_block();
-        frm.test_blockWithMargin();
+        frm.test_blockm();
         
         frm.centerShow();
     }
@@ -1351,7 +1351,7 @@ LayoutTool类新增blockWithMargin()静态工具方法。
 
 TestFrm类增加测试用例。
 ```java
-    private void test_minicalc_without_margin()
+    private void test_minicalc()
     {
         Component[] operButtons = new Component[] {
                 button().title("0"), button().title("1"), button().title("2"), button().title("+"),
@@ -1379,8 +1379,8 @@ TestFrm类增加测试用例。
 //        frm.test_hSeq();
 //        frm.test_vSeq();
 //        frm.test_block();
-//        frm.test_blockWithMargin();
-        frm.test_minicalc_without_margin();
+//        frm.test_blockm();
+        frm.test_minicalc();
         
         frm.centerShow();
     }
@@ -1394,7 +1394,7 @@ TestFrm类增加测试用例。
 
 TestFrm类增加测试用例。
 ```java
-    private void test_minicalc_with_margin()
+    private void test_minicalc_margin()
     {
         Component[] operButtons = new Component[]{
                 button().title("0"), button().title("1"), button().title("2"), button().title("+"),
@@ -1422,9 +1422,9 @@ TestFrm类增加测试用例。
 //        frm.test_hSeq();
 //        frm.test_vSeq();
 //        frm.test_block();
-//        frm.test_blockWithMargin();
-//        frm.test_minicalc_without_margin();
-        frm.test_minicalc_with_margin();
+//        frm.test_blockm();
+//        frm.test_minicalc();
+        frm.test_minicalc_margin();
         
         frm.centerShow();
     }
@@ -1586,9 +1586,9 @@ TestFrm类增加测试用例。
 //        frm.test_hSeq();
 //        frm.test_vSeq();
 //        frm.test_block();
-//        frm.test_blockWithMargin();
-//        frm.test_minicalc_without_margin();
-//        frm.test_minicalc_with_margin();
+//        frm.test_blockm();
+//        frm.test_minicalc();
+//        frm.test_minicalc_margin();
         frm.test_global_param();
         
         frm.centerShow();
@@ -1717,18 +1717,19 @@ public class LayoutTest extends TestCase
     
     private ArrayList<Rectangle> rectangles;
     private ArrayList<Container> containers;
+    private Container container;
 
     protected void setUp()
     {
         this.rectangles = new ArrayList<>();
         this.containers = new ArrayList<>();
+        this.container = new Container();
     }
     
     public void test_beside()
     {
         Function<Rectangle, Consumer<Container>> leftCmp = componentStub();
         Function<Rectangle, Consumer<Container>> rightCmp = componentStub();
-        Container container = container();
         
         beside(leftCmp, rightCmp, 0.8f).apply(rectangle(20, 10, 300, 60)).accept(container);
         
@@ -1745,11 +1746,6 @@ public class LayoutTest extends TestCase
             rectangles.add(rectangle);
             return container -> containers.add(container);
         };
-    }
-
-    private Container container()
-    {
-        return new Container();
     }
     
     private void checkRectangle(Rectangle expected, Rectangle actual)
@@ -1812,7 +1808,6 @@ LayoutTest.java
     {
         Function<Rectangle, Consumer<Container>> upCmp = componentStub();
         Function<Rectangle, Consumer<Container>> downCmp = componentStub();
-        Container container = container();
         
         above(upCmp, downCmp, 0.5f).apply(rectangle(20, 10, 300, 60)).accept(container);
         
@@ -2038,9 +2033,9 @@ TestFrm.java
 //        frm.test_hSeq();
 //        frm.test_vSeq();
 //        frm.test_block();
-//        frm.test_blockWithMargin();
-//        frm.test_minicalc_without_margin();
-//        frm.test_minicalc_with_margin();
+//        frm.test_blockm();
+//        frm.test_minicalc();
+//        frm.test_minicalc_margin();
         
         frm.centerShow();
     }
@@ -2216,6 +2211,12 @@ Layout.java
                                             mapping(idxAndCmp -> (Function<Rectangle, Consumer<Container>>)idxAndCmp.get(1), toList())))
                         .values();
     }
+
+    private static List<Function<Rectangle, Consumer<Container>>> padding(
+            List<Function<Rectangle, Consumer<Container>>> cmps, int num)
+    {
+        return Stream.concat(cmps.stream(), Collections.nCopies(num, empty()).stream()).collect(toList());
+    }
 ```
 
 #### 12.2.3.7 Block With Margin
@@ -2366,6 +2367,30 @@ TestFrm.java
             String labelText, Function<Rectangle, Consumer<Container>> cmp)
     {
         return center(beside(label(labelText), beside(empty(), cmp, 0.1f), 0.3f), 0.05f, 0.3f);
+    }
+
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+//        frm.test_beside_above();
+//        frm.test_empty();
+//        frm.test_hCenter();
+//        frm.test_vCenter();
+//        frm.test_center();
+//        frm.test_hSeq();
+//        frm.test_vSeq();
+//        frm.test_block();
+//        frm.test_blockm();
+//        frm.test_minicalc();
+//        frm.test_minicalc_margin();
+        frm.test_globalparam();
+        
+        frm.centerShow();
     }
 ```
 
