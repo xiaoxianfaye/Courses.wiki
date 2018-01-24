@@ -1153,14 +1153,15 @@ No shortcuts.
 layout_test.py
 ```python
     def test_globalparam(self):
-        param1 = center(beside(LabelCmp('Parameter 1'), beside(empty(), EntryCmp(), 0.1), 0.3), 0.05, 0.3)
-        param2 = center(beside(LabelCmp('Parameter 2'), beside(empty(), EntryCmp(), 0.1), 0.3), 0.05, 0.3)
-        param3 = center(beside(LabelCmp('Parameter 3'), beside(empty(), EntryCmp(), 0.1), 0.3), 0.05, 0.3)
-        params = vseq([param1, param2, param3])
+        params = vseq([self._param('Parameter 1', entry()),
+                       self._param('Parameter 2', entry()),
+                       self._param('Parameter 3', entry())])
 
         btns = beside(empty(), center(beside(button('Set'), beside(empty(), button('Close'), 0.1), 0.5), 0.06, 0.2), 0.2)
-
         above(params, btns, 0.8).AT(0, 0, 600, 400).IN(self.container)
+
+    def _param(self, labeltext, cmp):
+        return center(beside(LabelCmp(labeltext), beside(empty(), cmp, 0.1), 0.3), 0.05, 0.3)
 
     def tests(self):
         # Invoking test cases here
@@ -1815,14 +1816,12 @@ def tests(container):
 layout_test.py
 ```python
 def test_globalparam(container):
-    param1 = center(beside(label('Parameter 1'), beside(empty(), entry(), 0.1), 0.3), 0.05, 0.3)
-    param2 = center(beside(label('Parameter 2'), beside(empty(), entry(), 0.1), 0.3), 0.05, 0.3)
-    param3 = center(beside(label('Parameter 3'), beside(empty(), entry(), 0.1), 0.3), 0.05, 0.3)
-    params = vseq([param1, param2, param3])
-
+    params = vseq([_param('Parameter 1', entry()), _param('Parameter 2', entry()), _param('Parameter 3', entry())])
     btns = beside(empty(), center(beside(button('Set'), beside(empty(), button('Close'), 0.1), 0.5), 0.06, 0.2), 0.2)
-
     above(params, btns, 0.8)(rectangle(0, 0, 600, 400))(container)
+
+def _param(labeltext, cmp):
+    return center(beside(label(labeltext), beside(empty(), cmp, 0.1), 0.3), 0.05, 0.3)
 
 def tests(container):
     # Invoking test cases here
