@@ -1862,414 +1862,541 @@ TestFrm.java
     }
 ```
 
-#### 12.2.2.4 Refactoring (TODO)
-观察test_layout.py，test_beside()和test_above()两个测试方法有重复代码，比如componentstub()方法和构造container的代码。
+#### 12.2.2.4 The components' world is Closed
+TestFrm.java
+```java
+    private void test_beside_above()
+    {
+        above(beside(textField(), button("Btn1"), 0.8f), 
+              button("Btn2"), 0.5f).apply(rectangle(0, 0, 300, 60)).accept(container);
+    }
 
-test_layout.py
-```python
-    def setUp(self):
-        self.rectangles = []
-        self.containers = []
-        self.container = Canvas(Tk())
-
-    def test_beside(self):
-        leftcmp = self._componentstub()
-        rightcmp = self._componentstub()
-
-        beside(leftcmp, rightcmp, 0.8)(rectangle(20, 10, 300, 60))(self.container)
-
-        self._check_rectangle(rectangle(20, 10, 240, 60), self.rectangles[0])
-        self._check_rectangle(rectangle(260, 10, 60, 60), self.rectangles[1])
-
-        self.assertTrue(self.container == self.containers[0])
-        self.assertTrue(self.container == self.containers[1])
-
-    def test_above(self):
-        upcmp = self._componentstub()
-        downcmp = self._componentstub()
-
-        above(upcmp, downcmp, 0.5)(rectangle(20, 10, 300, 60))(self.container)
-
-        self._check_rectangle(rectangle(20, 10, 300, 30), self.rectangles[0])
-        self._check_rectangle(rectangle(20, 40, 300, 30), self.rectangles[1])
-
-        self.assertTrue(self.container == self.containers[0])
-        self.assertTrue(self.container == self.containers[1])
-
-    def _componentstub(self):
-        def AT(_rectangle):
-            def IN(_container):
-                self.rectangles.append(_rectangle)
-                self.containers.append(_container)
-            return IN
-        return AT
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+        frm.test_beside_above();
+        
+        frm.centerShow();
+    }
 ```
 
-#### 12.2.2.5 The components' world is Closed
-layout_test.py
-```python
-def test_beside_above(container):
-    above(beside(entry(), button('Btn1'), 0.8), button('Btn2'), 0.5)(rectangle(0, 0, 300, 60))(container)
+#### 12.2.2.5 Empty
+TestFrm.java
+```java
+    private void test_empty()
+    {        
+        beside(empty(), button("Button"), 0.5f).apply(rectangle(0, 0, 300, 60)).accept(container);
+    }
 
-def tests(container):
-    # Invoking test cases here
-    # test_component(container)
-    # test_beside(container)
-    # test_above(container)
-    test_beside_above(container)
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+//        frm.test_beside_above();
+        frm.test_empty();
+        
+        frm.centerShow();
+    }
 ```
 
-#### 12.2.2.6 Empty
-layout_test.py
-```python
-def test_empty(container):
-    beside(empty(), button('Button'), 0.5)(rectangle(0, 0, 300, 60))(container)
-
-def tests(container):
-    # Invoking test cases here
-    # test_component(container)
-    # test_beside(container)
-    # test_above(container)
-    # test_beside_above(container)
-    test_empty(container)
-```
-
-layout.py
-```python
-def empty():
-    def AT(_rectangle):
-        def IN(_container):
-            pass
-        return IN
-    return AT
+Layout.java
+```java
+    public static Function<Rectangle, Consumer<Container>> empty()
+    {
+        return outerRectangle -> container -> {};
+    }
 ```
 
 ### 12.2.3 Language of Layout Style
 #### 12.2.3.1 Horizontal Center
-layout_test.py
-```python
-def test_hcenter(container):
-    hcenter(button('Button'), 0.1)(rectangle(0, 0, 600, 400))(container)
+TestFrm.java
+```java
+    private void test_hCenter()
+    {
+        hCenter(button("Button"), 0.1f).apply(rectangle(0, 0, 545, 325)).accept(container);
+    }
 
-def tests(container):
-    # Invoking test cases here
-    # test_component(container)
-    # test_beside(container)
-    # test_above(container)
-    # test_beside_above(container)
-    # test_empty(container)
-    test_hcenter(container)
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+//        frm.test_beside_above();
+//        frm.test_empty();
+        frm.test_hCenter();
+        
+        frm.centerShow();
+    }
 ```
 
-layout.py
-```python
-def hcenter(cmp, ratio):
-    return beside(empty(), beside(cmp, empty(), (1.0 - 2.0 * ratio) / (1.0 - ratio)), ratio)
+Layout.java
+```java
+    public static Function<Rectangle, Consumer<Container>> hCenter(
+            Function<Rectangle, Consumer<Container>> cmp, float ratio)
+    {
+        return beside(empty(), beside(cmp, empty(), (1 - 2 * ratio) / (1 - ratio)), ratio); 
+    }
 ```
 
 #### 12.2.3.2 Vertical Center
-layout_test.py
-```python
-def test_vcenter(container):
-    vcenter(button('Button'), 0.1)(rectangle(0, 0, 600, 400))(container)
+TestFrm.java
+```java
+    private void test_vCenter()
+    {
+        vCenter(button("Button"), 0.1f).apply(rectangle(0, 0, 545, 325)).accept(container);
+    }
 
-def tests(container):
-    # Invoking test cases here
-    # test_component(container)
-    # test_beside(container)
-    # test_above(container)
-    # test_beside_above(container)
-    # test_empty(container)
-    # test_hcenter(container)
-    test_vcenter(container)
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+//        frm.test_beside_above();
+//        frm.test_empty();
+//        frm.test_hCenter();
+        frm.test_vCenter();
+        
+        frm.centerShow();
+    }
 ```
 
-layout.py
-```python
-def vcenter(cmp, ratio):
-    return above(empty(), above(cmp, empty(), (1.0 - 2.0 * ratio) / (1.0 - ratio)), ratio)
+Layout.java
+```java
+    public static Function<Rectangle, Consumer<Container>> vCenter(
+            Function<Rectangle, Consumer<Container>> cmp, float ratio)
+    {
+        return above(empty(), above(cmp, empty(), (1 - 2 * ratio) / (1 - ratio)), ratio); 
+    }
 ```
 
-可以看到hcenter()和vcenter()之间除了beside、above不一样，其他代码都一样，用函数式编程范式重构去重。
+可以看到hCenter()和vCenter()之间除了beside、above不一样，其他代码都一样，用函数式编程范式重构去重。
 
-layout.py
-```python
-def hcenter(cmp, ratio):
-    return _center(beside, cmp, ratio)
-
-def vcenter(cmp, ratio):
-    return _center(above, cmp, ratio)
-
-def _center(poslayout, cmp, ratio):
-    return poslayout(empty(), poslayout(cmp, empty(), (1.0 - 2.0 * ratio) / (1.0 - ratio)), ratio)
+Layout.java
+```java
+    @FunctionalInterface
+    private interface PosLayout
+    {
+        Function<Rectangle, Consumer<Container>> apply(Function<Rectangle, Consumer<Container>> cmp1,
+                Function<Rectangle, Consumer<Container>> cmp2, float ratio);
+    }
+    
+    public static Function<Rectangle, Consumer<Container>> hCenter(
+            Function<Rectangle, Consumer<Container>> cmp, float ratio)
+    {
+        return xCenter(Layout::beside, cmp, ratio); 
+    }
+    
+    public static Function<Rectangle, Consumer<Container>> vCenter(
+            Function<Rectangle, Consumer<Container>> cmp, float ratio)
+    {
+        return xCenter(Layout::above, cmp, ratio); 
+    }
+    
+    private static Function<Rectangle, Consumer<Container>> xCenter(PosLayout posLayout,
+            Function<Rectangle, Consumer<Container>> cmp, float ratio)
+    {
+        return posLayout.apply(empty(), posLayout.apply(cmp, empty(), (1 - 2 * ratio) / (1 - ratio)), ratio);
+    }
 ```
 
 #### 12.2.3.3 Center
-layout_test.py
-```python
-def test_center(container):
-    center(button('Center'), 0.2, 0.1)(rectangle(0, 0, 600, 400))(container)
+TestFrm.java
+```java
+    private void test_center()
+    {
+        center(button("Center"), 0.2f, 0.1f).apply(rectangle(0, 0, 545, 325)).accept(container);
+    }
 
-def tests(container):
-    # Invoking test cases here
-    # test_component(container)
-    # test_beside(container)
-    # test_above(container)
-    # test_beside_above(container)
-    # test_empty(container)
-    # test_hcenter(container)
-    # test_vcenter(container)
-    test_center(container)
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+//        frm.test_beside_above();
+//        frm.test_empty();
+//        frm.test_hCenter();
+//        frm.test_vCenter();
+        frm.test_center();
+//        frm.test_hSeq();
+//        frm.test_vSeq();
+//        frm.test_block();
+//        frm.test_blockWithMargin();
+//        frm.test_minicalc_without_margin();
+//        frm.test_minicalc_with_margin();
+        
+        frm.centerShow();
+    }
 ```
 
-layout.py
-```python
-def center(cmp, hratio, vratio):
-    return vcenter(hcenter(cmp, hratio), vratio)
+Layout.java
+```java
+    public static Function<Rectangle, Consumer<Container>> center(
+            Function<Rectangle, Consumer<Container>> cmp, float hRatio, float vRatio)
+    {
+        return vCenter(hCenter(cmp, hRatio), vRatio);
+    }
 ```
 
 #### 12.2.3.4 Horizontal Sequence
-layout_test.py
-```python
-def test_hseq(container):
-    hseq([button('1'), button('2'), button('3')])(rectangle(0, 0, 300, 60))(container)
+TestFrm.java
+```java
+    private void test_hSeq()
+    {
+        hSeq(asList(button("1"), button("2"), button("3"))).apply(rectangle(0, 0, 300, 60)).accept(container);
+    }
 
-def tests(container):
-    # Invoking test cases here
-    # test_component(container)
-    # test_beside(container)
-    # test_above(container)
-    # test_beside_above(container)
-    # test_empty(container)
-    # test_hcenter(container)
-    # test_vcenter(container)
-    # test_center(container)
-    test_hseq(container)
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+//        frm.test_beside_above();
+//        frm.test_empty();
+//        frm.test_hCenter();
+//        frm.test_vCenter();
+//        frm.test_center();
+        frm.test_hSeq();
+        
+        frm.centerShow();
+    }
 ```
 
-layout.py
-```python
-def hseq(cmps):
-    if len(cmps) == 1:
-        return cmps[0]
-
-    return beside(cmps[0], hseq(cmps[1:]), 1.0 / len(cmps))
+Layout.java
+```java
+    public static Function<Rectangle, Consumer<Container>> hSeq(List<Function<Rectangle, Consumer<Container>>> cmps)
+    {
+        if(cmps.size() == 1)
+        {
+            return cmps.get(0);
+        }
+        
+        return beside(cmps.get(0), hSeq(cmps.subList(1, cmps.size())), 1.0f / cmps.size());
+    }
 ```
 
 #### 12.2.3.5 Vertical Sequence
-layout_test.py
-```python
-def test_vseq(container):
-    vseq([button('1'), button('2'), button('3')])(rectangle(0, 0, 150, 200))(container)
+TestFrm.java
+```java
+    private void test_vSeq()
+    {
+        vSeq(asList(button("1"), button("2"), button("3"))).apply(rectangle(0, 0, 150, 200)).accept(container);
+    }
 
-def tests(container):
-    # Invoking test cases here
-    # test_component(container)
-    # test_beside(container)
-    # test_above(container)
-    # test_beside_above(container)
-    # test_empty(container)
-    # test_hcenter(container)
-    # test_vcenter(container)
-    # test_center(container)
-    # test_hseq(container)
-    test_vseq(container)
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+//        frm.test_beside_above();
+//        frm.test_empty();
+//        frm.test_hCenter();
+//        frm.test_vCenter();
+//        frm.test_center();
+//        frm.test_hSeq();
+        frm.test_vSeq();
+
+        frm.centerShow();
+    }
 ```
 
-layout.py
-```python
-def vseq(cmps):
-    if len(cmps) == 1:
-        return cmps[0]
-
-    return above(cmps[0], vseq(cmps[1:]), 1.0 / len(cmps))
+Layout.java
+```java
+    public static Function<Rectangle, Consumer<Container>> vSeq(List<Function<Rectangle, Consumer<Container>>> cmps)
+    {
+        if(cmps.size() == 1)
+        {
+            return cmps.get(0);
+        }
+        
+        return above(cmps.get(0), vSeq(cmps.subList(1, cmps.size())), 1.0f / cmps.size());
+    }
 ```
 
-可以看到hseq()和vseq()之间除了beside、above不一样，其他代码都一样，用函数式编程范式重构去重。
+可以看到hSeq()和vSeq()之间除了beside、above不一样，其他代码都一样，用函数式编程范式重构去重。
 
-layout.py
-```python
-def hseq(cmps):
-    return _seq(beside, cmps)
-
-def vseq(cmps):
-    return _seq(above, cmps)
-
-def _seq(poslayout, cmps):
-    if len(cmps) == 1:
-        return cmps[0]
-
-    return poslayout(cmps[0], _seq(poslayout, cmps[1:]), 1.0 / len(cmps))
+Layout.java
+```java
+    public static Function<Rectangle, Consumer<Container>> hSeq(List<Function<Rectangle, Consumer<Container>>> cmps)
+    {
+        return seq(Layout::beside, cmps);
+    }
+    
+    public static Function<Rectangle, Consumer<Container>> vSeq(List<Function<Rectangle, Consumer<Container>>> cmps)
+    {
+        return seq(Layout::above, cmps);
+    }
+    
+    private static Function<Rectangle, Consumer<Container>> seq(PosLayout posLayout, 
+            List<Function<Rectangle, Consumer<Container>>> cmps)
+    {
+        if(cmps.size() == 1)
+        {
+            return cmps.get(0);
+        }
+        
+        return posLayout.apply(cmps.get(0), seq(posLayout, cmps.subList(1, cmps.size())), 1.0f / cmps.size());
+    }
 ```
 
 #### 12.2.3.6 Block
-layout_test.py
-```python
-def test_block(container):
-    cmps = [button(str(i)) for i in range(1, 12)]
-    block(cmps, 4, 3)(rectangle(0, 0, 600, 400))(container)
+TestFrm.java
+```java
+    private void test_block()
+    {
+        List<Function<Rectangle, Consumer<Container>>> cmps = 
+                IntStream.rangeClosed(1, 11)
+                         .mapToObj(i -> button(String.valueOf(i)))
+                         .collect(toList());
+                
+        block(cmps, 4, 3).apply(rectangle(0, 0, 545, 325)).accept(container);
+    }
 
-def tests(container):
-    # Invoking test cases here
-    # test_component(container)
-    # test_beside(container)
-    # test_above(container)
-    # test_beside_above(container)
-    # test_empty(container)
-    # test_hcenter(container)
-    # test_vcenter(container)
-    # test_center(container)
-    # test_hseq(container)
-    # test_vseq(container)
-    test_block(container)
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+//        frm.test_beside_above();
+//        frm.test_empty();
+//        frm.test_hCenter();
+//        frm.test_vCenter();
+//        frm.test_center();
+//        frm.test_hSeq();
+//        frm.test_vSeq();
+        frm.test_block();
+        
+        frm.centerShow();
+    }
 ```
 
-layout.py
-```python
-import copy
-
-def block(cmps, rownum, colnum):
-    paddedcmps = _padding(cmps, rownum * colnum)
-    return vseq([hseq(paddedcmps[idx:idx + colnum]) for idx in range(0, rownum * colnum, colnum)])
-
-def _padding(cmps, total):
-    copiedcmps = copy.copy(cmps)
-    return copiedcmps + [empty() for idx in range(0, total - len(cmps))]
+Layout.java
+```java
+    public static Function<Rectangle, Consumer<Container>> block(
+            List<Function<Rectangle, Consumer<Container>>> cmps, int rowNum, int colNum)
+    {
+        return vSeq(normalize(cmps, rowNum, colNum).stream().map(rowCmps -> hSeq(rowCmps)).collect(toList()));
+    }
+    
+    @SuppressWarnings("unchecked")
+    private static Collection<List<Function<Rectangle, Consumer<Container>>>> normalize(
+            List<Function<Rectangle, Consumer<Container>>> cmps, int rowNum, int colNum)
+    {
+        List<Function<Rectangle, Consumer<Container>>> paddedCmps = padding(cmps, rowNum * colNum - cmps.size());
+      
+        return IntStream.range(0, paddedCmps.size())
+                        .mapToObj(idx -> asList(idx, paddedCmps.get(idx)))
+                        .collect(groupingBy(idxAndCmp -> (Integer)idxAndCmp.get(0) / colNum, 
+                                            mapping(idxAndCmp -> (Function<Rectangle, Consumer<Container>>)idxAndCmp.get(1), toList())))
+                        .values();
+    }
 ```
 
 #### 12.2.3.7 Block With Margin
-layout_test.py
-```python
-def test_blockm(container):
-    cmps = [button(str(i)) for i in range(1, 12)]
-    blockm(cmps, 4, 3, 0.1, 0.1)(rectangle(0, 0, 600, 400))(container)
+TestFrm.java
+```java
+    private void test_blockm()
+    {
+        List<Function<Rectangle, Consumer<Container>>> cmps = 
+                IntStream.rangeClosed(1, 11)
+                         .mapToObj(i -> button(String.valueOf(i)))
+                         .collect(toList());
+                
+        blockm(cmps, 4, 3, 0.1f, 0.1f).apply(rectangle(0, 0, 545, 325)).accept(container);
+    }
 
-def tests(container):
-    # Invoking test cases here
-    # test_component(container)
-    # test_beside(container)
-    # test_above(container)
-    # test_beside_above(container)
-    # test_empty(container)
-    # test_hcenter(container)
-    # test_vcenter(container)
-    # test_center(container)
-    # test_hseq(container)
-    # test_vseq(container)
-    # test_block(container)
-    test_blockm(container)
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+//        frm.test_beside_above();
+//        frm.test_empty();
+//        frm.test_hCenter();
+//        frm.test_vCenter();
+//        frm.test_center();
+//        frm.test_hSeq();
+//        frm.test_vSeq();
+//        frm.test_block();
+        frm.test_blockm();
+        
+        frm.centerShow();
+    }
 ```
 
-layout.py
-```python
-def blockm(cmps, rownum, colnum, hratio, vratio):
-    return block([center(cmp, hratio, vratio) for cmp in cmps], rownum, colnum)
+Layout.java
+```java
+    public static Function<Rectangle, Consumer<Container>> blockm(
+            List<Function<Rectangle, Consumer<Container>>> cmps, int rowNum, int colNum, float hRatio, float vRatio)
+    {
+        return block(cmps.stream().map(cmp -> center(cmp, hRatio, vRatio)).collect(toList()), rowNum, colNum);
+    }
 ```
 
 ### 12.2.4 Mini-calculator
-![python impl minicalc](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_minicalc.jpg)
+![design minicalc without margin](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_minicalc_without_margin.jpg)
 
-layout_test.py
-```python
-def test_minicalc(container):
-    texts = ['0', '1', '2', '+',
-             '3', '4', '5', '-',
-             '6', '7', '8', '*',
-             '9', '=', '%', '/']
-    btns = [button(text) for text in texts]
+TestFrm.java
+```java
+    private void test_minicalc()
+    {
+        List<String> texts = asList("0", "1", "2", "+",
+                                    "3", "4", "5", "-",
+                                    "6", "7", "8", "*",
+                                    "9", "=", "%", "/");
+        List<Function<Rectangle, Consumer<Container>>> btns = texts.stream().map(text -> button(text)).collect(toList());
+        
+        above(above(textField(), beside(button("Backspace"), button("C"), 0.5f), 0.5f), 
+              block(btns, 4, 4), 0.3f).apply(rectangle(0, 0, 545, 325)).accept(container);
+    }
 
-    above(above(entry(),
-                beside(button('BackSpace'), button('C'), 0.5), 0.5),
-          block(btns, 4, 4), 0.3)(rectangle(0, 0, 600, 400))(container)
-
-def tests(container):
-    # Invoking test cases here
-    # test_component(container)
-    # test_beside(container)
-    # test_above(container)
-    # test_beside_above(container)
-    # test_empty(container)
-    # test_hcenter(container)
-    # test_vcenter(container)
-    # test_center(container)
-    # test_hseq(container)
-    # test_vseq(container)
-    # test_block(container)
-    # test_blockm(container)
-    test_minicalc(container)
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+//        frm.test_beside_above();
+//        frm.test_empty();
+//        frm.test_hCenter();
+//        frm.test_vCenter();
+//        frm.test_center();
+//        frm.test_hSeq();
+//        frm.test_vSeq();
+//        frm.test_block();
+//        frm.test_blockm();
+        frm.test_minicalc();
+        
+        frm.centerShow();
+    }
 ```
 
 如果我们现在希望将所有数字以及操作按钮按照横向和纵向各2%进行留白，我们所要做的仅仅是一行的改动，就是把block()换成blockm()。
 
-layout_test.py
-```python
-def test_minicalc_margin(container):
-    texts = ['0', '1', '2', '+',
-             '3', '4', '5', '-',
-             '6', '7', '8', '*',
-             '9', '=', '%', '/']
-    btns = [button(text) for text in texts]
+TestFrm.java
+```java
+    private void test_minicalc_margin()
+    {
+        List<String> texts = asList("0", "1", "2", "+",
+                                    "3", "4", "5", "-",
+                                    "6", "7", "8", "*",
+                                    "9", "=", "%", "/");
+        List<Function<Rectangle, Consumer<Container>>> btns = texts.stream().map(text -> button(text)).collect(toList());
+        
+        above(above(textField(), beside(button("Backspace"), button("C"), 0.5f), 0.5f), 
+              blockm(btns, 4, 4, 0.02f, 0.02f), 0.3f).apply(rectangle(0, 0, 545, 325)).accept(container);
+    }
 
-    above(above(entry(),
-                beside(button('BackSpace'), button('C'), 0.5), 0.5),
-          blockm(btns, 4, 4, 0.02, 0.02), 0.3)(rectangle(0, 0, 600, 400))(container)
-
-def tests(container):
-    # Invoking test cases here
-    # test_component(container)
-    # test_beside(container)
-    # test_above(container)
-    # test_beside_above(container)
-    # test_empty(container)
-    # test_hcenter(container)
-    # test_vcenter(container)
-    # test_center(container)
-    # test_hseq(container)
-    # test_vseq(container)
-    # test_block(container)
-    # test_blockm(container)
-    # test_minicalc(container)
-    test_minicalc_margin(container)
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+//        frm.test_beside_above();
+//        frm.test_empty();
+//        frm.test_hCenter();
+//        frm.test_vCenter();
+//        frm.test_center();
+//        frm.test_hSeq();
+//        frm.test_vSeq();
+//        frm.test_block();
+//        frm.test_blockm();
+//        frm.test_minicalc();
+        frm.test_minicalc_margin();
+        
+        frm.centerShow();
+    }
 ```
 
 ### 12.2.5 Global Parameters
 代码路径：globalparam.functional
 
-layout_test.py
-```python
-def test_globalparam(container):
-    param1 = center(beside(label('Parameter 1'), beside(empty(), entry(), 0.1), 0.3), 0.05, 0.3)
-    param2 = center(beside(label('Parameter 2'), beside(empty(), entry(), 0.1), 0.3), 0.05, 0.3)
-    param3 = center(beside(label('Parameter 3'), beside(empty(), entry(), 0.1), 0.3), 0.05, 0.3)
-    params = vseq([param1, param2, param3])
+TestFrm.java
+```java
+    private void test_globalparam()
+    {
+        Function<Rectangle, Consumer<Container>> paramCmps = vSeq(asList(
+                paramCmps("Parameter 1", textField()),
+                paramCmps("Parameter 2", textField()),
+                paramCmps("Parameter 3", textField())));
 
-    btns = beside(empty(), center(beside(button('Set'), beside(empty(), button('Close'), 0.1), 0.5), 0.06, 0.2), 0.2)
+        Function<Rectangle, Consumer<Container>> btnCmps = 
+                beside(empty(), 
+                       center(beside(button("Set"), 
+                                     beside(empty(), button("Close"), 0.1f), 0.5f), 0.06f, 0.2f), 0.2f);
 
-    above(params, btns, 0.8)(rectangle(0, 0, 600, 400))(container)
+        above(paramCmps, btnCmps, 0.8f).apply(rectangle(0, 0, 545, 325)).accept(container);
+    }
+    
+    private Function<Rectangle, Consumer<Container>> paramCmps(
+            String labelText, Function<Rectangle, Consumer<Container>> cmp)
+    {
+        return center(beside(label(labelText), beside(empty(), cmp, 0.1f), 0.3f), 0.05f, 0.3f);
+    }
 
-def tests(container):
-    # Invoking test cases here
-    # test_component(container)
-    # test_beside(container)
-    # test_above(container)
-    # test_beside_above(container)
-    # test_empty(container)
-    # test_hcenter(container)
-    # test_vcenter(container)
-    # test_center(container)
-    # test_hseq(container)
-    # test_vseq(container)
-    # test_block(container)
-    # test_blockm(container)
-    # test_minicalc(container)
-    # test_minicalc_margin(container)
-    test_globalparam(container)
+    public static void main(String[] args)
+    {
+        TestFrm frm = new TestFrm();
+        
+        //Test Cases
+//        frm.test_component();
+//        frm.test_beside();
+//        frm.test_above();
+//        frm.test_beside_above();
+//        frm.test_empty();
+//        frm.test_hCenter();
+//        frm.test_vCenter();
+//        frm.test_center();
+//        frm.test_hSeq();
+//        frm.test_vSeq();
+//        frm.test_block();
+//        frm.test_blockm();
+//        frm.test_minicalc();
+//        frm.test_minicalc_margin();
+        frm.test_globalparam();
+        
+        frm.centerShow();
+    }
 ```
 
-layout.py
-```python
-from Tkinter import Button, Entry, Label
-
-def label(text):
-    return _AT_IN(Label(text=text))
+Layout.java
+```java
+    public static Function<Rectangle, Consumer<Container>> label(String text)
+    {
+        return atIn(new JLabel(text));
+    }
 ```
