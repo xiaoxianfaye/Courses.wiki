@@ -1728,7 +1728,7 @@ public class LayoutTest extends TestCase
     {
         Function<Rectangle, Consumer<Container>> leftCmp = componentStub();
         Function<Rectangle, Consumer<Container>> rightCmp = componentStub();
-        Container container = new Container();
+        Container container = container();
         
         beside(leftCmp, rightCmp, 0.8f).apply(rectangle(20, 10, 300, 60)).accept(container);
         
@@ -1745,6 +1745,11 @@ public class LayoutTest extends TestCase
             rectangles.add(rectangle);
             return container -> containers.add(container);
         };
+    }
+
+    private Container container()
+    {
+        return new Container();
     }
     
     private void checkRectangle(Rectangle expected, Rectangle actual)
@@ -1807,7 +1812,7 @@ LayoutTest.java
     {
         Function<Rectangle, Consumer<Container>> upCmp = componentStub();
         Function<Rectangle, Consumer<Container>> downCmp = componentStub();
-        Container container = new Container();
+        Container container = container();
         
         above(upCmp, downCmp, 0.5f).apply(rectangle(20, 10, 300, 60)).accept(container);
         
