@@ -2349,47 +2349,23 @@ TestFrm.java
 ```java
     private void test_globalparam()
     {
-        Function<Rectangle, Consumer<Container>> paramCmps = vSeq(asList(
-                paramCmps("Parameter 1", textField()),
-                paramCmps("Parameter 2", textField()),
-                paramCmps("Parameter 3", textField())));
+        Function<Rectangle, Consumer<Container>> params = vSeq(asList(
+                param("Parameter 1", textField()),
+                param("Parameter 2", textField()),
+                param("Parameter 3", textField())));
 
-        Function<Rectangle, Consumer<Container>> btnCmps = 
+        Function<Rectangle, Consumer<Container>> btns = 
                 beside(empty(), 
                        center(beside(button("Set"), 
                                      beside(empty(), button("Close"), 0.1f), 0.5f), 0.06f, 0.2f), 0.2f);
 
-        above(paramCmps, btnCmps, 0.8f).apply(rectangle(0, 0, 545, 325)).accept(container);
+        above(params, btns, 0.8f).apply(rectangle(0, 0, 545, 325)).accept(container);
     }
     
-    private Function<Rectangle, Consumer<Container>> paramCmps(
+    private Function<Rectangle, Consumer<Container>> param(
             String labelText, Function<Rectangle, Consumer<Container>> cmp)
     {
         return center(beside(label(labelText), beside(empty(), cmp, 0.1f), 0.3f), 0.05f, 0.3f);
-    }
-
-    public static void main(String[] args)
-    {
-        TestFrm frm = new TestFrm();
-        
-        //Test Cases
-//        frm.test_component();
-//        frm.test_beside();
-//        frm.test_above();
-//        frm.test_beside_above();
-//        frm.test_empty();
-//        frm.test_hCenter();
-//        frm.test_vCenter();
-//        frm.test_center();
-//        frm.test_hSeq();
-//        frm.test_vSeq();
-//        frm.test_block();
-//        frm.test_blockm();
-//        frm.test_minicalc();
-//        frm.test_minicalc_margin();
-        frm.test_globalparam();
-        
-        frm.centerShow();
     }
 ```
 
