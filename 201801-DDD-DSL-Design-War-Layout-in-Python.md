@@ -1156,7 +1156,6 @@ layout_test.py
         params = vseq([self._param('Parameter 1', entry()),
                        self._param('Parameter 2', entry()),
                        self._param('Parameter 3', entry())])
-
         btns = beside(empty(), center(beside(button('Set'), beside(empty(), button('Close'), 0.1), 0.5), 0.06, 0.2), 0.2)
         above(params, btns, 0.8).AT(0, 0, 600, 400).IN(self.container)
 
@@ -1816,7 +1815,9 @@ def tests(container):
 layout_test.py
 ```python
 def test_globalparam(container):
-    params = vseq([_param('Parameter 1', entry()), _param('Parameter 2', entry()), _param('Parameter 3', entry())])
+    params = vseq([_param('Parameter 1', entry()),
+                   _param('Parameter 2', entry()),
+                   _param('Parameter 3', entry())])
     btns = beside(empty(), center(beside(button('Set'), beside(empty(), button('Close'), 0.1), 0.5), 0.06, 0.2), 0.2)
     above(params, btns, 0.8)(rectangle(0, 0, 600, 400))(container)
 
