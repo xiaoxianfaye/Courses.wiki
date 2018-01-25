@@ -1437,7 +1437,7 @@ TestFrm类增加测试用例。
 * Java Swing界面开发语言：
     * 位于最底层。
     * JButton, JTextField …
-    * awtComponent.setBounds, container.add
+    * component.setBounds, container.add
 
 * 界面布局位置描述语言
     * 基于Java Swing界面开发语言，构建出界面布局位置描述语言。
