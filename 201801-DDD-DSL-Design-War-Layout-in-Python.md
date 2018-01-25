@@ -929,7 +929,7 @@ def _padding(cmps, total):
 ## 8.7 Block With Margin
 在block布局样式的基础上，希望每个元素都可以指定一些横向和纵向的留白，我们可以把该布局样式抽象出来，并命名为blockm。
 
-![design layout style blockwithmargin](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_style_blockwithmargin.jpg)
+![design layout style blockm](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_style_blockm.jpg)
 
 layout_test.py
 ```python
