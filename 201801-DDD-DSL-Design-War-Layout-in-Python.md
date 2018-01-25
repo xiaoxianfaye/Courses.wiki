@@ -1744,8 +1744,6 @@ def blockm(cmps, rownum, colnum, hratio, vratio):
 ```
 
 ### 12.2.4 Mini-calculator
-![python impl minicalc](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_minicalc.jpg)
-
 layout_test.py
 ```python
 def test_minicalc(container):
