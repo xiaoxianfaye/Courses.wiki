@@ -210,11 +210,11 @@ button.at(0, 0, 200, 60).in(container)
 布局展现如下：  
 ![design layout component](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_component.jpg)
 
-TestFrm类增加测试用例。
+TestFrm.java
 ```java
     private void test_component()
     {
-        button().title("Button").at(0, 0, 200, 60).in(container);
+        button("Button").at(0, 0, 200, 60).in(container);
     }
 
     public static void main(String[] args)
@@ -228,7 +228,7 @@ TestFrm类增加测试用例。
     }
 ```
 
-新增LayoutTool类，并在其中增加button()静态工具方法。
+LayoutTool.java
 ```java
 package fayelab.ddd.layout.original.oo;
 
@@ -241,23 +241,9 @@ public class LayoutTool
 }
 ```
 
-新增Button类。由于是基于Java Swing来实现界面布局位置描述语言，所以Button类中包括一个JButton的成员变量。为了实现Fluent Interface风格，Button类的所有方法的返回值类型都是Component接口，方法体中返回this，且Button类要实现Component接口。
-```java
-package fayelab.ddd.layout.original.oo.component;
+新增Button类实现Component接口。由于是基于Java Swing来实现界面布局位置描述语言，所以Button类中包括一个JButton的成员变量。为了实现Fluent Interface风格，Button类的所有方法的返回值类型都是Component接口，方法体中返回this。
 
-public class Button implements Component
-{
-    private JButton btn = new JButton();
-    
-    public Component title(String text)
-    {
-        btn.setText(text);
-        return this;
-    }
-}
-```
-
-新增Component接口，包括at()和in()两个方法。
+Component.java
 ```java
 package fayelab.ddd.layout.original.oo.component;
 
@@ -269,8 +255,19 @@ public interface Component
 }
 ```
 
-Button类实现Component接口新增的at()和in()方法。
+Button.java
 ```java
+package fayelab.ddd.layout.original.oo.component;
+
+public class Button implements Component
+{
+    private JButton btn;
+    
+    public Button(String text)
+    {
+        btn = new JButton(text);
+    }
+    
     @Override
     public Component at(int left, int top, int width, int height)
     {
@@ -284,6 +281,7 @@ Button类实现Component接口新增的at()和in()方法。
         container.add(btn);
         return this;
     }
+}
 ```
 
 运行结果如下：  
@@ -300,11 +298,11 @@ beside(textField, button, 0.8).at(0, 0, 300, 60).in(container)
 布局展现如下：  
 ![design layout beside components](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_beside_components.jpg)
 
-TestFrm类增加测试用例。
+TestFrm.java
 ```java
     private void test_beside()
     {
-        beside(textField(), button().title("Btn"), 0.8f).at(0, 0, 300, 60).in(container);
+        beside(textField(), button("Btn"), 0.8f).at(0, 0, 300, 60).in(container);
     }
 
     public static void main(String[] args)
@@ -319,7 +317,7 @@ TestFrm类增加测试用例。
     }
 ```
 
-LayoutTool类新增textField()静态工具方法。
+LayoutTool.java
 ```java
     public static TextField textField()
     {
@@ -327,14 +325,21 @@ LayoutTool类新增textField()静态工具方法。
     }
 ```
 
-新增TextField类。由于是基于Java Swing来实现界面布局位置描述语言，所以TextField类中包括一个JTextField的成员变量。为了实现Fluent Interface风格，TextField类的所有方法的返回值类型都是Component接口，方法体中返回this，且TextField类要实现Component接口。
+新增TextField类实现Component接口。由于是基于Java Swing来实现界面布局位置描述语言，所以TextField类中包括一个JTextField的成员变量。为了实现Fluent Interface风格，TextField类的所有方法的返回值类型都是Component接口，方法体中返回this。
+
+TextField.java
 ```java
 package fayelab.ddd.layout.original.oo.component;
 
 public class TextField implements Component
-{
-    private JTextField textField = new JTextField();
+{    
+    private JTextField textField;
 
+    public TextField()
+    {
+        this.textField = new JTextField();
+    }
+    
     @Override
     public Component at(int left, int top, int width, int height)
     {
@@ -353,7 +358,7 @@ public class TextField implements Component
 
 再来实现beside。
 
-LayoutTool类新增beside()静态工具方法。
+LayoutTool.java
 ```java
     public static Component beside(Component leftCmp, Component rightCmp, float ratio)
     {
@@ -361,7 +366,7 @@ LayoutTool类新增beside()静态工具方法。
     }
 ```
 
-新增Beside类，先保证所有代码编译通过。
+Beside.java。先保证所有代码编译通过。
 ```java
 package fayelab.ddd.layout.original.oo.position;
 
@@ -388,7 +393,7 @@ public class Beside implements Component
 }
 ```
 
-我们用TDD实现Beside的业务逻辑，即左右两个Component各自对应的布局空间Rectangle是否正确。既然是测试环境，肯定不用真实的控件，用ComponentStub为Component接口打桩。
+我们用TDD实现Beside的业务逻辑，即左右两个Component各自对应的布局空间Rectangle是否正确。既然是测试环境，肯定不用真实的控件，用ComponentStub为Component接口打桩。打桩的方法是简单保存一下Component的rectangle参数和container引用，用于验证beside的at()和in()是否以正确的参数被调用过。
 
 BesideTest.java
 ```java
@@ -417,7 +422,7 @@ public class BesideTest extends TestCase
         checkRectangle(new int[]{20, 10, 240, 60}, leftCmp.getRectangle());
         checkRectangle(new int[]{260, 10, 60, 60}, rightCmp.getRectangle());
     }
-    
+
     public void test_in()
     {
         Container container = new Container();
@@ -427,8 +432,8 @@ public class BesideTest extends TestCase
         assertSame(container, leftCmp.getContainer());
         assertSame(container, rightCmp.getContainer());
     }
-
-    private void checkRectangle(int[] expected, int[] actual)
+    
+    private static void checkRectangle(int[] expected, int[] actual)
     {
         assertEquals(expected.length, actual.length);
         
@@ -438,7 +443,7 @@ public class BesideTest extends TestCase
 }
 ```
 
-ComponentStub.java。打桩的方法是简单保存一下Component的rectangle参数和container引用，用于验证beside的at()和in()是否以正确的参数被调用过。
+ComponentStub.java
 ```java
 package fayelab.ddd.layout.original.oo.component;
 
@@ -473,36 +478,36 @@ public class ComponentStub implements Component
 }
 ```
 
-补充了业务逻辑的Beside类。
+Beside.java
 ```java
 package fayelab.ddd.layout.original.position;
 
 public class Beside implements Component
 {
-    private Component left;
-    private Component right;
+    private Component leftCmp;
+    private Component rightCmp;
     private float ratio;
 
-    public Beside(Component left, Component right, float ratio)
+    public Beside(Component leftCmp, Component rightCmp, float ratio)
     {
-        this.left = left;
-        this.right = right;
+        this.leftCmp = leftCmp;
+        this.rightCmp = rightCmp;
         this.ratio = ratio;
     }
 
     @Override
-    public Component at(int x, int y, int width, int height)
+    public Component at(int left, int top, int width, int height)
     {
-        left.at(x, y, (int)(width * ratio), height);
-        right.at(x + (int)(width * ratio), y, (int)(width * (1 - ratio)), height);
+        leftCmp.at(left, top, (int)(width * ratio), height);
+        rightCmp.at(left + (int)(width * ratio), top, (int)(width * (1 - ratio)), height);
         return this;
     }
 
     @Override
     public Component in(Container container)
     {
-        left.in(container);
-        right.in(container);
+        leftCmp.in(container);
+        rightCmp.in(container);
         return this;
     }
 }
@@ -522,11 +527,11 @@ above(textField, button, 0.5).at(0, 0, 300, 60).in(container)
 布局展现如下：  
 ![design layout above components](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_above_components.jpg)
 
-TestFrm类增加测试用例。
+TestFrm.java
 ```java
     private void test_above()
     {
-        above(textField(), button().title("Button"), 0.5f).at(0, 0, 300, 60).in(container);
+        above(textField(), button("Button"), 0.5f).at(0, 0, 300, 60).in(container);
     }
 
     public static void main(String[] args)
@@ -542,7 +547,7 @@ TestFrm类增加测试用例。
     }
 ```
 
-LayoutTool类新增above()静态工具方法。
+LayoutTool.java
 ```java
     public static Component above(Component upCmp, Component downCmp, float ratio)
     {
@@ -550,7 +555,7 @@ LayoutTool类新增above()静态工具方法。
     }
 ```
 
-新增Above类，先保证所有代码编译通过。
+Above.java。先保证所有代码编译通过。
 ```java
 package fayelab.ddd.layout.original.oo.position;
 
@@ -627,7 +632,7 @@ public class AboveTest extends TestCase
 }
 ```
 
-补充了业务逻辑的Above类。
+Above.java
 ```java
 package fayelab.ddd.layout.original.oo.position;
 
@@ -675,44 +680,38 @@ package fayelab.ddd.layout.original.oo.component;
 
 public class BaseComponent implements Component
 {
-    protected java.awt.Component awtComponent;
+    protected java.awt.Component cmp;
 
     @Override
     public Component at(int left, int top, int width, int height)
     {
-        awtComponent.setBounds(left, top, width, height);
+        cmp.setBounds(left, top, width, height);
         return this;
     }
 
     @Override
     public Component in(Container container)
     {
-        container.add(awtComponent);
+        container.add(cmp);
         return this;
     }
 }
 ```
 
-重构后的Button类。
+Button.java
 ```java
 package fayelab.ddd.layout.original.oo.component;
 
 public class Button extends BaseComponent
-{
-    public Button()
+{    
+    public Button(String text)
     {
-        this.awtComponent = new JButton();
-    }
-    
-    public Component title(String text)
-    {
-        ((JButton)awtComponent).setText(text);
-        return this;
+        cmp = new JButton(text);
     }
 }
 ```
 
-重构后的TextField类。
+TextField.java
 ```java
 package fayelab.ddd.layout.original.oo.component;
 
@@ -720,7 +719,7 @@ public class TextField extends BaseComponent
 {    
     public TextField()
     {
-        this.awtComponent = new JTextField();
+        cmp = new JTextField();
     }
 }
 ```
@@ -746,7 +745,7 @@ public class TestUtil
 }
 ```
 
-重构后的BesideTest类。
+BesideTest.java
 ```java
 package fayelab.ddd.layout.original.oo.position;
 
@@ -771,7 +770,7 @@ public class BesideTest extends TestCase
         checkRectangle(new int[]{20, 10, 240, 60}, leftCmp.getRectangle());
         checkRectangle(new int[]{260, 10, 60, 60}, rightCmp.getRectangle());
     }
-    
+
     public void test_in()
     {
         Container container = new Container();
@@ -784,7 +783,7 @@ public class BesideTest extends TestCase
 }
 ```
 
-重构后的AboveTest类。
+AboveTest.java
 ```java
 package fayelab.ddd.layout.original.oo.position;
 
@@ -822,7 +821,7 @@ public class AboveTest extends TestCase
 }
 ```
 
-增加AllTests的Test Suite。
+AllTests.java
 ```java
 package fayelab.ddd.layout.original.oo.position;
 
@@ -851,12 +850,12 @@ above(beside(textField, button1, 0.8), button2, 0.5).at(0, 0, 300, 60).in(contai
 布局展现如下：  
 ![design layout closed](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_closed.jpg)
 
-TestFrm类增加测试用例。
+TestFrm.java
 ```java
     private void test_beside_above()
     {
-        above(beside(textField(), button().title("Btn1"), 0.8f), 
-              button().title("Btn2"), 0.5f).at(0, 0, 300, 60).in(container);        
+        above(beside(textField(), button("Btn1"), 0.8f), 
+              button("Btn2"), 0.5f).at(0, 0, 300, 60).in(container);        
     }
 
     public static void main(String[] args)
@@ -887,11 +886,11 @@ beside(empty, button, 0.5).at(0, 0, 300, 60).in(container)
 布局展现如下：  
 ![design layout empty](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_empty.jpg)
 
-TestFrm类增加测试用例。
+TestFrm.java
 ```java
     private void test_empty()
     {        
-        beside(empty(), button().title("Button"), 0.5f).at(0, 0, 300, 60).in(container);
+        beside(empty(), button("Button"), 0.5f).at(0, 0, 300, 60).in(container);
     }
 
     public static void main(String[] args)
@@ -909,7 +908,7 @@ TestFrm类增加测试用例。
     }
 ```
 
-LayoutTool类新增empty()静态工具方法。
+LayoutTool.java
 ```java
     public static Component empty()
     {
@@ -917,7 +916,7 @@ LayoutTool类新增empty()静态工具方法。
     }
 ```
 
-新增Empty类，实现Component接口。
+Empty.java
 ```java
 package fayelab.ddd.layout.original.oo.component;
 
@@ -950,11 +949,11 @@ public class Empty implements Component
 
 我们还可以在更复杂的布局样式中把hCenter当作一个基本语素使用。
 
-TestFrm类增加测试用例。
+TestFrm.java
 ```java
     private void test_hCenter()
     {
-        hCenter(button().title("Button"), 0.1f).at(0, 0, 545, 325).in(container);
+        hCenter(button("Button"), 0.1f).at(0, 0, 545, 325).in(container);
     }
 
     public static void main(String[] args)
@@ -973,7 +972,7 @@ TestFrm类增加测试用例。
     }
 ```
 
-LayoutTool类新增hCenter()静态工具方法。
+LayoutTool.java
 ```java
     public static Component hCenter(Component cmp, float ratio)
     {
@@ -991,11 +990,11 @@ LayoutTool类新增hCenter()静态工具方法。
 
 我们还可以在更复杂的布局样式中把vCenter当作一个基本语素使用。
 
-TestFrm类增加测试用例。
+TestFrm.java
 ```java
-    private void test_hCenter()
+    private void test_vCenter()
     {
-        hCenter(button().title("Button"), 0.1f).at(0, 0, 545, 325).in(container);
+        vCenter(button("Button"), 0.1f).at(0, 0, 545, 325).in(container);
     }
 
     public static void main(String[] args)
@@ -1015,7 +1014,7 @@ TestFrm类增加测试用例。
     }
 ```
 
-LayoutTool类新增vCenter()静态工具方法。
+LayoutTool.java
 ```java
     public static Component vCenter(Component cmp, float ratio)
     {
@@ -1028,7 +1027,7 @@ LayoutTool类新增vCenter()静态工具方法。
 
 可以看到hCenter()和vCenter()之间除了beside、above不一样，其他代码都一样，用函数式编程范式重构去重。
 
-重构后的LayoutTool类。
+LayoutTool.java
 ```java
     @FunctionalInterface
     private interface PosLayout
@@ -1059,11 +1058,11 @@ LayoutTool类新增vCenter()静态工具方法。
 
 我们可以通过hCenter和vCenter组合实现center。我们也可以在更复杂的布局样式中把center当作一个基本语素使用。
 
-TestFrm类增加测试用例。
+TestFrm.java
 ```java
     private void test_center()
     {
-        center(button().title("Center"), 0.2f, 0.1f).at(0, 0, 545, 325).in(container);
+        center(button("Center"), 0.2f, 0.1f).at(0, 0, 545, 325).in(container);
     }
 
     public static void main(String[] args)
@@ -1084,7 +1083,7 @@ TestFrm类增加测试用例。
     }
 ```
 
-LayoutTool类新增center()静态工具方法。
+LayoutTool.java
 ```java
     public static Component center(Component cmp, float hRatio, float vRatio)
     {
@@ -1102,11 +1101,11 @@ LayoutTool类新增center()静态工具方法。
 
 同理，我们也可以在更复杂的布局样式中把hSeq当作一个基本语素使用。
 
-TestFrm类增加测试用例。
+TestFrm.java
 ```java
     private void test_hSeq()
     {
-        hSeq(button().title("1"), button().title("2"), button().title("3")).at(0, 0, 300, 60).in(container);
+        hSeq(asList(button("1"), button("2"), button("3"))).at(0, 0, 300, 60).in(container);
     }
 
     public static void main(String[] args)
@@ -1128,16 +1127,16 @@ TestFrm类增加测试用例。
     }
 ```
 
-LayoutTool类新增hSeq()静态工具方法。
+LayoutTool.java
 ```java
-    public static Component hSeq(Component...cmps)
+    public static Component hSeq(List<Component> cmps)
     {
-        if(cmps.length == 1)
+        if(cmps.size() == 1)
         {
-            return cmps[0];
+            return cmps.get(0);
         }
         
-        return beside(cmps[0], hSeq(Arrays.copyOfRange(cmps, 1, cmps.length)), 1.0f / cmps.length);
+        return beside(cmps.get(0), hSeq(cmps.subList(1, cmps.size())), 1.0f / cmps.size());
     }
 ```
 
@@ -1151,11 +1150,11 @@ LayoutTool类新增hSeq()静态工具方法。
 
 同理，我们也可以在更复杂的布局样式中把vSeq当作一个基本语素使用。
 
-TestFrm类增加测试用例。
+TestFrm.java
 ```java
-private void test_vSeq()
+    private void test_vSeq()
     {
-        vSeq(button().title("1"), button().title("2"), button().title("3")).at(0, 0, 150, 200).in(container);
+        vSeq(asList(button("1"), button("2"), button("3"))).at(0, 0, 150, 200).in(container);
     }
 
     public static void main(String[] args)
@@ -1178,16 +1177,16 @@ private void test_vSeq()
     }
 ```
 
-LayoutTool类新增vSeq()静态工具方法。
+LayoutTool.java
 ```java
-    public static Component vSeq(Component...cmps)
+    public static Component vSeq(List<Component> cmps)
     {
-        if(cmps.length == 1)
+        if(cmps.size() == 1)
         {
-            return cmps[0];
+            return cmps.get(0);
         }
         
-        return above(cmps[0], vSeq(Arrays.copyOfRange(cmps, 1, cmps.length)), 1.0f / cmps.length);
+        return above(cmps.get(0), vSeq(cmps.subList(1, cmps.size())), 1.0f / cmps.size());
     }
 ```
 
@@ -1196,27 +1195,26 @@ LayoutTool类新增vSeq()静态工具方法。
 
 可以看到hSeq()和vSeq之间除了beside()、above()不一样，其他代码都一样，用函数式编程范式重构去重。
 
-重构后的LayoutTool类。
+LayoutTool.java
 ```java
-    public static Component hSeq(Component...cmps)
+    public static Component hSeq(List<Component> cmps)
     {
         return seq(LayoutTool::beside, cmps);
     }
     
-    public static Component vSeq(Component...cmps)
+    public static Component vSeq(List<Component> cmps)
     {
         return seq(LayoutTool::above, cmps);
     }
     
-    private static Component seq(PosLayout posLayout, Component...cmps)
+    private static Component seq(PosLayout posLayout, List<Component> cmps)
     {
-        if(cmps.length == 1)
+        if(cmps.size() == 1)
         {
-            return cmps[0];
+            return cmps.get(0);
         }
         
-        return posLayout.apply(cmps[0], 
-                seq(posLayout, Arrays.copyOfRange(cmps, 1, cmps.length)), 1.0f / cmps.length);
+        return posLayout.apply(cmps.get(0), seq(posLayout, cmps.subList(1, cmps.size())), 1.0f / cmps.size());
     }
 ```
 
@@ -1225,13 +1223,13 @@ LayoutTool类新增vSeq()静态工具方法。
 
 ![design layout style block](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_style_block.jpg)
 
-TestFrm类增加测试用例。
+TestFrm.java
 ```java
     private void test_block()
     {
-        Component[] cmps = IntStream.rangeClosed(1, 11)
-                                    .mapToObj(i -> button().title(String.valueOf(i)))
-                                    .toArray(Component[]::new);
+        List<Component> cmps = IntStream.rangeClosed(1, 11)
+                                        .mapToObj(i -> button(String.valueOf(i)))
+                                        .collect(toList());
                 
         block(cmps, 4, 3).at(0, 0, 545, 325).in(container);
     }
@@ -1257,33 +1255,27 @@ TestFrm类增加测试用例。
     }
 ```
 
-LayoutTool类新增block()静态工具方法。normalize()把一维组件列表规格化为二维组件列表，不足的位置用Empty组件补齐。
+LayoutTool.java。normalize()把一维组件列表规格化为二维组件列表，不足的位置用Empty组件补齐(padding)。
 ```java
-    public static Component block(Component[] cmps, int rowNum, int colNum)
+    public static Component block(List<Component> cmps, int rowNum, int colNum)
     {
-        Collection<List<Component>> normalizedCmpList = normalize(rowNum, colNum, cmps);
-        Component[] rows = normalizedCmpList.stream()
-                                            .map(rowCmps -> hSeq(rowCmps.toArray(new Component[]{})))
-                                            .toArray(Component[]::new);
-        return vSeq(rows);
+        return vSeq(normalize(cmps, rowNum, colNum).stream().map(rowCmps -> hSeq(rowCmps)).collect(toList()));
     }
 
-    private static Collection<List<Component>> normalize(int rowNum, int colNum, Component[] cmps)
+    private static Collection<List<Component>> normalize(List<Component> cmps, int rowNum, int colNum)
     {
-        List<Component> cmpList = padding(rowNum, colNum, cmps);
+        List<Component> paddedCmps = padding(cmps, rowNum * colNum - cmps.size());
       
-        return IntStream.range(0, cmpList.size())
-                        .mapToObj(idx -> asList(idx, cmpList.get(idx)))
+        return IntStream.range(0, paddedCmps.size())
+                        .mapToObj(idx -> asList(idx, paddedCmps.get(idx)))
                         .collect(groupingBy(idxAndCmp -> (Integer)idxAndCmp.get(0) / colNum, 
                                             mapping(idxAndCmp -> (Component)idxAndCmp.get(1), toList())))
                         .values();
     }
   
-    private static List<Component> padding(int rowNum, int colNum, Component[] cmps)
+    private static List<Component> padding(List<Component> cmps, int num)
     {
-        int paddingNum = rowNum * colNum - cmps.length;
-        return Stream.concat(Stream.of(cmps), Collections.nCopies(paddingNum, empty()).stream())
-                     .collect(toList());
+        return Stream.concat(cmps.stream(), Collections.nCopies(num, empty()).stream()).collect(toList());
     }
 ```
 
@@ -1291,19 +1283,19 @@ LayoutTool类新增block()静态工具方法。normalize()把一维组件列表�
 ![impl layout style block](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_style_block.jpg)
 
 ## 8.7 Block With Margin
-在block布局样式的基础上，希望每个元素都可以指定一些横向和纵向的留白，我们可以把该布局样式抽象出来，并命名为blockWithMargin。
+在block布局样式的基础上，希望每个元素都可以指定一些横向和纵向的留白，我们可以把该布局样式抽象出来，并命名为blockm。
 
-![design layout style blockwithmargin](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_style_blockwithmargin.jpg)
+![design layout style blockm](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_layout_style_blockm.jpg)
 
-TestFrm类增加测试用例。
+TestFrm.java
 ```java
     private void test_blockm()
     {
-        Component[] cmps = IntStream.rangeClosed(1, 11)
-                                    .mapToObj(i -> button().title(String.valueOf(i)))
-                                    .toArray(Component[]::new);
+        List<Component> cmps = IntStream.rangeClosed(1, 11)
+                .mapToObj(i -> button(String.valueOf(i)))
+                .collect(toList());
                 
-        blockWithMargin(cmps, 4, 3, 0.1f, 0.1f).at(0, 0, 545, 325).in(container);
+        blockm(cmps, 4, 3, 0.1f, 0.1f).at(0, 0, 545, 325).in(container);
     }
 
     public static void main(String[] args)
@@ -1328,39 +1320,34 @@ TestFrm类增加测试用例。
     }
 ```
 
-LayoutTool类新增blockWithMargin()静态工具方法。
+LayoutTool.java
 ```java
-    public static Component blockWithMargin(Component[] cmps, int rowNum, int colNum, 
-            float hRatio, float vRatio)
+    public static Component blockm(List<Component> cmps, int rowNum, int colNum, float hRatio, float vRatio)
     {
-        return block(Stream.of(cmps)
-                           .map(cmp -> center(cmp, hRatio, vRatio))
-                           .toArray(Component[]::new), 
-                     rowNum, 
-                     colNum);
+        return block(cmps.stream().map(cmp -> center(cmp, hRatio, vRatio)).collect(toList()), rowNum, colNum);
     }
 ```
 
 运行结果如下：  
-![impl layout style blockwithmargin](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_style_blockwithmargin.jpg)
+![impl layout style blockm](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/impl_layout_style_blockm.jpg)
 
 # 9 Implementation - Mini-calculator
 我们来看一个稍微复杂一些的例子，我们将使用前面制作的一些布局样式构建一个迷你计算器的外观，如下图所示：
 
-![design minicalc without margin](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_minicalc_without_margin.jpg)
+![design minicalc](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_minicalc.jpg)
 
-TestFrm类增加测试用例。
+TestFrm.java
 ```java
     private void test_minicalc()
     {
-        Component[] operButtons = new Component[] {
-                button().title("0"), button().title("1"), button().title("2"), button().title("+"),
-                button().title("3"), button().title("4"), button().title("5"), button().title("-"),
-                button().title("6"), button().title("7"), button().title("8"), button().title("*"),
-                button().title("9"), button().title("="), button().title("%"), button().title("/")};
+        List<String> texts = asList("0", "1", "2", "+",
+                                    "3", "4", "5", "-",
+                                    "6", "7", "8", "*",
+                                    "9", "=", "%", "/");
+        List<Component> btns = texts.stream().map(text -> button(text)).collect(toList());
 
-        above(above(textField(), beside(button().title("Backspace"), button().title("C"), 0.5f), 0.5f), 
-              block(operButtons, 4, 4), 0.3f).at(0, 0, 545, 325).in(container);
+        above(above(textField(), beside(button("Backspace"), button("C"), 0.5f), 0.5f), 
+              block(btns, 4, 4), 0.3f).at(0, 0, 545, 325).in(container);
     }
 
     public static void main(String[] args)
@@ -1388,22 +1375,22 @@ TestFrm类增加测试用例。
 
 如果我们现在希望将所有数字以及操作按钮按照横向和纵向各2%进行留白，如下图所示：
 
-![design minicalc with margin](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_minicalc_with_margin.jpg)
+![design minicalc margin](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_minicalc_margin.jpg)
 
-我们所要做的仅仅是一行的改动，就是把block()换成blockWithMargin()。
+我们所要做的仅仅是一行的改动，就是把block()换成blockm()。
 
 TestFrm类增加测试用例。
 ```java
     private void test_minicalc_margin()
     {
-        Component[] operButtons = new Component[]{
-                button().title("0"), button().title("1"), button().title("2"), button().title("+"),
-                button().title("3"), button().title("4"), button().title("5"), button().title("-"),
-                button().title("6"), button().title("7"), button().title("8"), button().title("*"),
-                button().title("9"), button().title("="), button().title("%"), button().title("/")};
+        List<String> texts = asList("0", "1", "2", "+",
+                                    "3", "4", "5", "-",
+                                    "6", "7", "8", "*",
+                                    "9", "=", "%", "/");
+        List<Component> btns = texts.stream().map(text -> button(text)).collect(toList());
 
-        above(above(textField(), beside(button().title("Backspace"), button().title("C"), 0.5f), 0.5f), 
-              blockWithMargin(operButtons, 4, 4, 0.02f, 0.02f), 0.3f).at(0, 0, 545, 325).in(container);
+        above(above(textField(), beside(button("Backspace"), button("C"), 0.5f), 0.5f), 
+              blockm(btns, 4, 4, 0.02f, 0.02f), 0.3f).at(0, 0, 545, 325).in(container);
     }
 
     public static void main(String[] args)
@@ -1449,7 +1436,7 @@ TestFrm类增加测试用例。
 
 * Java Swing界面开发语言：
     * 位于最底层。
-    * JButton, JTextField…
+    * JButton, JTextField …
     * awtComponent.setBounds, container.add
 
 * 界面布局位置描述语言
@@ -1482,7 +1469,7 @@ TestFrm类增加测试用例。
 
 比如，我们可以这样描述一个Button：
 ```java
-button().title(“button1”).ownby(btnController);
+button(“button1”).ownby(btnController);
 ```
 
 关于Button的所有事件处理和操控都在btnController中完成。
@@ -1551,23 +1538,25 @@ No shortcuts.
 ## 12.1 Global Parameters
 代码包路径：fayelab.ddd.layout.globalparam.oo
 
-TestFrm类增加测试用例。
+TestFrm.java
 ```java
-    private void test_global_param()
+    private void test_globalparam()
     {
-        Component param1Cmps = center(beside(label().title("Parameter 1"), 
-                                             beside(empty(), textField(), 0.1f), 0.3f), 0.05f, 0.3f);
-        Component param2Cmps = center(beside(label().title("Parameter 2"), 
-                                             beside(empty(), textField(), 0.1f), 0.3f), 0.05f, 0.3f);
-        Component param3Cmps = center(beside(label().title("Parameter 3"), 
-                                             beside(empty(), textField(), 0.1f), 0.3f), 0.05f, 0.3f);
-        Component paramCmps = vSeq(param1Cmps, param2Cmps, param3Cmps);
+        Component params = vSeq(asList(
+                param("Parameter 1", textField()),
+                param("Parameter 2", textField()),
+                param("Parameter 3", textField())));
 
-        Component btnCmps = beside(empty(), 
-                                   center(beside(button().title("Set"), 
-                                                 beside(empty(), button().title("Close"), 0.1f), 0.5f), 0.06f, 0.2f), 0.2f);
+        Component btns = beside(empty(), 
+                                center(beside(button("Set"), 
+                                              beside(empty(), button("Close"), 0.1f), 0.5f), 0.06f, 0.2f), 0.2f);
 
-        above(paramCmps, btnCmps, 0.8f).at(0, 0, 545, 320).in(container);
+        above(params, btns, 0.8f).at(0, 0, 545, 320).in(container);
+    }
+    
+    private Component param(String labelText, Component cmp)
+    {
+        return center(beside(label(labelText), beside(empty(), cmp, 0.1f), 0.3f), 0.05f, 0.3f);
     }
     
     public static void main(String[] args)
@@ -1589,35 +1578,29 @@ TestFrm类增加测试用例。
 //        frm.test_blockm();
 //        frm.test_minicalc();
 //        frm.test_minicalc_margin();
-        frm.test_global_param();
+        frm.test_globalparam();
         
         frm.centerShow();
     }
 ```
 
-LayoutTool类新增label()静态工具方法。
+LayoutTool.java
 ```java
-    public static Label label()
+    public static Label label(String text)
     {
-        return new Label();
+        return new Label(text);
     }
 ```
 
-新增Label类。
+Label.java
 ```java
 package fayelab.ddd.layout.globalparam.oo.component;
 
 public class Label extends BaseComponent
 {
-    public Label()
+    public Label(String text)
     {
-        this.awtComponent = new JLabel();
-    }
-    
-    public Component title(String text)
-    {
-        ((JLabel)awtComponent).setText(text);
-        return this;
+        cmp = new JLabel(text);
     }
 }
 ```
@@ -2030,12 +2013,6 @@ TestFrm.java
 //        frm.test_hCenter();
 //        frm.test_vCenter();
         frm.test_center();
-//        frm.test_hSeq();
-//        frm.test_vSeq();
-//        frm.test_block();
-//        frm.test_blockm();
-//        frm.test_minicalc();
-//        frm.test_minicalc_margin();
         
         frm.centerShow();
     }
@@ -2264,8 +2241,6 @@ Layout.java
 ```
 
 ### 12.2.4 Mini-calculator
-![design minicalc without margin](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/design_minicalc_without_margin.jpg)
-
 TestFrm.java
 ```java
     private void test_minicalc()
