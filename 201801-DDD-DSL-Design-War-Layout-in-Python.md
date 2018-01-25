@@ -960,7 +960,7 @@ def blockm(cmps, rownum, colnum, hratio, vratio):
 ```
 
 运行结果如下：  
-![python impl layout style blockwithmargin](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_style_blockwithmargin.jpg)
+![python impl layout style blockm](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Layout/Images/python_impl_layout_style_blockm.jpg)
 
 # 9 Implementation - Mini-calculator
 我们来看一个稍微复杂一些的例子，我们将使用前面制作的一些布局样式构建一个迷你计算器的外观，如下图所示：
