@@ -234,9 +234,9 @@ package fayelab.ddd.layout.original.oo;
 
 public class LayoutTool
 {
-    public static Button button()
+    public static Button button(String text)
     {
-        return new Button();
+        return new Button(text);
     }
 }
 ```
@@ -433,7 +433,7 @@ public class BesideTest extends TestCase
         assertSame(container, rightCmp.getContainer());
     }
     
-    private static void checkRectangle(int[] expected, int[] actual)
+    private void checkRectangle(int[] expected, int[] actual)
     {
         assertEquals(expected.length, actual.length);
         
