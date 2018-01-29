@@ -11,7 +11,7 @@ Welcome to the Faye's Courses World!
 * [201706 DDD/DSL Course Introduction](https://github.com/xiaoxianfaye/Courses/wiki/201706-DDD-DSL-Course-Introduction)
 * [201706 DDD/DSL Design War GCD & LCM of Natural Numbers](https://github.com/xiaoxianfaye/Courses/wiki/201706-DDD-DSL-Design-War-GCD-&-LCM-of-Natural-Numbers)
 * [201706 DDD/DSL Design War Measurement System](https://github.com/xiaoxianfaye/Courses/wiki/201706-DDD-DSL-Design-War-Measurement-System)
-* [201801 DDD/DSL Design War Measurement System in Python](https://github.com/xiaoxianfaye/Courses/wiki/201706-DDD-DSL-Design-War-Measurement-System-in-Python)
+* [201801 DDD/DSL Design War Measurement System in Python](https://github.com/xiaoxianfaye/Courses/wiki/201801-DDD-DSL-Design-War-Measurement-System-in-Python)
 * [201710 DDD/DSL Design War FizzBuzzWhizz](https://github.com/xiaoxianfaye/Courses/wiki/201710-DDD-DSL-Design-War-FizzBuzzWhizz)
 * [201712 DDD/DSL Design War FizzBuzzWhizz in Python](https://github.com/xiaoxianfaye/Courses/wiki/201712-DDD-DSL-Design-War-FizzBuzzWhizz-in-Python)
 * [201710 DDD/DSL Design War FizzBuzzWhizz Reloaded](https://github.com/xiaoxianfaye/Courses/wiki/201710-DDD-DSL-Design-War-FizzBuzzWhizz-Reloaded)
