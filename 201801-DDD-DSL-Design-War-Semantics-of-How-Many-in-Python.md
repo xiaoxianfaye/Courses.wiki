@@ -205,40 +205,40 @@ Counting consists of two steps:
 **实现**：选择实现技术把逻辑框架的软件模型实现出来。
 
 ## 5.1 How to Express in the Implemention Language?
-我们选择Java语言实现。
+我们选择Python语言实现。
 
 ### 5.1.1 Point
-如何用Java语言表达一个点？(How to express a point in Java?)   
-可以用Java的char表达一个点。
+如何用Python语言表达一个点？(How to express a point in Python?)   
+可以用Python的String表达一个点。
 ```
 a -> 'a'
 b -> 'b'
 c -> 'c'
 ```
 
-如何用Java语言表达多个点？(How to express multiple points in Java?)  
-可以用Java的char List表达多个点。
+如何用Python语言表达多个点？(How to express multiple points in Python?)  
+可以用Python的String List表达多个点。
 ```
 a, b, c -> ['a', 'b', 'c']
 ```
 
 ### 5.1.2 Line
-如何用Java语言表达一条线？(How to express a line in Java?)   
-根据设计，线是点的集合，可以用Java的List来表达，List的元素是点对应的char。
+如何用Python语言表达一条线？(How to express a line in Python?)   
+根据设计，线是点的集合，可以用Python的List来表达，List的元素是点对应的String。
 
 还记得之前设计时提到的那个约束吗？  
 数学领域的集合是没有顺序的，“{a, b, c}”和“{a, c, b}”是一样的。但在我们目前的语义域里，需要在数学领域的集合概念上稍微做点约束，“{a, b, c}”和“{a, c, b}”是不一样的。在实现这个语义的时候，要记住这个约束。
 
-Java的List正好可以满足这个约束。
+Python的List正好可以满足这个约束。
 
-但List也有个缺点，数学领域的集合是没有重复元素的，而Java的List是可以有重复元素的。如果是开发产品代码的话，可以对List做一个封装，保证List没有重复。
+但List也有个缺点，数学领域的集合是没有重复元素的，而Python的List是可以有重复元素的。如果是开发产品代码的话，可以对List做一个封装，保证List没有重复。
 ```
 Line {a, b} -> ['a', 'b']
 Line {a, c, b} -> ['a', 'c', 'b']
 ```
 
-如何用Java语言表达多条线？(How to express multiple lines in Java?)  
-多条线Lines就是“线的集合”或“点的集合的集合”。也可以用Java的List嵌套List来表达。
+如何用Python语言表达多条线？(How to express multiple lines in Python?)  
+多条线Lines就是“线的集合”或“点的集合的集合”。也可以用Python的List嵌套List来表达。
 ```
 Line1 {a, d, b} -> ['a', 'd', 'b']
 Line2 {a, c}    -> ['a', 'c']
@@ -252,12 +252,12 @@ Lines           -> [['a', 'd', 'b'], ['a', 'c'], ['b', 'c'], ['c', 'd']]
 
 实现也应分层：
 
-* 用SetOp类来实现集合操作：subset；
-* 用Combinator(排列组合属于组合数学的范畴)来实现组合操作：combinate；
-* 用TriangleCounter来实现“count”和“triangle”，以及支撑它们的connected、onALine和belong。
+* 用setop模块来实现集合操作：subset；
+* 用combinator(排列组合属于组合数学的范畴)来实现组合操作：combinate；
+* 用trianglecounter模块来实现“count”和“triangle”，以及支撑它们的connected、on_a_line和belong。
 
 ## 5.3 UI
-让用户以char List的形式输入所有点、以List嵌套char List的形式输入所有线，还是不太友好。
+让用户以String List的形式输入所有点、以List嵌套String List的形式输入所有线，还是不太友好。
 
 例如，下面这个图形：  
 ![impl ui triangle](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Semantics%20of%20How%20Many/Images/impl_ui_triangle.jpg)
@@ -282,151 +282,139 @@ Lines           -> [['a', 'd', 'b'], ['a', 'c'], ['b', 'c'], ['c', 'd']]
 1. subset
 2. belong
 3. connected
-4. onALine
+4. on_a_line
 5. triangle
 
-### 5.4.1 subset
-SetOpTest.java
-```java
-package fayelab.ddd.trianglecounter.original;
+代码路径：original
 
-public class SetOpTest extends TestCase
-{
-    public void test_subset()
-    {
-        List<Integer> list1 = asList(1, 2);
-        assertTrue(subset(asList(), list1));
-        assertTrue(subset(asList(1), list1));
-        assertTrue(subset(asList(2), list1));
-        assertTrue(subset(asList(1, 2), list1));
-        
-        List<Character> list2 = asList('a', 'b', 'c');
-        assertTrue(subset(asList(), list2));
-        assertTrue(subset(asList('a'), list2));
-        assertTrue(subset(asList('b'), list2));
-        assertTrue(subset(asList('c'), list2));
-        assertTrue(subset(asList('a', 'b'), list2));
-        assertTrue(subset(asList('a', 'c'), list2));
-        assertTrue(subset(asList('b', 'c'), list2));
-        assertTrue(subset(asList('a', 'b', 'c'), list2));
-    }
-}
+### 5.4.1 subset
+test_all.py
+```python
+import unittest
+
+from tests.test_setop import TestSetop
+
+if '__name__' == '__main__':
+    unittest.main()
 ```
 
-SetOp.java
-```java
-package fayelab.ddd.trianglecounter.original;
+tests.test_setop.py
+```python
+import unittest
 
-public class SetOp
-{
-    public static <T> boolean subset(List<T> s1, List<T> s2)
-    {
-//        return s1.stream().allMatch(element1 -> s2.contains(element1));
-        return s2.containsAll(s1);
-    }
-}
+from setop import *
+
+class TestSetop(unittest.TestCase):
+    def test_subset(self):
+        s1 = [1, 2]
+        self.assertTrue(subset([], s1))
+        self.assertTrue(subset([1], s1))
+        self.assertTrue(subset([2], s1))
+        self.assertTrue(subset([1, 2], s1))
+
+        s2 = ['a', 'b', 'c']
+        self.assertTrue(subset([], s2))
+        self.assertTrue(subset(['a'], s2))
+        self.assertTrue(subset(['b'], s2))
+        self.assertTrue(subset(['c'], s2))
+        self.assertTrue(subset(['a', 'b'], s2))
+        self.assertTrue(subset(['a', 'c'], s2))
+        self.assertTrue(subset(['b', 'c'], s2))
+        self.assertTrue(subset(['a', 'b', 'c'], s2))
+```
+
+setop.py
+```python
+def subset(s1, s2):
+    return all([ele1 in s2 for ele1 in s1])
 ```
 
 ### 5.4.2 belong
-TriangleCounterTest.java
-```java
-package fayelab.ddd.trianglecounter.original;
+tests.test_setop.py
+```python
+    def test_belong(self):
+        sos1 = [[1, 2], [2, 3], [3, 4]]
+        self.assertTrue(belong([2, 3], sos1))
+        self.assertFalse(belong([1, 3], sos1))
 
-public class TriangleCounterTest extends TestCase
-{
-    public void test_belong()
-    {
-        List<List<Character>> lines = asList(asList('a', 'c', 'b'), asList('c', 'd'));
-        assertTrue(belong(lines, 'a', 'c', 'b'));
-        assertTrue(belong(lines, 'a', 'c'));
-        assertTrue(belong(lines, 'c', 'b'));
-        assertFalse(belong(lines, 'a', 'd'));
-        assertFalse(belong(lines, 'b', 'd'));
-    }
-}
+        sos2 = [['a', 'c', 'b'], ['c', 'd']]
+        self.assertTrue(belong(['a', 'c', 'b'], sos2))
+        self.assertTrue(belong(['a', 'c'], sos2))
+        self.assertTrue(belong(['c', 'b'], sos2))
+        self.assertFalse(belong(['a', 'd'], sos2))
+        self.assertFalse(belong(['b', 'd'], sos2))
 ```
 
-TriangleCounter.java
-```java
-package fayelab.ddd.trianglecounter.original;
-
-public class TriangleCounter
-{
-    static boolean belong(List<List<Character>> lines, Character...points)
-    {
-        return lines.stream().anyMatch(line -> subset(asList(points), line));
-    }
-}
+setop.py
+```python
+def belong(s, sos):
+    return any([subset(s, ele) for ele in sos])
 ```
 
 ### 5.4.3 connected
-TriangleCounterTest.java
-```java
-    public void test_connected()
-    {
-        List<List<Character>> lines = asList(asList('a', 'c', 'b'), asList('c', 'd'));
-        assertTrue(connected('a', 'c', lines));
-        assertTrue(connected('c', 'b', lines));
-        assertTrue(connected('c', 'd', lines));
-        assertFalse(connected('a', 'd', lines));
-        assertFalse(connected('b', 'd', lines));
-    }
+test_all.py
+```python
+from tests.test_trianglecounter import TestTrianglecounter
 ```
 
-TriangleCounter.java
-```java
-    static boolean connected(char p1, char p2, List<List<Character>> lines)
-    {
-        return belong(lines, p1, p2);
-    }
+tests.test_trianglecounter.py
+```python
+import unittest
+
+from trianglecounter import *
+
+class TestTrianglecounter(unittest.TestCase):
+    def test_connected(self):
+        lines = [['a', 'c', 'b'], ['c', 'd']]
+        self.assertTrue(connected('a', 'c', lines))
+        self.assertTrue(connected('c', 'b', lines))
+        self.assertTrue(connected('c', 'd', lines))
+        self.assertFalse(connected('a', 'd', lines))
+        self.assertFalse(connected('b', 'd', lines))
 ```
 
-### 5.4.4 onALine
-TriangleCounterTest.java
-```java
-    public void test_onALine()
-    {
-        List<List<Character>> lines = asList(asList('a', 'c', 'b'), asList('c', 'd'));
-        assertTrue(onALine('a', 'c', 'b', lines));
-        assertFalse(onALine('a', 'c', 'd', lines));
-        assertFalse(onALine('b', 'c', 'd', lines));
-    }
+trianglecounter.py
+```python
+from setop import belong
+
+def connected(p1, p2, lines):
+    return belong([p1, p2], lines)
 ```
 
-TriangleCounter.java
-```java
-    static boolean onALine(char p1, char p2, char p3, List<List<Character>> lines)
-    {
-        return belong(lines, p1, p2, p3);
-    }
+### 5.4.4 on_a_line
+tests.test_trianglecounter.py
+```python
+    def test_on_a_line(self):
+        lines = [['a', 'c', 'b'], ['c', 'd']]
+        self.assertTrue(on_a_line('a', 'c', 'b', lines))
+        self.assertFalse(on_a_line('a', 'c', 'd', lines))
+        self.assertFalse(on_a_line('b', 'c', 'd', lines))
+```
+
+trianglecounter.py
+```python
+def on_a_line(p1, p2, p3, lines):
+    return belong([p1, p2, p3], lines)
 ```
 
 ### 5.4.5 triangle
-TriangleCounterTest.java
-```java
-    public void test_triangle()
-    {
-        List<List<Character>> lines = asList(asList('a', 'c', 'b'), 
-                                             asList('c', 'd'), 
-                                             asList('a', 'd'), 
-                                             asList('b', 'd'));
-        
-        assertTrue(triangle('a', 'c', 'd', lines));
-        assertTrue(triangle('b', 'c', 'd', lines));
-        assertTrue(triangle('a', 'b', 'd', lines));
-        assertFalse(triangle('a', 'c', 'b', lines));
-    }
+tests.test_trianglecounter.py
+```python
+    def test_triangle(self):
+        lines = [['a', 'c', 'b'], ['c', 'd'], ['a', 'd'], ['b', 'd']]
+        self.assertTrue(triangle('a', 'c', 'd', lines))
+        self.assertTrue(triangle('b', 'c', 'd', lines))
+        self.assertTrue(triangle('a', 'b', 'd', lines))
+        self.assertFalse(triangle('a', 'c', 'b', lines))
 ```
 
-TriangleCounter.java
-```java
-    static boolean triangle(char p1, char p2, char p3, List<List<Character>> lines)
-    {
-        return connected(p1, p2, lines) 
-            && connected(p1, p3, lines)
-            && connected(p2, p3, lines)
-            && (!onALine(p1, p2, p3, lines));
-    }
+trianglecounter.py
+```python
+def triangle(p1, p2, p3, lines):
+    return connected(p1, p2, lines) and \
+           connected(p2, p3, lines) and \
+           connected(p1, p3, lines) and \
+           (not on_a_line(p1, p2, p3, lines))
 ```
 
 ## 5.5 Count
@@ -436,6 +424,41 @@ TriangleCounter.java
 2. count
 
 ### 5.5.1 combinate
+Python的itertools库的combinations()函数可用于求组合。itertools.combinations()函数返回一个嵌套Tuple，需要转成嵌套List。
+
+test_all.py
+```python
+from tests.test_combinator import TestCombinator
+```
+
+tests.test_combinator.py
+```python
+import unittest
+
+from combinator import *
+
+class TestCombinator(unittest.TestCase):
+    def test_combinate(self):
+        s = [1, 2, 3, 4]
+        self.assertEquals([[1], [2], [3], [4]], combinate(s, 1))
+        self.assertEquals([[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]], combinate(s, 2))
+        self.assertEquals([[1, 2, 3], [1, 2, 4], [1, 3, 4], [2, 3, 4]], combinate(s, 3))
+        self.assertEquals([[1, 2, 3, 4]], combinate(s, 4))
+
+        self.assertEquals([['a', 'b', 'c'], ['a', 'b', 'd'], ['a', 'c', 'd'], ['b', 'c', 'd']],
+                          combinate(['a', 'b', 'c', 'd'], 3))
+```
+
+combinator.py
+```python
+from itertools import combinations
+
+def combinate(s, n):
+    return [list(ele) for ele in combinations(s, n)]
+```
+
+也可以按以下思路尝试自己写一个combinate的实现。
+
 组合数的计算公式为：C(n, k) = C(n-1, k-1) + C(n-1, k)。
 
 来看一下该式的意义。
@@ -491,138 +514,82 @@ C(n, k) = C(n-1, k-1) + C(n-1, k)
  {b, c, d}, {b, c, e}, {b, d, e}, {c, d, e}}
 ```
 
-CombinatorTest.java
-```java
-package fayelab.ddd.trianglecounter.original;
+tests.test_combinator.py
+```python
+    def test_combinate2(self):
+        s = [1, 2, 3, 4]
+        self.assertEquals([[1], [2], [3], [4]], combinate2(s, 1))
+        self.assertEquals([[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]], combinate2(s, 2))
+        self.assertEquals([[1, 2, 3], [1, 2, 4], [1, 3, 4], [2, 3, 4]], combinate2(s, 3))
+        self.assertEquals([[1, 2, 3, 4]], combinate2(s, 4))
 
-public class CombinatorTest extends TestCase
-{
-    public void test_combinate()
-    {
-        List<Integer> list = asList(1, 2, 3, 4);
-        assertEquals(asList(asList(1), asList(2), asList(3), asList(4)), combinate(list, 1));
-        assertEquals(asList(asList(1, 2), asList(1, 3), asList(1, 4), 
-                            asList(2, 3), asList(2, 4), asList(3, 4)), combinate(list, 2));
-        assertEquals(asList(asList(1, 2, 3), asList(1, 2, 4), 
-                            asList(1, 3, 4), asList(2, 3, 4)), combinate(list, 3));
-        assertEquals(asList(asList(1, 2, 3, 4)), combinate(list, 4));
-        
-        assertEquals(asList(asList('a', 'b', 'c'), asList('a', 'b', 'd'), 
-                            asList('a', 'c', 'd'), asList('b', 'c', 'd')), 
-                     combinate(asList('a', 'b', 'c', 'd'), 3));
-    }
-}
+        self.assertEquals([['a', 'b', 'c'], ['a', 'b', 'd'], ['a', 'c', 'd'], ['b', 'c', 'd']],
+                          combinate2(['a', 'b', 'c', 'd'], 3))
 ```
 
-Combinator.java
-```java
-package fayelab.ddd.trianglecounter.original;
+combinator.py
+```python
+def combinate2(s, n):
+    if n == 1:
+        return [[ele] for ele in s]
 
-public class Combinator
-{
-    public static <T> List<List<T>> combinate(List<T> lst, int n)
-    {
-        if(n == 1)
-        {
-            return lst.stream().map(ele -> asList(ele)).collect(toList());
-        }
-        
-        if(n == lst.size())
-        {
-            return asList(lst);
-        }
-        
-        T head = lst.get(0);
-        List<T> rest = lst.subList(1, lst.size());
-        List<List<T>> comb1 = combinate(rest, n - 1).stream()
-                                                    .map(ele -> addHead(head, ele))
-                                                    .collect(toList());
-        List<List<T>> comb2 = combinate(rest, n);
-        return concat(comb1, comb2);
-    }
-    
-    private static <T> List<T> addHead(T head, List<T> lst)
-    {
-        List<T> result = new ArrayList<>(lst);
-        result.add(0, head);
-        return result;
-    }
+    if n == len(s):
+        return [s]
 
-    private static <T> List<List<T>> concat(List<List<T>> lstOfLst1, List<List<T>> lstOfLst2)
-    {
-        return Stream.concat(lstOfLst1.stream(), lstOfLst2.stream()).collect(toList());
-    }
-}
+    comb1 = [[s[0]] + ele for ele in combinate2(s[1:], n - 1)]
+    comb2 = combinate2(s[1:], n)
+    return comb1 + comb2
 ```
 
-### 5.5.2 count
-TriangleCounterTest.java
-```java
-    public void test_count()
-    {
-        assertEquals(3, count(asList('a', 'b', 'c', 'd'), 
-                              asList(asList('a', 'c', 'b'), 
-                                     asList('a', 'd'), asList('c', 'd'), asList('b', 'd'))));
-    }
+### 5.5.2 inner count
+tests.test_trianglecounter.py
+```python
+    def test_inner_count(self):
+        self.assertEquals(3, inner_count(['a', 'b', 'c', 'd'],
+                                         [['a', 'c', 'b'],['a', 'd'], ['c', 'd'], ['b', 'd']]))
 ```
 
-TriangleCounter.java
-```java
-    static long count(List<Character> points, List<List<Character>> lines)
-    {
-        return combinate(points, 3).stream()
-                                   .filter(triplePoints -> triangle(triplePoints.get(0), triplePoints.get(1),
-                                                                    triplePoints.get(2), lines))
-                                   .count();
-    }
+trianglecounter.py
+```python
+def inner_count(points, lines):
+    return len([triplepoints for triplepoints in combinate(points, 3)
+                if triangle(triplepoints[0], triplepoints[1], triplepoints[2], lines)])
 ```
 
 ## 5.6 parse
-TriangleCounterTest.java
-```java
-    public void test_parsePoints()
-    {
-        assertEquals(asList('a', 'b', 'c', 'd'), parsePoints("abcd"));
-    }
-    
-    public void test_parseLines()
-    {
-        assertEquals(asList(asList('a', 'c', 'b'), asList('a', 'd'), asList('c', 'd'), asList('b', 'd')), 
-                     parseLines("acb", "ad", "cd", "bd"));
-    }
+tests.test_trianglecounter.py
+```python
+    def test_parse_points(self):
+        self.assertEquals(['a', 'b', 'c', 'd'], parse_points("abcd"))
+
+    def test_parseLines(self):
+        self.assertEquals([['a', 'c', 'b'], ['a', 'd'], ['c', 'd'], ['b', 'd']],
+                          parse_lines(["acb", "ad", "cd", "bd"]))
 ```
 
-TriangleCounter.java
-```java
-    static List<Character> parsePoints(String pointsDesc)
-    {
-        return pointsDesc.chars().mapToObj(p -> (char)p).collect(toList());
-    }
-    
-    static List<List<Character>> parseLines(String...lineDescs)
-    {
-        return Stream.of(lineDescs).map(TriangleCounter::parsePoints).collect(toList());
-    }
+trianglecounter.py
+```python
+def parse_points(points):
+    return [point for point in points]
+
+def parse_lines(lines):
+    return [parse_points(line) for line in lines]
 ```
 
 ## 5.7 Back To Original
 再回到最开始的题目，我们给题目中的图形做上标记。  
 ![impl back to original](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Semantics%20of%20How%20Many/Images/impl_back_to_original.jpg)
 
-TriangleCounterTest.java
-```java
-    public void test_count_ui()
-    {
-        assertEquals(24, count("abcdefghijk", "abc", "adef", "aghi", "ajk", "bdgj", "cehj", "cfik"));
-    }
+tests.test_trianglecounter.py
+```python
+    def test_count(self):
+        self.assertEquals(24, count("abcdefghijk", ["abc", "adef", "aghi", "ajk", "bdgj", "cehj", "cfik"]))
 ```
 
-TriangleCounter.java
-```java
-    public static long count(String pointsDesc, String...lineDescs)
-    {
-        return count(parsePoints(pointsDesc), parseLines(lineDescs));
-    }
+trianglecounter.py
+```python
+def count(points, lines):
+    return inner_count(parse_points(points), parse_lines(lines))
 ```
 
 ## 5.8 Implementation Summary
@@ -706,13 +673,9 @@ No shortcuts.
 我们给题目中的图形做上标记。  
 ![homework triangle tagged](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Semantics%20of%20How%20Many/Images/homework_triangle_tagged.jpg)
 
-TriangleCounterTest.java
-```java
-    public void test_count_ui_2()
-    {
-        assertEquals(72, count("abcdefghijklmnopqrstu", 
-                               "abcd", "agmnps", "ahkqrt", "aiju", 
-                               "defghi", "donlkj", "dstu",
-                               "uqlmfb", "urpoec"));
-    }
+tests.test_trianglecounter.py
+```python
+    def test_count_2(self):
+        self.assertEquals(72, count("abcdefghijklmnopqrstu", ["abcd", "agmnps", "ahkqrt", "aiju", "defghi",
+                                                              "donlkj", "dstu", "uqlmfb", "urpoec"]))
 ```
