@@ -1,5 +1,3 @@
-[TOC]
-
 # 1 Review
 ## 1.1 Problem
 你是一名体育老师，在某次课距离下课还有五分钟时，你决定搞一个游戏。此时有100名学生在上课。游戏的规则是：
@@ -2807,7 +2805,7 @@ test_ruledescriber.py
                           desc(spec()))  
 ```
 
-## 7.2 Compiler OO
+## 7.2 Compiler OO or Functional
 写一个编译器，将FizzBuzzWhizz的AST核心数据编译为OO或函数式实现。
 
 可参考代码路径：complete.compiler.oo 或 complete.compiler.functional
