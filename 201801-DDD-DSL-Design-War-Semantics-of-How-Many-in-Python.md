@@ -551,6 +551,8 @@ tests.test_trianglecounter.py
 
 trianglecounter.py
 ```python
+from combinator import combinate
+
 def inner_count(points, lines):
     return len([triplepoints for triplepoints in combinate(points, 3)
                 if triangle(triplepoints[0], triplepoints[1], triplepoints[2], lines)])
