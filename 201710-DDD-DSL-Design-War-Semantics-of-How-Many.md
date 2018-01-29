@@ -294,21 +294,21 @@ public class SetOpTest extends TestCase
 {
     public void test_subset()
     {
-        List<Integer> list1 = asList(1, 2);
-        assertTrue(subset(asList(), list1));
-        assertTrue(subset(asList(1), list1));
-        assertTrue(subset(asList(2), list1));
-        assertTrue(subset(asList(1, 2), list1));
+        List<Integer> s1 = asList(1, 2);
+        assertTrue(subset(asList(), s1));
+        assertTrue(subset(asList(1), s1));
+        assertTrue(subset(asList(2), s1));
+        assertTrue(subset(asList(1, 2), s1));
         
-        List<Character> list2 = asList('a', 'b', 'c');
-        assertTrue(subset(asList(), list2));
-        assertTrue(subset(asList('a'), list2));
-        assertTrue(subset(asList('b'), list2));
-        assertTrue(subset(asList('c'), list2));
-        assertTrue(subset(asList('a', 'b'), list2));
-        assertTrue(subset(asList('a', 'c'), list2));
-        assertTrue(subset(asList('b', 'c'), list2));
-        assertTrue(subset(asList('a', 'b', 'c'), list2));
+        List<Character> s2 = asList('a', 'b', 'c');
+        assertTrue(subset(asList(), s2));
+        assertTrue(subset(asList('a'), s2));
+        assertTrue(subset(asList('b'), s2));
+        assertTrue(subset(asList('c'), s2));
+        assertTrue(subset(asList('a', 'b'), s2));
+        assertTrue(subset(asList('a', 'c'), s2));
+        assertTrue(subset(asList('b', 'c'), s2));
+        assertTrue(subset(asList('a', 'b', 'c'), s2));
     }
 }
 ```
@@ -328,20 +328,46 @@ public class SetOp
 ```
 
 ### 5.4.2 belong
+SetOpTest.java
+```java
+    public void test_belong()
+    {
+        List<List<Integer>> sos1 = asList(asList(1, 2), asList(2, 3), asList(3, 4));
+        assertTrue(belong(asList(2, 3), sos1));
+        assertFalse(belong(asList(1, 3), sos1));
+        
+        List<List<Character>> sos2 = asList(asList('a', 'c', 'b'), asList('c', 'd'));
+        assertTrue(belong(asList('a', 'c', 'b'), sos2));
+        assertTrue(belong(asList('a', 'c'), sos2));
+        assertTrue(belong(asList('c', 'b'), sos2));
+        assertFalse(belong(asList('a', 'd'), sos2));
+        assertFalse(belong(asList('b', 'd'), sos2));
+    }
+```
+
+SetOp.java
+```java
+    public static <T> boolean belong(List<T> s, List<List<T>> sos)
+    {
+        return sos.stream().anyMatch(elementOfSos -> subset(s, elementOfSos));
+    }
+```
+
+### 5.4.3 connected
 TriangleCounterTest.java
 ```java
 package fayelab.ddd.trianglecounter.original;
 
 public class TriangleCounterTest extends TestCase
 {
-    public void test_belong()
+    public void test_connected()
     {
         List<List<Character>> lines = asList(asList('a', 'c', 'b'), asList('c', 'd'));
-        assertTrue(belong(lines, 'a', 'c', 'b'));
-        assertTrue(belong(lines, 'a', 'c'));
-        assertTrue(belong(lines, 'c', 'b'));
-        assertFalse(belong(lines, 'a', 'd'));
-        assertFalse(belong(lines, 'b', 'd'));
+        assertTrue(connected('a', 'c', lines));
+        assertTrue(connected('c', 'b', lines));
+        assertTrue(connected('c', 'd', lines));
+        assertFalse(connected('a', 'd', lines));
+        assertFalse(connected('b', 'd', lines));
     }
 }
 ```
@@ -352,33 +378,11 @@ package fayelab.ddd.trianglecounter.original;
 
 public class TriangleCounter
 {
-    static boolean belong(List<List<Character>> lines, Character...points)
-    {
-        return lines.stream().anyMatch(line -> subset(asList(points), line));
-    }
-}
-```
-
-### 5.4.3 connected
-TriangleCounterTest.java
-```java
-    public void test_connected()
-    {
-        List<List<Character>> lines = asList(asList('a', 'c', 'b'), asList('c', 'd'));
-        assertTrue(connected('a', 'c', lines));
-        assertTrue(connected('c', 'b', lines));
-        assertTrue(connected('c', 'd', lines));
-        assertFalse(connected('a', 'd', lines));
-        assertFalse(connected('b', 'd', lines));
-    }
-```
-
-TriangleCounter.java
-```java
     static boolean connected(char p1, char p2, List<List<Character>> lines)
     {
-        return belong(lines, p1, p2);
+        return belong(asList(p1, p2), lines);
     }
+}
 ```
 
 ### 5.4.4 onALine
@@ -397,7 +401,7 @@ TriangleCounter.java
 ```java
     static boolean onALine(char p1, char p2, char p3, List<List<Character>> lines)
     {
-        return belong(lines, p1, p2, p3);
+        return belong(asList(p1, p2, p3), lines);
     }
 ```
 
