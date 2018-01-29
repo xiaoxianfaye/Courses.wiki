@@ -656,8 +656,8 @@ Design = semantics + computation
 * 领域的计算模型和通用语言的计算模型之间存在鸿沟，可以用解释器或者编译器来填补。
 * 解释器和编译器听起来很复杂，其实思想很简单，而且我们没有必要实现一个工业级别的、非常全面的解释器和编译器，只要借鉴这个思想实现我们的计算模型就够了。
 
-**Common Languages(Java/C) UML**对应Java通用语言。  
-**Common Languages(Java/C) UM**对应Java通用语言提供的计算模型(通用计算机器)。
+**Common Languages(Java/C) UML**对应Java/C/Python通用语言。  
+**Common Languages(Java/C) UM**对应Java/C/Python通用语言提供的计算模型(通用计算机器)。
 
 ## 6.6 How to improve Design Capability?
 **提升设计能力**的根本在于提升计算模型构造和语义定义能力。
