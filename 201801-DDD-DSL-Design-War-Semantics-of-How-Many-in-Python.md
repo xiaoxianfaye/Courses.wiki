@@ -285,7 +285,7 @@ Lines           -> [['a', 'd', 'b'], ['a', 'c'], ['b', 'c'], ['c', 'd']]
 4. on_a_line
 5. triangle
 
-代码路径：original
+代码路径：HOME
 
 ### 5.4.1 subset
 test_all.py
