@@ -751,200 +751,188 @@ OZ 2 TBSP 3 TSP
 
 ![layered system vector](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Measurement%20System/Images/layered_system_vector.jpg)
 
-按照系统层次，从下往上实现。这里选用**Java**语言实现并详细讲解实现过程。其他语言的实现过程是一样的，只是落实到实现语言层面的语言细节略有不同。
+按照系统层次，从下往上实现。这里选用**Python**语言实现并详细讲解实现过程。其他语言的实现过程是一样的，只是落实到实现语言层面的语言细节略有不同。
 
-## 5.1 Vector Space: VecOp
+代码路径：vector
 
-* 有的语言已经提供了向量操作的库，比如Python的numpy包。Java和Erlang语言没有提供，需要我们打造自己的工具箱。
-* 向量的英文应该是Vector，但这样命名容易和java.util.Vector混淆，所以命名为Vec。
-* 用Java语言实现的话，Vector用List数据结构是比较合适的。
-* VecOp作为向量操作的工具类，应该是需要考虑参数校验的，但因为不是我们这次课程的重点，这里就不加了。
-* 虽然两种映射需要的向量操作不太一样，但都可以在VecOp中统一实现。
+## 5.1 Vector Space: vecop
+
+* 有的语言已经提供了向量操作的库，比如Python的numpy包，但需要额外安装。出于练习的目的，我们自己实现向量操作，打造自己的工具箱。
+* 用Python语言实现的话，Vector用List数据结构是比较合适的。
+* vecop作为向量操作的工具模块，应该是需要考虑参数校验的，但因为不是我们这次课程的重点，这里就不加了。
+* 虽然两种映射需要的向量操作不太一样，但都可以在vecop中统一实现。
 
 ### 5.1.1 equal
-```java
-VecOp.java
+test_all.py
+```python
+import unittest
 
-public static boolean equal(List<Integer> vec1, List<Integer> vec2)
-{
-    validateNotNull(vec1, vec2);
-    
-    return vec1.equals(vec2);
-}
+from tests.test_vecop import TestVecop
 
-VecOpTest.java
+if __name__ == '__main__':
+    unittest.main()
+```
 
-public void test_equal()
-{
-    assertTrue(equal(asList(1, 2, 3), asList(1, 2, 3)));
-    assertFalse(equal(asList(1, 2), asList(1, 2, 3)));
-    assertTrue(equal(asList(), asList()));
-}
+tests.test_vecop.py
+```python
+import unittest
+
+from vecop import *
+
+class TestVecop(unittest.TestCase):
+    def test_equal(self):
+        self.assertTrue(equal([1, 2, 3], [1, 2, 3]))
+        self.assertTrue(equal([], []))
+        self.assertFalse(equal([1, 2], [1, 2, 3]))
+        self.assertFalse(equal([1, 3, 4], [1, 2, 3]))
+```
+
+vecop.py
+```python
+def equal(v1, v2):
+    return v1 == v2
 ```
 
 ### 5.1.2 add
-VecOpTest.java
-```java
-public void test_add()
-{
-    assertEquals(asList(5, 7, 9), add(asList(1, 2, 3), asList(4, 5, 6)));
-    assertEquals(asList(), add(asList(), asList()));
-}
+tests.test_vecop.py
+```python
+    def test_add(self):
+        self.assertEquals([5, 7, 9], add([1, 2, 3], [4, 5, 6]))
+        self.assertEquals([], add([], []))
+        self.assertIsNone(add([1, 2], [4, 5, 6]))
 ```
 
-VecOp.java
-```java
-public static List<Integer> add(List<Integer> vec1, List<Integer> vec2)
-{
-    validate(vec1, vec2);
-    
-    return ListOp.zip(vec1, vec2).stream()
-                                 .map(pair -> pair.get(0) + pair.get(1))
-                                 .collect(Collectors.toList());
-}
+vecop.py
+```python
+def add(v1, v2):
+    if len(v1) == len(v2):
+        return [vc1 + vc2 for (vc1, vc2) in zip(v1, v2)]
+
+    return None
 ```
 
-ListOpTest.java
-```java
-public void test_zip()
-{
-    assertEquals(asList(asList(1, 4), asList(2, 5), asList(3, 6)), zip(asList(1, 2, 3), asList(4, 5, 6)));
-    assertEquals(asList(asList(1, 4), asList(2, 5)), zip(asList(1, 2), asList(4, 5, 6)));
-    assertEquals(asList(asList(1, 4), asList(2, 5)), zip(asList(1, 2, 3), asList(4, 5)));
-    assertEquals(asList(), zip(asList(), asList()));
-}
+### 5.1.3 dotproduct
+tests.test_vecop.py
+```python
+    def test_dotproduct(self):
+        self.assertEquals(102, dotproduct([1, 0, 2], [100, 10, 1]))
+        self.assertEquals(0, dotproduct([], []))
+        self.assertIsNone(dotproduct([1, 2], [4, 5, 6]))
 ```
 
-ListOp.java
-```java
-public static <T> List<List<T>> zip(List<T> list1, List<T> list2)
-{
-    int minSize = Integer.min(list1.size(), list2.size());
-    return IntStream.range(0, minSize)
-                    .mapToObj(i -> asList(list1.get(i), list2.get(i)))
-                    .collect(toList());
-}
-```
+vecop.py
+```python
+def dotproduct(v1, v2):
+    if len(v1) == len(v2):
+        return sum([vc1 * vc2 for (vc1, vc2) in zip(v1, v2)])
 
-### 5.1.3 dotProduct
-VecOpTest.java
-```
-public void test_dotProduct()
-{
-    assertEquals(102, dotProduct(asList(1, 0, 2), asList(100, 10, 1)));
-    assertEquals(0, dotProduct(asList(), asList()));
-}
-```
-
-VecOp.java
-```java
-public static int dotProduct(List<Integer> rowVec, List<Integer> colVec)
-{
-    validate(rowVec, colVec);
-    
-    return ListOp.zip(rowVec, colVec).stream()
-                                     .map(pair -> pair.get(0) * pair.get(1))
-                                     .reduce((x, y) -> x + y)
-                                     .orElse(0);
-}
+    return None
 ```
 
 ### 5.1.4 div
-VecOpTest.java
-```java
-public void test_div()
-{
-    assertEquals(asList(0, 0, 2, 0), div(asList(0, 0, 0, 24), asList(Integer.MAX_VALUE, 1760, 3, 12)));
-    assertEquals(asList(2, 6, 0, 4), div(asList(1, 1765, 0, 40), asList(Integer.MAX_VALUE, 1760, 3, 12)));
-}
+tests.test_vecop.py
+```python
+    def test_div(self):
+        self.assertEquals([0, 0, 2, 0], div([0, 0, 0, 24], [PLACEHOLDER, 1760, 3, 12]))
+        self.assertEquals([2, 6, 0, 4], div([1, 1765, 0, 40], [PLACEHOLDER, 1760, 3, 12]))
+        self.assertIsNone(div([1, 2, 3], [1, 2]))
+        self.assertIsNone(div([], []))
+        self.assertIsNone(div([1, 2], [0, 4]))
 ```
 
-VecOp.java
-```java
-public static List<Integer> div(List<Integer> vec1, List<Integer> vec2)
-{
-    validate(vec1, vec2);
-    validateDivisorVec(vec2);
-    
-    List<Integer> result = new ArrayList<>();
-    List<Integer> rvec1 = ListOp.reverse(vec1);
-    List<Integer> rvec2 = ListOp.reverse(vec2);
-    List<List<Integer>> pairs = ListOp.zip(rvec1, rvec2);
-    final int[] carry = new int[]{0};
-    
-    pairs.stream()
-         .collect(() -> result,
-                  (acc, pair) -> {
-                      int dividend = pair.get(0) + carry[0];
-                      int divisor = pair.get(1);
-                      int remainder = dividend % divisor;
-                      acc.add(remainder);
-                      carry[0] = dividend / divisor;
-                  },
-                  (acc1, acc2) -> {
-                      acc1.addAll(acc2);
-                  });
-    
-    return ListOp.reverse(result);
-}
+vecop.py
+```python
+PLACEHOLDER = 0x7FFFFFFF
+
+def div(v1, v2):
+    if len(v1) == len(v2) and len(v2) != 0 and (0 not in v2):
+        return _div(v1, v2)
+
+    return None
+
+def _div(v1, v2):
+    result = []
+    carry = 0
+    for (vc1, vc2) in zip(v1[::-1], v2[::-1]):
+        dividend = vc1 + carry
+        divisor = vc2
+        remainder = dividend % divisor
+        result.append(remainder)
+        carry = dividend / divisor
+    return result[::-1]
 ```
 
-### 5.1.5 dotDiv
-VecOpTest.java
-```java
-public void test_dotDiv()
-{   
-    assertEquals(asList(1, 0, 2), dotDiv(102, asList(100, 10, 1)));    
-}
+写了一个reduce版本的_div2()。
+```python
+def _div2(v1, v2):
+    return reduce(_acc_div2, zip(v1[::-1], v2[::-1]), [[], 0])[0][::-1]
+
+def _acc_div2(acc, pair):
+    dividend = pair[0] + acc[1]
+    divisor = pair[1]
+    remainder = dividend % divisor
+    acc[0].append(remainder)
+    acc[1] = dividend / divisor
+    return acc
 ```
 
-VecOp.java
-```java
-public static List<Integer> dotDiv(int baseValue, List<Integer> vec)
-{
-    validateNotNull(vec);
-    validateDivisorVec(vec);
-    
-    List<Integer> result = new ArrayList<>();
-    final int[] remainder = new int[]{baseValue};
-    
-    vec.stream()
-       .collect(() -> result,
-                (acc, c) -> {
-                    int quotient = remainder[0] / c;
-                    remainder[0] = remainder[0] % c;
-                    result.add(quotient);
-                },
-                (acc1, acc2) -> {
-                    acc1.addAll(acc2);
-                });
-    
-    return result;
-}
+### 5.1.5 dotdiv
+tests.test_vecop.py
+```python
+    def test_dotdiv(self):
+        self.assertEquals([1, 0, 2], dotdiv(102, [100, 10, 1]))
+        self.assertIsNone(dotdiv(0, []))
+        self.assertIsNone(dotdiv(0, [0, 4]))
+```
+
+vecop.py
+```python
+def dotdiv(c, v):
+    if len(v) != 0 and (0 not in v):
+        return _dotdiv(c, v)
+
+    return None
+
+def _dotdiv(c, v):
+    result = []
+    remainder = c
+    for vc in v:
+        quotient = remainder / vc
+        remainder = remainder % vc
+        result.append(quotient)
+    return result
+```
+
+写了一个reduce版本的_dotdiv2()。
+```python
+def _dotdiv2(c, v):
+    return reduce(_acc_dotdiv2, v, [[], c])[0]
+
+def _acc_dotdiv2(acc, vc):
+    quotient = acc[1] / vc
+    remainder = acc[1] % vc
+    acc[0].append(quotient)
+    acc[1] = remainder
+    return acc
 ```
 
 ### 5.1.6 scale (Homework)
-VecOpTest.java
-```java
-public void test_scale()
-{
-    assertEquals(asList(2, 4, 6), scale(2, asList(1, 2, 3)));
-    assertEquals(asList(0, 0), scale(0, asList(1, 2)));
-    assertEquals(asList(), scale(2, asList()));
-}
+tests.test_vecop.py
+```python
+    def test_scale(self):
+        self.assertEquals([2, 4, 6], scale(2, [1, 2, 3]))
+        self.assertEquals([0, 0], scale(0, [1, 2]))
+        self.assertEquals([], scale(2, []))
 ```
 
-VecOp.java
-```java
-public static List<Integer> scale(int c, List<Integer> vec)
-{
-    validateNotNull(vec);
-    
-    return vec.stream().map(x -> c * x).collect(Collectors.toList());
-}
+vecop.py
+```python
+def scale(c, v):
+    return [c * vc for vc in v]
 ```
 
-## 5.2 Measurement System: MeasureSystem
+[TODO]
+## 5.2 Measurement System: measuresystem
 ### 5.2.1 makeBaseFactors
 根据之前的设计，MeasureSystemUI构造MeasureSystem时，会传入stepFactors，但在MeasureSystem内部还会用到baseFactors，所以在构造MeasureSystem时，要将stepFactors转换成baseFactors，并将两者都保存为成员变量，供其它方法使用。
 
