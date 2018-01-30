@@ -832,9 +832,12 @@ def dotproduct(v1, v2):
 ### 5.1.4 div
 tests.test_vecop.py
 ```python
+class TestVecop(unittest.TestCase):
+    PLACEHOLDER = 0x7FFFFFFF
+
     def test_div(self):
-        self.assertEquals([0, 0, 2, 0], div([0, 0, 0, 24], [PLACEHOLDER, 1760, 3, 12]))
-        self.assertEquals([2, 6, 0, 4], div([1, 1765, 0, 40], [PLACEHOLDER, 1760, 3, 12]))
+        self.assertEquals([0, 0, 2, 0], div([0, 0, 0, 24], [TestVecop.PLACEHOLDER, 1760, 3, 12]))
+        self.assertEquals([2, 6, 0, 4], div([1, 1765, 0, 40], [TestVecop.PLACEHOLDER, 1760, 3, 12]))
         self.assertIsNone(div([1, 2, 3], [1, 2]))
         self.assertIsNone(div([], []))
         self.assertIsNone(div([1, 2], [0, 4]))
@@ -842,8 +845,6 @@ tests.test_vecop.py
 
 vecop.py
 ```python
-PLACEHOLDER = 0x7FFFFFFF
-
 def div(v1, v2):
     if len(v1) == len(v2) and len(v2) != 0 and (0 not in v2):
         return _div(v1, v2)
@@ -931,55 +932,46 @@ def scale(c, v):
     return [c * vc for vc in v]
 ```
 
-[TODO]
 ## 5.2 Measurement System: measuresystem
-### 5.2.1 makeBaseFactors
-根据之前的设计，MeasureSystemUI构造MeasureSystem时，会传入stepFactors，但在MeasureSystem内部还会用到baseFactors，所以在构造MeasureSystem时，要将stepFactors转换成baseFactors，并将两者都保存为成员变量，供其它方法使用。
+### 5.2.1 basefactors
+根据之前的设计，MeasureSystem接收stepFactors，但在MeasureSystem内部还会用到baseFactors，所以要将stepFactors转换成baseFactors。
 
-MeasurementSystemTest.java
-```java
-private MeasureSystem ms;
-
-protected void setUp()
-{
-    this.ms = new MeasureSystem(asList(Integer.MAX_VALUE, 1760, 3, 12));
-}
-
-public void test_makeBaseFactors()
-{
-    assertEquals(asList(1760 * 3 * 12, 3 * 12, 12, 1), ms.getBaseFactors());
-}
+test_all.py
+```python
+from tests.test_measuresystem import TestMeasuresystem
 ```
 
-MeasurementSystem.java
-```java
-private List<Integer> stepFactors;
-private List<Integer> baseFactors;
+tests.test_measuresystem.py
+```python
+import unittest
 
-public MeasureSystem(List<Integer> stepFactors)
-{
-    this.stepFactors = stepFactors;
-    this.baseFactors = makeBaseFactors(stepFactors);
-}
+from measuresystem import *
 
-private List<Integer> makeBaseFactors(List<Integer> stepFactors)
-{
-    List<Integer> result = new ArrayList<>();
-    IntStream.range(1, stepFactors.size())
-             .collect(() -> result,
-                      (acc, idx) -> {
-                          List<Integer> tail = stepFactors.subList(idx, stepFactors.size());
-                          acc.add(tail.stream().reduce(1, (x, y) -> x * y));
-                      },
-                      (acc1, acc2) -> {
-                          acc1.addAll(acc2);
-                      });
-    result.add(1);
-    return result;
-}
+class TestMeasuresystem(unittest.TestCase):
+    PLACEHOLDER = 0x7FFFFFFF
+
+    def test_basefactors(self):
+        self.assertEquals([1760 * 3 * 12, 3 * 12, 12, 1], basefactors([TestMeasuresystem.PLACEHOLDER, 1760, 3, 12]))
 ```
 
-### 5.2.2 base
+measuresystem.py
+```python
+def basefactors(stepfactors):
+    result = []
+    for (i, stepFactor) in enumerate(stepfactors[1:]):
+        result.append(reduce(lambda x, y: x * y, stepfactors[i + 1:]))
+    result.append(1)
+    return result
+
+def basefactors2(stepfactors):
+    return reduce(_acc_basefactors2, stepfactors[::-1][:-1], [1])[::-1]
+
+def _acc_basefactors2(acc, stepfactor):
+    acc.append(acc[-1] * stepfactor)
+    return acc
+```
+
+### 5.2.2 base (TODO)
 MeasurementSystemTest.java
 ```java
 public void test_base()
