@@ -753,195 +753,445 @@ OZ 2 TBSP 3 TSP
 
 按照系统层次，从下往上实现。这里选用**Java**语言实现并详细讲解实现过程。其他语言的实现过程是一样的，只是落实到实现语言层面的语言细节略有不同。
 
+代码包路径：fayelab.ddd.measure.vector
+
 ## 5.1 Vector Space: VecOp
 
 * 有的语言已经提供了向量操作的库，比如Python的numpy包。Java和Erlang语言没有提供，需要我们打造自己的工具箱。
 * 向量的英文应该是Vector，但这样命名容易和java.util.Vector混淆，所以命名为Vec。
 * 用Java语言实现的话，Vector用List数据结构是比较合适的。
-* VecOp作为向量操作的工具类，应该是需要考虑参数校验的，但因为不是我们这次课程的重点，这里就不加了。
 * 虽然两种映射需要的向量操作不太一样，但都可以在VecOp中统一实现。
 
 ### 5.1.1 equal
-```java
-VecOp.java
-
-public static boolean equal(List<Integer> vec1, List<Integer> vec2)
-{
-    validateNotNull(vec1, vec2);
-    
-    return vec1.equals(vec2);
-}
-
 VecOpTest.java
+```java
+package fayelab.ddd.measure.vector;
 
-public void test_equal()
+public class VecOpTest extends TestCase
 {
-    assertTrue(equal(asList(1, 2, 3), asList(1, 2, 3)));
-    assertFalse(equal(asList(1, 2), asList(1, 2, 3)));
-    assertTrue(equal(asList(), asList()));
+    public void test_equal()
+    {
+        assertTrue(equal(asList(1, 2, 3), asList(1, 2, 3)));
+        assertTrue(equal(asList(), asList()));
+        assertFalse(equal(asList(1, 2), asList(1, 2, 3)));
+        assertFalse(equal(asList(1, 3, 4), asList(1, 2, 3)));
+    }
+
+    public void test_equal_when_validating_failed()
+    {
+        try
+        {
+            equal(null, asList(1, 2));
+            assertTrue(false);
+        }
+        catch(IllegalParametersException e)
+        {
+            assertEquals("The first vector is null.", e.getMessage());
+        }
+    }
+}
+```
+
+VecOp.java
+```java
+package fayelab.ddd.measure.vector;
+
+public class VecOp
+{
+    public static boolean equal(List<Integer> vec1, List<Integer> vec2)
+    {
+        validateNotNull(vec1, vec2);
+        
+        return vec1.equals(vec2);
+    }
+
+    private static void validateNotNull(List<Integer> vec1, List<Integer> vec2)
+    {
+        if(null == vec1)
+        {
+            throw new IllegalParametersException("The first vector is null.");
+        }
+        
+        if(null == vec2)
+        {
+            throw new IllegalParametersException("The second vector is null.");
+        }
+    }
+}
+```
+
+IllegalParametersException.java
+```java
+package fayelab.ddd.measure.vector;
+
+public class IllegalParametersException extends RuntimeException
+{
+    private static final long serialVersionUID = 1L;
+    
+    public IllegalParametersException()
+    {
+        super();
+    }
+
+    public IllegalParametersException(String msg)
+    {
+        super(msg);
+    }
+
+    public IllegalParametersException(String msg, Throwable throwable)
+    {
+        super(msg, throwable);
+    }
+
+    public IllegalParametersException(Throwable throwable)
+    {
+        super(throwable);
+    }
 }
 ```
 
 ### 5.1.2 add
 VecOpTest.java
 ```java
-public void test_add()
-{
-    assertEquals(asList(5, 7, 9), add(asList(1, 2, 3), asList(4, 5, 6)));
-    assertEquals(asList(), add(asList(), asList()));
-}
+    public void test_add()
+    {
+        assertEquals(asList(5, 7, 9), add(asList(1, 2, 3), asList(4, 5, 6)));
+        assertEquals(asList(), add(asList(), asList()));
+    }
+
+    public void test_add_when_validating_failed()
+    {
+        try
+        {
+            add(asList(1, 2), asList(4, 5, 6));
+            assertTrue(false);
+        }
+        catch(IllegalParametersException e)
+        {
+            assertEquals("The sizes of two vectors are different.", e.getMessage());
+        }
+    }
+
+    public void test_validate()
+    {
+        try
+        {
+            validate(null, asList());
+            assertTrue(false);
+        }
+        catch(IllegalParametersException e)
+        {
+            assertEquals("The first vector is null.", e.getMessage());
+        }
+        
+        try
+        {
+            validate(asList(), null);
+            assertTrue(false);
+        }
+        catch(IllegalParametersException e)
+        {
+            assertEquals("The second vector is null.", e.getMessage());
+        }
+        
+        try
+        {
+            validate(asList(1, 2), asList(3, 4, 5));
+            assertTrue(false);
+        }
+        catch(IllegalParametersException e)
+        {
+            assertEquals("The sizes of two vectors are different.", e.getMessage());
+        }
+    }
 ```
 
 VecOp.java
 ```java
-public static List<Integer> add(List<Integer> vec1, List<Integer> vec2)
-{
-    validate(vec1, vec2);
-    
-    return ListOp.zip(vec1, vec2).stream()
-                                 .map(pair -> pair.get(0) + pair.get(1))
-                                 .collect(Collectors.toList());
-}
+    public static List<Integer> add(List<Integer> vec1, List<Integer> vec2)
+    {
+        validate(vec1, vec2);
+        
+        return ListOp.zip(vec1, vec2).stream()
+                                     .map(pair -> pair.get(0) + pair.get(1))
+                                     .collect(Collectors.toList());
+    }
+
+    static void validate(List<Integer> vec1, List<Integer> vec2)
+    {
+        validateNotNull(vec1, vec2);
+        validateSameSize(vec1, vec2);
+    }
+
+    private static void validateSameSize(List<Integer> vec1, List<Integer> vec2)
+    {
+        if(vec1.size() != vec2.size())
+        {
+            throw new IllegalParametersException("The sizes of two vectors are different.");
+        }
+    }
 ```
 
 ListOpTest.java
 ```java
-public void test_zip()
+package fayelab.ddd.measure.vector;
+
+public class ListOpTest extends TestCase
 {
-    assertEquals(asList(asList(1, 4), asList(2, 5), asList(3, 6)), zip(asList(1, 2, 3), asList(4, 5, 6)));
-    assertEquals(asList(asList(1, 4), asList(2, 5)), zip(asList(1, 2), asList(4, 5, 6)));
-    assertEquals(asList(asList(1, 4), asList(2, 5)), zip(asList(1, 2, 3), asList(4, 5)));
-    assertEquals(asList(), zip(asList(), asList()));
+    public void test_zip()
+    {
+        assertEquals(asList(asList(1, 4), asList(2, 5), asList(3, 6)), zip(asList(1, 2, 3), asList(4, 5, 6)));
+        assertEquals(asList(asList(1, 4), asList(2, 5)), zip(asList(1, 2), asList(4, 5, 6)));
+        assertEquals(asList(asList(1, 4), asList(2, 5)), zip(asList(1, 2, 3), asList(4, 5)));
+        assertEquals(asList(), zip(asList(), asList()));
+    }
 }
 ```
 
 ListOp.java
 ```java
-public static <T> List<List<T>> zip(List<T> list1, List<T> list2)
+package fayelab.ddd.measure.vector;
+
+public class ListOp
 {
-    int minSize = Integer.min(list1.size(), list2.size());
-    return IntStream.range(0, minSize)
-                    .mapToObj(i -> asList(list1.get(i), list2.get(i)))
-                    .collect(toList());
+    public static <T> List<List<T>> zip(List<T> list1, List<T> list2)
+    {
+        int minSize = Integer.min(list1.size(), list2.size());
+        return IntStream.range(0, minSize)
+                        .mapToObj(i -> asList(list1.get(i), list2.get(i)))
+                        .collect(toList());
+    }
 }
 ```
 
 ### 5.1.3 dotProduct
 VecOpTest.java
-```
-public void test_dotProduct()
-{
-    assertEquals(102, dotProduct(asList(1, 0, 2), asList(100, 10, 1)));
-    assertEquals(0, dotProduct(asList(), asList()));
-}
+```java
+    public void test_dotProduct()
+    {
+        assertEquals(102, dotProduct(asList(1, 0, 2), asList(100, 10, 1)));
+        assertEquals(0, dotProduct(asList(), asList()));
+    }
+    
+    public void test_dotProduct_when_validating_failed()
+    {
+        try
+        {
+            dotProduct(asList(1, 2), asList(3, 4, 5));
+            assertTrue(false);
+        }
+        catch(IllegalParametersException e)
+        {
+            assertEquals("The sizes of two vectors are different.", e.getMessage());
+        }
+    }
 ```
 
 VecOp.java
 ```java
-public static int dotProduct(List<Integer> rowVec, List<Integer> colVec)
-{
-    validate(rowVec, colVec);
-    
-    return ListOp.zip(rowVec, colVec).stream()
-                                     .map(pair -> pair.get(0) * pair.get(1))
-                                     .reduce((x, y) -> x + y)
-                                     .orElse(0);
-}
+    public static int dotProduct(List<Integer> rowVec, List<Integer> colVec)
+    {
+        validate(rowVec, colVec);
+        
+        return ListOp.zip(rowVec, colVec).stream()
+                                         .map(pair -> pair.get(0) * pair.get(1))
+                                         .reduce((x, y) -> x + y)
+                                         .orElse(0);
+    }
 ```
 
 ### 5.1.4 div
 VecOpTest.java
 ```java
-public void test_div()
-{
-    assertEquals(asList(0, 0, 2, 0), div(asList(0, 0, 0, 24), asList(Integer.MAX_VALUE, 1760, 3, 12)));
-    assertEquals(asList(2, 6, 0, 4), div(asList(1, 1765, 0, 40), asList(Integer.MAX_VALUE, 1760, 3, 12)));
-}
+    public void test_div()
+    {
+        assertEquals(asList(0, 0, 2, 0), div(asList(0, 0, 0, 24), asList(Integer.MAX_VALUE, 1760, 3, 12)));
+        assertEquals(asList(2, 6, 0, 4), div(asList(1, 1765, 0, 40), asList(Integer.MAX_VALUE, 1760, 3, 12)));
+    }
+
+    public void test_div_when_validating_failed()
+    {
+        try
+        {
+            div(asList(1, 2), asList(3, 4, 5));
+            assertTrue(false);
+        }
+        catch(IllegalParametersException e)
+        {
+            assertEquals("The sizes of two vectors are different.", e.getMessage());
+        }
+        
+        try
+        {
+            div(asList(), asList());
+            assertTrue(false);
+        }
+        catch(IllegalParametersException e)
+        {
+            assertEquals("The divisor vector is empty.", e.getMessage());
+        }
+        
+        try
+        {
+            div(asList(1, 2), asList(0, 4));
+            assertTrue(false);
+        }
+        catch(IllegalParametersException e)
+        {
+            assertEquals("The divisor vector which includes 0 components is illegal.", e.getMessage());
+        }
+    }    
 ```
 
 VecOp.java
 ```java
-public static List<Integer> div(List<Integer> vec1, List<Integer> vec2)
-{
-    validate(vec1, vec2);
-    validateDivisorVec(vec2);
-    
-    List<Integer> result = new ArrayList<>();
-    List<Integer> rvec1 = ListOp.reverse(vec1);
-    List<Integer> rvec2 = ListOp.reverse(vec2);
-    List<List<Integer>> pairs = ListOp.zip(rvec1, rvec2);
-    final int[] carry = new int[]{0};
-    
-    pairs.stream()
-         .collect(() -> result,
-                  (acc, pair) -> {
-                      int dividend = pair.get(0) + carry[0];
-                      int divisor = pair.get(1);
-                      int remainder = dividend % divisor;
-                      acc.add(remainder);
-                      carry[0] = dividend / divisor;
-                  },
-                  (acc1, acc2) -> {
-                      acc1.addAll(acc2);
-                  });
-    
-    return ListOp.reverse(result);
-}
+    public static List<Integer> div(List<Integer> vec1, List<Integer> vec2)
+    {
+        validate(vec1, vec2);
+        validateDivisorVec(vec2);
+        
+        List<Integer> result = new ArrayList<>();
+        List<Integer> rvec1 = ListOp.reverse(vec1);
+        List<Integer> rvec2 = ListOp.reverse(vec2);
+        List<List<Integer>> pairs = ListOp.zip(rvec1, rvec2);
+        final int[] carry = new int[]{0};
+        
+        pairs.stream()
+             .collect(() -> result,
+                      (acc, pair) -> {
+                          int dividend = pair.get(0) + carry[0];
+                          int divisor = pair.get(1);
+                          int remainder = dividend % divisor;
+                          acc.add(remainder);
+                          carry[0] = dividend / divisor;
+                      },
+                      (acc1, acc2) -> acc1.addAll(acc2)
+                     );
+        
+        return ListOp.reverse(result);
+    }
+
+    private static void validateDivisorVec(List<Integer> divisorVec)
+    {
+        if(divisorVec.isEmpty())
+        {
+            throw new IllegalParametersException("The divisor vector is empty.");
+        }
+        
+        if(divisorVec.contains(0))
+        {
+            throw new IllegalParametersException("The divisor vector which includes 0 components is illegal.");
+        }
+    }
 ```
 
 ### 5.1.5 dotDiv
 VecOpTest.java
 ```java
-public void test_dotDiv()
-{   
-    assertEquals(asList(1, 0, 2), dotDiv(102, asList(100, 10, 1)));    
-}
+    public void test_dotDiv()
+    {   
+        assertEquals(asList(1, 0, 2), dotDiv(102, asList(100, 10, 1)));    
+    }
+    
+    public void test_dotDiv_when_validating_failed()
+    {
+        try
+        {
+            dotDiv(0, null);
+            assertTrue(false);
+        }
+        catch(IllegalParametersException e)
+        {
+            assertEquals("The vector is null.", e.getMessage());
+        }
+        
+        try
+        {
+            dotDiv(0, asList());
+            assertTrue(false);
+        }
+        catch(IllegalParametersException e)
+        {
+            assertEquals("The divisor vector is empty.", e.getMessage());
+        }
+        
+        try
+        {
+            dotDiv(0, asList(0, 4));
+            assertTrue(false);
+        }
+        catch(IllegalParametersException e)
+        {
+            assertEquals("The divisor vector which includes 0 components is illegal.", e.getMessage());
+        }
+    }
 ```
 
 VecOp.java
 ```java
-public static List<Integer> dotDiv(int baseValue, List<Integer> vec)
-{
-    validateNotNull(vec);
-    validateDivisorVec(vec);
-    
-    List<Integer> result = new ArrayList<>();
-    final int[] remainder = new int[]{baseValue};
-    
-    vec.stream()
-       .collect(() -> result,
-                (acc, c) -> {
-                    int quotient = remainder[0] / c;
-                    remainder[0] = remainder[0] % c;
-                    result.add(quotient);
-                },
-                (acc1, acc2) -> {
-                    acc1.addAll(acc2);
-                });
-    
-    return result;
-}
+    public static List<Integer> dotDiv(int baseValue, List<Integer> vec)
+    {
+        validateNotNull(vec);
+        validateDivisorVec(vec);
+        
+        List<Integer> result = new ArrayList<>();
+        final int[] remainder = new int[]{baseValue};
+        
+        vec.stream()
+           .collect(() -> result,
+                    (acc, c) -> {
+                        int quotient = remainder[0] / c;
+                        remainder[0] = remainder[0] % c;
+                        result.add(quotient);
+                    },
+                    (acc1, acc2) -> {
+                        acc1.addAll(acc2);
+                    });
+        
+        return result;
+    }
+
+    private static void validateNotNull(List<Integer> vec)
+    {
+        if(null == vec)
+        {
+            throw new IllegalParametersException("The vector is null.");
+        }
+    }
 ```
 
 ### 5.1.6 scale (Homework)
 VecOpTest.java
 ```java
-public void test_scale()
-{
-    assertEquals(asList(2, 4, 6), scale(2, asList(1, 2, 3)));
-    assertEquals(asList(0, 0), scale(0, asList(1, 2)));
-    assertEquals(asList(), scale(2, asList()));
-}
+    public void test_scale()
+    {
+        assertEquals(asList(2, 4, 6), scale(2, asList(1, 2, 3)));
+        assertEquals(asList(0, 0), scale(0, asList(1, 2)));
+        assertEquals(asList(), scale(2, asList()));
+    }
+
+    public void test_scale_when_validating_failed()
+    {
+        try
+        {
+            scale(2, null);
+            assertTrue(false);
+        }
+        catch(IllegalParametersException e)
+        {
+            assertEquals("The vector is null.", e.getMessage());
+        }
+    }
 ```
 
 VecOp.java
 ```java
-public static List<Integer> scale(int c, List<Integer> vec)
-{
-    validateNotNull(vec);
-    
-    return vec.stream().map(x -> c * x).collect(Collectors.toList());
-}
+    public static List<Integer> scale(int c, List<Integer> vec)
+    {
+        validateNotNull(vec);
+        
+        return vec.stream().map(x -> c * x).collect(Collectors.toList());
+    }
 ```
 
 ## 5.2 Measurement System: MeasureSystem
