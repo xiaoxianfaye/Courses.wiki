@@ -1103,7 +1103,6 @@ def parse_unitconversion_desc2(desc):
     return reduce(_acc_parse_unitconversion_desc2, tokens[1:], ([PLACEHOLDER], [tokens[0]]))
 
 def _acc_parse_unitconversion_desc2((stepfactors, sysunits), token):
-    print token, token.isdigit()
     stepfactors.append(int(token)) if token.isdigit() else sysunits.append(token)
     return stepfactors, sysunits
 ```
