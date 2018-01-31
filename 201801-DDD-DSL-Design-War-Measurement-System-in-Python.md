@@ -866,15 +866,15 @@ def _div(v1, v2):
 写了一个reduce版本的_div2()。
 ```python
 def _div2(v1, v2):
-    return reduce(_acc_div2, zip(v1[::-1], v2[::-1]), [[], 0])[0][::-1]
+    return reduce(_acc_div2, zip(v1[::-1], v2[::-1]), ([], [0]))[0][::-1]
 
-def _acc_div2(acc, pair):
-    dividend = pair[0] + acc[1]
-    divisor = pair[1]
+def _acc_div2((v, wcarry), (vc1, vc2)):
+    dividend = vc1 + wcarry[0]
+    divisor = vc2
     remainder = dividend % divisor
-    acc[0].append(remainder)
-    acc[1] = dividend / divisor
-    return acc
+    v.append(remainder)
+    wcarry[0] = dividend / divisor
+    return v, wcarry
 ```
 
 ### 5.1.5 dotdiv
@@ -907,14 +907,14 @@ def _dotdiv(c, v):
 写了一个reduce版本的_dotdiv2()。
 ```python
 def _dotdiv2(c, v):
-    return reduce(_acc_dotdiv2, v, [[], c])[0]
+    return reduce(_acc_dotdiv2, v, [[], [c]])[0]
 
-def _acc_dotdiv2(acc, vc):
-    quotient = acc[1] / vc
-    remainder = acc[1] % vc
-    acc[0].append(quotient)
-    acc[1] = remainder
-    return acc
+def _acc_dotdiv2((v, wc), vc):
+    quotient = wc[0] / vc
+    remainder = wc[0] % vc
+    v.append(quotient)
+    wc[0] = remainder
+    return v, wc
 ```
 
 ### 5.1.6 scale (Homework)
@@ -948,11 +948,11 @@ import unittest
 from measuresystem import *
 
 class TestMeasuresystem(unittest.TestCase):
-    PLACEHOLDER = 0x7FFFFFFF
+    STEPFACTORS = [0x7FFFFFFF, 1760, 3, 12]
 
     def test_basefactors(self):
-        self.assertEquals([1760 * 3 * 12, 3 * 12, 12, 1], 
-                          basefactors([TestMeasuresystem.PLACEHOLDER, 1760, 3, 12]))
+        self.assertEquals([1760 * 3 * 12, 3 * 12, 12, 1],
+                          basefactors(TestMeasuresystem.STEPFACTORS))
 ```
 
 measuresystem.py
@@ -975,363 +975,315 @@ def _acc_basefactors2(acc, stepfactor):
     return acc
 ```
 
-### 5.2.2 base (TODO)
-MeasurementSystemTest.java
-```java
-public void test_base()
-{
-    assertEquals(63472, ms.base(asList(1, 2, 3, 4)));
-    assertEquals(63396, ms.base(asList(1, 0, 3, 0)));
-}
+### 5.2.2 base
+tests.test_measuresystem.py
+```python
+    def test_base(self):
+        basefactors = [1760 * 3 * 12, 3 * 12, 12, 1]
+        self.assertEquals(63472, base([1, 2, 3, 4], basefactors))
+        self.assertEquals(63396, base([1, 0, 3, 0], basefactors))
 ```
 
-MeasurementSystem.java
-```java
-public int base(List<Integer> quantityVec)
-{
-    return VecOp.dotProduct(quantityVec, baseFactors);
-}
+measuresystem.py
+```python
+import vecop
+
+def base(quantityvec, basefactors):
+    return vecop.dotproduct(quantityvec, basefactors)
 ```
 
 ### 5.2.3 normalize
 要实现equal，需要先实现normalize。
 
-MeasurementSystemTest.java
-```java
-public void test_normalize()
-{
-    assertEquals(asList(1, 4, 0, 1), ms.normalize(asList(0, 1762, 5, 13)));
-}
+tests.test_measuresystem.py
+```python
+    def test_normalize(self):
+        self.assertEquals([1, 4, 0, 1],
+                          normalize([0, 1762, 5, 13], TestMeasuresystem.STEPFACTORS))
 ```
 
-MeasurementSystem.java
-```java
-public List<Integer> normalize(List<Integer> quantityVec)
-{
-    return VecOp.div(quantityVec, stepFactors);
-}
+measuresystem.py
+```python
+def normalize(quantityvec, stepfactors):
+    return vecop.div(quantityvec, stepfactors)
 ```
 
 ### 5.2.4 equal
-MeasurementSystemTest.java
-```java
-public void test_equal()
-{
-    assertTrue(ms.equal(asList(1, 2, 3, 4), asList(0, 0, 0, 63472)));
-    assertTrue(ms.equal(asList(0, 1765, 0, 40), asList(1, 6, 0, 4)));
-    assertFalse(ms.equal(asList(0, 1765, 0, 41), asList(1, 6, 0, 4)));
-}
+tests.test_measuresystem.py
+```python
+    def test_equal(self):
+        self.assertTrue(equal([1, 2, 3, 4], [0, 0, 0, 63472], TestMeasuresystem.STEPFACTORS))
+        self.assertTrue(equal([0, 1765, 0, 40], [1, 6, 0, 4], TestMeasuresystem.STEPFACTORS))
+        self.assertFalse(equal([0, 1765, 0, 41], [1, 6, 0, 4], TestMeasuresystem.STEPFACTORS))
 ```
 
-MeasurementSystem.java
-```java
-public boolean equal(List<Integer> quantityVec1, List<Integer> quantityVec2)
-{
-    return VecOp.equal(normalize(quantityVec1), normalize(quantityVec2));
-}
+measuresystem.py
+```python
+def equal(quantityvec1, quantityvec2, stepfactors):
+    return vecop.equal(normalize(quantityvec1, stepfactors),
+                       normalize(quantityvec2, stepfactors))
 ```
 
 ### 5.2.5 add
-MeasurementSystemTest.java
-```java
-public void test_add()
-{
-    assertEquals(asList(0, 0, 2, 0), ms.add(asList(0, 0, 0, 13), asList(0, 0, 0, 11)));
-    assertEquals(asList(0, 3, 0, 0), ms.add(asList(0, 0, 3, 0), asList(0, 2, 0, 0)));
-}
+tests.test_measuresystem.py
+```python
+    def test_add(self):
+        self.assertEquals([0, 0, 2, 0],
+                          add([0, 0, 0, 13], [0, 0, 0, 11], TestMeasuresystem.STEPFACTORS))
+        self.assertEquals([0, 3, 0, 0],
+                          add([0, 0, 3, 0], [0, 2, 0, 0], TestMeasuresystem.STEPFACTORS))
 ```
 
-MeasurementSystem.java
-```java
-public List<Integer> add(List<Integer> quantityVec1, List<Integer> quantityVec2)
-{
-    return normalize(VecOp.add(quantityVec1, quantityVec2));
-}
+measuresystem.py
+```python
+def add(quantityvec1, quantityvec2, stepfactors):
+    return normalize(vecop.add(quantityvec1, quantityvec2), stepfactors)
 ```
 
 ### 5.2.6 scale (Homework)
-MeasurementSystemTest.java
-```java
-public void test_scale()
-{
-    assertEquals(asList(0, 6, 0, 0), ms.scale(2, asList(0, 2, 3, 0)));
-    assertEquals(asList(0, 6, 1, 1), ms.add(ms.scale(2, asList(0, 2, 3, 0)), asList(0, 0, 0, 13)));
-}
+tests.test_measuresystem.py
+```python
+    def test_scale(self):
+        self.assertEquals([0, 6, 0, 0], scale(2, [0, 2, 3, 0], TestMeasuresystem.STEPFACTORS))
+        self.assertEquals([0, 6, 1, 1], add(scale(2, [0, 2, 3, 0], TestMeasuresystem.STEPFACTORS),
+                                            [0, 0, 0, 13], TestMeasuresystem.STEPFACTORS))
 ```
 
-MeasurementSystem.java
-```java
-public List<Integer> scale(int c, List<Integer> quantityVec)
-{
-    return normalize(VecOp.scale(c, quantityVec));
-}
+measuresystem.py
+```python
+def scale(c, quantityvec, stepfactors):
+    return normalize(vecop.scale(c, quantityvec), stepfactors)
 ```
 
-## 5.3 Measurement System UI: MeasureSystemUI
-### 5.3.1 parseUnitConversionDesc
-根据之前的设计，用户在构造MeasureSystemUI时，会传入(Conversion of Units)单位换算体系的描述，所以在构造MeasureSystemUI时，要从传入的unitConversionDesc中解析出sysUnits和stepFactors，并将两者都保存为成员变量，供其它方法使用。
+## 5.3 Measurement System UI: measuresystem_ui
+### 5.3.1 parse_unitconversion_desc
+根据之前的设计，MeasureSystemUI接收单位换算体系(Conversion of Units)的描述，要从传入的unitConversionDesc中解析出sysUnits和stepFactors。
 
-MeasureSystemUITest.java
-```java
-private MeasureSystemUI ui;
-
-protected void setUp()
-{
-    ui = new MeasureSystemUI("Imperial Length", "Mile 1760 Yard 3 Feet 12 Inch");
-}
-
-public void test_parseUnitConversionDesc()
-{
-    MeasureSystemUI actual = new MeasureSystemUI("", " Mile  1760 Yard 3 Feet 12 Inch  ");
-    
-    assertEquals(asList(Integer.MAX_VALUE, 1760, 3, 12), actual.getStepFactors());
-    assertEquals(asList("Mile", "Yard", "Feet", "Inch"), actual.getSysUnits());
-}
+test_all.py
+```python
+from tests.test_measuresystem_ui import TestMeasuresystemUI
 ```
 
-MeasureSystemUI.java
-```java
-@SuppressWarnings("unused")
-private String sysName;
+tests.test_measuresystem_ui.py
+```python
+import unittest
 
-private MeasureSystem ms;
-private List<String> sysUnits;
+from measuresystem_ui import *
 
-public MeasureSystemUI(String sysName, String unitConversionDesc)
-{
-    this.sysName = sysName;
-    List<List<?>> unitConversion = parseUnitConversionDesc(unitConversionDesc);
-    this.sysUnits = (List<String>)unitConversion.get(1);
-    this.ms = new MeasureSystem((List<Integer>)unitConversion.get(0));
-}
+class TestMeasuresystemUI(unittest.TestCase):
+    STEPFACTORS = [0x7FFFFFFF, 1760, 3, 12]
+    SYSUNITS = ['Mile', 'Yard', 'Feet', 'Inch']
 
-private List<List<?>> parseUnitConversionDesc(String desc)
-{
-    validateUnitConversionDesc(desc);
-
-    String[] tokens = desc.trim().split(" +");
-    List<Integer> stepFactors = new ArrayList<>();
-    stepFactors.add(Integer.MAX_VALUE);
-    List<String> sysUnits = new ArrayList<>();
-    sysUnits.add(tokens[0]);
-    
-    for(int i = 1; i < tokens.length; i+=2)
-    {
-        stepFactors.add(Integer.parseInt(tokens[i]));
-        sysUnits.add(tokens[i + 1]);
-    }
-    
-    return asList(stepFactors, sysUnits);
-}
+    def test_parse_unitconversion_desc(self):
+        self.assertEquals((TestMeasuresystemUI.STEPFACTORS, TestMeasuresystemUI.SYSUNITS),
+                          parse_unitconversion_desc(' Mile  1760 Yard 3 Feet 12 Inch  '))
 ```
 
-### 5.3.2 parseQuantity
-根据之前的设计，用户在调用MeasureSystemUI提供的equal、add等方法时，会传入数量的描述，需要先解析为Quantity Vector。
+measuresystem_ui.py
+```python
+import re
+import string
 
-MeasureSystemUITest.java
-```java
-public void test_parseQuantity()
-{
-    assertEquals(asList(1, 2, 3, 4), ui.parseQuantity(" 1 Mile  2 Yard 3 Feet 4 Inch  "));
-    assertEquals(asList(1, 2, 0, 4), ui.parseQuantity("1 Mile 4 Inch 2 Yard"));
-    assertEquals(asList(1, 2, 0, 4), ui.parseQuantity("1 Mile 2 Yard 4 Inch"));
-    assertEquals(asList(0, 0, 3, 0), ui.parseQuantity("3 Feet"));        
-}
+PLACEHOLDER = 0x7FFFFFFF
 
-public void test_parseQuantity_when_illegal_unit()
-{
-    try
-    {
-        ui.parseQuantity("1 Meter 2 Decimeter");
-        assertTrue(false);
-    }
-    catch(IllegalParametersException e)
-    {
-        assertEquals("The unit of the quantity is illegal.", e.getMessage());
-    }
-}
+def parse_unitconversion_desc(desc):
+    tokens = re.split(r' +', string.strip(desc))
+    stepfactors = [PLACEHOLDER]
+    sysunits = [tokens[0]]
+    for i in range(1, len(tokens), 2):
+        stepfactors.append(int(tokens[i]))
+        sysunits.append(tokens[i + 1])
+    return (stepfactors, sysunits)
 ```
 
-MeasureSystemUI.java
-```java
-@SuppressWarnings("unchecked")
-List<Integer> parseQuantity(String quantity)
-{
-    validateQuantity(quantity);
-    
-    List<List<?>> valuesAndUnits = parseValuesAndUnits(quantity);
+写了一个reduce版本的parse_unitconversion_desc2()。
+```python
+def parse_unitconversion_desc2(desc):
+    tokens = re.split(r' +', string.strip(desc))
+    return reduce(_acc_parse_unitconversion_desc2, tokens[1:], ([PLACEHOLDER], [tokens[0]]))
 
-    List<Integer> values = (List<Integer>)valuesAndUnits.get(0);
-    List<Integer> units = (List<Integer>)valuesAndUnits.get(1);
-    
-    return sysUnits.stream()
-                   .map(sysUnit -> units.contains(sysUnit) ? 
-                           values.get(units.indexOf(sysUnit)) : 0)
-                   .collect(toList());
-}
+def _acc_parse_unitconversion_desc2((stepfactors, sysunits), token):
+    print token, token.isdigit()
+    stepfactors.append(int(token)) if token.isdigit() else sysunits.append(token)
+    return stepfactors, sysunits
+```
 
-private List<List<?>> parseValuesAndUnits(String quantity)
-{
-    String[] tokens = quantity.trim().split(" +");
-    List<Integer> values = new ArrayList<>();
-    List<String> units = new ArrayList<>();
-    
-    for(int i = 0; i < tokens.length; i += 2)
-    {
-        values.add(Integer.parseInt(tokens[i]));
-        if(isIllegalUnit(tokens[i + 1]))
-        {
-            throw new IllegalParametersException("The unit of the quantity is illegal.");
-        }
-        units.add(tokens[i + 1]);
-    }
-    
-    return asList(values, units);
-}
+### 5.3.2 parse_quantity
+根据之前的设计，MeasureSystemUI的equal()、add()等函数接收数量的描述，需要先解析为Quantity Vector。
 
-private boolean isIllegalUnit(String unit)
-{
-    return !sysUnits.contains(unit);
-}
+tests.test_measuresystem_ui.py
+```python
+    def test_parse_quantity(self):
+        self.assertEquals([1, 2, 3, 4], parse_quantity(' 1 Mile  2 Yard 3 Feet 4 Inch  ', TestMeasuresystemUI.SYSUNITS))
+        self.assertEquals([1, 2, 0, 4], parse_quantity('1 Mile 4 Inch 2 Yard', TestMeasuresystemUI.SYSUNITS))
+        self.assertEquals([1, 2, 0, 4], parse_quantity('1 Mile 2 Yard 4 Inch', TestMeasuresystemUI.SYSUNITS))
+        self.assertEquals([0, 0, 3, 0], parse_quantity('3 Feet', TestMeasuresystemUI.SYSUNITS))
+```
+
+measuresystem_ui.py
+```python
+def parse_quantity(desc, sysunits):
+    (values, units) = _parse_quantity_values_and_units(desc)
+    return [values[units.index(sysunit)] if sysunit in units else 0 for sysunit in sysunits]
+
+def _parse_quantity_values_and_units(desc):
+    tokens = re.split(r' +', string.strip(desc))
+    values = []
+    units = []
+    for i in range(0, len(tokens), 2):
+        values.append(int(tokens[i]))
+        units.append(tokens[i + 1])
+    return values, units
+```
+
+写了一个reduce版本的_parse_quantity_values_and_units2()。
+```python
+def _parse_quantity_values_and_units2(desc):
+    tokens = re.split(r' +', string.strip(desc))
+    return reduce(_acc_parse_quantity_values_and_units2, tokens, ([], []))
+
+def _acc_parse_quantity_values_and_units2((values, units), token):
+    values.append(int(token)) if token.isdigit() else units.append(token)
+    return values, units
 ```
 
 ### 5.3.3 equal
-MeasureSystemUITest.java
-```java
-public void test_equal()
-{
-    assertTrue(ui.equal("1 Mile 2 Yard 3 Feet 4 Inch", "63472 Inch"));
-    assertTrue(ui.equal("1765 Yard 40 Inch", "1 Mile 6 Yard 4 Inch"));
-    assertFalse(ui.equal("1765 Yard 41 Inch", "1 Mile 6 Yard 4 Inch"));
-}
+tests.test_measuresystem_ui.py
+```python
+    def test_equal(self):
+        self.assertTrue(equal('1 Mile 2 Yard 3 Feet 4 Inch', '63472 Inch',
+                              TestMeasuresystemUI.SYSUNITS, TestMeasuresystemUI.STEPFACTORS))
+        self.assertTrue(equal('1765 Yard 40 Inch', '1 Mile 6 Yard 4 Inch',
+                              TestMeasuresystemUI.SYSUNITS, TestMeasuresystemUI.STEPFACTORS))
+        self.assertFalse(equal('1765 Yard 41 Inch', '1 Mile 6 Yard 4 Inch',
+                              TestMeasuresystemUI.SYSUNITS, TestMeasuresystemUI.STEPFACTORS))
 ```
 
-MeasureSystemUI.java
-```java
-public boolean equal(String quantity1, String quantity2)
-{
-    return ms.equal(parseQuantity(quantity1), parseQuantity(quantity2));
-}
+measuresystem_ui.py
+```python
+import measuresystem as ms
+
+def equal(quantity1, quantity2, sysunits, stepfactors):
+    return ms.equal(parse_quantity(quantity1, sysunits), 
+                    parse_quantity(quantity2, sysunits), 
+                    stepfactors)
 ```
 
 ### 5.3.4 format
-MeasureSystemUITest.java
-```java
-public void test_format()
-{
-    assertEquals("1 Mile 3 Yard 4 Inch", ui.format(asList(1, 3, 0, 4)));
-    assertEquals("2 Feet 0 Inch", ui.format(asList(0, 0, 2, 0)));
-}
+tests.test_measuresystem_ui.py
+```python
+    def test_format(self):
+        self.assertEquals('1 Mile 3 Yard 4 Inch', format([1, 3, 0, 4], TestMeasuresystemUI.SYSUNITS))
+        self.assertEquals('2 Feet 0 Inch', format([0, 0, 2, 0], TestMeasuresystemUI.SYSUNITS))
 ```
 
-MeasureSystemUI.java
-```java
-public String format(List<Integer> quantityVec)
-{
-    final String[] result = new String[]{""};
-    IntStream.range(0, quantityVec.size())
-             .collect(() -> result,
-                      (acc, idx) -> {
-                          int value = quantityVec.get(idx);
-                          if(value != 0 || idx == quantityVec.size() - 1)
-                          {
-                              String valueAndUnit = String.join(" ", String.valueOf(value), sysUnits.get(idx));
-                              acc[0] = String.join(" ", acc[0], valueAndUnit);
-                          }
-                      },
-                      (acc1, acc2) -> String.join(" ", acc1[0], acc2[0])
-                     );
-    
-    return result[0].substring(1);
-}
+measuresystem_ui.py
+```python
+def format(quantityvec, sysunits):
+    valueunits = [' '.join([str(value), unit])
+                  for (value, unit) in zip(quantityvec, sysunits)
+                  if value != 0 or unit == sysunits[-1]]
+    return ' '.join(valueunits)
 ```
 
 ### 5.3.5 add
-MeasureSystemUITest.java
-```java
-public void test_add()
-{
-    assertEquals("2 Feet 0 Inch", ui.add("13 Inch", "11 Inch"));
-    assertEquals("3 Yard 0 Inch", ui.add("3 Feet", "2 Yard"));
-}
+tests.test_measuresystem_ui.py
+```python
+    def test_add(self):
+        self.assertEquals('2 Feet 0 Inch',
+                          add('13 Inch', '11 Inch',
+                              TestMeasuresystemUI.SYSUNITS, TestMeasuresystemUI.STEPFACTORS))
+        self.assertEquals('3 Yard 0 Inch',
+                          add('3 Feet', '2 Yard',
+                              TestMeasuresystemUI.SYSUNITS, TestMeasuresystemUI.STEPFACTORS))
 ```
 
-MeasureSystemUI.java
-```java
-public String add(String quantity1, String quantity2)
-{
-    return format(ms.add(parseQuantity(quantity1), parseQuantity(quantity2)));
-}
+measuresystem_ui.py
+```python
+def add(quantity1, quantity2, sysunits, stepfactors):
+    return format(ms.add(parse_quantity(quantity1, sysunits),
+                         parse_quantity(quantity2, sysunits), stepfactors),
+                  sysunits)
 ```
 
-### 5.3.6 baseFormat
-MeasureSystemUITest.java
-```java
-public void test_baseFormat()
-{
-    assertEquals("63472 Inch", ui.baseFormat(asList(1, 3, 0, 4)));
-    assertEquals("2 Feet 0 Inch", ui.add("13 Inch", "11 Inch"));
-}
+### 5.3.6 base_format
+tests.test_measuresystem_ui.py
+```python
+    def test_base_format(self):
+        self.assertEquals('63472 Inch',
+                          base_format([1, 3, 0, 4],
+                                      TestMeasuresystemUI.SYSUNITS, TestMeasuresystemUI.STEPFACTORS))
 ```
 
-MeasureSystemUI.java
-```java
-public String baseFormat(List<Integer> quantityVec)
-{
-    int basedValue = ms.base(quantityVec);
-    return String.join(" ", String.valueOf(basedValue), sysUnits.get(sysUnits.size() - 1));
-}
+measuresystem_ui.py
+```python
+def base_format(quantityvec, sysunits, stepfactors):
+    basevalue = str(ms.base(quantityvec, ms.basefactors(stepfactors)))
+    return ' '.join([basevalue, sysunits[-1]])
 ```
 
 ### 5.3.7 scale (Homework)
-MeasureSystemUITest.java
-```java
-public void test_scale()
-{
-    assertEquals("6 Yard 0 Inch", ui.scale("2", "2 Yard 3 Feet"));
-    assertEquals("6 Yard 1 Feet 1 Inch", ui.add(ui.scale("2", "2 Yard 3 Feet"), "13 Inch"));
-}
+tests.test_measuresystem_ui.py
+```python
+    def test_scale(self):
+        self.assertEquals('6 Yard 0 Inch',
+                          scale('2', '2 Yard 3 Feet',
+                                TestMeasuresystemUI.SYSUNITS, TestMeasuresystemUI.STEPFACTORS))
+        self.assertEquals('6 Yard 1 Feet 1 Inch',
+                          add(scale('2', '2 Yard 3 Feet',
+                                    TestMeasuresystemUI.SYSUNITS, TestMeasuresystemUI.STEPFACTORS),
+                              '13 Inch', TestMeasuresystemUI.SYSUNITS, TestMeasuresystemUI.STEPFACTORS))
 ```
 
-MeasureSystemUI.java
-```java
-
-public String scale(String c, String quantity)
-{
-    return format(ms.scale(Integer.parseInt(c), parseQuantity(quantity)));
-}
+measuresystem_ui.py
+```python
+def scale(c, quantity, sysunits, stepfactors):
+    return format(ms.scale(int(c), parse_quantity(quantity, sysunits), stepfactors), sysunits)
 ```
 
 ## 5.4 User
-MeasureSystemUI.java
-```java
-public static void main(String[] args)
-{
-    MeasureSystemUI impLen = new MeasureSystemUI("Imperial Length", "Mile 1760 Yard 3 Feet 12 Inch");
-    System.out.println("1765 Yard 40 Inch == 1 Mile 6 Yard 4 Inch ? " + impLen.equal("1765 Yard 40 Inch", "1 Mile 6 Yard 4 Inch"));
-    System.out.println("13 Inch + 11 Inch = " + impLen.add("13 Inch", "11 Inch"));
-    System.out.println("2 * 2 Yard 3 Feet = " + impLen.scale("2", "2 Yard 3 Feet"));
-    System.out.println("2 * 2 Yard 3 Feet + 13 Inch = " + impLen.add(impLen.scale("2", "2 Yard 3 Feet"), "13 Inch"));
-    
-    MeasureSystemUI impVol = new MeasureSystemUI("Imperial Volume", "OZ 2 TBSP 3 TSP");
-    System.out.println("1 OZ 10 TSP == 2 OZ 1 TBSP 1 TSP ? " + impVol.equal("1 OZ 10 TSP", "2 OZ 1 TBSP 1 TSP"));
-    System.out.println("1 OZ + 3 TBSP 3 TSP = " + impVol.add("1 OZ", "3 TBSP 3 TSP"));
-    System.out.println("3 * 1 OZ 10 TSP = " + impVol.scale("3", "1 OZ 10 TSP"));
-    System.out.println("3 * 1 OZ 10 TSP + 3 TBSP 1 TSP = " + impVol.add(impVol.scale("3", "1 OZ 10 TSP"), "3 TBSP 1 TSP"));
-    
-    // Homework
-    MeasureSystemUI time = new MeasureSystemUI("Time", "Day 24 Hour 60 Minute 60 Second");
-    System.out.println("7 Hour 59 Minute 60 Second == 8 Hour ? " + time.equal("7 Hour 59 Minute 60 Second", "8 Hour"));
-    System.out.println("1 Day 23 Hour 59 Minute 59 Second + 1 Second = " + time.add("1 Day 23 Hour 59 Minute 59 Second", "1 Second"));
-    System.out.println("2 * 11 Hour 22 Minute 33 Second = " + time.scale("2", "11 Hour 22 Minute 33 Second"));
-    System.out.println("2 * 11 Hour 22 Minute 33 Second + 60 Second = " + time.add(time.scale("2", "11 Hour 22 Minute 33 Second"), "60 Second"));
-    
-    // Homework
-    MeasureSystemUI impLen2 = new MeasureSystemUI("Imperial Length 2", "Mile 4 Miya 440 Yard 3 Feet 12 Inch");
-    System.out.println("4 Miya 446 Yard 40 Inch == 1 Mile 1 Miya 7 Yard 4 Inch ? " + impLen2.equal("4 Miya 446 Yard 40 Inch", "1 Mile 1 Miya 7 Yard 4 Inch"));
-    System.out.println("3 Miya 13 Inch + 445 Yard 11 Inch = " + impLen2.add("3 Miya 13 Inch", "445 Yard 11 Inch"));
-    System.out.println("2 * 3 Miya 13 Inch + 445 Yard 11 Inch = " + impLen2.add(impLen2.scale("2", "3 Miya 13 Inch"), "445 Yard 11 Inch"));
-}
+measuresystem_ui.py
+```python
+if __name__ == '__main__':
+    stepfactors, sysunits = parse_unitconversion_desc('Mile 1760 Yard 3 Feet 12 Inch')
+    r1 = equal("1765 Yard 40 Inch", "1 Mile 6 Yard 4 Inch", sysunits, stepfactors)
+    print '1765 Yard 40 Inch == 1 Mile 6 Yard 4 Inch ? %s' % (r1)
+    r2 = add('13 Inch', '11 Inch', sysunits, stepfactors)
+    print '13 Inch + 11 Inch = %s' % (r2)
+    r3 = scale('2', '2 Yard 3 Feet', sysunits, stepfactors)
+    print '2 * 2 Yard 3 Feet = %s' % (r3)
+    r4 = add(scale('2', '2 Yard 3 Feet', sysunits, stepfactors), '13 Inch', sysunits, stepfactors)
+    print '2 * 2 Yard 3 Feet + 13 Inch = %s' % (r4)
+
+    stepfactors2, sysunits2 = parse_unitconversion_desc('OZ 2 TBSP 3 TSP')
+    r5 = equal('1 OZ 10 TSP', '2 OZ 1 TBSP 1 TSP', sysunits2, stepfactors2)
+    print '1 OZ 10 TSP == 2 OZ 1 TBSP 1 TSP ? %s' % (r5)
+    r6 = add('1 OZ', '3 TBSP 3 TSP', sysunits2, stepfactors2)
+    print '1 OZ + 3 TBSP 3 TSP = %s' % (r6)
+    r7 = scale('3', '1 OZ 10 TSP', sysunits2, stepfactors2)
+    print '3 * 1 OZ 10 TSP = %s' % (r7)
+    r8 = add(scale('3', '1 OZ 10 TSP', sysunits2, stepfactors2), '3 TBSP 1 TSP', sysunits2, stepfactors2)
+    print '3 * 1 OZ 10 TSP + 3 TBSP 1 TSP = %s' % (r8)
+
+    # Homework
+    stepfactors3, sysunits3 = parse_unitconversion_desc('Day 24 Hour 60 Minute 60 Second')
+    r9 = equal('7 Hour 59 Minute 60 Second', '8 Hour', sysunits3, stepfactors3)
+    print '7 Hour 59 Minute 60 Second == 8 Hour ? %s' % (r9)
+    r10 = add('1 Day 23 Hour 59 Minute 59 Second', '1 Second', sysunits3, stepfactors3)
+    print '1 Day 23 Hour 59 Minute 59 Second + 1 Second = %s' % (r10)
+    r11 = scale('2', '11 Hour 22 Minute 33 Second', sysunits3, stepfactors3)
+    print '2 * 11 Hour 22 Minute 33 Second = %s' % (r11)
+    r12 = add(scale('2', '11 Hour 22 Minute 33 Second', sysunits3, stepfactors3), '60 Second', sysunits3, stepfactors3)
+    print '2 * 11 Hour 22 Minute 33 Second + 60 Second = %s' % (r12)
+
+    # Homework
+    stepfactors4, sysunits4 = parse_unitconversion_desc('Mile 4 Miya 440 Yard 3 Feet 12 Inch')
+    r13 = equal('4 Miya 446 Yard 40 Inch', '1 Mile 1 Miya 7 Yard 4 Inch', sysunits4, stepfactors4)
+    print '4 Miya 446 Yard 40 Inch == 1 Mile 1 Miya 7 Yard 4 Inch ? %s' % (r13)
+    r14 = add('3 Miya 13 Inch', '445 Yard 11 Inch', sysunits4, stepfactors4)
+    print '3 Miya 13 Inch + 445 Yard 11 Inch = %s' % (r14)
+    r15 = add(scale('2', '3 Miya 13 Inch', sysunits4, stepfactors4), '445 Yard 11 Inch', sysunits4, stepfactors4)
+    print '2 * 3 Miya 13 Inch + 445 Yard 11 Inch = %s' % (r15)
 ```
 
 # 6 Summary
@@ -1371,8 +1323,8 @@ public static void main(String[] args)
 * 领域的计算模型和通用语言的计算模型之间存在鸿沟，可以用解释器或者编译器来填补。
 * 解释器和编译器听起来很复杂，其实思想很简单，而且我们没有必要实现一个工业级别的、非常全面的解释器和编译器，只要借鉴这个思想实现我们的计算模型就够了。
 
-**Common Languages(Java/C) UML**对应Java通用语言。  
-**Common Languages(Java/C) UM**对应Java通用语言提供的计算模型(通用计算机器)。
+**Common Languages(Java/C) UML**对应Java/C/Python通用语言。  
+**Common Languages(Java/C) UM**对应Java/C/Python通用语言提供的计算模型(通用计算机器)。
 
 ## 6.6 How to improve Design Capability?
 **提升设计能力**的根本在于提升计算模型构造和语义定义能力。
@@ -1410,12 +1362,192 @@ No shortcuts.
 
 4. 【可选】实现将计量系统问题领域映射到“向量空间+算术运算”领域的设计。
 
-# 8 Code
-## 8.1 Erlang
-measure.erl
+# 8 My Homework
+## 8.1 Conversion of Time Units
+【必选】增加时间的单位换算体系“1 Day = 24 Hour，1 Hour = 60 Minute，1 Minute = 60 Second”，以下表达式的计算结果是什么？
+```
+7 Hour 59 Minute 60 Second == 8 Hour ?
+1 Day 23 Hour 59 Minute 59 Second + 1 Second = ?
+```
 
-## 8.2 Java
-fayelab.ddd.measure
+measuresystem_ui.py
+```python
+    stepfactors3, sysunits3 = parse_unitconversion_desc('Day 24 Hour 60 Minute 60 Second')
+    r9 = equal('7 Hour 59 Minute 60 Second', '8 Hour', sysunits3, stepfactors3)
+    print '7 Hour 59 Minute 60 Second == 8 Hour ? %s' % (r9)
+    r10 = add('1 Day 23 Hour 59 Minute 59 Second', '1 Second', sysunits3, stepfactors3)
+    print '1 Day 23 Hour 59 Minute 59 Second + 1 Second = %s' % (r10)
+```
 
-## 8.3 Python
-measure.py
+运行结果如下：
+```
+7 Hour 59 Minute 60 Second == 8 Hour ? True
+1 Day 23 Hour 59 Minute 59 Second + 1 Second = 2 Day 0 Second
+```
+
+## 8.2 Changing Conversion of Units
+【必选】假设英制长度的单位换算体系由“1 Mile = 1760 Yard，1 Yard = 3 Feet，1 Feet = 12 Inch”改为“1 Mile = 4 Miya，1 Miya = 440 Yard，1 Yard = 3 Feet，1 Feet = 12 Inch”，以下表达式的计算结果是什么？
+```
+4 Miya 446 Yard 40 Inch == 1 Mile 1 Miya 7 Yard 4 Inch ?
+3 Miya 13 Inch + 445 Yard 11 Inch = ?
+2 * 3 Miya 13 Inch + 445 Yard 11 Inch = ?
+```
+
+measuresystem_ui.py
+```python
+    stepfactors4, sysunits4 = parse_unitconversion_desc('Mile 4 Miya 440 Yard 3 Feet 12 Inch')
+    r13 = equal('4 Miya 446 Yard 40 Inch', '1 Mile 1 Miya 7 Yard 4 Inch', sysunits4, stepfactors4)
+    print '4 Miya 446 Yard 40 Inch == 1 Mile 1 Miya 7 Yard 4 Inch ? %s' % (r13)
+    r14 = add('3 Miya 13 Inch', '445 Yard 11 Inch', sysunits4, stepfactors4)
+    print '3 Miya 13 Inch + 445 Yard 11 Inch = %s' % (r14)
+    r15 = add(scale('2', '3 Miya 13 Inch', sysunits4, stepfactors4), '445 Yard 11 Inch', sysunits4, stepfactors4)
+    print '2 * 3 Miya 13 Inch + 445 Yard 11 Inch = %s' % (r15)
+```
+
+运行结果如下：
+```
+4 Miya 446 Yard 40 Inch == 1 Mile 1 Miya 7 Yard 4 Inch ? True
+3 Miya 13 Inch + 445 Yard 11 Inch = 1 Mile 5 Yard 2 Feet 0 Inch
+2 * 3 Miya 13 Inch + 445 Yard 11 Inch = 1 Mile 3 Miya 6 Yard 1 Inch
+```
+
+## 8.3 Scale
+【必选】任意长度对象或容量对象可以被放大N倍，其中N为大于等于0的整数，放大以后还可以和其它任意长度或容量对象进行加法运算。例如：
+```
+2 * 2 Yard 3 Feet = 6 Yard 0 Inch
+3 * 1 OZ 10 TSP = 8 OZ 0 TSP
+2 * 2 Yard 3 Feet + 13 Inch = 6 Yard 1 Feet 1 Inch
+3 * 1 OZ 10 TSP + 3 TBSP 1 TSP = 9 OZ 1 TBSP 1 TSP
+```
+
+measuresystem_ui.py
+```python
+    stepfactors, sysunits = parse_unitconversion_desc('Mile 1760 Yard 3 Feet 12 Inch')
+    r3 = scale('2', '2 Yard 3 Feet', sysunits, stepfactors)
+    print '2 * 2 Yard 3 Feet = %s' % (r3)
+    r4 = add(scale('2', '2 Yard 3 Feet', sysunits, stepfactors), '13 Inch', sysunits, stepfactors)
+    print '2 * 2 Yard 3 Feet + 13 Inch = %s' % (r4)
+
+    stepfactors2, sysunits2 = parse_unitconversion_desc('OZ 2 TBSP 3 TSP')
+    r7 = scale('3', '1 OZ 10 TSP', sysunits2, stepfactors2)
+    print '3 * 1 OZ 10 TSP = %s' % (r7)
+    r8 = add(scale('3', '1 OZ 10 TSP', sysunits2, stepfactors2), '3 TBSP 1 TSP', sysunits2, stepfactors2)
+    print '3 * 1 OZ 10 TSP + 3 TBSP 1 TSP = %s' % (r8)
+```
+
+运行结果如下：
+```
+2 * 2 Yard 3 Feet = 6 Yard 0 Inch
+2 * 2 Yard 3 Feet + 13 Inch = 6 Yard 1 Feet 1 Inch
+3 * 1 OZ 10 TSP = 8 OZ 0 TSP
+3 * 1 OZ 10 TSP + 3 TBSP 1 TSP = 9 OZ 1 TBSP 1 TSP
+```
+
+## 8.4 Mapping to Vector Space & Arithmetic Domain
+映射到“向量空间+算术运算”的实现与映射到“向量空间”的实现相比较，最底层的vecop不用修改。measuresystem的测试代码和产品代码需要修改。measuresystem_ui的测试代码不需要修改，产品代码因为measuresystem的修改需要修改。
+
+代码路径：arithmetic
+
+### 8.4.1 equal
+不再依赖于normalize。equal()不再传入stepfactors而是传入basefactors。
+
+tests.test_measuresystem.py。除了basefactors改动，还声明了BASEFACTORS的类常量。
+```python
+class TestMeasuresystem(unittest.TestCase):
+    STEPFACTORS = [0x7FFFFFFF, 1760, 3, 12]
+    BASEFACTORS = [1760 * 3 * 12, 3 * 12, 12, 1]
+
+    def test_basefactors(self):
+        self.assertEquals(TestMeasuresystem.BASEFACTORS,
+                          basefactors(TestMeasuresystem.STEPFACTORS))
+
+    def test_base(self):
+        self.assertEquals(63472, base([1, 2, 3, 4], TestMeasuresystem.BASEFACTORS))
+        self.assertEquals(63396, base([1, 0, 3, 0], TestMeasuresystem.BASEFACTORS))
+
+    def test_equal(self):
+        self.assertTrue(equal([1, 2, 3, 4], [0, 0, 0, 63472], TestMeasuresystem.BASEFACTORS))
+        self.assertTrue(equal([0, 1765, 0, 40], [1, 6, 0, 4], TestMeasuresystem.BASEFACTORS))
+        self.assertFalse(equal([0, 1765, 0, 41], [1, 6, 0, 4], TestMeasuresystem.BASEFACTORS))
+```
+
+measuresystem.py
+```python
+def equal(quantityvec1, quantityvec2, basefactors):
+    return base(quantityvec1, basefactors) ==  base(quantityvec2, basefactors)
+```
+
+measuresystem_ui.py。需要将stepfactors转换为basefactors。
+```python
+def equal(quantity1, quantity2, sysunits, stepfactors):
+    return ms.equal(parse_quantity(quantity1, sysunits),
+                    parse_quantity(quantity2, sysunits),
+                    ms.basefactors(stepfactors))
+```
+
+### 8.4.2 normalize
+normalize()不再传入数量向量和stepfactors而是传入数量数值和basefactors。
+
+tests.test_measuresystem.py
+```python
+    def test_normalize(self):
+        self.assertEquals([1, 4, 0, 1],
+                          normalize(63505, TestMeasuresystem.BASEFACTORS))
+```
+
+measuresystem.py
+```python
+def normalize(quantityvalue, basefactors):
+    return vecop.dotdiv(quantityvalue, basefactors)
+```
+
+此时，measuresystem和measuresystem_ui中add、scale()因为都调用了normalize()还没来得及修改，相关测试用例需要先暂时封掉。
+
+### 8.4.3 add
+add()不再传入stepfactors而是传入basefactors。
+
+tests.test_measuresystem.py
+```python
+    def test_add(self):
+        self.assertEquals([0, 0, 2, 0],
+                          add([0, 0, 0, 13], [0, 0, 0, 11], TestMeasuresystem.BASEFACTORS))
+        self.assertEquals([0, 3, 0, 0],
+                          add([0, 0, 3, 0], [0, 2, 0, 0], TestMeasuresystem.BASEFACTORS))
+```
+
+measuresystem.py
+```python
+def add(quantityvec1, quantityvec2, basefactors):
+    return normalize(base(quantityvec1, basefactors) + base(quantityvec2, basefactors), basefactors)
+```
+
+measuresystem_ui.py。需要将stepfactors转换为basefactors。
+```python
+def add(quantity1, quantity2, sysunits, stepfactors):
+    return format(ms.add(parse_quantity(quantity1, sysunits),
+                         parse_quantity(quantity2, sysunits), ms.basefactors(stepfactors)),
+                  sysunits)
+```
+
+### 8.4.4 scale
+scale()不再传入stepfactors而是传入basefactors。
+
+tests.test_measuresystem.py
+```python
+    def test_scale(self):
+        self.assertEquals([0, 6, 0, 0], scale(2, [0, 2, 3, 0], TestMeasuresystem.BASEFACTORS))
+        self.assertEquals([0, 6, 1, 1], add(scale(2, [0, 2, 3, 0], TestMeasuresystem.BASEFACTORS),
+                                            [0, 0, 0, 13], TestMeasuresystem.BASEFACTORS))
+```
+
+measuresystem.py
+```python
+def scale(c, quantityvec, basefactors):
+    return normalize(c * base(quantityvec, basefactors), basefactors)
+```
+
+measuresystem_ui.py。需要将stepfactors转换为basefactors。
+```python
+def scale(c, quantity, sysunits, stepfactors):
+    return format(ms.scale(int(c), parse_quantity(quantity, sysunits), ms.basefactors(stepfactors)), sysunits)
+```
