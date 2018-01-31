@@ -962,7 +962,10 @@ def basefactors(stepfactors):
         result.append(reduce(lambda x, y: x * y, stepfactors[i + 1:]))
     result.append(1)
     return result
+```
 
+写了一个reduce版本的basefactors2()。
+```python
 def basefactors2(stepfactors):
     return reduce(_acc_basefactors2, stepfactors[::-1][:-1], [1])[::-1]
 
