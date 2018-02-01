@@ -1008,7 +1008,7 @@ VecOpTest.java
         assertEquals(asList(0, 0, 2, 0), div(asList(0, 0, 0, 24), asList(Integer.MAX_VALUE, 1760, 3, 12)));
         assertEquals(asList(2, 6, 0, 4), div(asList(1, 1765, 0, 40), asList(Integer.MAX_VALUE, 1760, 3, 12)));
     }
-    
+
     public void test_div_when_validating_failed()
     {
         try
