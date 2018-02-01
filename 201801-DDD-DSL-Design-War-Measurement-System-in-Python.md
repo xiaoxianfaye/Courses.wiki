@@ -1473,7 +1473,7 @@ class TestMeasuresystem(unittest.TestCase):
 measuresystem.py
 ```python
 def equal(quantityvec1, quantityvec2, basefactors):
-    return base(quantityvec1, basefactors) ==  base(quantityvec2, basefactors)
+    return base(quantityvec1, basefactors) == base(quantityvec2, basefactors)
 ```
 
 measuresystem_ui.py。需要将stepfactors转换为basefactors。
