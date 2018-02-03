@@ -131,12 +131,17 @@ public class DoubleStackProcessorTest extends TestCase
 ```
 
 ##### 5.2.2.1.2 Write the Code
-添加恰好足够的代码使所有(含新增)测试用例快速通过。要注意：
+添加恰好足够的代码使所有(含新增)测试用例快速通过。要注意：  
+
 * 分两个步骤：补齐代码编译通过，再让测试通过；
 * 补齐代码时，注意IDE自动生成的代码有时不一定是我们想要的，一定要仔细看，修改成我们想要的；
 * 用最直白的方式让代码尽快通过测试；
 * 测试失败时，注意仔细查看JUnit的提示，根据提示分析解决问题，不要着急。
-* getOperandStackSize()和getOperandFromStack(int idx)只供测试代码调用，因此访问属性是包可访问，而不是public。
+* getOperandStackSize()和getOperandFromStack()只供测试代码调用，因此访问属性是包可访问，而不是public。
+* 产品代码中包含一点点测试辅助代码是可以。在这里，如果不增加getOperandStackSize()和getOperandFromStack()方法，就要以别的方式把Operand Stack的数据结构暴露出去，更不好。关于测试辅助代码需要注意几点：
+    * 测试辅助代码的逻辑要非常简单，且不能包含业务逻辑。  
+    * 严格控制测试辅助方法的访问属性。  
+    * 测试辅助代码尽量少。  
 
 ```java
 public class DoubleStackProcessor
@@ -963,7 +968,9 @@ import java.util.function.BiFunction;
 驱动出Expression的主体代码和dsp.result()方法。
 
 ##### 5.3.2.1.1 Add a Test
-因为最终要实现括号相关的需求，括号中间的表达式称为“子表达式”。所以表达式字符串作为Expression的构造参数。
+因为最终要实现括号相关的需求，括号中间的表达式称为“子表达式”。无论是表达式还是子表达式都应该拥有各自的Expression对象。所以将表达式字符串作为Expression的构造参数。
+
+ExpressionTest.java
 ```java
 public class ExpressionTest extends TestCase
 {
@@ -1151,6 +1158,21 @@ DoubleStackProcessor.java
 
 ##### 5.3.2.4.2 Write the Code (Context)
 增加Context类。
+```java
+class Context
+{
+    private String expr;
+    private int curIdx;
+    
+    Context(String expr, int curIdx)
+    {
+        this.expr = expr;
+        this.curIdx = curIdx;
+    }
+}
+```
+
+根据《重构》中的“依恋情结”章节的描述，如果某个类的某段代码中引用的所有变量或方法都来自于另一个类，意味着这段代码放在那个类中更合适。据此，将Expression类中的exprNotEnd()和nextChar()挪到Context类中。
 ```java
 class Context
 {
