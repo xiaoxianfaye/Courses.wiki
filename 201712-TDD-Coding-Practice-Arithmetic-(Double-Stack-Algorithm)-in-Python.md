@@ -135,17 +135,20 @@ class ClassA(object):
 ## 5.2 DoubleStackProcessor
 ### 5.2.1 Test Cases
 ```
-1.  3      (驱动出Operand Stack相关代码)
-2.  3+     (驱动出Operator Stack相关代码)
-3.  3+2+   (驱动出calc_once和加法计算)
-4.  3+2*   (驱动出当前操作符“+”和栈顶操作符“*”的条件判断)
-5.  3*2*   (驱动出apply和乘法计算)
-6.  3*2+   (测试用例直接测试通过，按照双栈算法描述重构代码)
-7.  3+2*3+ (驱动出while{calc_once})
-8.  3+2-   (驱动出“-”的优先级映射)
-9.  3-2+   (驱动出“-”的计算函数映射)
-10. 4-2/   (驱动出“/”的优先级映射)
-11. 4/2+   (驱动出“/”的计算函数映射)
+1.  3       (驱动出Operand Stack相关代码)
+2.  3+      (驱动出Operator Stack相关代码)
+3.  3+2+    (驱动出calc_once和加法计算)
+4.  3+2*    (驱动出当前操作符“+”和栈顶操作符“*”的条件判断)
+5.  3*2*    (驱动出apply和乘法计算)
+6.  3*2+    (测试用例直接测试通过，按照双栈算法描述重构代码)
+7.  3+2*3+  (驱动出while{calc_once})
+8.  3+2-    (驱动出“-”的优先级映射)
+9.  3-2+    (驱动出“-”的计算函数映射)
+10. 4-2/    (驱动出“/”的优先级映射)
+11. 4/2+    (驱动出“/”的计算函数映射)
+12. "3"     (驱动出result popOperand)
+13. "1+2"   (驱动出result if{calcOnce})
+14. "1+2*3" (驱动出result while{calcOnce})
 ```
 
 ### 5.2.2 Coding
@@ -188,7 +191,12 @@ class TestDoubleStackProcessor(unittest.TestCase):
 
 * 用最直白的方式让代码尽快通过测试；
 * 测试失败时，注意仔细查看PyUnit的提示，根据提示分析解决问题，不要着急。
+* \_operandstack成员变量不想暴露出去，所以以下划线开头。
 * \_dump_operandstack()方法仅供测试调用，所以以下划线开头。
+* 产品代码中包含一点点测试辅助代码是可以。在这里，如果不增加_dump_operandstack()方法，就要以别的方式把Operand Stack的数据结构暴露出去，更不好。关于测试辅助代码需要注意几点：
+    * 测试辅助代码的逻辑要非常简单，且不能包含业务逻辑。  
+    * 严格控制测试辅助方法的访问属性。  
+    * 测试辅助代码尽量少。
 
 doublestackprocessor.py
 ```python
@@ -196,13 +204,13 @@ import copy
 
 class DoubleStackProcessor(object):
     def __init__(self):
-        self.operandstack = []
+        self._operandstack = []
 
     def process(self, c):
-        self.operandstack.append(int(c))
+        self._operandstack.append(int(c))
 
     def _dump_operandstack(self):
-        return copy.copy(self.operandstack)
+        return copy.copy(self._operandstack)
 ```
 
 ##### 5.2.2.1.3 Refactor the Code
@@ -213,14 +221,15 @@ class DoubleStackProcessor(object):
         self.push_operand(int(c))
 
     def push_operand(self, operand):
-        self.operandstack.append(operand)
+        self._operandstack.append(operand)
 ```
 
 #### 5.2.2.2 Test Case 2：3+
 驱动出Operator Stack相关代码。
 
 ##### 5.2.2.2.1 Add a Test
-\_dump_operatorstack()方法仅供测试调用，所以以下划线开头。
+* \_operatorstack成员变量不想暴露出去，所以以下划线开头。
+* \_dump_operatorstack()方法仅供测试调用，所以以下划线开头。
 
 ```python
     def test_num_plus(self):
@@ -236,17 +245,17 @@ class DoubleStackProcessor(object):
 ##### 5.2.2.2.2 Write the Code
 ```python
     def __init__(self):
-        self.operandstack = []
-        self.operatorstack = []
+        self._operandstack = []
+        self._operatorstack = []
 
     def process(self, c):
         if c.isdigit():
             self.push_operand(int(c))
         else:
-            self.operatorstack.append(c)
+            self._operatorstack.append(c)
 
     def _dump_operatorstack(self):
-        return copy.copy(self.operatorstack)
+        return copy.copy(self._operatorstack)
 ```
 
 ##### 5.2.2.2.3 Refactor the Code
@@ -259,13 +268,13 @@ class DoubleStackProcessor(object):
             self.push_operator(c)
 
     def push_operator(self, operator):
-        self.operatorstack.append(operator)
+        self._operatorstack.append(operator)
 
     def _dump_operandstack(self):
-        return self._dump_stack(self.operandstack)
+        return self._dump_stack(self._operandstack)
 
     def _dump_operatorstack(self):
-        return self._dump_stack(self.operatorstack)
+        return self._dump_stack(self._operatorstack)
 
     def _dump_stack(self, stack):
         return copy.copy(stack)        
@@ -310,10 +319,10 @@ class DoubleStackProcessor(object):
         if c.isdigit():
             self.push_operand(int(c))
         else:
-            if len(self.operatorstack) != 0:
-                r_operand = self.operandstack.pop()
-                l_operand = self.operandstack.pop()
-                operator = self.operatorstack.pop()
+            if len(self._operatorstack) != 0:
+                r_operand = self._operandstack.pop()
+                l_operand = self._operandstack.pop()
+                operator = self._operatorstack.pop()
                 self.push_operand(l_operand + r_operand)
 
             self.push_operator(c)
@@ -327,15 +336,15 @@ class DoubleStackProcessor(object):
             self.pushOperand(int(c))
         else:
             if self.not_empty_operatorstack():
-                rOperand = self.operandStack.pop()
-                lOperand = self.operandStack.pop()
-                operator = self.operatorStack.pop()
+                rOperand = self._operandStack.pop()
+                lOperand = self._operandStack.pop()
+                operator = self._operatorStack.pop()
                 self.pushOperand(lOperand + rOperand)
 
             self.pushOperator(c)
 
     def not_empty_operatorstack(self):
-        return len(self.operatorStack) != 0
+        return len(self._operatorStack) != 0
 ```
 
 2. 抽取calc_once()方法。
@@ -350,9 +359,9 @@ class DoubleStackProcessor(object):
             self.push_operator(c)
 
     def calc_once(self):
-        r_operand = self.operandstack.pop()
-        l_operand = self.operandstack.pop()
-        operator = self.operatorstack.pop()
+        r_operand = self._operandstack.pop()
+        l_operand = self._operandstack.pop()
+        operator = self._operatorstack.pop()
         self.push_operand(l_operand + r_operand)
 ```
 
@@ -365,10 +374,10 @@ class DoubleStackProcessor(object):
         self.push_operand(l_operand + r_operand)
 
     def pop_operand(self):
-        return self.operandstack.pop()
+        return self._operandstack.pop()
 
     def pop_operator(self):
-        return self.operatorstack.pop()        
+        return self._operatorstack.pop()        
 ```
 
 4. 抽取process_operator()和process_operand()方法，使代码更清晰并处于同一层次。
@@ -408,7 +417,7 @@ class DoubleStackProcessor(object):
 ```python
     def process_operator(self, c):
         if self.not_empty_operatorstack():
-            if c == '*' and self.operatorstack[-1] == '+':
+            if c == '*' and self._operatorstack[-1] == '+':
                 pass
             else:
                 self.calc_once()
@@ -429,7 +438,7 @@ class DoubleStackProcessor(object):
         self.push_operator(c)
 
     def top_operator(self):
-        return self.operatorstack[-1]
+        return self._operatorstack[-1]
 ```
 
 #### 5.2.2.5 Test Case 5：3\*2\*
@@ -663,13 +672,103 @@ class DoubleStackProcessor(object):
 ##### 5.2.2.11.3 Refactor the Code
 无。
 
+#### 5.2.2.12 Test Case 12："3"
+DoubleStackProcessor需要为Expression提供一个获取双栈算法最终处理结果的result()方法。根据双栈算法，当表达式解析到结尾以后，双栈会有三种状态：  
+
+* 第一种状态：操作符栈为空，操作数栈只有一个操作数。这是最简单的一种状态，只需要从操作数栈中pop出这个操作数即可，双栈最终均为空。
+* 第二种状态：操作符栈有一个操作符，操作数栈有两个操作数。这时，只需要做一次calcOnce，双栈状态就变成了第一种状态，只需要从操作数栈中pop出这个操作数即可，双栈最终均为空。
+* 第三种状态：操作符栈有两个操作符，操作数栈有三个操作数。这时，做两次calcOnce，双栈状态就变成了第一种状态，只需要从操作数栈中pop出这个操作数即可，双栈最终均为空。
+
+先来处理第一种状态，驱动出result()方法。
+
+##### 5.2.2.12.1 Add a Test
+```python
+    def test_result_num(self):
+        self.dsp.process('3')
+
+        self.assertEquals(3, self.dsp.result())
+        self.assertEquals([], self.dsp._dump_operandstack())
+        self.assertEquals([], self.dsp._dump_operatorstack())
+```
+
+##### 5.2.2.12.2 Write the Code
+```python
+    def result(self):
+        return self.pop_operand()
+```
+
+##### 5.2.2.12.3 Refactor the Code
+无。
+
+#### 5.2.2.13 Test Case 13："1+2"
+再来处理第二种状态，驱动出result()方法中的if{calcOnce}。
+
+##### 5.2.2.13.1 Add a Test
+```python
+    def test_result_calc_once(self):
+        self.dsp.process('1')
+        self.dsp.process('+')
+        self.dsp.process('2')
+
+        self.assertEquals(3, self.dsp.result())
+        self.assertEquals([], self.dsp._dump_operandstack())
+        self.assertEquals([], self.dsp._dump_operatorstack())
+```
+
+##### 5.2.2.13.2 Write the Code
+```python
+    def result(self):
+        if self.not_empty_operatorstack():
+            self.calc_once()
+        
+        return self.pop_operand()
+```
+
+##### 5.2.2.13.3 Refactor the Code
+抽取calc()方法。
+```python
+    def result(self):
+        self.calc()
+        return self.pop_operand()
+
+    def calc(self):
+        if self.not_empty_operatorstack():
+            self.calc_once()
+```
+
+#### 5.2.2.14 Test Case 14："1+2*3"
+最后处理第三种状态，驱动出result()方法中的while{calcOnce}。
+
+##### 5.2.2.14.1 Add a Test
+```python
+    def test_result_calc_twice(self):
+        self.dsp.process('1')
+        self.dsp.process('+')
+        self.dsp.process('2')
+        self.dsp.process('*')
+        self.dsp.process('3')
+
+        self.assertEquals(7, self.dsp.result())
+        self.assertEquals([], self.dsp._dump_operandstack())
+        self.assertEquals([], self.dsp._dump_operatorstack())
+```
+
+##### 5.2.2.14.2 Write the Code
+将calc()方法中的if改为while。
+```python
+    def calc(self):
+        while self.not_empty_operatorstack():
+            self.calc_once()
+```
+
+##### 5.2.2.14.3 Refactor the Code
+无。
+
 ## 5.3 Expression
 ### 5.3.1 Test Cases
 ```
 1. "3"       (驱动出Expression的主体代码和dsp.result()方法)
-2. "1+2"     (驱动出dsp.result()方法中关于Operator Stack非空的条件判断)
-3. "1+2*3"   (驱动出while{calc_once})
-4. "2*(1+2)" (驱动出Context和括号相关的代码)
+2. "2*(1+2)" (驱动出Context和括号相关的代码)
 ```
 
 ### 5.3.2 Coding
@@ -677,7 +776,7 @@ class DoubleStackProcessor(object):
 驱动出Expression的主体代码和dsp.result()方法。
 
 ##### 5.3.2.1.1 Add a Test
-因为最终要实现括号相关的需求，括号中间的表达式称为“子表达式”。所以表达式字符串作为Expression的构造参数。
+因为最终要实现括号相关的需求，括号中间的表达式称为“子表达式”。无论是表达式还是子表达式都应该拥有各自的Expression对象。所以将表达式字符串作为Expression的构造参数。
 
 test_all.py
 ```python
@@ -723,15 +822,7 @@ class Expression(object):
         return self.dsp.result()
 ```
 
-doublestackprocessor.py
-```python
-    def result(self):
-        return self.pop_operand()
-```
-
 ##### 5.3.2.1.3 Refactor the Code
-重构Expression类。
-
 1. 抽取expr_not_end()方法。
 ```python
     def eval(self):
@@ -759,63 +850,10 @@ doublestackprocessor.py
         return c
 ```
 
-#### 5.3.2.2 Test Case 2："1+2"
-驱动出dsp.result()方法中关于Operator Stack非空的条件判断。
-
-##### 5.3.2.2.1 Add a Test
-```python
-    def test_expr_has_one_operator(self):
-        expr = Expression("1+2")
-        self.assertEquals(3, expr.eval())
-```
-
-##### 5.3.2.2.2 Write the Code
-修改DoubleStackProcessor类的result()方法：
-```python
-    def result(self):
-        if self.not_empty_operatorstack():
-            self.calc_once()
-        
-        return self.pop_operand()
-```
-
-##### 5.3.2.2.3 Refactor the Code
-抽取calc()方法。
-```python
-    def result(self):
-        self.calc()
-        return self.pop_operand()
-
-    def calc(self):
-        if self.not_empty_operatorstack():
-            self.calc_once()
-```
-
-#### 5.3.2.3 Test Case 3："1+2*3"
-驱动出while{calc_once}。
-
-##### 5.3.2.3.1 Add a Test
-```python
-    def test_expr_has_multiple_operators(self):
-        expr = Expression("1+2*3")
-        self.assertEquals(7, expr.eval())
-```
-
-##### 5.3.2.3.2 Write the Code
-修改DoubleStackProcessor类的calc()方法。
-```python
-    def calc(self):
-        while self.not_empty_operatorstack():
-            self.calc_once()
-```
-
-##### 5.3.2.3.3 Refactor the Code
-无。
-
-#### 5.3.2.4 Test Case 4："2*(1+2)"
+#### 5.3.2.2 Test Case 2："2*(1+2)"
 驱动出Context和括号相关的代码。
 
-##### 5.3.2.4.1 Add a Test (Context)
+##### 5.3.2.2.1 Add a Test (Context)
 ```python
     def test_expr_has_parentheses(self):
         expr = Expression("2*(1+2)")
@@ -835,8 +873,16 @@ from expression import Expression, Context
         self.assertEquals(3, expr.eval())
 ```
 
-##### 5.3.2.4.2 Write the Code (Context)
+##### 5.3.2.2.2 Write the Code (Context)
 增加Context类。
+```python
+class Context(object):
+    def __init__(self, expr, curidx):
+        self.expr = expr
+        self.curidx = curidx
+```
+
+根据《重构》中的“依恋情结”章节的描述，如果某个类的某段代码中引用的所有变量或方法都来自于另一个类，意味着这段代码放在那个类中更合适。据此，将Expression类中的exprNotEnd()和nextChar()挪到Context类中。
 ```python
 class Context(object):
     def __init__(self, expr, curidx):
@@ -872,10 +918,10 @@ class Expression(object):
 
 Expression类的__init__()之所以这样写，是因为Expression类需要对外提供两种构造参数形式，一种是expr字符串，一种是context。
 
-##### 5.3.2.4.3 Refactor the Code (Context)
+##### 5.3.2.2.3 Refactor the Code (Context)
 无。
 
-##### 5.3.2.4.4 Add a Test (Parentheses)
+##### 5.3.2.2.4 Add a Test (Parentheses)
 放开之前注释的括号相关的测试用例。
 ```python
     def test_expr_has_parentheses(self):
@@ -883,7 +929,7 @@ Expression类的__init__()之所以这样写，是因为Expression类需要对�
         self.assertEquals(6, expr.eval())
 ```
 
-##### 5.3.2.4.2 Write the Code (Parentheses)
+##### 5.3.2.2.5 Write the Code (Parentheses)
 修改Expression类的eval()方法。
 
 * 当前字符为“(”时，说明接下来是一个子表达式，把上下文ctx传给子表达式对应的新的Expression对象，eval()出的结果是子表达式的计算结果，入当前表达式操作数栈。
@@ -904,10 +950,10 @@ Expression类的__init__()之所以这样写，是因为Expression类需要对�
         return self.dsp.result()
 ```
 
-##### 5.3.2.4.3 Refactor the Code (Parentheses)
+##### 5.3.2.2.6 Refactor the Code (Parentheses)
 无。
 
-#### 5.3.2.5 Final Test Cases
+#### 5.3.2.3 Final Test Cases
 至此四则运算的代码已全部实现。这里只是用一些复杂的测试用例验证一下。
 ```python
     def test_expr_final(self):
@@ -957,12 +1003,12 @@ Expression类的__init__()之所以这样写，是因为Expression类需要对�
 ### 8.1.1 Test Cases
 测试用例如下：
 ```
-12. 3+2% (驱动出“%”的优先级映射)
-13. 3%2+ (驱动出“%”的计算函数映射)
+15. 3+2% (驱动出“%”的优先级映射)
+16. 3%2+ (驱动出“%”的计算函数映射)
 ```
 
 ### 8.1.2 Coding
-#### 8.1.2.1 Test Case 12：3+2%
+#### 8.1.2.1 Test Case 15：3+2%
 驱动出“%”的优先级映射。
 
 ##### 8.1.2.1.1 Add a Test
@@ -987,7 +1033,7 @@ doublestackprocessor.py
 ##### 8.1.2.1.3 Refactor the Code
 无。
 
-#### 8.1.2.2 Test Case 13：3%2+
+#### 8.1.2.2 Test Case 16：3%2+
 驱动出“%”的计算函数映射。
 
 ##### 8.1.2.2.1 Add a Test
@@ -1030,20 +1076,23 @@ DoubleStackProcessor类的process()方法不能只接受一个字符，改为接
 
 测试用例如下：
 ```
-1.  12        (新增process(item)方法)
-2.  12+       (process(item)增加isdigit判断分支)  
-3.  12+34+    (新增process_operand(item)和process_operator(item)方法。
-               其中process_operator()中增加操作符栈是否为空的判断分支。)
-4.  12+34*    (process_operator()方法增加not_prior_to()判断分支。)
-5.  12*10*    (测试用例直接测试通过)
-6.  12*10+    (测试用例直接测试通过)
-7.  12+34-    (测试用例直接测试通过)
-8.  34-12+    (测试用例直接测试通过)
-9.  34-12/    (测试用例直接测试通过)
-10. 24/12+    (测试用例直接测试通过)
-11. 12+34%    (测试用例直接测试通过)
-12. 34%12+    (测试用例直接测试通过)
-13. 12+10*34+ (驱动出while{calc_once})
+1.  12         (新增process(item)方法)
+2.  12+        (process(item)增加isdigit判断分支)  
+3.  12+34+     (新增process_operand(item)和process_operator(item)方法。
+                其中process_operator()中增加操作符栈是否为空的判断分支。)
+4.  12+34*     (process_operator()方法增加not_prior_to()判断分支。)
+5.  12*10*     (测试用例直接测试通过)
+6.  12*10+     (测试用例直接测试通过)
+7.  12+34-     (测试用例直接测试通过)
+8.  34-12+     (测试用例直接测试通过)
+9.  34-12/     (测试用例直接测试通过)
+10. 24/12+     (测试用例直接测试通过)
+11. 12+34%     (测试用例直接测试通过)
+12. 34%12+     (测试用例直接测试通过)
+13. 12+10*34+  (驱动出while{calc_once})
+14. "12"       (测试用例直接测试通过)
+15. "12+34"    (测试用例直接测试通过)
+16. "12+34*10" (测试用例直接测试通过)
 ```
 
 #### 8.2.1.2 Coding
@@ -1275,7 +1324,44 @@ process_operator()方法增加not_prior_to()判断分支。
 ###### 8.2.1.2.6.3 Refactor the Code
 无。
 
-##### 8.2.1.2.7 Delete All Useless TestCases
+##### 8.2.1.2.7 Test Case 14-16
+到这里，以下测试用例全部可以直接测试通过。
+```
+14. "12"
+15. "12+34"
+16. "12+34*10"
+```
+
+```python
+    def test_result_num(self):
+        self.dsp.process('12')
+
+        self.assertEquals(12, self.dsp.result())
+        self.assertEquals([], self.dsp._dump_operandstack())
+        self.assertEquals([], self.dsp._dump_operatorstack())
+
+    def test_result_calc_once(self):
+        self.dsp.process('12')
+        self.dsp.process('+')
+        self.dsp.process('34')
+
+        self.assertEquals(46, self.dsp.result())
+        self.assertEquals([], self.dsp._dump_operandstack())
+        self.assertEquals([], self.dsp._dump_operatorstack())
+
+    def test_result_calc_twice(self):
+        self.dsp.process('12')
+        self.dsp.process('+')
+        self.dsp.process('34')
+        self.dsp.process('*')
+        self.dsp.process('10')
+
+        self.assertEquals(352, self.dsp.result())
+        self.assertEquals([], self.dsp._dump_operandstack())
+        self.assertEquals([], self.dsp._dump_operatorstack())
+```
+
+##### 8.2.1.2.8 Delete All Useless TestCases
 删除TestDoubleStackProcessor类中所有不再有用的测试用例，即方法名以“_2”结尾的测试用例。  
 
 由于Expression类尚未修改，DoubleStackProcess类中的process_2(c)方法暂时不能删除。
@@ -1537,12 +1623,12 @@ eval()中增加右括号紧跟右括号的处理逻辑。此时digitbuffer长度
 #### 8.3.1.1 Test Cases
 测试用例如下：
 ```
-14. 12*2**  (驱动出“**”的优先级映射)
-15. 10**3*  (驱动出“**”的计算函数映射)
+17. 12*2**  (驱动出“**”的优先级映射)
+18. 10**3*  (驱动出“**”的计算函数映射)
 ```
 
 #### 8.3.1.2 Coding
-##### 8.3.1.2.1 Test Case 14：12\*2\*\*
+##### 8.3.1.2.1 Test Case 17：12\*2\*\*
 驱动出“**”的优先级映射。
 
 ###### 8.3.1.2.1 Add a Test
@@ -1567,7 +1653,7 @@ doublestackprocessor.py
 ###### 8.3.1.2.3 Refactor the Code
 无。
 
-##### 8.3.1.2.2 Test Case 15：10\*\*3\*
+##### 8.3.1.2.2 Test Case 18：10\*\*3\*
 驱动出“**”的计算函数映射。
 
 ###### 8.3.1.2.2.1 Add a Test
@@ -1956,11 +2042,11 @@ isdigit()对于包含正负号的数字字符串无效，增加isint()方法。
 #### 8.4.1.1 Test Cases
 测试用例如下：
 ```
-16. -10  (操作数支持负号)
+19. -10  (操作数支持负号)
 ```
 
 #### 8.4.1.2 Coding
-##### 8.4.1.2.1 Test Case 16：-10
+##### 8.4.1.2.1 Test Case 19：-10
 操作数支持负号。
 
 ###### 8.4.1.2.1.1 Add a Test
@@ -2119,11 +2205,262 @@ Context类：
 ```
 
 # 9. OO vs. Process
-前面都是用面向对象(Object-Oriented, OO)的方式实现的，也可以用面向过程(Process-Oriented, PO)的方式实现。
-
-在PO实现方式中，因为无法保存状态，操作数栈和操作符栈都需要以函数参数的形式从头传到尾。
+前面都是用面向对象(Object-Oriented, OO)的方式实现的，也可以用面向过程(Process-Oriented, PO)的方式实现。在PO实现方式中，因为无法保存状态，操作数栈和操作符栈都需要以函数参数的形式从头传到尾。
 
 以OO方式实现的代码都在oo目录下，以PO方式实现的代码都在po目录下。
 
-用PO的方式实现了最基本的单位正整数的加、减、乘、除运算，代码路径：po.original。
+用PO的方式实现了最基本的单位正整数的加、减、乘、除运算。代码路径：po.original。
 
+test_all.py
+```python
+import unittest
+
+from tests.test_doublestackprocessor import TestDoubleStackProcessor
+from tests.test_expression import TestExpression
+
+if __name__ == '__main__':
+    unittest.main()
+```
+
+test_doublestackprocessor.py
+```python
+import unittest
+
+import doublestackprocessor as dsp
+
+class TestDoubleStackProcessor(unittest.TestCase):
+    def setUp(self):
+        self.operandstack = []
+        self.operatorstack = []
+
+    def test_num(self):
+        dsp.process('3', self.operandstack, self.operatorstack)
+
+        self.assertEquals([3], dsp._dump(self.operandstack))
+
+    def test_num_plus(self):
+        dsp.process('3', self.operandstack, self.operatorstack)
+        dsp.process('+', self.operandstack, self.operatorstack)
+
+        self.assertEquals([3], dsp._dump(self.operandstack))
+        self.assertEquals(['+'], dsp._dump(self.operatorstack))
+
+    def test_num_plus_num_plus(self):
+        dsp.process('3', self.operandstack, self.operatorstack)
+        dsp.process('+', self.operandstack, self.operatorstack)
+        dsp.process('2', self.operandstack, self.operatorstack)
+        dsp.process('+', self.operandstack, self.operatorstack)
+
+        self.assertEquals([5], dsp._dump(self.operandstack))
+        self.assertEquals(['+'], dsp._dump(self.operatorstack))
+
+    def test_num_multiply_num_multiply(self):
+        dsp.process('3', self.operandstack, self.operatorstack)
+        dsp.process('*', self.operandstack, self.operatorstack)
+        dsp.process('2', self.operandstack, self.operatorstack)
+        dsp.process('*', self.operandstack, self.operatorstack)
+
+        self.assertEquals([6], dsp._dump(self.operandstack))
+        self.assertEquals(['*'], dsp._dump(self.operatorstack))
+
+    def test_num_multiply_num_plus(self):
+        dsp.process('3', self.operandstack, self.operatorstack)
+        dsp.process('*', self.operandstack, self.operatorstack)
+        dsp.process('2', self.operandstack, self.operatorstack)
+        dsp.process('+', self.operandstack, self.operatorstack)
+
+        self.assertEquals([6], dsp._dump(self.operandstack))
+        self.assertEquals(['+'], dsp._dump(self.operatorstack))
+
+    def test_num_plus_num_multiply_num_plus(self):
+        dsp.process('3', self.operandstack, self.operatorstack)
+        dsp.process('+', self.operandstack, self.operatorstack)
+        dsp.process('2', self.operandstack, self.operatorstack)
+        dsp.process('*', self.operandstack, self.operatorstack)
+        dsp.process('3', self.operandstack, self.operatorstack)
+        dsp.process('+', self.operandstack, self.operatorstack)
+
+        self.assertEquals([9], dsp._dump(self.operandstack))
+        self.assertEquals(['+'], dsp._dump(self.operatorstack))
+
+    def test_num_plus_num_subtract(self):
+        dsp.process('3', self.operandstack, self.operatorstack)
+        dsp.process('+', self.operandstack, self.operatorstack)
+        dsp.process('2', self.operandstack, self.operatorstack)
+        dsp.process('-', self.operandstack, self.operatorstack)
+
+        self.assertEquals([5], dsp._dump(self.operandstack))
+        self.assertEquals(['-'], dsp._dump(self.operatorstack))
+
+    def test_num_subtract_num_plus(self):
+        dsp.process('3', self.operandstack, self.operatorstack)
+        dsp.process('-', self.operandstack, self.operatorstack)
+        dsp.process('2', self.operandstack, self.operatorstack)
+        dsp.process('+', self.operandstack, self.operatorstack)
+
+        self.assertEquals([1], dsp._dump(self.operandstack))
+        self.assertEquals(['+'], dsp._dump(self.operatorstack))
+
+    def test_num_subtract_num_divide(self):
+        dsp.process('4', self.operandstack, self.operatorstack)
+        dsp.process('-', self.operandstack, self.operatorstack)
+        dsp.process('2', self.operandstack, self.operatorstack)
+        dsp.process('/', self.operandstack, self.operatorstack)
+
+        self.assertEquals([4, 2], dsp._dump(self.operandstack))
+        self.assertEquals(['-', '/'], dsp._dump(self.operatorstack))
+
+    def test_num_divide_num_plus(self):
+        dsp.process('4', self.operandstack, self.operatorstack)
+        dsp.process('/', self.operandstack, self.operatorstack)
+        dsp.process('2', self.operandstack, self.operatorstack)
+        dsp.process('+', self.operandstack, self.operatorstack)
+
+        self.assertEquals([2], dsp._dump(self.operandstack))
+        self.assertEquals(['+'], dsp._dump(self.operatorstack))
+
+    def test_result_num(self):
+        dsp.process('3', self.operandstack, self.operatorstack)
+
+        self.assertEquals(3, dsp.result(self.operandstack, self.operatorstack))
+        self.assertEquals([], dsp._dump(self.operandstack))
+        self.assertEquals([], dsp._dump(self.operatorstack))
+
+    def test_result_calc_once(self):
+        dsp.process('1', self.operandstack, self.operatorstack)
+        dsp.process('+', self.operandstack, self.operatorstack)
+        dsp.process('2', self.operandstack, self.operatorstack)
+
+        self.assertEquals(3, dsp.result(self.operandstack, self.operatorstack))
+        self.assertEquals([], dsp._dump(self.operandstack))
+        self.assertEquals([], dsp._dump(self.operatorstack))
+
+    def test_result_calc_twice(self):
+        dsp.process('1', self.operandstack, self.operatorstack)
+        dsp.process('+', self.operandstack, self.operatorstack)
+        dsp.process('2', self.operandstack, self.operatorstack)
+        dsp.process('*', self.operandstack, self.operatorstack)
+        dsp.process('3', self.operandstack, self.operatorstack)
+
+        self.assertEquals(7, dsp.result(self.operandstack, self.operatorstack))
+        self.assertEquals([], dsp._dump(self.operandstack))
+        self.assertEquals([], dsp._dump(self.operatorstack))
+```
+
+doublestackprocessor.py
+```python
+import copy
+
+operator_func_map = {'+':lambda x, y: x + y,
+                     '-':lambda x, y: x - y,
+                     '*':lambda x, y: x * y,
+                     '/':lambda x, y: x / y}
+
+operator_priority_map = {'+':1, '-':1, '*':2, '/':2}
+
+def process(c, operandstack, operatorstack):
+    if c.isdigit():
+        process_operand(c, operandstack)
+    else:
+        process_operator(c, operandstack, operatorstack)
+
+def result(operandstack, operatorstack):
+    calc(operandstack, operatorstack)
+    return pop_operand(operandstack)
+
+def calc(operandstack, operatorstack):
+    while not_empty(operatorstack):
+        calc_once(operandstack, operatorstack)
+
+def process_operand(c, operandstack):
+    push_operand(int(c), operandstack)
+
+def process_operator(c, operandstack, operatorstack):
+    while not_empty(operatorstack) and not_prior_to(c, top_operator(operatorstack)):
+        calc_once(operandstack, operatorstack)
+
+    push_operator(c, operatorstack)
+
+def not_empty(operatorstack):
+    return len(operatorstack) != 0
+
+def not_prior_to(operator1, operator2):
+    return priority(operator1) <= priority(operator2)
+
+def priority(operator):
+    return operator_priority_map[operator]
+
+def calc_once(operandstack, operatorstack):
+    r_operand = pop_operand(operandstack)
+    l_operand = pop_operand(operandstack)
+    operator = pop_operator(operatorstack)
+    push_operand(apply(operator, l_operand, r_operand), operandstack)
+
+def apply(operator, l_operand, r_operand):
+    return operator_func_map[operator](l_operand, r_operand)
+
+def push_operand(operand, operandstack):
+    operandstack.append(operand)
+
+def pop_operand(operandstack):
+    return operandstack.pop()
+
+def push_operator(operator, operatorstack):
+    operatorstack.append(operator)
+
+def pop_operator(operatorstack):
+    return operatorstack.pop()
+
+def top_operator(operatorstack):
+    return operatorstack[-1]
+
+def _dump(stack):
+    return copy.copy(stack)
+```
+
+test_expression.py
+```python
+import unittest
+
+import expression as expr
+
+class TestExpression(unittest.TestCase):
+    def test_num(self):
+        self.assertEquals(3, expr.eval_expr("3"))
+
+    def test_expr_has_parentheses(self):
+        self.assertEquals(6, expr.eval_expr("2*(1+2)"))
+
+    def test_expr_final(self):
+        self.assertEquals(8, expr.eval_expr("((1+2)+1)*2"))
+        self.assertEquals(8, expr.eval_expr("(1+(1+2))*2"))
+        self.assertEquals(6, expr.eval_expr("(2-(1-2))*3+(2-(2+1))*3"))
+```
+
+expression.py
+```python
+import doublestackprocessor as dsp
+
+def eval_expr(expr):
+    return _eval_expr(expr, [0], [], [])
+
+def _eval_expr(expr, wcuridx, operandstack, operatorstack):
+    while expr_not_end(expr, wcuridx):
+        c = next_char(expr, wcuridx)
+        if '(' == c:
+            dsp.push_operand(_eval_expr(expr, wcuridx, [], []), operandstack)
+        elif ')' == c:
+            return dsp.result(operandstack, operatorstack)
+        else:
+            dsp.process(c, operandstack, operatorstack)
+
+    return dsp.result(operandstack, operatorstack)
+
+def expr_not_end(expr, wcuridx):
+    return wcuridx[0] < len(expr)
+
+def next_char(expr, wcuridx):
+    c = expr[wcuridx[0]]
+    wcuridx[0] += 1
+    return c
+```
