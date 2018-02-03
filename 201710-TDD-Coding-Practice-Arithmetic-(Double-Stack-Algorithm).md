@@ -1163,7 +1163,7 @@ public class Expression
     }
 ```
 
-#### 5.3.2.2 Test Case 4："2*(1+2)"
+#### 5.3.2.2 Test Case 2："2*(1+2)"
 驱动出Context和括号相关的代码。
 
 ##### 5.3.2.2.1 Add a Test (Context)
@@ -1315,7 +1315,7 @@ public class Expression
 ##### 5.3.2.2.6 Refactor the Code (Parentheses)
 无。
 
-#### 5.3.2.5 Final Test Cases
+#### 5.3.2.3 Final Test Cases
 至此四则运算的代码已全部实现。这里只是用一些复杂的测试用例验证一下。
 ```java
     public void test_expr_final()
@@ -1478,9 +1478,9 @@ DoubleStackProcessor类的process()方法不能只接受一个字符，改为接
 ```
 1.  12         (新增process(String item)方法和toInt(String str)方法)
 2.  12+        (process(String item)增加allDigits判断分支。  
-              新增allDigits()方法和toChar()方法)  
-3.  12+34+     (新增processOperand(String item)和processOperator(String item)方法。
-               其中processsOperator()中增加操作符栈是否为空的判断分支。)
+                新增allDigits()方法和toChar()方法)  
+3.  12+34+     (新增processOperand(String item)和processOperator(String item)  
+                方法。其中processsOperator()中增加操作符栈是否为空的判断分支。)
 4.  12+34*     (processOperator()方法增加notPriorTo()判断分支。)
 5.  12*10*     (测试用例直接测试通过)
 6.  12*10+     (测试用例直接测试通过)
@@ -1839,7 +1839,7 @@ processOperator()方法增加notPriorTo()判断分支。
 
 由于Expression类尚未修改，DoubleStackProcess类中的process(char c)方法暂时不能删除。
 
-### 8.2.2 Expression [TODO]
+### 8.2.2 Expression
 #### 8.2.2.1 Test Cases
 为了做到小步，先把ExpressionTest类中原有的测试用例方法名都加“_2”，等全部改好了以后，再删掉这些不再有用的测试用例。同时，把Expression类原有的eval()方法改名为eval2()。
 
@@ -2188,20 +2188,23 @@ DoubleStackProcessor类的操作符堆栈的元素类型需要由char改为Strin
 
 测试用例如下：
 ```
-1.  12        (新增process(String item)方法)
-2.  12+       (process(String item)增加allDigits判断分支。  
-               操作符堆栈的元素类型需要由char改为String)
-3.  12+34+    (测试用例直接测试通过)
-4.  12+34*    (测试用例直接测试通过)
-5.  12*10*    (测试用例直接测试通过)
-6.  12*10+    (测试用例直接测试通过)
-7.  12+34-    (测试用例直接测试通过)
-8.  34-12+    (测试用例直接测试通过)
-9.  34-12/    (测试用例直接测试通过)
-10. 24/12+    (测试用例直接测试通过)
-11. 12+34%    (测试用例直接测试通过)
-12. 34%12+    (测试用例直接测试通过)
-13. 12+10*34+ (测试用例直接测试通过)
+1.  12         (新增process(String item)方法)
+2.  12+        (process(String item)增加allDigits判断分支。  
+                操作符堆栈的元素类型需要由char改为String)
+3.  12+34+     (测试用例直接测试通过)
+4.  12+34*     (测试用例直接测试通过)
+5.  12*10*     (测试用例直接测试通过)
+6.  12*10+     (测试用例直接测试通过)
+7.  12+34-     (测试用例直接测试通过)
+8.  34-12+     (测试用例直接测试通过)
+9.  34-12/     (测试用例直接测试通过)
+10. 24/12+     (测试用例直接测试通过)
+11. 12+34%     (测试用例直接测试通过)
+12. 34%12+     (测试用例直接测试通过)
+13. 12+10*34+  (测试用例直接测试通过)
+14. "12"       (测试用例直接测试通过)
+15. "12+34"    (测试用例直接测试通过)
+16. "12+34*10" (测试用例直接测试通过)
 ```
 
 ##### 8.3.1.1.2 Coding
@@ -2383,7 +2386,7 @@ DoubleStackProcessor类的操作符堆栈的元素类型需要由char改为Strin
 ####### 8.3.1.1.2.2.3 Refactor the Code
 无。
 
-###### 8.3.1.1.2.3 Test Case 3-13
+###### 8.3.1.1.2.3 Test Case 3-16
 至此DoubleStackProcessor类的操作符堆栈的元素类型由char改为String的修改全部完成，以下测试用例全部可以直接测试通过。
 ```
 3.  12+34+
@@ -2397,6 +2400,9 @@ DoubleStackProcessor类的操作符堆栈的元素类型需要由char改为Strin
 11. 12+34%
 12. 34%12+
 13. 12+10*34+
+14. "12"
+15. "12+34"
+16. "12+34*10"
 ```
 
 ```java
@@ -2522,6 +2528,39 @@ DoubleStackProcessor类的操作符堆栈的元素类型需要由char改为Strin
         assertEquals(asList(352), dsp.dumpOperandStack());
         assertEquals(asList("+"), dsp.dumpOperatorStack());
     }
+
+    public void test_result_num()
+    {
+        dsp.process("12");
+        
+        assertEquals(12, dsp.result());
+        assertEquals(asList(), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
+    
+    public void test_result_calc_once()
+    {
+        dsp.process("12");
+        dsp.process("+");
+        dsp.process("34");
+        
+        assertEquals(46, dsp.result());
+        assertEquals(asList(), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
+    
+    public void test_result_calc_twice()
+    {
+        dsp.process("12");
+        dsp.process("+");
+        dsp.process("34");
+        dsp.process("*");
+        dsp.process("10");
+        
+        assertEquals(352, dsp.result());
+        assertEquals(asList(), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }    
 ```
 
 #### 8.3.1.2 Expression
@@ -2881,12 +2920,12 @@ eval()中增加右括号紧跟右括号的处理逻辑。此时digitBuffer长度
 ##### 8.3.2.1.1 Test Cases
 测试用例如下：
 ```
-14. 12*2**  (驱动出“**”的优先级映射)
-15. 10**3*  (驱动出“**”的计算函数映射)
+17. 12*2**  (驱动出“**”的优先级映射)
+18. 10**3*  (驱动出“**”的计算函数映射)
 ```
 
 ##### 8.3.2.1.2 Coding
-###### 8.3.2.1.2.1 Test Case 14：12\*2\*\*
+###### 8.3.2.1.2.1 Test Case 17：12\*2\*\*
 驱动出“**”的优先级映射。
 
 ####### 8.3.2.1.2.1 Add a Test
@@ -2922,7 +2961,7 @@ eval()中增加右括号紧跟右括号的处理逻辑。此时digitBuffer长度
 ####### 8.3.2.1.2.3 Refactor the Code
 无。
 
-###### 8.3.2.1.2.2 Test Case 15：10\*\*3\*
+###### 8.3.2.1.2.2 Test Case 18：10\*\*3\*
 驱动出“**”的计算函数映射。
 
 ####### 8.3.2.1.2.2.1 Add a Test
@@ -3449,11 +3488,11 @@ delete操作修改的是两个对象引用共同指向的内存。operatorBuffer
 #### 8.4.1.1 Test Cases
 测试用例如下：
 ```
-16. -10  (操作数支持负号)
+19. -10  (操作数支持负号)
 ```
 
 #### 8.4.1.2 Coding
-##### 8.4.1.2.1 Test Case 16：-10
+##### 8.4.1.2.1 Test Case 19：-10
 操作数支持负号。
 
 ###### 8.4.1.2.1.1 Add a Test
@@ -3639,3 +3678,4 @@ Context Class:
         assertEquals(-27, expr7.eval());
     }
 ```
+
