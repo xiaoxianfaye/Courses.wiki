@@ -48,7 +48,7 @@
 ![three standard steps](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/Let's%20Talk%20About%20TDD/Images/three_standard_steps.jpg)
 
 # 5 F.I.R.S.T Principles of TDD
-TDD需遵循FIRST原则，《Clean Code》Written by Robert C. Martin。
+TDD需遵循F.I.R.S.T原则，《Clean Code》Written by Robert C. Martin。
 
 ## 5.1 **F**ast
 **快速**：测试应该能快速运行。测试运行缓慢，你就不会想要频繁地运行它。如果你不频繁地运行测试，就不能尽早发现问题，也无法轻易修正，从而也不能轻而易举地清理代码。最终，代码就会腐坏。
