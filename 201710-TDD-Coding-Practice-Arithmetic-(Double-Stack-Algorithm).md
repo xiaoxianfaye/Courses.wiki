@@ -93,17 +93,20 @@ A：操作数栈的最大长度是3，操作符栈的最大长度是2。
 ## 5.2 DoubleStackProcessor
 ### 5.2.1 Test Cases
 ```
-1.  3      (驱动出Operand Stack相关代码)
-2.  3+     (驱动出Operator Stack相关代码)
-3.  3+2+   (驱动出calcOnce和加法计算)
-4.  3+2*   (驱动出当前操作符“+”和栈顶操作符“*”的条件判断)
-5.  3*2*   (驱动出apply和乘法计算)
-6.  3*2+   (测试用例直接测试通过，按照双栈算法描述重构代码)
-7.  3+2*3+ (驱动出while{calcOnce})
-8.  3+2-   (驱动出“-”的优先级映射)
-9.  3-2+   (驱动出“-”的计算函数映射)
-10. 4-2/   (驱动出“/”的优先级映射)
-11. 4/2+   (驱动出“/”的计算函数映射)
+1.  3       (驱动出Operand Stack相关代码)
+2.  3+      (驱动出Operator Stack相关代码)
+3.  3+2+    (驱动出calcOnce和加法计算)
+4.  3+2*    (驱动出当前操作符“+”和栈顶操作符“*”的条件判断)
+5.  3*2*    (驱动出apply和乘法计算)
+6.  3*2+    (测试用例直接测试通过，按照双栈算法描述重构代码)
+7.  3+2*3+  (驱动出while{calcOnce})
+8.  3+2-    (驱动出“-”的优先级映射)
+9.  3-2+    (驱动出“-”的计算函数映射)
+10. 4-2/    (驱动出“/”的优先级映射)
+11. 4/2+    (驱动出“/”的计算函数映射)
+12. "3"     (驱动出result popOperand)
+13. "1+2"   (驱动出result if{calcOnce})
+14. "1+2*3" (驱动出result while{calcOnce})
 ```
 
 ### 5.2.2 Coding
@@ -141,7 +144,7 @@ public class DoubleStackProcessorTest extends TestCase
 * 产品代码中包含一点点测试辅助代码是可以。在这里，如果不增加getOperandStackSize()和getOperandFromStack()方法，就要以别的方式把Operand Stack的数据结构暴露出去，更不好。关于测试辅助代码需要注意几点：
     * 测试辅助代码的逻辑要非常简单，且不能包含业务逻辑。  
     * 严格控制测试辅助方法的访问属性。  
-    * 测试辅助代码尽量少。  
+    * 测试辅助代码尽量少。
 
 ```java
 public class DoubleStackProcessor
@@ -954,23 +957,134 @@ import java.util.function.BiFunction;
 ##### 5.2.2.11.3 Refactor the Code
 无。
 
+#### 5.2.2.12 Test Case 12："3"
+DoubleStackProcessor需要为Expression提供一个获取双栈算法最终处理结果的result()方法。根据双栈算法，当表达式解析到结尾以后，双栈会有三种状态：  
+
+* 第一种状态：操作符栈为空，操作数栈只有一个操作数。这是最简单的一种状态，只需要从操作数栈中pop出这个操作数即可，双栈最终均为空。
+* 第二种状态：操作符栈有一个操作符，操作数栈有两个操作数。这时，只需要做一次calcOnce，双栈状态就变成了第一种状态，只需要从操作数栈中pop出这个操作数即可，双栈最终均为空。
+* 第三种状态：操作符栈有两个操作符，操作数栈有三个操作数。这时，做两次calcOnce，双栈状态就变成了第一种状态，只需要从操作数栈中pop出这个操作数即可，双栈最终均为空。
+
+先来处理第一种状态，驱动出result()方法。
+
+##### 5.2.2.12.1 Add a Test
+```java
+    public void test_result_num()
+    {
+        dsp.process('3');
+        
+        assertEquals(3, dsp.result());
+        assertEquals(asList(), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
+```
+
+##### 5.2.2.12.2 Write the Code
+```java
+    public int result()
+    {
+        return popOperand();
+    }
+```
+
+##### 5.2.2.12.3 Refactor the Code
+无。
+
+#### 5.2.2.13 Test Case 13："1+2"
+再来处理第二种状态，驱动出result()方法中的if{calcOnce}。
+
+##### 5.2.2.13.1 Add a Test
+```java
+    public void test_result_calc_once()
+    {
+        dsp.process('1');
+        dsp.process('+');
+        dsp.process('2');
+        
+        assertEquals(3, dsp.result());
+        assertEquals(asList(), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
+```
+
+##### 5.2.2.13.2 Write the Code
+```java
+    public int result()
+    {
+        if(notEmptyOperatorStack())
+        {
+            calcOnce();
+        }
+        
+        return popOperand();
+    }
+```
+
+##### 5.2.2.13.3 Refactor the Code
+抽取calc()方法。
+```java
+    public int result()
+    {
+        calc();
+        return popOperand();
+    }
+
+    private void calc()
+    {
+        if(notEmptyOperatorStack())
+        {
+            calcOnce();
+        }
+    }
+```
+
+#### 5.2.2.14 Test Case 14："1+2*3"
+最后处理第三种状态，驱动出result()方法中的while{calcOnce}。
+
+##### 5.2.2.14.1 Add a Test
+```java
+    public void test_result_calc_twice()
+    {
+        dsp.process('1');
+        dsp.process('+');
+        dsp.process('2');
+        dsp.process('*');
+        dsp.process('3');
+        
+        assertEquals(7, dsp.result());
+        assertEquals(asList(), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
+```
+
+##### 5.2.2.14.2 Write the Code
+将calc()方法中的if改为while。
+```java
+    private void calc()
+    {
+        while(notEmptyOperatorStack())
+        {
+            calcOnce();
+        }
+    }
+```
+
+##### 5.2.2.14.3 Refactor the Code
+无。
+
 ## 5.3 Expression
 ### 5.3.1 Test Cases
 ```
-1. "3"       (驱动出Expression的主体代码和dsp.result()方法)
-2. "1+2"     (驱动出dsp.result()方法中关于Operator Stack非空的条件判断)
-3. "1+2*3"   (驱动出while{calcOnce})
-4. "2*(1+2)" (驱动出Context和括号相关的代码)
+1. "3"       (驱动出Expression的主体代码)
+2. "2*(1+2)" (驱动出Context和括号相关的代码)
 ```
 
 ### 5.3.2 Coding
 #### 5.3.2.1 Test Case 1："3"
-驱动出Expression的主体代码和dsp.result()方法。
+驱动出Expression的主体代码。
 
 ##### 5.3.2.1.1 Add a Test
 因为最终要实现括号相关的需求，括号中间的表达式称为“子表达式”。无论是表达式还是子表达式都应该拥有各自的Expression对象。所以将表达式字符串作为Expression的构造参数。
 
-ExpressionTest.java
 ```java
 public class ExpressionTest extends TestCase
 {
@@ -985,7 +1099,6 @@ public class ExpressionTest extends TestCase
 ##### 5.3.2.1.2 Write the Code
 从构造函数传入的表达式字符串expr作为Expression的成员变量。每个表达式或子表达式都应该拥有自己的DoubleStackProcessor对象实例，所以DoubleStackProcessor dsp对象实例也作为Expression的成员变量。另外，还需要记住读取表达式字符串的当前位置，所以curIdx也作为Expression的成员变量。
 
-Expression.java
 ```java
 public class Expression
 {
@@ -1013,17 +1126,7 @@ public class Expression
 }
 ```
 
-DoubleStackProcessor.java
-```java
-    public int result()
-    {
-        return popOperand();
-    }
-```
-
 ##### 5.3.2.1.3 Refactor the Code
-重构Expression类。
-
 1. 抽取exprNotEnd()方法。
 ```java
     public int eval()
@@ -1060,81 +1163,10 @@ DoubleStackProcessor.java
     }
 ```
 
-#### 5.3.2.2 Test Case 2："1+2"
-驱动出dsp.result()方法中关于Operator Stack非空的条件判断。
-
-##### 5.3.2.2.1 Add a Test
-```java
-    public void test_expr_has_one_operator()
-    {
-        Expression expr = new Expression("1+2");
-        assertEquals(3, expr.eval());
-    }
-```
-
-##### 5.3.2.2.2 Write the Code
-修改DoubleStackProcessor类的result()方法：
-```java
-    public int result()
-    {
-        if(notEmptyOperatorStack())
-        {
-            calcOnce();
-        }
-        
-        return popOperand();
-    }
-```
-
-##### 5.3.2.2.3 Refactor the Code
-抽取calc()方法。
-```java
-    public int result()
-    {
-        calc();
-        return popOperand();
-    }
-
-    private void calc()
-    {
-        if(notEmptyOperatorStack())
-        {
-            calcOnce();
-        }
-    }
-```
-
-#### 5.3.2.3 Test Case 3："1+2*3"
-驱动出while{calcOnce}。
-
-##### 5.3.2.3.1 Add a Test
-```java
-    public void test_expr_has_multiple_operators()
-    {
-        Expression expr = new Expression("1+2*3");
-        assertEquals(7, expr.eval());
-    }
-```
-
-##### 5.3.2.3.2 Write the Code
-修改DoubleStackProcessor类的calc()方法。
-```java
-    private void calc()
-    {
-        while(notEmptyOperatorStack())
-        {
-            calcOnce();
-        }
-    }
-```
-
-##### 5.3.2.3.3 Refactor the Code
-无。
-
-#### 5.3.2.4 Test Case 4："2*(1+2)"
+#### 5.3.2.2 Test Case 4："2*(1+2)"
 驱动出Context和括号相关的代码。
 
-##### 5.3.2.4.1 Add a Test (Context)
+##### 5.3.2.2.1 Add a Test (Context)
 ```java
     public void test_expr_has_parentheses()
     {
@@ -1156,7 +1188,7 @@ DoubleStackProcessor.java
     }
 ```
 
-##### 5.3.2.4.2 Write the Code (Context)
+##### 5.3.2.2.2 Write the Code (Context)
 增加Context类。
 ```java
 class Context
@@ -1227,10 +1259,10 @@ public class Expression
 }
 ```
 
-##### 5.3.2.4.3 Refactor the Code (Context)
+##### 5.3.2.2.3 Refactor the Code (Context)
 无。
 
-##### 5.3.2.4.4 Add a Test (Parentheses)
+##### 5.3.2.2.4 Add a Test (Parentheses)
 放开之前注释的括号相关的测试用例。
 ```java
     public void test_expr_has_parentheses()
@@ -1240,7 +1272,7 @@ public class Expression
     }
 ```
 
-##### 5.3.2.4.2 Write the Code (Parentheses)
+##### 5.3.2.2.5 Write the Code (Parentheses)
 修改Expression类的eval()方法。
 
 * 当前字符为“(”时，说明接下来是一个子表达式，把上下文ctx传给子表达式对应的新的Expression对象，eval()出的结果是子表达式的计算结果，入当前表达式操作数栈。
@@ -1280,7 +1312,7 @@ public class Expression
     }
 ```
 
-##### 5.3.2.4.3 Refactor the Code (Parentheses)
+##### 5.3.2.2.6 Refactor the Code (Parentheses)
 无。
 
 #### 5.3.2.5 Final Test Cases
@@ -1316,7 +1348,6 @@ public class AllTests
         return suite;
     }
 }
-
 ```
 
 # 6. Summary
@@ -1354,12 +1385,12 @@ public class AllTests
 ### 8.1.1 Test Cases
 测试用例如下：
 ```
-12. 3+2% (驱动出“%”的优先级映射)
-13. 3%2+ (驱动出“%”的计算函数映射)
+15. 3+2% (驱动出“%”的优先级映射)
+16. 3%2+ (驱动出“%”的计算函数映射)
 ```
 
 ### 8.1.2 Coding
-#### 8.1.2.1 Test Case 12：3+2%
+#### 8.1.2.1 Test Case 15：3+2%
 驱动出“%”的优先级映射。
 
 ##### 8.1.2.1.1 Add a Test
@@ -1394,7 +1425,7 @@ public class AllTests
 ##### 8.1.2.1.3 Refactor the Code
 无。
 
-#### 8.1.2.2 Test Case 13：3%2+
+#### 8.1.2.2 Test Case 16：3%2+
 驱动出“%”的计算函数映射。
 
 ##### 8.1.2.2.1 Add a Test
@@ -1445,21 +1476,24 @@ DoubleStackProcessor类的process()方法不能只接受一个字符，改为接
 
 测试用例如下：
 ```
-1.  12        (新增process(String item)方法和toInt(String str)方法)
-2.  12+       (process(String item)增加allDigits判断分支。  
+1.  12         (新增process(String item)方法和toInt(String str)方法)
+2.  12+        (process(String item)增加allDigits判断分支。  
               新增allDigits()方法和toChar()方法)  
-3.  12+34+    (新增processOperand(String item)和processOperator(String item)方法。
+3.  12+34+     (新增processOperand(String item)和processOperator(String item)方法。
                其中processsOperator()中增加操作符栈是否为空的判断分支。)
-4.  12+34*    (processOperator()方法增加notPriorTo()判断分支。)
-5.  12*10*    (测试用例直接测试通过)
-6.  12*10+    (测试用例直接测试通过)
-7.  12+34-    (测试用例直接测试通过)
-8.  34-12+    (测试用例直接测试通过)
-9.  34-12/    (测试用例直接测试通过)
-10. 24/12+    (测试用例直接测试通过)
-11. 12+34%    (测试用例直接测试通过)
-12. 34%12+    (测试用例直接测试通过)
-13. 12+10*34+ (驱动出while{calcOnce})
+4.  12+34*     (processOperator()方法增加notPriorTo()判断分支。)
+5.  12*10*     (测试用例直接测试通过)
+6.  12*10+     (测试用例直接测试通过)
+7.  12+34-     (测试用例直接测试通过)
+8.  34-12+     (测试用例直接测试通过)
+9.  34-12/     (测试用例直接测试通过)
+10. 24/12+     (测试用例直接测试通过)
+11. 12+34%     (测试用例直接测试通过)
+12. 34%12+     (测试用例直接测试通过)
+13. 12+10*34+  (驱动出while{calcOnce})
+14. "12"       (测试用例直接测试通过)
+15. "12+34"    (测试用例直接测试通过)
+16. "12+34*10" (测试用例直接测试通过)
 ```
 
 #### 8.2.1.2 Coding
@@ -1757,12 +1791,55 @@ processOperator()方法增加notPriorTo()判断分支。
 ###### 8.2.1.2.6.3 Refactor the Code
 无。
 
-##### 8.2.1.2.7 Delete All Useless TestCases
+##### 8.2.1.2.7 Test Case 14-16
+到这里，以下测试用例全部可以直接测试通过。
+```
+14. "12"
+15. "12+34"
+16. "12+34*10"
+```
+
+```java
+    public void test_result_num()
+    {
+        dsp.process("12");
+        
+        assertEquals(12, dsp.result());
+        assertEquals(asList(), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
+    
+    public void test_result_calc_once()
+    {
+        dsp.process("12");
+        dsp.process("+");
+        dsp.process("34");
+        
+        assertEquals(46, dsp.result());
+        assertEquals(asList(), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
+    
+    public void test_result_calc_twice()
+    {
+        dsp.process("12");
+        dsp.process("+");
+        dsp.process("34");
+        dsp.process("*");
+        dsp.process("10");
+        
+        assertEquals(352, dsp.result());
+        assertEquals(asList(), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
+```
+
+##### 8.2.1.2.8 Delete All Useless TestCases
 删除DoubleStackProcessorTest类中所有不再有用的测试用例，即方法名以“_2”结尾的测试用例。  
 
 由于Expression类尚未修改，DoubleStackProcess类中的process(char c)方法暂时不能删除。
 
-### 8.2.2 Expression
+### 8.2.2 Expression [TODO]
 #### 8.2.2.1 Test Cases
 为了做到小步，先把ExpressionTest类中原有的测试用例方法名都加“_2”，等全部改好了以后，再删掉这些不再有用的测试用例。同时，把Expression类原有的eval()方法改名为eval2()。
 
