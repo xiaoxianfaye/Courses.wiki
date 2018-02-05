@@ -2560,7 +2560,7 @@ DoubleStackProcessor类的操作符堆栈的元素类型需要由char改为Strin
         assertEquals(352, dsp.result());
         assertEquals(asList(), dsp.dumpOperandStack());
         assertEquals(asList(), dsp.dumpOperatorStack());
-    }    
+    }
 ```
 
 #### 8.3.1.2 Expression
