@@ -86,7 +86,7 @@ class ViewImpl(object):
         btnsframe.pack(side=RIGHT)
 
         Button(btnsframe, text='Apply', width=10, command=self.apply_transformers).pack(side=LEFT, padx=5)
-        Button(btnsframe, text='Close', width=10, command=self.close).pack(side=LEFT, padx=5)
+        Button(btnsframe, text='Exit', width=10, command=self.exit).pack(side=LEFT, padx=5)
 
     def add_transformer(self):
         print "add!!!"
@@ -100,7 +100,7 @@ class ViewImpl(object):
     def apply_transformers(self):
         print "apply!!!"
 
-    def close(self):
+    def exit(self):
         self.root.destroy()
 
 if __name__ == '__main__':
