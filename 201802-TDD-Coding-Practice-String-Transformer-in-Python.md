@@ -53,14 +53,25 @@ class ViewImpl(object):
     def init_availableframe(self, parent):
         availableframe = LabelFrame(parent, text='Available Transformers')
         availableframe.pack(side=LEFT, padx=5)
-        self.lstavailable = Listbox(availableframe, width=30)
+        scrolly = Scrollbar(availableframe)
+        scrolly.pack(side=RIGHT, fill=Y)
+        self.lstavailable = Listbox(availableframe, width=25, yscrollcommand=scrolly.set)
         self.lstavailable.pack(fill=BOTH)
+        scrolly.config(command=self.lstavailable.yview)
+
+        for item in range(1, 5):
+            self.lstavailable.insert(END, item)
+
+        self.lstavailable.selection_set(0)
 
     def init_chainframe(self, parent):
         chainframe = LabelFrame(parent, text='Transformer Chain')
         chainframe.pack(side=RIGHT, padx=5)
-        self.lstchain = Listbox(chainframe, width=30)
+        scrolly = Scrollbar(chainframe)
+        scrolly.pack(side=RIGHT, fill=Y)
+        self.lstchain = Listbox(chainframe, width=25, yscrollcommand=scrolly.set)
         self.lstchain.pack(fill=BOTH)
+        scrolly.config(command=self.lstchain.yview)
 
     def init_operbtnsframe(self, parent):
         operbtnsframe = Frame(parent)
