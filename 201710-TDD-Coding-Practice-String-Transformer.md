@@ -317,7 +317,7 @@ public interface BusinessLogic
 }
 ```
 
-BusinessLogicStub测试桩类需要实现BusinessLogic接口的新方法getAllTransIds()。看上去BusinessLogicStub.getAllTransIds()似乎做了产品代码要做的事情。但这里其实还是打桩。因为allTransId有可能来自于分布式的服务端、数据库或者文件。在TDD开发时，这些耦合都要解除，否则无法测试。
+BusinessLogicStub测试桩类需要实现BusinessLogic接口的新方法getAllTransIds()。看上去BusinessLogicStub.getAllTransIds()似乎做了产品代码要做的事情。但这里其实还是打桩。因为allTransIds有可能来自于分布式的服务端、数据库或者文件。在TDD开发时，这些耦合都要解除，否则无法测试。
 ```java
 import java.util.List;
 
