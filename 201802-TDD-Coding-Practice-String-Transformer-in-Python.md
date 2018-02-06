@@ -1,4 +1,6 @@
-# View Impl
+
+
+# view(Only Layout).py
 
 view_impl.py
 ```python
@@ -39,7 +41,8 @@ class ViewImpl(object):
         txtsframe.pack(fill=BOTH, padx=5)
         self.txtsourcestr = Entry(txtsframe)
         self.txtsourcestr.pack(side=TOP, fill=BOTH, pady=6)
-        self.txtresultstr = Entry(txtsframe)
+        self.resultstr = StringVar()
+        self.txtresultstr = Entry(txtsframe, textvariable=self.resultstr, state='readonly')
         self.txtresultstr.pack(side=BOTTOM, fill=BOTH, pady=6)
 
     def init_centerframe(self):
@@ -58,11 +61,6 @@ class ViewImpl(object):
         self.lstavailable = Listbox(availableframe, width=25, yscrollcommand=scrolly.set)
         self.lstavailable.pack(fill=BOTH)
         scrolly.config(command=self.lstavailable.yview)
-
-        for item in range(1, 5):
-            self.lstavailable.insert(END, item)
-
-        self.lstavailable.selection_set(0)
 
     def init_chainframe(self, parent):
         chainframe = LabelFrame(parent, text='Transformer Chain')
@@ -96,20 +94,20 @@ class ViewImpl(object):
         btnsframe = Frame(bottomframe)
         btnsframe.pack(side=RIGHT)
 
-        Button(btnsframe, text='Apply', width=10, command=self.apply_transformers).pack(side=LEFT, padx=5)
+        Button(btnsframe, text='Apply', width=10, command=self.apply_transformer_chain).pack(side=LEFT, padx=5)
         Button(btnsframe, text='Exit', width=10, command=self.exit).pack(side=LEFT, padx=5)
 
     def add_transformer(self):
-        print "add!!!"
+        pass
 
     def remove_transformer(self):
-        print "remove!!!"
+        pass
 
     def remove_all_transformers(self):
-        print "remove all!!!"
+        pass
 
-    def apply_transformers(self):
-        print "apply!!!"
+    def apply_transformer_chain(self):
+        pass
 
     def exit(self):
         self.root.destroy()
