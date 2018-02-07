@@ -179,7 +179,7 @@ if __name__ == '__main__':
 
 以module_a为例。
 
-test_module_a.py
+tests.test_module_a.py
 ```python
 import unittest
 
@@ -1090,7 +1090,7 @@ class ViewImpl(object):
         self.root.title('String Transformer')
         self.initui()
 
-    def centerwindow(self, wndwidth, wndheight):
+    def centershow(self, wndwidth, wndheight):
         scnwidth, scnheight = self.root.maxsize()
         geometrystr = '%dx%d+%d+%d' % (wndwidth, wndheight,
                                        (scnwidth - wndwidth) / 2,
@@ -1184,7 +1184,7 @@ class ViewImpl(object):
 
 if __name__ == '__main__':
     viewimpl = ViewImpl()
-    viewimpl.centerwindow(560, 400)
+    viewimpl.centershow(560, 400)
     viewimpl.root.mainloop()
 ```
 
@@ -1333,7 +1333,7 @@ if __name__ == '__main__':
     presenter = Presenter(viewimpl, businesslogicimpl)
     presenter.init()
 
-    viewimpl.centerwindow(560, 400)
+    viewimpl.centershow(560, 400)
     viewimpl.root.mainloop()
 ```
 
