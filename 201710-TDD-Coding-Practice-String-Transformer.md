@@ -168,11 +168,11 @@ Problem Domain：String Transformer based on UI
 
 ### 6.2.2 Coding
 #### 6.2.2.1 Test Case 1：test_init
-由BusinessLogic提供的AllTransIds经由Presenter推送给View。在View这一层验证View拿到的availableTransIds是否和BusinessLogic提供的AllTransIds一样。
+由BusinessLogic提供的AllTransIds经由Presenter推送给View显示。在View这一层验证View拿到的availableTransIds是否和BusinessLogic提供的AllTransIds一样。
 
 ##### 6.2.2.1.1 Add a Test
 1. 根据之前的设计，在测试场景下，用viewStub和businessLogicStub构造Presenter。
-2. 要在view这一层验证availableTransIds是否正确，如果只在Presenter这一层判断，无法验证Presenter和View是否正确地进行了交互。
+2. 要在View这一层验证availableTransIds是否正确，如果只在Presenter这一层判断，无法验证Presenter和View是否正确地进行了交互。
 
 ```java
 import junit.framework.TestCase;
@@ -260,7 +260,7 @@ public interface BusinessLogic
 
 再让测试快速通过。
 
-Presenter类，由BusinessLogic提供的AllTransIds经由Presenter推送给View。
+Presenter类，由BusinessLogic提供的AllTransIds经由Presenter推送给View显示。
 ```java
 public class Presenter
 {
@@ -288,7 +288,7 @@ public interface View
 }
 ```
 
-ViewStub测试桩类需要实现View接口的新方法presentAvailableTransIds()，把该方法传入的transIds保存到availableTransIds，并在getAvailableTransIds()方法中直接返回availableTransIds。这是一种打桩的方法，证明presentAvailableTransIds()方法确实被presenter产品代码调用过。
+ViewStub测试桩类需要实现View接口的新方法presentAvailableTransIds()，把该方法传入的transIds保存到availableTransIds，并在getAvailableTransIds()方法中直接返回availableTransIds。这是一种打桩的方法，证明presentAvailableTransIds()方法确实被Presenter产品代码调用过。
 ```java
 public class ViewStub implements View
 {
@@ -377,7 +377,7 @@ View接口增加getSelectedAvailableTransId()和presentChainTransIds()方法。
     void presentChainTransIds(List<String> transIds);
 ```
 
-ViewStub测试桩类需要实现View接口的新方法getSelectedAvailableTransId()和presentChainTransIds()。在getSelectedAvailableTransId()方法中返回在setSelectedAvailableTransId()方法中保存下来的selectedAvailableTransId成员变量。在getChainTransIds()中返回在presentChainTransIds()方法中保存下来的chainTransIds成员变量。这还是一种打桩的方法，证明getSelectedAvailableTransId()方法和presentChainTransIds()方法确实被presenter产品代码调用过。
+ViewStub测试桩类需要实现View接口的新方法getSelectedAvailableTransId()和presentChainTransIds()。在getSelectedAvailableTransId()方法中返回在setSelectedAvailableTransId()方法中保存下来的selectedAvailableTransId成员变量。在getChainTransIds()中返回在presentChainTransIds()方法中保存下来的chainTransIds成员变量。这还是一种打桩的方法，证明getSelectedAvailableTransId()方法和presentChainTransIds()方法确实被Presenter产品代码调用过。
 ```java
     private String selectedAvailableTransId;
     private List<String> chainTransIds;
@@ -475,7 +475,7 @@ View接口增加getSelectedChainTransId()方法。
     String getSelectedChainTransId();
 ```
 
-ViewStub测试桩类需要实现View接口的新方法getSelectedChainTransId()。在getSelectedChainTransId()方法中返回在setSelectedChainTransId()方法中保存下来的selectedChainTransId成员变量，证明getSelectedChainTransId()方法和presentChainTransIds()方法确实被presenter产品代码调用过。
+ViewStub测试桩类需要实现View接口的新方法getSelectedChainTransId()。在getSelectedChainTransId()方法中返回在setSelectedChainTransId()方法中保存下来的selectedChainTransId成员变量，证明getSelectedChainTransId()方法和presentChainTransIds()方法确实被Presenter产品代码调用过。
 ```java
     private String selectedChainTransId;
 
@@ -514,7 +514,7 @@ ViewStub测试桩类需要实现View接口的新方法getSelectedChainTransId()�
 setSourceStr()和getResultStr()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
 
 ##### 6.2.2.4.2 Write the Code
-Presenter类，增加applyTransformerChain()方法，从View获取源字符串，跟chainTransIds一起传给businessLogic进行转换，并将转换后的结果字符串推送给View显示。
+Presenter类，增加applyTransformerChain()方法，从View获取源字符串，跟chainTransIds一起传给BusinessLogic进行转换，并将转换后的结果字符串推送给View显示。
 ```java
     public void applyTransformerChain()
     {
@@ -529,7 +529,7 @@ View接口增加getSourceStr()和presentResultStr()方法。
     void presentResultStr(String str);
 ```
 
-ViewStub测试桩需要实现View接口的新方法getSourceStr()和presentResultStr()。在getSourceStr()方法中返回在setSourceStr()方法中保存下来的sourceStr成员变量。在getResultStr()方法中返回在presentResultStr()方法中保存下来的resultStr成员变量。证明getSourceStr()方法和presentResultStr()方法确实被presenter产品代码调用过。
+ViewStub测试桩需要实现View接口的新方法getSourceStr()和presentResultStr()。在getSourceStr()方法中返回在setSourceStr()方法中保存下来的sourceStr成员变量。在getResultStr()方法中返回在presentResultStr()方法中保存下来的resultStr成员变量。证明getSourceStr()方法和presentResultStr()方法确实被Presenter产品代码调用过。
 ```java
     private String sourceStr;
     private String resultStr;
