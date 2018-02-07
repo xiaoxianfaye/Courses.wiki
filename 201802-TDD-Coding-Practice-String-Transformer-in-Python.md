@@ -323,6 +323,7 @@ tests.test_presenter.py ViewStub Class
 class ViewStub(View):
     def __init__(self):
         self.available_transids = None
+
     # Override
     def present_available_transids(self, transids):
         self.available_transids = transids
@@ -523,8 +524,8 @@ Presenter类增加apply_transformer_chain()方法，从View获取源字符串，
 presenter.py Presenter Class
 ```python
     def apply_transformer_chain(self):
-        self.view.present_result_str(
-            self.businesslogic.transform(self.view.get_source_str(), self.chain_transids))
+        self.view.present_resultstr(
+            self.businesslogic.transform(self.view.get_sourcestr(), self.chain_transids))
 ```
 
 View接口增加get_sourcestr()和present_resultstr()方法。
@@ -921,6 +922,7 @@ tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
     def test_transform_trimprefixspaces(self):
         self.assertEquals('Hello, world!  ', self.impl.transform('  Hello, world!  ', ['TrimPrefixSpaces']))
         self.assertEquals('', self.impl.transform('  ', ['TrimPrefixSpaces']))
+        self.assertEqual('Hello, world!  ', self.impl.transform('Hello, world!  ', ['TrimPrefixSpaces']))
 ```
 
 ##### 6.3.2.3.2 Write the Code
@@ -940,7 +942,7 @@ businesslogic.py BusinessLogicImpl Class
                 if not c is ' ':
                     first_nonspacechar_idx = idx
                     break
-            resultstr = resultstr[first_nonspacechar_idx:] if first_nonspacechar_idx else ''
+            resultstr = resultstr[first_nonspacechar_idx:] if (first_nonspacechar_idx is not None) else ''
 
         return resultstr
 ```
@@ -971,7 +973,7 @@ businesslogic.py BusinessLogicImpl Class
 
     def trim_prefix_spaces(self, s):
         first_nonspacechar_idx = self.find_first_nonspace_char_idx(s)
-        return s[first_nonspacechar_idx:] if first_nonspacechar_idx else ''
+        return s[first_nonspacechar_idx:] if (first_nonspacechar_idx is not None) else ''
 
     def find_first_nonspace_char_idx(self, sourcestr):
         first_nonspacechar_idx = None
@@ -1007,7 +1009,7 @@ class BusinessLogicImpl(BusinessLogic):
     @staticmethod
     def trim_prefix_spaces(s):
         first_nonspacechar_idx = BusinessLogicImpl.find_first_nonspace_char_idx(s)
-        return s[first_nonspacechar_idx:] if first_nonspacechar_idx else ''
+        return s[first_nonspacechar_idx:] if (first_nonspacechar_idx is not None) else ''
 
     @staticmethod
     def find_first_nonspace_char_idx(s):

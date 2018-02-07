@@ -963,6 +963,7 @@ public class BusinessLogicImplTest extends TestCase
     {
         assertEquals("Hello, world!  ", impl.transform("  Hello, world!  ", asList("TrimPrefixSpaces")));
         assertEquals("", impl.transform("  ", asList("TrimPrefixSpaces")));
+        assertEquals("Hello, world!  ", impl.transform("Hello, world!  ", asList("TrimPrefixSpaces")));
     }
 ```
 
