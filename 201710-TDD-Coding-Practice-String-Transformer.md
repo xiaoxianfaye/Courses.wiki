@@ -5,7 +5,7 @@
 
 目前有3个转换器：Upper(转换为大写)、Lower(转换为小写)和TrimPrefixSpaces(去除前缀空格)。
 
-举个例子，用户输入“    hello, world.”，并选择了Upper和TrimPrefixSpaces转换器，点击“Apply(应用)”按钮后的界面可参考下图：
+举个例子，用户输入“    hello, world.  ”，并选择了Upper和TrimPrefixSpaces转换器，点击“Apply(应用)”按钮后的界面可参考下图：
 
 ![string transformer](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/string_transformer.jpg)
 
@@ -140,7 +140,7 @@ Problem Domain：String Transformer based on UI
 1. TDD三步军规、小步。
 2. 测试：  
     * 始终选择当前最有价值的测试用例；  
-    * 测试三步曲：Environment、Action、Verify；  
+    * 测试三段式：Assign、Act、Assert；   
     * 不要忘了测试代码也需要重构；  
     * 合理使用TestSuite。
 3. 规范：  
@@ -222,7 +222,6 @@ BusinessLogicStub测试桩类：
 ```java
 public class BusinessLogicStub implements BusinessLogic
 {
-
 }
 ```
 
@@ -232,12 +231,10 @@ public class Presenter
 {
     public Presenter(View view, BusinessLogic businessLogic)
     {
-        
     }
 
     public void init()
     {
-        
     }
 }
 ```
@@ -246,7 +243,6 @@ View接口：
 ```java
 public interface View
 {
-
 }
 ```
 
@@ -254,7 +250,6 @@ BusinessLogic接口：
 ```java
 public interface BusinessLogic
 {
-
 }
 ```
 
@@ -653,9 +648,9 @@ Presenter类，增加removeAllTransformers()方法，清空chainTransIds，并�
         view.presentChainTransIds(chainTransIds);
     }
 
-    private boolean notExistedInChain(String selectedAvailableTransId)
+    private boolean notExistedInChain(String transId)
     {
-        return !chainTransIds.contains(selectedAvailableTransId);
+        return !chainTransIds.contains(transId);
     }
 ```
 
@@ -967,6 +962,7 @@ public class BusinessLogicImplTest extends TestCase
     public void test_transform_trimPrefixSpaces()
     {
         assertEquals("Hello, world!  ", impl.transform("  Hello, world!  ", asList("TrimPrefixSpaces")));
+        assertEquals("", impl.transform("  ", asList("TrimPrefixSpaces")));
     }
 ```
 
@@ -997,7 +993,7 @@ public class BusinessLogicImplTest extends TestCase
                 }
             }
             
-            resultStr = firstNonSpaceCharIdx == -1 ? sourceStr : sourceStr.substring(firstNonSpaceCharIdx);
+            resultStr = firstNonSpaceCharIdx == -1 ? "" : sourceStr.substring(firstNonSpaceCharIdx);
         }
             
         return resultStr;
@@ -1042,7 +1038,7 @@ public class BusinessLogicImplTest extends TestCase
     private String trimPrefixSpaces(String str)
     {
         int firstNonSpaceCharIdx = findFirstNonSpaceCharIdx(str);
-        return firstNonSpaceCharIdx == -1 ? str : str.substring(firstNonSpaceCharIdx);
+        return firstNonSpaceCharIdx == -1 ? "" : str.substring(firstNonSpaceCharIdx);
     }
 
     private int findFirstNonSpaceCharIdx(String str)
