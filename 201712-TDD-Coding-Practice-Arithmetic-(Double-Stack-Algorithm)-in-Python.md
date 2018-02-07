@@ -78,70 +78,28 @@ A：操作数栈的最大长度是3，操作符栈的最大长度是2。
 2. 测试：  
     * 始终选择当前最有价值的测试用例；  
     * 测试三段式：Assign、Act、Assert；   
-    * 不要忘了测试代码也需要重构。
-3. 每次修改代码，都运行一下测试用例，注意**红绿绿**的节奏。
-4. 写代码应做到：  
+    * 不要忘了测试代码也需要重构；  
+    * 合理使用TestSuite。
+3. 规范：  
+    * 代码目录规范：testsrc、src；  
+    * 类名命名规范：XyzTest、Xyz。
+4. 每次修改代码，都运行一下测试用例，注意**红绿绿**的节奏。
+5. 写代码应做到：  
     * 简洁明了：概念定义清晰、准确；简明清晰地表达语义；  
     * 表达到位：层次分明、表现意图；跟问题领域的概念、规则相吻合；  
     * 安全可靠：状态、时序管理得当；具有必要的测试安全网络。
-5. 开始写一个测试用例前，先让学员思考如何写测试、如何验证。
-6. 规范(可探讨)： 
-    * 目录结构：如下所示；
-    * 模块名：全小写、多个单词用下划线分隔；
-    * 类名：CamelCase、首字母大写、测试类名以Test开头
-    * 方法/函数名：全小写、多个单词用下划线分隔，内部方法/函数名以下划线开头。
-
-目录结构
-```
-     func
-      |- tests
-      |    |- __init__.py
-      |    |- test_module_a.py
-      |    |- test_module_b.py
-      |- module_a.py
-      |- module_b.py
-      |- test_all.py
-```
-
-test_all.py
-```python
-import unittest
-
-from tests.test_module_a import TestClassA
-from tests.test_module_b import TestClassB
-
-if __name__ == '__main__':
-    unittest.main()
-```
-
-以module_a为例。
-
-test_module_a.py
-```python
-import unittest
-
-from module_a import ClassA
-
-class TestClassA(unittest.TestCase):
-    ...
-```
-
-module_a.py
-```python
-class ClassA(object):
-    ...
-```
+6. 开始写一个测试用例前，先让学员思考如何写测试、如何验证。
 
 ## 5.2 DoubleStackProcessor
 ### 5.2.1 Test Cases
 ```
 1.  3       (驱动出Operand Stack相关代码)
 2.  3+      (驱动出Operator Stack相关代码)
-3.  3+2+    (驱动出calc_once和加法计算)
+3.  3+2+    (驱动出calcOnce和加法计算)
 4.  3+2*    (驱动出当前操作符“+”和栈顶操作符“*”的条件判断)
 5.  3*2*    (驱动出apply和乘法计算)
 6.  3*2+    (测试用例直接测试通过，按照双栈算法描述重构代码)
-7.  3+2*3+  (驱动出while{calc_once})
+7.  3+2*3+  (驱动出while{calcOnce})
 8.  3+2-    (驱动出“-”的优先级映射)
 9.  3-2+    (驱动出“-”的计算函数映射)
 10. 4-2/    (驱动出“/”的优先级映射)
@@ -159,345 +117,614 @@ class ClassA(object):
 新增一个测试用例。要注意：
 
 * 测试方法名要有含义，能体现测试场景；
-* Wishful Thinking。
+* Wishful Thinking。此时编译不通过是正常的，不要着急让代码编译通过。
 
-test_all.py
-```python
-import unittest
-
-from tests.test_doublestackprocessor import TestDoubleStackProcessor
-
-if __name__ == '__main__':
-    unittest.main()
-```
-
-test_doublestackprocessor.py
-```python
-import unittest
-
-from doublestackprocessor import DoubleStackProcessor
-
-class TestDoubleStackProcessor(unittest.TestCase):
-    def test_num(self):
-        dsp = DoubleStackProcessor()
-
-        dsp.process('3')
-
-        self.assertEquals([3], dsp._dump_operandstack())
+```java
+public class DoubleStackProcessorTest extends TestCase
+{
+    public void test_num()
+    {
+        DoubleStackProcessor dsp = new DoubleStackProcessor();
+        
+        dsp.process('3');
+        
+        assertEquals(1, dsp.getOperandStackSize());
+        assertEquals(3, dsp.getOperandFromStack(0));
+    }
+}
 ```
 
 ##### 5.2.2.1.2 Write the Code
-添加恰好足够的代码使所有(含新增)测试用例快速通过。要注意：
+添加恰好足够的代码使所有(含新增)测试用例快速通过。要注意：  
 
+* 分两个步骤：补齐代码编译通过，再让测试通过；
+* 补齐代码时，注意IDE自动生成的代码有时不一定是我们想要的，一定要仔细看，修改成我们想要的；
 * 用最直白的方式让代码尽快通过测试；
-* 测试失败时，注意仔细查看PyUnit的提示，根据提示分析解决问题，不要着急。
-* \_operandstack成员变量不想暴露出去，所以以下划线开头。
-* \_dump_operandstack()方法仅供测试调用，所以以下划线开头。
-* 产品代码中包含一点点测试辅助代码是可以。在这里，如果不增加_dump_operandstack()方法，就要以别的方式把Operand Stack的数据结构暴露出去，更不好。关于测试辅助代码需要注意几点：
+* 测试失败时，注意仔细查看JUnit的提示，根据提示分析解决问题，不要着急。
+* getOperandStackSize()和getOperandFromStack()只供测试代码调用，因此访问属性是包可访问，而不是public。
+* 产品代码中包含一点点测试辅助代码是可以。在这里，如果不增加getOperandStackSize()和getOperandFromStack()方法，就要以别的方式把Operand Stack的数据结构暴露出去，更不好。关于测试辅助代码需要注意几点：
     * 测试辅助代码的逻辑要非常简单，且不能包含业务逻辑。  
     * 严格控制测试辅助方法的访问属性。  
     * 测试辅助代码尽量少。
 
-doublestackprocessor.py
-```python
-import copy
+```java
+public class DoubleStackProcessor
+{
+    private static final int OPERAND_STACK_MAX_SIZE = 3;
+    
+    private int[] operands = new int[OPERAND_STACK_MAX_SIZE];
+    private int idxOfOperands = 0;
+    
+    public void process(char c)
+    {
+        operands[idxOfOperands++] = c - '0'; 
+    }
 
-class DoubleStackProcessor(object):
-    def __init__(self):
-        self._operandstack = []
+    int getOperandStackSize()
+    {
+        return idxOfOperands;
+    }
 
-    def process(self, c):
-        self._operandstack.append(int(c))
-
-    def _dump_operandstack(self):
-        return copy.copy(self._operandstack)
+    int getOperandFromStack(int idx)
+    {
+        return operands[idx];
+    }
+}
 ```
 
 ##### 5.2.2.1.3 Refactor the Code
-抽取push_operand()方法。
+1. 抽取toInt()方法。
+```java
+    public void process(char c)
+    {
+        operands[idxOfOperands++] = toInt(c); 
+    }
 
-```python
-    def process(self, c):
-        self.push_operand(int(c))
+    private int toInt(char c)
+    {
+        return c - '0';
+    }
+```
 
-    def push_operand(self, operand):
-        self._operandstack.append(operand)
+2. 抽取pushOperands()方法。
+
+首先，将toInt(c)提取为局部变量operand。
+```java
+    public void process(char c)
+    {
+        int operand = toInt(c);
+        operands[idxOfOperands++] = operand; 
+    }
+```
+
+然后，再提取pushOperand()方法。
+```java
+    public void process(char c)
+    {
+        int operand = toInt(c);
+        pushOperand(operand); 
+    }
+
+    private void pushOperand(int operand)
+    {
+        operands[idxOfOperands++] = operand;
+    }
+```
+
+最后，将局部变量operand内联入pushOperand()方法。
+```java
+    public void process(char c)
+    {
+        pushOperand(toInt(c)); 
+    }
 ```
 
 #### 5.2.2.2 Test Case 2：3+
 驱动出Operator Stack相关代码。
 
 ##### 5.2.2.2.1 Add a Test
-* \_operatorstack成员变量不想暴露出去，所以以下划线开头。
-* \_dump_operatorstack()方法仅供测试调用，所以以下划线开头。
-
-```python
-    def test_num_plus(self):
-        dsp = DoubleStackProcessor()
-
-        dsp.process('3')
-        dsp.process('+')
-
-        self.assertEquals([3], dsp._dump_operandstack())
-        self.assertEquals(['+'], dsp._dump_operatorstack())
+```java
+    public void test_num_plus()
+    {
+        DoubleStackProcessor dsp = new DoubleStackProcessor();
+        
+        dsp.process('3');
+        dsp.process('+');
+        
+        assertEquals(1, dsp.getOperandStackSize());
+        assertEquals(3, dsp.getOperandFromStack(0));
+        assertEquals(1, dsp.getOperatorStackSize());
+        assertEquals('+', dsp.getOperatorFromStack(0));
+    }
 ```
 
 ##### 5.2.2.2.2 Write the Code
-```python
-    def __init__(self):
-        self._operandstack = []
-        self._operatorstack = []
+getOperatorStackSize()和getOperatorFromStack()方法只供测试代码调用，因此访问属性是包可访问，而不是public。
+```java
+    private static final int OPERATOR_STACK_MAX_SIZE = 2;
 
-    def process(self, c):
-        if c.isdigit():
-            self.push_operand(int(c))
-        else:
-            self._operatorstack.append(c)
+    private char[] operators = new char[OPERATOR_STACK_MAX_SIZE];
+    private int idxOfOperators = 0;
 
-    def _dump_operatorstack(self):
-        return copy.copy(self._operatorstack)
+    public void process(char c)
+    {
+        if('0' <= c && c <= '9')
+        {
+            pushOperand(toInt(c));
+        }
+        else
+        {
+            operators[idxOfOperators++] = c;
+        }
+    }
+
+    int getOperatorStackSize()
+    {
+        return idxOfOperators;
+    }
+
+    char getOperatorFromStack(int idx)
+    {
+        return operators[idx];
+    }
 ```
 
 ##### 5.2.2.2.3 Refactor the Code
-1. 重构产品代码，抽取push_operator()和_dump_stack()方法。
-```python
-    def process(self, c):
-        if c.isdigit():
-            self.push_operand(int(c))
-        else:
-            self.push_operator(c)
+重构产品代码。
 
-    def push_operator(self, operator):
-        self._operatorstack.append(operator)
+1. 抽取isDigit()方法。
+```java
+    public void process(char c)
+    {
+        if(isDigit(c))
+        {
+            pushOperand(toInt(c));
+        }
+        else
+        {
+            operators[idxOfOperators++] = c;
+        }
+    }
 
-    def _dump_operandstack(self):
-        return self._dump_stack(self._operandstack)
-
-    def _dump_operatorstack(self):
-        return self._dump_stack(self._operatorstack)
-
-    def _dump_stack(self, stack):
-        return copy.copy(stack)        
+    private boolean isDigit(char c)
+    {
+        return '0' <= c && c <= '9';
+    }
 ```
 
-2. 重构测试代码，增加setUp()方法，将dsp提升为成员变量，在setUp()方法中初始化dsp。
-```python
-    def setUp(self):
-        self.dsp = DoubleStackProcessor()
+2. 抽取pushOperator()方法。
+```java
+    public void process(char c)
+    {
+        if(isDigit(c))
+        {
+            pushOperand(toInt(c));
+        }
+        else
+        {
+            pushOperator(c);
+        }
+    }
 
-    def test_num(self):
-        self.dsp.process('3')
+    private void pushOperator(char operator)
+    {
+        operators[idxOfOperators++] = operator;
+    }
+```
 
-        self.assertEquals([3], self.dsp._dump_operandstack())
+重构测试代码。
 
-    def test_num_plus(self):
-        self.dsp.process('3')
-        self.dsp.process('+')
+1. 将dsp提升为成员变量，增加setUp()方法，在setUp()方法中初始化dsp。
+```java
+    private DoubleStackProcessor dsp;
+    
+    @Override
+    protected void setUp()
+    {
+        dsp = new DoubleStackProcessor();
+    }
 
-        self.assertEquals([3], self.dsp._dump_operandstack())
-        self.assertEquals(['+'], self.dsp._dump_operatorstack())
+    public void test_num()
+    {        
+        dsp.process('3');
+        
+        assertEquals(1, dsp.getOperandStackSize());
+        assertEquals(3, dsp.getOperandFromStack(0));
+    }
+    
+    public void test_num_plus()
+    {        
+        dsp.process('3');
+        dsp.process('+');
+        
+        assertEquals(1, dsp.getOperandStackSize());
+        assertEquals(3, dsp.getOperandFromStack(0));
+        assertEquals(1, dsp.getOperatorStackSize());
+        assertEquals('+', dsp.getOperatorFromStack(0));
+    }
+```
+
+2. 改进Stack的assert。
+```java
+import static java.util.Arrays.asList;
+
+    public void test_num()
+    {        
+        dsp.process('3');
+        
+        assertEquals(asList(3), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
+    
+    public void test_num_plus()
+    {        
+        dsp.process('3');
+        dsp.process('+');
+        
+        assertEquals(asList(3), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
+```
+
+产品代码增加dumpOperandStack()和dumpOperatorStack()方法，删除getOperandStackLength()、getOperandFromStack()、getOperatorStackLength()和getOperatorFromStack()方法。
+```java
+import java.util.ArrayList;
+import java.util.List;
+
+    List<Integer> dumpOperandStack()
+    {
+        List<Integer> dumped = new ArrayList<>();
+        
+        for(int i = 0; i < idxOfOperands; i++)
+        {
+            dumped.add(operands[i]);
+        }
+        
+        return dumped;
+    }
+
+    List<Character> dumpOperatorStack()
+    {
+        List<Character> dumped = new ArrayList<>();
+        
+        for(int i = 0; i < idxOfOperators; i++)
+        {
+            dumped.add(operators[i]);
+        }
+        
+        return dumped;
+    }
+```
+
+dumpOperandStack()和dumpOperatorStack()之间有重复代码，可以引入Java8的新特性——流，减少重复代码。
+```java
+import java.util.stream.IntStream;
+import static java.util.stream.Collectors.toList;
+
+    List<Integer> dumpOperandStack()
+    {
+        return IntStream.range(0, idxOfOperands).mapToObj(i -> operands[i]).collect(toList());
+    }
+
+    List<Character> dumpOperatorStack()
+    {
+        return IntStream.range(0, idxOfOperators).mapToObj(i -> operators[i]).collect(toList());
+    }
 ```
 
 #### 5.2.2.3 Test Case 3：3+2+
-驱动出calc_once和加法计算。
+驱动出calcOnce和加法计算。
 
 ##### 5.2.2.3.1 Add a Test
-```python
-    def test_num_plus_num_plus(self):
-        self.dsp.process('3')
-        self.dsp.process('+')
-        self.dsp.process('2')
-        self.dsp.process('+')        
-
-        self.assertEquals([5], self.dsp._dump_operandstack())
-        self.assertEquals(['+'], self.dsp._dump_operatorstack())
+```java
+    public void test_num_plus_num_plus()
+    {        
+        dsp.process('3');
+        dsp.process('+');
+        dsp.process('2');
+        dsp.process('+');
+        
+        assertEquals(asList(5), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
 ```
 
 ##### 5.2.2.3.2 Write the Code
-```python
-    def process(self, c):
-        if c.isdigit():
-            self.push_operand(int(c))
-        else:
-            if len(self._operatorstack) != 0:
-                r_operand = self._operandstack.pop()
-                l_operand = self._operandstack.pop()
-                operator = self._operatorstack.pop()
-                self.push_operand(l_operand + r_operand)
-
-            self.push_operator(c)
+```java
+    public void process(char c)
+    {
+        if(isDigit(c))
+        {
+            pushOperand(toInt(c));
+        }
+        else
+        {
+            if(idxOfOperators != 0)
+            {
+                int rOperand = operands[--idxOfOperands];
+                int lOperand = operands[--idxOfOperands];
+                char operator = operators[--idxOfOperators];
+                pushOperand(lOperand + rOperand);
+            }
+            
+            pushOperator(c);
+        }
+    }
 ```
 
 ##### 5.2.2.3.3 Refactor the Code
-1. 抽取not_empty_operatorstack()方法。
-```python
-    def process(self, c):
-        if c.isdigit():
-            self.pushOperand(int(c))
-        else:
-            if self.not_empty_operatorstack():
-                rOperand = self._operandStack.pop()
-                lOperand = self._operandStack.pop()
-                operator = self._operatorStack.pop()
-                self.pushOperand(lOperand + rOperand)
+1. 抽取notEmptyOperatorStack()方法。
+```java
+    public void process(char c)
+    {
+        if(isDigit(c))
+        {
+            pushOperand(toInt(c));
+        }
+        else
+        {
+            if(notEmptyOperatorStack())
+            {
+                int rOperand = operands[--idxOfOperands];
+                int lOperand = operands[--idxOfOperands];
+                char operator = operators[--idxOfOperators];
+                pushOperand(lOperand + rOperand);
+            }
+            
+            pushOperator(c);
+        }
+    }
 
-            self.pushOperator(c)
-
-    def not_empty_operatorstack(self):
-        return len(self._operatorStack) != 0
+    private boolean notEmptyOperatorStack()
+    {
+        return idxOfOperators != 0;
+    }
 ```
 
-2. 抽取calc_once()方法。
-```python
-    def process(self, c):
-        if c.isdigit():
-            self.push_operand(int(c))
-        else:
-            if self.not_empty_operatorstack():
-                self.calc_once()
+2. 抽取calcOnce()方法。
+```java
+    public void process(char c)
+    {
+        if(isDigit(c))
+        {
+            pushOperand(toInt(c));
+        }
+        else
+        {
+            if(notEmptyOperatorStack())
+            {
+                calcOnce();
+            }
+            
+            pushOperator(c);
+        }
+    }
 
-            self.push_operator(c)
-
-    def calc_once(self):
-        r_operand = self._operandstack.pop()
-        l_operand = self._operandstack.pop()
-        operator = self._operatorstack.pop()
-        self.push_operand(l_operand + r_operand)
+    private void calcOnce()
+    {
+        int rOperand = operands[--idxOfOperands];
+        int lOperand = operands[--idxOfOperands];
+        char operator = operators[--idxOfOperators];
+        pushOperand(lOperand + rOperand);
+    }
 ```
 
-3. 抽取pop_operand()和pop_operator()方法。
-```python
-    def calc_once(self):
-        r_operand = self.pop_operand()
-        l_operand = self.pop_operand()
-        operator = self.pop_operator()
-        self.push_operand(l_operand + r_operand)
+3. 抽取popOperand()和popOperator()方法。
+```java
+    private void calcOnce()
+    {
+        int rOperand = popOperand();
+        int lOperand = popOperand();
+        char operator = popOperator();
+        pushOperand(lOperand + rOperand);
+    }
 
-    def pop_operand(self):
-        return self._operandstack.pop()
+    private int popOperand()
+    {
+        return operands[--idxOfOperands];
+    }
 
-    def pop_operator(self):
-        return self._operatorstack.pop()        
+    private char popOperator()
+    {
+        return operators[--idxOfOperators];
+    }
 ```
 
-4. 抽取process_operator()和process_operand()方法，使代码更清晰并处于同一层次。
-```python
-    def process(self, c):
-        if c.isdigit():
-            self.process_operand(c)
-        else:
-            self.process_operator(c)
+4. 抽取processOperator()和processOperand()方法，使代码更清晰并处于同一层次。
+```java
+    public void process(char c)
+    {
+        if(isDigit(c))
+        {
+            processOperand(c);
+        }
+        else
+        {
+            processOperator(c);
+        }
+    }
 
-    def process_operand(self, c):
-        self.push_operand(int(c))
+    private void processOperand(char c)
+    {
+        pushOperand(toInt(c));
+    }
 
-    def process_operator(self, c):
-        if self.not_empty_operatorstack():
-            self.calc_once()
-
-        self.push_operator(c)
+    private void processOperator(char c)
+    {
+        if(notEmptyOperatorStack())
+        {
+            calcOnce();
+        }
+        
+        pushOperator(c);
+    }
 ```
 
 #### 5.2.2.4 Test Case 4：3+2*
 驱动出当前操作符“+”和栈顶操作符“*”的条件判断。
 
 ##### 5.2.2.4.1 Add a Test
-```python
-    def test_num_plus_num_multiply(self):
-        self.dsp.process('3')
-        self.dsp.process('+')
-        self.dsp.process('2')
-        self.dsp.process('*')        
-
-        self.assertEquals([3, 2], self.dsp._dump_operandstack())
-        self.assertEquals(['+', '*'], self.dsp._dump_operatorstack())
+```java
+    public void test_num_plus_num_multiply()
+    {        
+        dsp.process('3');
+        dsp.process('+');
+        dsp.process('2');
+        dsp.process('*');
+        
+        assertEquals(asList(3, 2), dsp.dumpOperandStack());
+        assertEquals(asList('+', '*'), dsp.dumpOperatorStack());
+    }
 ```
 
 ##### 5.2.2.4.2 Write the Code
-```python
-    def process_operator(self, c):
-        if self.not_empty_operatorstack():
-            if c == '*' and self._operatorstack[-1] == '+':
-                pass
-            else:
-                self.calc_once()
-
-        self.push_operator(c)
+```java
+    private void processOperator(char c)
+    {
+        if(notEmptyOperatorStack())
+        {
+            if(c == '*' && operators[idxOfOperators - 1] == '+')
+            {
+                
+            }
+            else
+            {
+                calcOnce();
+            }
+        }
+        
+        pushOperator(c);
+    }
 ```
 
 ##### 5.2.2.4.3 Refactor the Code
-抽取top_operator()方法。
-```python
-    def process_operator(self, c):
-        if self.not_empty_operatorstack():
-            if c == '*' and self.top_operator() == '+':
-                pass
-            else:
-                self.calc_once()
+抽取topOperator()方法。
+```java
+    private void processOperator(char c)
+    {
+        if(notEmptyOperatorStack())
+        {
+            if(c == '*' && topOperator() == '+')
+            {
+                
+            }
+            else
+            {
+                calcOnce();
+            }
+        }
+        
+        pushOperator(c);
+    }
 
-        self.push_operator(c)
-
-    def top_operator(self):
-        return self._operatorstack[-1]
+    private char topOperator()
+    {
+        return operators[idxOfOperators - 1];
+    }
 ```
 
 #### 5.2.2.5 Test Case 5：3\*2\*
 驱动出apply和乘法计算。
 
 ##### 5.2.2.5.1 Add a Test
-```python
-    def test_num_multiply_num_multiply(self):
-        self.dsp.process('3')
-        self.dsp.process('*')
-        self.dsp.process('2')
-        self.dsp.process('*')
+```java
+    public void test_num_multiply_num_multiply()
+    {        
+        dsp.process('3');
+        dsp.process('*');
+        dsp.process('2');
+        dsp.process('*');
         
-        self.assertEquals([6], self.dsp._dump_operandstack())
-        self.assertEquals(['*'], self.dsp._dump_operatorstack())
+        assertEquals(asList(6), dsp.dumpOperandStack());
+        assertEquals(asList('*'), dsp.dumpOperatorStack());
+    }
 ```
 
 ##### 5.2.2.5.2 Write the Code
-```python
-    def calc_once(self):
-        r_operand = self.pop_operand()
-        l_operand = self.pop_operand()
-        operator = self.pop_operator()
-        if '+' == operator:
-            result = l_operand + r_operand
-        elif '*' == operator:
-            result = l_operand * r_operand
-        else:
-            result = 0 # temporarily
-        self.push_operand(result)
+```java
+    private void calcOnce()
+    {
+        int rOperand = popOperand();
+        int lOperand = popOperand();
+        char operator = popOperator();
+        int result = 0; // Temporarily
+        switch(operator)
+        {
+            case '+':
+                result = lOperand + rOperand;
+                break;
+            case '*':
+                result = lOperand * rOperand;
+                break;                
+
+            default:
+                break;
+        }
+        pushOperand(result);
+    }
 ```
 
 ##### 5.2.2.5.3 Refactor the Code
 1. 抽取apply()方法。
-```python
-    def calc_once(self):
-        r_operand = self.pop_operand()
-        l_operand = self.pop_operand()
-        operator = self.pop_operator()
-        self.push_operand(self.apply(operator, l_operand, r_operand))
+```java
+    private void calcOnce()
+    {
+        int rOperand = popOperand();
+        int lOperand = popOperand();
+        char operator = popOperator();
+        int result = apply(operator, lOperand, rOperand);
+        pushOperand(result);
+    }
 
-    def apply(self, operator, l_operand, r_operand):
-        if '+' == operator:
-            result = l_operand + r_operand
-        elif '*' == operator:
-            result = l_operand * r_operand
-        else:
-            result = 0 # temporarily
-        return result
+    private int apply(char operator, int lOperand, int rOperand)
+    {
+        int result = 0; //TODO
+        switch(operator)
+        {
+            case '+':
+                result = lOperand + rOperand;
+                break;
+            case '*':
+                result = lOperand * rOperand;
+                break;                
+
+            default:
+                break;
+        }
+        return result;
+    }
 ```
 
-2. 改进apply()方法内部实现。定义一个操作符和操作函数的映射。
-```python
-class DoubleStackProcessor(object):
-    operator_func_map = {'+':lambda x, y: x + y,
-                         '*':lambda x, y: x * y}
+2. 内联calcOnce()中的result局部变量。
+```java
+    private void calcOnce()
+    {
+        int rOperand = popOperand();
+        int lOperand = popOperand();
+        char operator = popOperator();
+        pushOperand(apply(operator, lOperand, rOperand));
+    }
+```
 
-    def apply(self, operator, l_operand, r_operand):
-        return DoubleStackProcessor.operator_func_map[operator](l_operand, r_operand)
+3. 改进apply()方法内部实现。定义一个操作符和操作函数的映射。
+```java
+import java.util.Map;
+import java.util.HashMap;
+import java.util.function.BiFunction;
+
+    private static Map<Character, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap = null;
+    
+    static
+    {
+        operatorAndFuncMap = new HashMap<>();
+        operatorAndFuncMap.put('+', (x, y) -> x + y);
+        operatorAndFuncMap.put('*', (x, y) -> x * y);
+    }
+
+    private int apply(char operator, int lOperand, int rOperand)
+    {
+        return operatorAndFuncMap.get(operator).apply(lOperand, rOperand);
+    }
 ```
 
 #### 5.2.2.6 Test Case 6：3*2+
@@ -505,71 +732,95 @@ class DoubleStackProcessor(object):
 
 ##### 5.2.2.6.1 Add a Test
 以目前的产品代码，这个测试用例是可以直接测试通过的。
-```python
-    def test_num_multiply_num_plus(self):
-        self.dsp.process('3')
-        self.dsp.process('*')
-        self.dsp.process('2')
-        self.dsp.process('+')
+```java
+    public void test_num_multiply_num_plus()
+    {        
+        dsp.process('3');
+        dsp.process('*');
+        dsp.process('2');
+        dsp.process('+');
         
-        self.assertEquals([6], self.dsp._dump_operandstack())
-        self.assertEquals(['+'], self.dsp._dump_operatorstack()) 
+        assertEquals(asList(6), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
 ```
 
 ##### 5.2.2.6.2 Write the Code
 无。
 
 ##### 5.2.2.6.3 Refactor the Code
-双栈算法描述中有一句话：如果操作符栈不为空且当前操作符的优先级不高于栈顶操作符优先级时，计算一次。按照双栈算法描述重构process_operator()方法。
+双栈算法描述中有一句话：如果操作符栈不为空且当前操作符的优先级不高于栈顶操作符优先级时，计算一次。按照双栈算法描述重构processOperator()方法。
 
 定义一个操作符和优先级的映射，将操作符优先级的比较转化为数的大小比较。
-```python
-    operator_priority_map = {'+':1, '*':2}
+```java
+    private static Map<Character, Integer> operatorAndPriorityMap = null;
+    
+    static
+    {
+        operatorAndPriorityMap = new HashMap<>();
+        operatorAndPriorityMap.put('+', 1);
+        operatorAndPriorityMap.put('*', 2);
+    }
 
-    def process_operator(self, c):
-        if self.not_empty_operatorstack() and self.not_prior_to(c, self.top_operator()):
-            self.calc_once()
+    private void processOperator(char c)
+    {
+        if(notEmptyOperatorStack() && notPriorTo(c, topOperator()))
+        {
+            calcOnce();
+        }
+        
+        pushOperator(c);
+    }
 
-        self.push_operator(c)
-
-    def not_prior_to(self, operator1, operator2):
-        return DoubleStackProcessor.operator_priority_map[operator1] \
-                <= DoubleStackProcessor.operator_priority_map[operator2]
+    private boolean notPriorTo(char operator1, char operator2)
+    {
+        return operatorAndPriorityMap.get(operator1) <= operatorAndPriorityMap.get(operator2);
+    }
 ```
 
-继续改进not_prior_to()方法。
-```python
-    def not_prior_to(self, operator1, operator2):
-        return self.priority(operator1) <= self.priority(operator2)
+继续改进notPriorTo()方法。
+```java
+    private boolean notPriorTo(char operator1, char operator2)
+    {
+        return priority(operator1) <= priority(operator2);
+    }
 
-    def priority(self, operator):
-        return DoubleStackProcessor.operator_priority_map[operator]
+    private int priority(char operator)
+    {
+        return operatorAndPriorityMap.get(operator);
+    }
 ```
 
 #### 5.2.2.7 Test Case 7：3+2*3+
-驱动出while{calc_once}。
+驱动出while{calcOnce}。
 
 ##### 5.2.2.7.1 Add a Test
-```python
-    def test_num_plus_num_multiply_num_plus(self):
-        self.dsp.process('3')
-        self.dsp.process('+')
-        self.dsp.process('2')
-        self.dsp.process('*')
-        self.dsp.process('3')
-        self.dsp.process('+')
+```java
+    public void test_num_plus_num_multiply_num_plus()
+    {        
+        dsp.process('3');
+        dsp.process('+');
+        dsp.process('2');
+        dsp.process('*');
+        dsp.process('3');
+        dsp.process('+');
         
-        self.assertEquals([9], self.dsp._dump_operandstack())
-        self.assertEquals(['+'], self.dsp._dump_operatorstack())
+        assertEquals(asList(9), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
 ```
 
 ##### 5.2.2.7.2 Write the Code
-```python
-    def process_operator(self, c):
-        while self.not_empty_operatorstack() and self.not_prior_to(c, self.top_operator()):
-            self.calc_once()
-
-        self.push_operator(c)
+```java
+    private void processOperator(char c)
+    {
+        while(notEmptyOperatorStack() && notPriorTo(c, topOperator()))
+        {
+            calcOnce();
+        }
+        
+        pushOperator(c);
+    }
 ```
 
 ##### 5.2.2.7.3 Refactor the Code
@@ -579,20 +830,30 @@ class DoubleStackProcessor(object):
 驱动出“-”的优先级映射。
 
 ##### 5.2.2.8.1 Add a Test
-```python
-    def test_num_plus_num_subtract(self):
-        self.dsp.process('3')
-        self.dsp.process('+')
-        self.dsp.process('2')
-        self.dsp.process('-')
+```java
+    public void test_num_plus_num_subtract()
+    {        
+        dsp.process('3');
+        dsp.process('+');
+        dsp.process('2');
+        dsp.process('-');
         
-        self.assertEquals([5], self.dsp._dump_operandstack())
-        self.assertEquals(['-'], self.dsp._dump_operatorstack())
+        assertEquals(asList(5), dsp.dumpOperandStack());
+        assertEquals(asList('-'), dsp.dumpOperatorStack());
+    }
 ```
 
 ##### 5.2.2.8.2 Write the Code
-```python
-    operator_priority_map = {'+':1, '-':1, '*':2}
+```java
+    private static Map<Character, Integer> operatorAndPriorityMap = null;
+    
+    static
+    {
+        operatorAndPriorityMap = new HashMap<>();
+        operatorAndPriorityMap.put('+', 1);
+        operatorAndPriorityMap.put('-', 1);
+        operatorAndPriorityMap.put('*', 2);
+    }
 ```
 
 ##### 5.2.2.8.3 Refactor the Code
@@ -602,22 +863,30 @@ class DoubleStackProcessor(object):
 驱动出“-”的计算函数映射。
 
 ##### 5.2.2.9.1 Add a Test
-```python
-    def test_num_subtract_num_plus(self):
-        self.dsp.process('3')
-        self.dsp.process('-')
-        self.dsp.process('2')
-        self.dsp.process('+')
+```java
+    public void test_num_subtract_num_plus()
+    {        
+        dsp.process('3');
+        dsp.process('-');
+        dsp.process('2');
+        dsp.process('+');
         
-        self.assertEquals([1], self.dsp._dump_operandstack())
-        self.assertEquals(['+'], self.dsp._dump_operatorstack())
+        assertEquals(asList(1), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
 ```
 
 ##### 5.2.2.9.2 Write the Code
-```python
-    operator_func_map = {'+':lambda x, y: x + y,
-                         '-':lambda x, y: x - y,
-                         '*':lambda x, y: x * y}
+```java
+    private static Map<Character, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap = null;
+    
+    static
+    {
+        operatorAndFuncMap = new HashMap<>();
+        operatorAndFuncMap.put('+', (x, y) -> x + y);
+        operatorAndFuncMap.put('-', (x, y) -> x - y);
+        operatorAndFuncMap.put('*', (x, y) -> x * y);
+    }
 ```
 
 ##### 5.2.2.9.3 Refactor the Code
@@ -627,20 +896,30 @@ class DoubleStackProcessor(object):
 驱动出“/”的优先级映射。
 
 ##### 5.2.2.10.1 Add a Test
-```python
-    def test_num_subtract_num_divide(self):
-        self.dsp.process('4')
-        self.dsp.process('-')
-        self.dsp.process('2')
-        self.dsp.process('/')
+```java
+    public void test_num_subtract_num_divide()
+    {        
+        dsp.process('4');
+        dsp.process('-');
+        dsp.process('2');
+        dsp.process('/');
         
-        self.assertEquals([4, 2], self.dsp._dump_operandstack())
-        self.assertEquals(['-', '/'], self.dsp._dump_operatorstack())
+        assertEquals(asList(4, 2), dsp.dumpOperandStack());
+        assertEquals(asList('-', '/'), dsp.dumpOperatorStack());
+    }
 ```
 
 ##### 5.2.2.10.2 Write the Code
-```python
-    operator_priority_map = {'+':1, '-':1, '*':2, '/':2}
+```java
+    private static Map<Character, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap = null;
+    
+    static
+    {
+        operatorAndFuncMap = new HashMap<>();
+        operatorAndFuncMap.put('+', (x, y) -> x + y);
+        operatorAndFuncMap.put('-', (x, y) -> x - y);
+        operatorAndFuncMap.put('*', (x, y) -> x * y);
+    }
 ```
 
 ##### 5.2.2.10.3 Refactor the Code
@@ -650,23 +929,31 @@ class DoubleStackProcessor(object):
 驱动出“/”的计算函数映射。
 
 ##### 5.2.2.11.1 Add a Test
-```python
-    def test_num_divide_num_plus(self):
-        self.dsp.process('4')
-        self.dsp.process('/')
-        self.dsp.process('2')
-        self.dsp.process('+')
+```java
+    public void test_num_divide_num_plus()
+    {        
+        dsp.process('4');
+        dsp.process('/');
+        dsp.process('2');
+        dsp.process('+');
         
-        self.assertEquals([2], self.dsp._dump_operandstack())
-        self.assertEquals(['+'], self.dsp._dump_operatorstack())
+        assertEquals(asList(2), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
 ```
 
 ##### 5.2.2.11.2 Write the Code
-```python
-    operator_func_map = {'+':lambda x, y: x + y,
-                         '-':lambda x, y: x - y,
-                         '*':lambda x, y: x * y,
-                         '/':lambda x, y: x / y}
+```java
+    private static Map<Character, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap = null;
+    
+    static
+    {
+        operatorAndFuncMap = new HashMap<>();
+        operatorAndFuncMap.put('+', (x, y) -> x + y);
+        operatorAndFuncMap.put('-', (x, y) -> x - y);
+        operatorAndFuncMap.put('*', (x, y) -> x * y);
+        operatorAndFuncMap.put('/', (x, y) -> x / y);
+    }
 ```
 
 ##### 5.2.2.11.3 Refactor the Code
@@ -682,19 +969,23 @@ DoubleStackProcessor需要为Expression提供一个获取双栈算法最终处�
 先来处理第一种状态，驱动出result()方法。
 
 ##### 5.2.2.12.1 Add a Test
-```python
-    def test_result_num(self):
-        self.dsp.process('3')
-
-        self.assertEquals(3, self.dsp.result())
-        self.assertEquals([], self.dsp._dump_operandstack())
-        self.assertEquals([], self.dsp._dump_operatorstack())
+```java
+    public void test_result_num()
+    {
+        dsp.process('3');
+        
+        assertEquals(3, dsp.result());
+        assertEquals(asList(), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
 ```
 
 ##### 5.2.2.12.2 Write the Code
-```python
-    def result(self):
-        return self.pop_operand()
+```java
+    public int result()
+    {
+        return popOperand();
+    }
 ```
 
 ##### 5.2.2.12.3 Refactor the Code
@@ -704,61 +995,79 @@ DoubleStackProcessor需要为Expression提供一个获取双栈算法最终处�
 再来处理第二种状态，驱动出result()方法中的if{calcOnce}。
 
 ##### 5.2.2.13.1 Add a Test
-```python
-    def test_result_calc_once(self):
-        self.dsp.process('1')
-        self.dsp.process('+')
-        self.dsp.process('2')
-
-        self.assertEquals(3, self.dsp.result())
-        self.assertEquals([], self.dsp._dump_operandstack())
-        self.assertEquals([], self.dsp._dump_operatorstack())
+```java
+    public void test_result_calc_once()
+    {
+        dsp.process('1');
+        dsp.process('+');
+        dsp.process('2');
+        
+        assertEquals(3, dsp.result());
+        assertEquals(asList(), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
 ```
 
 ##### 5.2.2.13.2 Write the Code
-```python
-    def result(self):
-        if self.not_empty_operatorstack():
-            self.calc_once()
+```java
+    public int result()
+    {
+        if(notEmptyOperatorStack())
+        {
+            calcOnce();
+        }
         
-        return self.pop_operand()
+        return popOperand();
+    }
 ```
 
 ##### 5.2.2.13.3 Refactor the Code
 抽取calc()方法。
-```python
-    def result(self):
-        self.calc()
-        return self.pop_operand()
+```java
+    public int result()
+    {
+        calc();
+        return popOperand();
+    }
 
-    def calc(self):
-        if self.not_empty_operatorstack():
-            self.calc_once()
+    private void calc()
+    {
+        if(notEmptyOperatorStack())
+        {
+            calcOnce();
+        }
+    }
 ```
 
 #### 5.2.2.14 Test Case 14："1+2*3"
 最后处理第三种状态，驱动出result()方法中的while{calcOnce}。
 
 ##### 5.2.2.14.1 Add a Test
-```python
-    def test_result_calc_twice(self):
-        self.dsp.process('1')
-        self.dsp.process('+')
-        self.dsp.process('2')
-        self.dsp.process('*')
-        self.dsp.process('3')
-
-        self.assertEquals(7, self.dsp.result())
-        self.assertEquals([], self.dsp._dump_operandstack())
-        self.assertEquals([], self.dsp._dump_operatorstack())
+```java
+    public void test_result_calc_twice()
+    {
+        dsp.process('1');
+        dsp.process('+');
+        dsp.process('2');
+        dsp.process('*');
+        dsp.process('3');
+        
+        assertEquals(7, dsp.result());
+        assertEquals(asList(), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
 ```
 
 ##### 5.2.2.14.2 Write the Code
 将calc()方法中的if改为while。
-```python
-    def calc(self):
-        while self.not_empty_operatorstack():
-            self.calc_once()
+```java
+    private void calc()
+    {
+        while(notEmptyOperatorStack())
+        {
+            calcOnce();
+        }
+    }
 ```
 
 ##### 5.2.2.14.3 Refactor the Code
@@ -767,166 +1076,202 @@ DoubleStackProcessor需要为Expression提供一个获取双栈算法最终处�
 ## 5.3 Expression
 ### 5.3.1 Test Cases
 ```
-1. "3"       (驱动出Expression的主体代码和dsp.result()方法)
+1. "3"       (驱动出Expression的主体代码)
 2. "2*(1+2)" (驱动出Context和括号相关的代码)
 ```
 
 ### 5.3.2 Coding
 #### 5.3.2.1 Test Case 1："3"
-驱动出Expression的主体代码和dsp.result()方法。
+驱动出Expression的主体代码。
 
 ##### 5.3.2.1.1 Add a Test
 因为最终要实现括号相关的需求，括号中间的表达式称为“子表达式”。无论是表达式还是子表达式都应该拥有各自的Expression对象。所以将表达式字符串作为Expression的构造参数。
 
-test_all.py
-```python
-import unittest
-
-from tests.test_doublestackprocessor import TestDoubleStackProcessor
-from tests.test_expression import TestExpression
-
-if __name__ == '__main__':
-    unittest.main()
-```
-
-test_expression.py
-```python
-import unittest
-
-from expression import Expression
-
-class TestExpression(unittest.TestCase):
-    def test_num(self):
-        expr = Expression("3")
-        self.assertEquals(3, expr.eval())
+```java
+public class ExpressionTest extends TestCase
+{
+    public void test_num()
+    {
+        Expression expr = new Expression("3");
+        assertEquals(3, expr.eval());
+    }
+}
 ```
 
 ##### 5.3.2.1.2 Write the Code
-从构造函数传入的表达式字符串expr作为Expression的成员变量。每个表达式或子表达式都应该拥有自己的DoubleStackProcessor对象实例，所以DoubleStackProcessor dsp对象实例也作为Expression的成员变量。另外，还需要记住读取表达式字符串的当前位置，所以curidx也作为Expression的成员变量。
+从构造函数传入的表达式字符串expr作为Expression的成员变量。每个表达式或子表达式都应该拥有自己的DoubleStackProcessor对象实例，所以DoubleStackProcessor dsp对象实例也作为Expression的成员变量。另外，还需要记住读取表达式字符串的当前位置，所以curIdx也作为Expression的成员变量。
 
-expression.py
-```python
-from doublestackprocessor import DoubleStackProcessor
+```java
+public class Expression
+{
+    private String expr;
+    private int curIdx;
+    private DoubleStackProcessor dsp;
 
-class Expression(object):
-    def __init__(self, expr):
-        self.expr = expr
-        self.curidx = 0
-        self.dsp = DoubleStackProcessor()
+    public Expression(String expr)
+    {
+        this.expr = expr;
+        this.curIdx = 0;
 
-    def eval(self):
-        while self.curidx < len(self.expr):
-            self.dsp.process(self.expr[self.curidx])
-            self.curidx += 1
+        this.dsp = new DoubleStackProcessor();
+    }
 
-        return self.dsp.result()
+    public int eval()
+    {
+        while(curIdx < expr.length())
+        {
+            dsp.process(expr.charAt(curIdx++));
+        }
+        
+        return dsp.result();
+    }
+}
 ```
 
 ##### 5.3.2.1.3 Refactor the Code
-1. 抽取expr_not_end()方法。
-```python
-    def eval(self):
-        while self.expr_not_end():
-            self.dsp.process(self.expr[self.curidx])
-            self.curidx += 1
+1. 抽取exprNotEnd()方法。
+```java
+    public int eval()
+    {
+        while(exprNotEnd())
+        {
+            dsp.process(expr.charAt(curIdx++));
+        }
+        
+        return dsp.result();
+    }
 
-        return self.dsp.result()
-
-    def expr_not_end(self):
-        return self.curidx < len(self.expr)
+    private boolean exprNotEnd()
+    {
+        return curIdx < expr.length();
+    }
 ```
 
-2. 抽取next_char()方法。
-```python
-    def eval(self):
-        while self.expr_not_end():
-            self.dsp.process(self.next_char())
+2. 抽取nextChar()方法。
+```java
+    public int eval()
+    {
+        while(exprNotEnd())
+        {
+            dsp.process(nextChar());
+        }
+        
+        return dsp.result();
+    }
 
-        return self.dsp.result()
-
-    def next_char(self):
-        c = self.expr[self.curidx]
-        self.curidx += 1
-        return c
+    private char nextChar()
+    {
+        return expr.charAt(curIdx++);
+    }
 ```
 
 #### 5.3.2.2 Test Case 2："2*(1+2)"
 驱动出Context和括号相关的代码。
 
 ##### 5.3.2.2.1 Add a Test (Context)
-```python
-    def test_expr_has_parentheses(self):
-        expr = Expression("2*(1+2)")
-        self.assertEquals(6, expr.eval())
+```java
+    public void test_expr_has_parentheses()
+    {
+        Expression expr = new Expression("2*(1+2)");
+        assertEquals(6, expr.eval());
+    }
 ```
 
 表达式中有括号就意味着表达式可以嵌套，实现中肯定会包含递归调用。  
-首先，在整个递归调用中，需要一直准确地记录读取表达式字符串的当前位置(curidx)。但在Python语言中curidx是无法在递归调用中传递的，所以引入一个Context对象，包含curidx。  
-其次，递归调用时Expression的构造方法肯定要传入子表达式字符串(expr)，所以把expr和curidx封装为Context对象。
+首先，在整个递归调用中，需要一直准确地记录读取表达式字符串的当前位置(curIdx)。但在Java语言中int类型的curIdx是无法在递归调用中传递的，所以引入一个Context对象，包含curIdx。  
+其次，递归调用时Expression的构造方法肯定要传入子表达式字符串(expr)，所以把expr和curIdx封装为Context对象。
 
 暂时注释掉上面的括号相关的测试用例，增加Context相关的测试用例。
-```python
-from expression import Expression, Context
-
-    def test_expr_context(self):
-        expr = Expression(None, Context("3", 0))
-        self.assertEquals(3, expr.eval())
+```java
+    public void test_expr_context()
+    {
+        Expression expr = new Expression(new Context("3", 0));
+        assertEquals(3, expr.eval());
+    }
 ```
 
 ##### 5.3.2.2.2 Write the Code (Context)
 增加Context类。
-```python
-class Context(object):
-    def __init__(self, expr, curidx):
-        self.expr = expr
-        self.curidx = curidx
+```java
+class Context
+{
+    private String expr;
+    private int curIdx;
+    
+    Context(String expr, int curIdx)
+    {
+        this.expr = expr;
+        this.curIdx = curIdx;
+    }
+}
 ```
 
 根据《重构》中的“依恋情结”章节的描述，如果某个类的某段代码中引用的所有变量或方法都来自于另一个类，意味着这段代码放在那个类中更合适。据此，将Expression类中的exprNotEnd()和nextChar()挪到Context类中。
-```python
-class Context(object):
-    def __init__(self, expr, curidx):
-        self.expr = expr
-        self.curidx = curidx
+```java
+class Context
+{
+    private String expr;
+    private int curIdx;
+    
+    Context(String expr, int curIdx)
+    {
+        this.expr = expr;
+        this.curIdx = curIdx;
+    }
+    
+    boolean exprNotEnd()
+    {
+        return curIdx < expr.length();
+    }
 
-    def expr_not_end(self):
-        return self.curidx < len(self.expr)
-
-    def next_char(self):
-        c = self.expr[self.curidx]
-        self.curidx += 1
-        return c
+    char nextChar()
+    {
+        return expr.charAt(curIdx++);
+    }
+}
 ```
 
 围绕Context修改Expression类。
-```python
-class Expression(object):
-    def __init__(self, expr, context=None):
-        if context == None:
-            self.ctx = Context(expr, 0)
-        else:
-            self.ctx = context
+```java
+public class Expression
+{
+    private Context ctx;
+    private DoubleStackProcessor dsp;
 
-        self.dsp = DoubleStackProcessor()
+    public Expression(String expr)
+    {
+        this(new Context(expr, 0));
+    }
 
-    def eval(self):
-        while self.ctx.expr_not_end():
-            self.dsp.process(self.ctx.next_char())
+    Expression(Context ctx)
+    {
+        this.ctx = ctx;
+        this.dsp = new DoubleStackProcessor();
+    }
 
-        return self.dsp.result()
+    public int eval()
+    {
+        while(ctx.exprNotEnd())
+        {
+            dsp.process(ctx.nextChar());
+        }
+        
+        return dsp.result();
+    }
+}
 ```
-
-Expression类的__init__()之所以这样写，是因为Expression类需要对外提供两种构造参数形式，一种是expr字符串，一种是context。
 
 ##### 5.3.2.2.3 Refactor the Code (Context)
 无。
 
 ##### 5.3.2.2.4 Add a Test (Parentheses)
 放开之前注释的括号相关的测试用例。
-```python
-    def test_expr_has_parentheses(self):
-        expr = Expression("2*(1+2)")
-        self.assertEquals(6, expr.eval())
+```java
+    public void test_expr_has_parentheses()
+    {
+        Expression expr = new Expression("2*(1+2)");
+        assertEquals(6, expr.eval());
+    }
 ```
 
 ##### 5.3.2.2.5 Write the Code (Parentheses)
@@ -936,18 +1281,37 @@ Expression类的__init__()之所以这样写，是因为Expression类需要对�
 * 当前字符为“)”时，说明子表达式即将结束，此时的dsp是子表达式的dsp，调用dsp.result()得到子表达式的计算结果并返回。
 * 其他情况下，属于一个表达式内部处理，交给自己的dsp处理即可。
 * 代码看上去是平面的，但运行起来是立体的，注意仔细体会。
-```python
-    def eval(self):
-        while self.ctx.expr_not_end():
-            c = self.ctx.next_char()
-            if '(' == c:
-                self.dsp.push_operand(Expression(self.ctx.expr, self.ctx).eval())
-            elif ')' == c:
-                return self.dsp.result()
-            else:
-                self.dsp.process(c)
+```java
+    public int eval()
+    {
+        while(ctx.exprNotEnd())
+        {
+            char c = ctx.nextChar();
+            
+            if('(' == c)
+            {
+                dsp.pushOperand(new Expression(ctx).eval());
+            }
+            else if(')' == c)
+            {
+                return dsp.result();
+            }
+            else
+            {
+                dsp.process(c);
+            }
+        }
+        
+        return dsp.result();
+    }
+```
 
-        return self.dsp.result()
+注意，要修改DoubleStackProcessor类pushOperand()方法的可见性，由private改为包可访问。
+```java
+    void pushOperand(int operand)
+    {
+        operands[idxOfOperands++] = operand;
+    }
 ```
 
 ##### 5.3.2.2.6 Refactor the Code (Parentheses)
@@ -955,16 +1319,37 @@ Expression类的__init__()之所以这样写，是因为Expression类需要对�
 
 #### 5.3.2.3 Final Test Cases
 至此四则运算的代码已全部实现。这里只是用一些复杂的测试用例验证一下。
-```python
-    def test_expr_final(self):
-        expr = Expression("((1+2)+1)*2")
-        self.assertEquals(8, expr.eval())
+```java
+    public void test_expr_final()
+    {
+        Expression expr = new Expression("((1+2)+1)*2");
+        assertEquals(8, expr.eval());
         
-        expr = Expression("(1+(1+2))*2")
-        self.assertEquals(8, expr.eval())
+        expr = new Expression("(1+(1+2))*2");
+        assertEquals(8, expr.eval());
                 
-        expr = Expression("(2-(1-2))*3+(2-(2+1))*3")
-        self.assertEquals(6, expr.eval())
+        expr = new Expression("(2-(1-2))*3+(2-(2+1))*3");
+        assertEquals(6, expr.eval());
+    }
+```
+
+## 5.4 Test Suite
+```java
+import junit.framework.Test;
+import junit.framework.TestSuite;
+
+public class AllTests
+{
+    public static Test suite()
+    {
+        TestSuite suite = new TestSuite(AllTests.class.getName());
+        //$JUnit-BEGIN$
+        suite.addTestSuite(DoubleStackProcessorTest.class);
+        suite.addTestSuite(ExpressionTest.class);
+        //$JUnit-END$
+        return suite;
+    }
+}
 ```
 
 # 6. Summary
@@ -974,31 +1359,30 @@ Expression类的__init__()之所以这样写，是因为Expression类需要对�
 2. 测试：  
     * 始终选择当前最有价值的测试用例；  
     * 测试三段式：Assign、Act、Assert；   
-    * 不要忘了测试代码也需要重构。
-3. 每次修改代码，都运行一下测试用例，注意**红绿绿**的节奏。
-4. 写代码应做到：  
+    * 不要忘了测试代码也需要重构；  
+    * 合理使用TestSuite。
+3. 规范：  
+    * 代码目录规范：testsrc、src；  
+    * 类名命名规范：XyzTest、Xyz。
+4. 每次修改代码，都运行一下测试用例，注意**红绿绿**的节奏。
+5. 写代码应做到：  
     * 简洁明了：概念定义清晰、准确；简明清晰地表达语义；  
     * 表达到位：层次分明、表现意图；跟问题领域的概念、规则相吻合；  
     * 安全可靠：状态、时序管理得当；具有必要的测试安全网络。
-5. 规范
-    * 目录结构；
-    * 模块名；
-    * 类名；
-    * 方法/函数名。
 
-代码路径：oo.original
+代码包路径：fayelab.tdd.arithmetic.doublestack.original
 
 # 7. Homework
 1. 【必选】表达式支持“取余”操作符“%”，优先级与“*、/”一样。
 2. 【可选】表达式支持多位正整数。
-3. 【必选】表达式支持“幂”操作符“\*\*”，优先级比“*、/”高。
+3. 【可选】表达式支持“幂”操作符“\*\*”，优先级比“*、/”高。
 4. 【可选】表达式支持负整数。
 
 # 8. My Homework
 ## 8.1 Rem %
 表达式支持“取余”操作符“%”，优先级与“*、/”一样。
 
-代码路径：oo.rem
+代码包路径：fayelab.tdd.arithmetic.doublestack.rem
 
 ### 8.1.1 Test Cases
 测试用例如下：
@@ -1012,22 +1396,34 @@ Expression类的__init__()之所以这样写，是因为Expression类需要对�
 驱动出“%”的优先级映射。
 
 ##### 8.1.2.1.1 Add a Test
-test_doublestackprocessor.py
-```python
-def test_num_plus_num_rem(self):
-        self.dsp.process('3')
-        self.dsp.process('+')
-        self.dsp.process('2')
-        self.dsp.process('%')
-        
-        self.assertEquals([3, 2], self.dsp._dump_operandstack())
-        self.assertEquals(['+', '%'], self.dsp._dump_operatorstack())
+DoubleStackProcessorTest.java
+```java
+    public void test_num_plus_num_rem()
+    {
+        dsp.process('3');
+        dsp.process('+');
+        dsp.process('2');
+        dsp.process('%');
+                
+        assertEquals(asList(3, 2), dsp.dumpOperandStack());
+        assertEquals(asList('+', '%'), dsp.dumpOperatorStack());
+    }
 ```
 
 ##### 8.1.2.1.2 Write the Code
-doublestackprocessor.py
-```python
-    operator_priority_map = {'+':1, '-':1, '*':2, '/':2, '%':2}
+DoubleStackProcessor.java
+```java
+    private static Map<Character, Integer> operatorAndPriorityMap = null;
+    
+    static
+    {
+        operatorAndPriorityMap = new HashMap<>();
+        operatorAndPriorityMap.put('+', 1);
+        operatorAndPriorityMap.put('-', 1);
+        operatorAndPriorityMap.put('*', 2);
+        operatorAndPriorityMap.put('/', 2);
+        operatorAndPriorityMap.put('%', 2);
+    }
 ```
 
 ##### 8.1.2.1.3 Refactor the Code
@@ -1037,24 +1433,34 @@ doublestackprocessor.py
 驱动出“%”的计算函数映射。
 
 ##### 8.1.2.2.1 Add a Test
-```python
-    def test_num_rem_num_plus(self):
-        self.dsp.process('3')
-        self.dsp.process('%')
-        self.dsp.process('2')
-        self.dsp.process('+')
-        
-        self.assertEquals([1], self.dsp._dump_operandstack())
-        self.assertEquals(['+'], self.dsp._dump_operatorstack()) 
+DoubleStackProcessorTest.java
+```java
+    public void test_num_rem_num_plus()
+    {
+        dsp.process('3');
+        dsp.process('%');
+        dsp.process('2');
+        dsp.process('+');
+                
+        assertEquals(asList(1), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
 ```
 
 ##### 8.1.2.2.2 Write the Code
-```python
-    operator_func_map = {'+':lambda x, y: x + y,
-                         '-':lambda x, y: x - y,
-                         '*':lambda x, y: x * y,
-                         '/':lambda x, y: x / y,
-                         '%':lambda x, y: x % y}
+DoubleStackProcessor.java
+```java
+    private static Map<Character, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap = null;
+    
+    static
+    {
+        operatorAndFuncMap = new HashMap<>();
+        operatorAndFuncMap.put('+', (x, y) -> x + y);
+        operatorAndFuncMap.put('-', (x, y) -> x - y);
+        operatorAndFuncMap.put('*', (x, y) -> x * y);
+        operatorAndFuncMap.put('/', (x, y) -> x / y);
+        operatorAndFuncMap.put('%', (x, y) -> x % y);
+    }
 ```
 
 ##### 8.1.2.2.3 Refactor the Code
@@ -1063,7 +1469,7 @@ doublestackprocessor.py
 ## 8.2 Multi-digit Positive Integer
 表达式支持多位正整数。
 
-代码路径：oo.multidigit
+代码包路径：fayelab.tdd.arithmetic.doublestack.multidigit
 
 由Expression类完成“多位正整数”操作数的解析。  
 DoubleStackProcessor类的process()方法不能只接受一个字符，改为接受字符串。
@@ -1072,15 +1478,16 @@ DoubleStackProcessor类的process()方法不能只接受一个字符，改为接
 
 ### 8.2.1 DoubleStackProcessor
 #### 8.2.1.1 Test Cases
-为了做到小步，先把TestDoubleStackProcessor类中原有的测试用例方法名都加“_2”，等全部改好了以后，再删掉这些不再有用的测试用例。
+为了做到小步，先把DoubleStackProcessorTest类中原有的测试用例方法名都加“_2”，等全部改好了以后，再删掉这些不再有用的测试用例。
 
 测试用例如下：
 ```
-1.  12         (新增process(item)方法)
-2.  12+        (process(item)增加isdigit判断分支)  
-3.  12+34+     (新增process_operand(item)和process_operator(item)方法。
-                其中process_operator()中增加操作符栈是否为空的判断分支。)
-4.  12+34*     (process_operator()方法增加not_prior_to()判断分支。)
+1.  12         (新增process(String item)方法和toInt(String str)方法)
+2.  12+        (process(String item)增加allDigits判断分支。  
+                新增allDigits()方法和toChar()方法)  
+3.  12+34+     (新增processOperand(String item)和processOperator(String item)  
+                方法。其中processsOperator()中增加操作符栈是否为空的判断分支。)
+4.  12+34*     (processOperator()方法增加notPriorTo()判断分支。)
 5.  12*10*     (测试用例直接测试通过)
 6.  12*10+     (测试用例直接测试通过)
 7.  12+34-     (测试用例直接测试通过)
@@ -1089,7 +1496,7 @@ DoubleStackProcessor类的process()方法不能只接受一个字符，改为接
 10. 24/12+     (测试用例直接测试通过)
 11. 12+34%     (测试用例直接测试通过)
 12. 34%12+     (测试用例直接测试通过)
-13. 12+10*34+  (驱动出while{calc_once})
+13. 12+10*34+  (驱动出while{calcOnce})
 14. "12"       (测试用例直接测试通过)
 15. "12+34"    (测试用例直接测试通过)
 16. "12+34*10" (测试用例直接测试通过)
@@ -1098,25 +1505,29 @@ DoubleStackProcessor类的process()方法不能只接受一个字符，改为接
 #### 8.2.1.2 Coding
 ##### 8.2.1.2.1 Test Case 1：12
 ###### 8.2.1.2.1.1 Add a Test
-把DoubleStackProcessor类中的process(c)方法重命名为process_2(c)。TestDoubleStackProcessor类、Expression类中调用process(c)方法的地方也全部改为调用process_2(c)。
-
-新增process(item)方法，等全部改好了以后，再删掉process(c)方法。这样对expression的影响也比较小。
-
-test_doublestackprocessor.py
-```python
-def test_num(self):
-        self.dsp.process('12')
-
-        self.assertEquals([12], self.dsp._dump_operandstack())
+DoubleStackProcessor类中先保留process(char c)方法，新增process(String item)方法，等全部改好了以后，再删掉process(char c)方法。这样对Expression的影响也比较小。
+```java
+    public void test_num()
+    {        
+        dsp.process("12");
+        
+        assertEquals(asList(12), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
 ```
 
 ###### 8.2.1.2.1.2 Write the Code
-新增process(item)方法。
+新增process(String item)方法和toInt(String str)方法。
+```java
+    public void process(String item)
+    {
+        pushOperand(toInt(item));
+    }
 
-doublestackprocessor.py
-```python
-    def process(self, item):
-        self.push_operand(int(item))
+    private int toInt(String str)
+    {
+        return Integer.parseInt(str);
+    }
 ```
 
 ###### 8.2.1.2.1.3 Refactor the Code
@@ -1124,23 +1535,41 @@ doublestackprocessor.py
 
 ##### 8.2.1.2.2 Test Case 2：12+
 ###### 8.2.1.2.2.1 Add a Test
-```python
-    def test_num_plus(self):
-        self.dsp.process('12')
-        self.dsp.process('+')
-
-        self.assertEquals([12], self.dsp._dump_operandstack())
-        self.assertEquals(['+'], self.dsp._dump_operatorstack())
+```java
+    public void test_num_plus()
+    {        
+        dsp.process("12");
+        dsp.process("+"); //not operator char but string
+        
+        assertEquals(asList(12), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
 ```
 
 ###### 8.2.1.2.2.2 Write the Code
-process(item)方法增加isdigit判断分支。
-```python
-    def process(self, item):
-        if item.isdigit():
-            self.push_operand(int(item))
-        else:
-            self.push_operator(item)
+process(String item)增加allDigits判断分支。新增allDigits()方法和toChar()方法。
+```java
+    public void process(String item)
+    {
+        if(allDigits(item))
+        {
+            pushOperand(toInt(item));
+        }
+        else
+        {
+            pushOperator(toChar(item));
+        }
+    }
+
+    private boolean allDigits(String str)
+    {
+        return Pattern.matches("\\d+", str);
+    }
+
+    private char toChar(String oneCharStr)
+    {
+        return oneCharStr.charAt(0);
+    }
 ```
 
 ###### 8.2.1.2.2.3 Refactor the Code
@@ -1148,36 +1577,48 @@ process(item)方法增加isdigit判断分支。
 
 ##### 8.2.1.2.3 Test Case 3：12+34+
 ###### 8.2.1.2.3.1 Add a Test
-```python
-def test_num_plus_num_plus(self):
-        self.dsp.process('12')
-        self.dsp.process('+')
-        self.dsp.process('34')
-        self.dsp.process('+')
-
-        self.assertEquals([46], self.dsp._dump_operandstack())
-        self.assertEquals(['+'], self.dsp._dump_operatorstack())
+```java
+    public void test_num_plus_num_plus()
+    {        
+        dsp.process("12");
+        dsp.process("+");
+        dsp.process("34");
+        dsp.process("+");
+        
+        assertEquals(asList(46), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
 ```
 
 ###### 8.2.1.2.3.2 Write the Code
-将process_operand(c)重命名为process_operand_2(c)，将process_operator(c)重命名为process_operator_2(c)。
+新增processOperand(String item)和processOperator(String item)方法。其中processsOperator()中增加操作符栈是否为空的判断分支。
+```java
+    public void process(String item)
+    {
+        if(allDigits(item))
+        {
+            processOperand(item);
+        }
+        else
+        {
+            processOperator(item);
+        }
+    }
 
-新增process_operand(item)和process_operator(item)方法。其中process_operator()中增加操作符栈是否为空的判断分支。
-```python
-    def process(self, item):
-        if item.isdigit():
-            self.process_operand(item)
-        else:
-            self.process_operator(item)
+    private void processOperand(String item)
+    {
+        pushOperand(toInt(item));
+    }
 
-    def process_operand(self, item):
-        self.push_operand(int(item))
-
-    def process_operator(self, item):
-        if self.not_empty_operatorstack():
-            self.calc_once()
-
-        self.push_operator(item)
+    private void processOperator(String item)
+    {
+        if(notEmptyOperatorStack())
+        {
+            calcOnce();
+        }
+        
+        pushOperator(toChar(item));
+    }
 ```
 
 ###### 8.2.1.2.3.3 Refactor the Code
@@ -1185,25 +1626,33 @@ def test_num_plus_num_plus(self):
 
 ##### 8.2.1.2.4 Test Case 4：12+34*
 ###### 8.2.1.2.4.1 Add a Test
-```python
-    def test_num_plus_num_multiply(self):
-        self.dsp.process('12')
-        self.dsp.process('+')
-        self.dsp.process('34')
-        self.dsp.process('*')        
-
-        self.assertEquals([12, 34], self.dsp._dump_operandstack())
-        self.assertEquals(['+', '*'], self.dsp._dump_operatorstack())   
+```java
+    public void test_num_plus_num_multiply()
+    {        
+        dsp.process("12");
+        dsp.process("+");
+        dsp.process("34");
+        dsp.process("*");
+        
+        assertEquals(asList(12, 34), dsp.dumpOperandStack());
+        assertEquals(asList('+', '*'), dsp.dumpOperatorStack());
+    }    
 ```
 
 ###### 8.2.1.2.4.2 Write the Code
-process_operator()方法增加not_prior_to()判断分支。
-```python
-    def process_operator(self, item):
-        if self.not_empty_operatorstack() and self.not_prior_to(item, self.top_operator()):
-            self.calc_once()
-
-        self.push_operator(item)   
+processOperator()方法增加notPriorTo()判断分支。
+```java
+    private void processOperator(String item)
+    {
+        char curChar = toChar(item);
+        
+        if(notEmptyOperatorStack() && notPriorTo(curChar, topOperator()))
+        {
+            calcOnce();
+        }
+        
+        pushOperator(curChar);
+    }    
 ```
 
 ###### 8.2.1.2.4.3 Refactor the Code
@@ -1222,103 +1671,127 @@ process_operator()方法增加not_prior_to()判断分支。
 12. 34%12+
 ```
 
-```python
-    def test_num_multiply_num_multiply(self):
-        self.dsp.process('12');
-        self.dsp.process('*');
-        self.dsp.process('10');
-        self.dsp.process('*');
+```java
+    public void test_num_multiply_num_multiply()
+    {
+        dsp.process("12");
+        dsp.process("*");
+        dsp.process("10");
+        dsp.process("*");
         
-        self.assertEquals([120], self.dsp._dump_operandstack());
-        self.assertEquals(['*'], self.dsp._dump_operatorstack());
-    
-    def test_num_multiply_num_plus(self):
-        self.dsp.process('12');
-        self.dsp.process('*');
-        self.dsp.process('10');
-        self.dsp.process('+');
-        
-        self.assertEquals([120], self.dsp._dump_operandstack());
-        self.assertEquals(['+'], self.dsp._dump_operatorstack());
-    
-    def test_num_plus_num_subtract(self):
-        self.dsp.process('12');
-        self.dsp.process('+');
-        self.dsp.process('34');
-        self.dsp.process('-');
-        
-        self.assertEquals([46], self.dsp._dump_operandstack());
-        self.assertEquals(['-'], self.dsp._dump_operatorstack());
+        assertEquals(asList(120), dsp.dumpOperandStack());
+        assertEquals(asList('*'), dsp.dumpOperatorStack());
+    }
 
-    def test_num_subtract_num_plus(self):
-        self.dsp.process('34');
-        self.dsp.process('-');
-        self.dsp.process('12');
-        self.dsp.process('+');
+    public void test_num_multiply_num_plus()
+    {
+        dsp.process("12");
+        dsp.process("*");
+        dsp.process("10");
+        dsp.process("+");
         
-        self.assertEquals([22], self.dsp._dump_operandstack());
-        self.assertEquals(['+'], self.dsp._dump_operatorstack());
-    
-    def test_num_subtract_num_divide(self):
-        self.dsp.process('34');
-        self.dsp.process('-');
-        self.dsp.process('12');
-        self.dsp.process('/');
+        assertEquals(asList(120), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
+
+    public void test_num_plus_num_subtract()
+    {
+        dsp.process("12");
+        dsp.process("+");
+        dsp.process("34");
+        dsp.process("-");
         
-        self.assertEquals([34, 12], self.dsp._dump_operandstack());
-        self.assertEquals(['-', '/'], self.dsp._dump_operatorstack());
-    
-    def test_num_divide_num_plus(self):
-        self.dsp.process('24');
-        self.dsp.process('/');
-        self.dsp.process('12');
-        self.dsp.process('+');
+        assertEquals(asList(46), dsp.dumpOperandStack());
+        assertEquals(asList('-'), dsp.dumpOperatorStack());
+    }
+
+    public void test_num_subtract_num_plus()
+    {
+        dsp.process("34");
+        dsp.process("-");
+        dsp.process("12");
+        dsp.process("+");
         
-        self.assertEquals([2], self.dsp._dump_operandstack());
-        self.assertEquals(['+'], self.dsp._dump_operatorstack());
-    
-    def test_num_plus_num_rem(self):
-        self.dsp.process('12');
-        self.dsp.process('+');
-        self.dsp.process('34');
-        self.dsp.process('%');
+        assertEquals(asList(22), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
+
+    public void test_num_subtract_num_divide()
+    {
+        dsp.process("34");
+        dsp.process("-");
+        dsp.process("12");
+        dsp.process("/");
         
-        self.assertEquals([12, 34], self.dsp._dump_operandstack());
-        self.assertEquals(['+', '%'], self.dsp._dump_operatorstack());
-    
-    def test_num_rem_num_plus(self):
-        self.dsp.process('34');
-        self.dsp.process('%');
-        self.dsp.process('12');
-        self.dsp.process('+');
+        assertEquals(asList(34, 12), dsp.dumpOperandStack());
+        assertEquals(asList('-', '/'), dsp.dumpOperatorStack());
+    }
+
+    public void test_num_divide_num_plus()
+    {
+        dsp.process("24");
+        dsp.process("/");
+        dsp.process("12");
+        dsp.process("+");
+        
+        assertEquals(asList(2), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
+
+    public void test_num_plus_num_rem()
+    {
+        dsp.process("12");
+        dsp.process("+");
+        dsp.process("34");
+        dsp.process("%");
+        
+        assertEquals(asList(12, 34), dsp.dumpOperandStack());
+        assertEquals(asList('+', '%'), dsp.dumpOperatorStack());
+    }
+
+    public void test_num_rem_num_plus()
+    {
+        dsp.process("34");
+        dsp.process("%");
+        dsp.process("12");
+        dsp.process("+");
                 
-        self.assertEquals([10], self.dsp._dump_operandstack());
-        self.assertEquals(['+'], self.dsp._dump_operatorstack());
+        assertEquals(asList(10), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
 ```
 
 ##### 8.2.1.2.6 Test Case 13：12+10*34+
 ###### 8.2.1.2.6.1 Add a Test
-```python
-    def test_num_plus_num_multiply_num_plus(self):
-        self.dsp.process('12')
-        self.dsp.process('+')
-        self.dsp.process('10')
-        self.dsp.process('*')
-        self.dsp.process('34')
-        self.dsp.process('+')
+```java
+    public void test_num_plus_num_multiply_num_plus()
+    {
+        dsp.process("12");
+        dsp.process("+");
+        dsp.process("10");
+        dsp.process("*");
+        dsp.process("34");
+        dsp.process("+");
         
-        self.assertEquals([352], self.dsp._dump_operandstack())
-        self.assertEquals(['+'], self.dsp._dump_operatorstack())
+        assertEquals(asList(352), dsp.dumpOperandStack());
+        assertEquals(asList('+'), dsp.dumpOperatorStack());
+    }
 ```
 
 ###### 8.2.1.2.6.2 Write the Code
-驱动出while{calc_once}。
-```python
-    def process_operator(self, item):
-        while self.not_empty_operatorstack() and self.not_prior_to(item, self.top_operator()):
-            self.calc_once()
-
-        self.push_operator(item)
+驱动出while{calcOnce}。
+```java
+    private void processOperator(String item)
+    {
+        char curChar = toChar(item);
+        
+        while(notEmptyOperatorStack() && notPriorTo(curChar, topOperator()))
+        {
+            calcOnce();
+        }
+        
+        pushOperator(curChar);
+    }
 ```
 
 ###### 8.2.1.2.6.3 Refactor the Code
@@ -1332,43 +1805,49 @@ process_operator()方法增加not_prior_to()判断分支。
 16. "12+34*10"
 ```
 
-```python
-    def test_result_num(self):
-        self.dsp.process('12')
-
-        self.assertEquals(12, self.dsp.result())
-        self.assertEquals([], self.dsp._dump_operandstack())
-        self.assertEquals([], self.dsp._dump_operatorstack())
-
-    def test_result_calc_once(self):
-        self.dsp.process('12')
-        self.dsp.process('+')
-        self.dsp.process('34')
-
-        self.assertEquals(46, self.dsp.result())
-        self.assertEquals([], self.dsp._dump_operandstack())
-        self.assertEquals([], self.dsp._dump_operatorstack())
-
-    def test_result_calc_twice(self):
-        self.dsp.process('12')
-        self.dsp.process('+')
-        self.dsp.process('34')
-        self.dsp.process('*')
-        self.dsp.process('10')
-
-        self.assertEquals(352, self.dsp.result())
-        self.assertEquals([], self.dsp._dump_operandstack())
-        self.assertEquals([], self.dsp._dump_operatorstack())
+```java
+    public void test_result_num()
+    {
+        dsp.process("12");
+        
+        assertEquals(12, dsp.result());
+        assertEquals(asList(), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
+    
+    public void test_result_calc_once()
+    {
+        dsp.process("12");
+        dsp.process("+");
+        dsp.process("34");
+        
+        assertEquals(46, dsp.result());
+        assertEquals(asList(), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
+    
+    public void test_result_calc_twice()
+    {
+        dsp.process("12");
+        dsp.process("+");
+        dsp.process("34");
+        dsp.process("*");
+        dsp.process("10");
+        
+        assertEquals(352, dsp.result());
+        assertEquals(asList(), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
 ```
 
 ##### 8.2.1.2.8 Delete All Useless TestCases
-删除TestDoubleStackProcessor类中所有不再有用的测试用例，即方法名以“_2”结尾的测试用例。  
+删除DoubleStackProcessorTest类中所有不再有用的测试用例，即方法名以“_2”结尾的测试用例。  
 
-由于Expression类尚未修改，DoubleStackProcess类中的process_2(c)方法暂时不能删除。
+由于Expression类尚未修改，DoubleStackProcess类中的process(char c)方法暂时不能删除。
 
 ### 8.2.2 Expression
 #### 8.2.2.1 Test Cases
-为了做到小步，先把TestExpression类中原有的测试用例方法名都加“_2”，等全部改好了以后，再删掉这些不再有用的测试用例。同时，把Expression类原有的eval()方法改名为eval\_2()。
+为了做到小步，先把ExpressionTest类中原有的测试用例方法名都加“_2”，等全部改好了以后，再删掉这些不再有用的测试用例。同时，把Expression类原有的eval()方法改名为eval2()。
 
 测试用例如下：
 ```
@@ -1385,24 +1864,29 @@ process_operator()方法增加not_prior_to()判断分支。
 驱动出eval()中的数字缓存逻辑。
 
 ###### 8.2.2.2.1.1 Add a Test
-test_expression.py
-```python
-    def test_num(self):
-        expr = Expression("12")
-        self.assertEquals(12, expr.eval())
+```java
+    public void test_num()
+    {
+        Expression expr = new Expression("12");
+        assertEquals(12, expr.eval());
+    }
 ```
 
 ###### 8.2.2.2.1.2 Write the Code
-expression.py
-```python
-    def eval(self):
-        digitbuffer = ''
 
-        while self.ctx.expr_not_end():
-            digitbuffer += self.ctx.next_char()
-
-        self.dsp.process(digitbuffer)
-        return self.dsp.result()
+```java
+    public int eval()
+    {
+        StringBuffer digitBuffer = new StringBuffer();
+        
+        while(ctx.exprNotEnd())
+        {
+            digitBuffer.append(ctx.nextChar());
+        }
+        
+        dsp.process(digitBuffer.toString());
+        return dsp.result();
+    }
 ```
 
 ###### 8.2.2.2.1.3 Refactor the Code
@@ -1412,7 +1896,7 @@ expression.py
 eval()中增加字符是数字或操作符号的判断分支。
 
 ###### 8.2.2.2.2.1 Add a Test
-```python
+```java
     public void test_expr_has_one_operator()
     {
         Expression expr = new Expression("12+34");
@@ -1422,22 +1906,36 @@ eval()中增加字符是数字或操作符号的判断分支。
 
 ###### 8.2.2.2.2.2 Write the Code
 操作数出现在操作符之前和表达式结尾。
-```python
-    def eval(self):
-        digitbuffer = ''
 
-        while self.ctx.expr_not_end():
-            c = self.ctx.next_char()
-            if c.isdigit():
-                digitbuffer += c
-            else:
-                self.dsp.process(digitbuffer)
-                digitbuffer = ''
+```java
+    public int eval()
+    {
+        StringBuffer digitBuffer = new StringBuffer();
+        
+        while(ctx.exprNotEnd())
+        {
+            char c = ctx.nextChar();
+            if(isDigit(c))
+            {
+                digitBuffer.append(c);
+            }
+            else
+            {
+                dsp.process(digitBuffer.toString());
+                digitBuffer = new StringBuffer();
+                
+                dsp.process(String.valueOf(c));
+            }
+        }
+        
+        dsp.process(digitBuffer.toString());
+        return dsp.result();
+    }
 
-                self.dsp.process(c)
-
-        self.dsp.process(digitbuffer)
-        return self.dsp.result()
+    private boolean isDigit(char c)
+    {
+        return '0' <= c && c <= '9';
+    }
 ```
 
 ###### 8.2.2.2.2.3 Refactor the Code
@@ -1446,10 +1944,13 @@ eval()中增加字符是数字或操作符号的判断分支。
 ##### 8.2.2.2.3 Test Case 3："12+34*10"
 ###### 8.2.2.2.3.1 Add a Test
 以目前的产品代码，这个测试用例是可以直接测试通过的。
-```python
-    def test_expr_has_multiple_operators(self):
-        expr = Expression("12+34*10")
-        self.assertEquals(352, expr.eval())
+
+```java
+    public void test_expr_has_multiple_operators()
+    {
+        Expression expr = new Expression("12+34*10");
+        assertEquals(352, expr.eval());
+    }
 ```
 
 ###### 8.2.2.2.3.2 Write the Code
@@ -1459,128 +1960,188 @@ eval()中增加字符是数字或操作符号的判断分支。
 无。
 
 ##### 8.2.2.2.4 Test Case 4："(12+34)*10"
-eval()中增加右括号后面紧跟着操作符的处理逻辑。此时digitbuffer长度为0。
+eval()中增加右括号后面紧跟着操作符的处理逻辑。此时digitBuffer长度为0。
 
 操作数除了出现在操作符之前和表达式结尾，还可以出现在子表达式结尾，即“)”之前。
 
 ###### 8.2.2.2.4.1 Add a Test
-```python
-    def test_expr_with_right_parenthesis_followed_by_an_operator(self):
-        expr = Expression("(12+34)*10")
-        self.assertEquals(460, expr.eval())
+```java
+    public void test_expr_with_right_parenthesis_followed_by_an_operator()
+    {
+        Expression expr = new Expression("(12+34)*10");
+        assertEquals(460, expr.eval());
+    }
 ```
 
 ###### 8.2.2.2.4.2 Write the Code
-```python
-    def eval(self):
-        digitbuffer = ''
-
-        while self.ctx.expr_not_end():
-            c = self.ctx.next_char()
-            if '(' == c:
-                self.dsp.push_operand(Expression(self.ctx.expr, self.ctx).eval())
-            elif ')' == c:
-                self.dsp.process(digitbuffer)
-                return self.dsp.result()
-            else:
-                if c.isdigit():
-                    digitbuffer += c
-                else:
-                    if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by an operator
-                        self.dsp.process(digitbuffer)
-                        digitbuffer = ''
-
-                    self.dsp.process(c)
-
-        self.dsp.process(digitbuffer)
-        return self.dsp.result()
+```java
+    public int eval()
+    {
+        StringBuffer digitBuffer = new StringBuffer();
+        
+        while(ctx.exprNotEnd())
+        {
+            char c = ctx.nextChar();
+            if('(' == c)
+            {
+                dsp.pushOperand(new Expression(ctx).eval());
+            }
+            else if(')' == c)
+            {
+                dsp.process(digitBuffer.toString());
+                return dsp.result();
+            }
+            else
+            {
+                if(isDigit(c))
+                {
+                    digitBuffer.append(c);
+                }
+                else
+                {
+                    if(digitBuffer.length() != 0)
+                    {
+                        dsp.process(digitBuffer.toString());
+                        digitBuffer = new StringBuffer();
+                    } //else digitBuffer.length() == 0 when right parenthesis followed by an operator
+                    
+                    dsp.process(String.valueOf(c));
+                }
+            }
+        }
+        
+        dsp.process(digitBuffer.toString());
+        return dsp.result();
+    }
 ```
 
 ###### 8.2.2.2.4.3 Refactor the Code
 无。
 
 ##### 8.2.2.2.5 Test Case 5："10*(12+34)"
-eval()中增加表达式以右括号结尾的处理逻辑。此时digitbuffer长度为0。
+eval()中增加表达式以右括号结尾的处理逻辑。此时digitBuffer长度为0。
 
 ###### 8.2.2.2.5.1 Add a Test
-```python
-    def test_expr_ends_with_right_parenthesis(self):
-        expr = Expression("10*(12+34)")
-        self.assertEquals(460, expr.eval())
+```java
+    public void test_expr_ends_with_right_parenthesis()
+    {
+        Expression expr = new Expression("10*(12+34)");
+        assertEquals(460, expr.eval());
+    }
 ```
 
 ###### 8.2.2.2.5.2 Write the Code
-```python
-    def eval(self):
-        digitbuffer = ''
-
-        while self.ctx.expr_not_end():
-            c = self.ctx.next_char()
-            if '(' == c:
-                self.dsp.push_operand(Expression(self.ctx.expr, self.ctx).eval())
-            elif ')' == c:
-                self.dsp.process(digitbuffer)
-                return self.dsp.result()
-            else:
-                if c.isdigit():
-                    digitbuffer += c
-                else:
-                    if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by an operator
-                        self.dsp.process(digitbuffer)
-                        digitbuffer = ''
-
-                    self.dsp.process(c)
-
-        if len(digitbuffer) != 0:
-            self.dsp.process(digitbuffer) # else len(digitbuffer) == 0 when expr ends with right parenthesis
-
-        return self.dsp.result()
+```java
+    public int eval()
+    {
+        StringBuffer digitBuffer = new StringBuffer();
+        
+        while(ctx.exprNotEnd())
+        {
+            char c = ctx.nextChar();
+            if('(' == c)
+            {
+                dsp.pushOperand(new Expression(ctx).eval());
+            }
+            else if(')' == c)
+            {
+                dsp.process(digitBuffer.toString());
+                return dsp.result();
+            }
+            else
+            {
+                if(isDigit(c))
+                {
+                    digitBuffer.append(c);
+                }
+                else
+                {
+                    if(digitBuffer.length() != 0)
+                    {
+                        dsp.process(digitBuffer.toString());
+                        digitBuffer = new StringBuffer();
+                    } //else digitBuffer.length() == 0 when right parenthesis followed by an operator
+                    
+                    dsp.process(String.valueOf(c));
+                }
+            }
+        }
+        
+        if(digitBuffer.length() != 0)
+        {
+            dsp.process(digitBuffer.toString());
+        } //else digitBuffer.length() == 0 when expr ends with right parenthesis
+        
+        return dsp.result();
+    }
 ```
 
 ###### 8.2.2.2.5.3 Refactor the Code
 无。
 
 ##### 8.2.2.2.6 Test Case 6："(48-(12+34))\*10"、"10*(48-(12+34))"
-eval()中增加右括号紧跟右括号的处理逻辑。此时digitbuffer长度为0。
+eval()中增加右括号紧跟右括号的处理逻辑。此时digitBuffer长度为0。
 
 ###### 8.2.2.2.6.1 Add a Test
-```python
-    def test_expr_with_right_parenthesis_followed_by_right_parenthesis(self):
-        expr = Expression("(48-(12+34))*10")
-        self.assertEquals(20, expr.eval())
+```java
+    public void test_expr_with_right_parenthesis_followed_by_right_parenthesis()
+    {
+        Expression expr = new Expression("(48-(12+34))*10");
+        assertEquals(20, expr.eval());
         
-        expr = Expression("10*(48-(12+34))")
-        self.assertEquals(20, expr.eval())
+        Expression expr2 = new Expression("10*(48-(12+34))");
+        assertEquals(20, expr2.eval());
+    }
 ```
 
 ###### 8.2.2.2.6.2 Write the Code
-```python
-    def eval(self):
-        digitbuffer = ''
-
-        while self.ctx.expr_not_end():
-            c = self.ctx.next_char()
-            if '(' == c:
-                self.dsp.push_operand(Expression(self.ctx.expr, self.ctx).eval())
-            elif ')' == c:
-                if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by right parenthesis
-                    self.dsp.process(digitbuffer)
+```java
+    public int eval()
+    {
+        StringBuffer digitBuffer = new StringBuffer();
+        
+        while(ctx.exprNotEnd())
+        {
+            char c = ctx.nextChar();
+            if('(' == c)
+            {
+                dsp.pushOperand(new Expression(ctx).eval());
+            }
+            else if(')' == c)
+            {
+                if(digitBuffer.length() != 0)
+                {
+                    dsp.process(digitBuffer.toString());
+                } //else digitBuffer.length() == 0 when right parenthesis followed by right parenthesis
+                
+                return dsp.result();
+            }
+            else
+            {
+                if(isDigit(c))
+                {
+                    digitBuffer.append(c);
+                }
+                else
+                {
+                    if(digitBuffer.length() != 0)
+                    {
+                        dsp.process(digitBuffer.toString());
+                        digitBuffer = new StringBuffer();
+                    } //else digitBuffer.length() == 0 when right parenthesis followed by an operator
                     
-                return self.dsp.result()
-            else:
-                if c.isdigit():
-                    digitbuffer += c
-                else:
-                    if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by an operator
-                        self.dsp.process(digitbuffer)
-                        digitbuffer = ''
-
-                    self.dsp.process(c)
-
-        if len(digitbuffer) != 0:
-            self.dsp.process(digitbuffer) # else len(digitbuffer) == 0 when expr ends with right parenthesis
-
-        return self.dsp.result()
+                    dsp.process(String.valueOf(c));
+                }
+            }
+        }
+        
+        if(digitBuffer.length() != 0)
+        {
+            dsp.process(digitBuffer.toString());
+        } //else digitBuffer.length() == 0 when expr ends with right parenthesis
+        
+        return dsp.result();
+    }
 ```
 
 ###### 8.2.2.2.6.3 Refactor the Code
@@ -1588,451 +2149,1340 @@ eval()中增加右括号紧跟右括号的处理逻辑。此时digitbuffer长度
 
 ##### 8.2.2.2.7 Final Test Cases
 至此多位正整数相关代码已全部实现。这里只是用一些复杂的测试用例验证一下。
-```python
-    def test_expr_with_nested_parentheses(self):
-        expr = Expression("((10+21)+34)*20")
-        self.assertEquals(1300, expr.eval())
+```java
+    public void test_expr_with_nested_parentheses()
+    {
+        Expression expr = new Expression("((10+21)+34)*20");
+        assertEquals(1300, expr.eval());
         
-        expr = Expression("(50-(12+34))*20")
-        self.assertEquals(80, expr.eval())
+        Expression expr2 = new Expression("(50-(12+34))*20");
+        assertEquals(80, expr2.eval());
         
-        expr = Expression("((11+23)%11)*20")
-        self.assertEquals(20, expr.eval())
+        Expression expr3 = new Expression("((11+23)%11)*20");
+        assertEquals(20, expr3.eval());
                 
-        expr = Expression("(12-(15-12))*10/(24-(12+10))/3")
-        self.assertEquals(15, expr.eval())
+        Expression expr4 = new Expression("(12-(15-12))*10/(24-(12+10))/3");
+        assertEquals(15, expr4.eval());
         
-        expr = Expression("(100-(1920-1900))*2/(24-(12+10))/2")
-        self.assertEquals(40, expr.eval())
+        Expression expr5 = new Expression("(100-(1920-1900))*2/(24-(12+10))/2");
+        assertEquals(40, expr5.eval());
+    }
 ```
 
 ##### 8.2.2.2.8 Delete All Useless TestCases and Product Code
-先删除TestExpression类中所有不再有用的测试用例，即方法名以“_2”结尾的测试用例。  
+先删除ExpressionTest类中所有不再有用的测试用例，即方法名以“_2”结尾的测试用例。  
 再删除Expression、DoubleStackProcess类中所有不再有用的产品代码。
 
 ## 8.3 Pow **
 表达式支持“幂”操作符“\*\*”，优先级比“*、/”高。
 
-代码路径：oo.pow
+代码包路径：fayelab.tdd.arithmetic.doublestack.pow
 
-由Expression类完成类似“\*\*”这种字符长度超过1的操作符的解析。
+由Expression类完成类似“\*\*”这种字符长度超过1的操作符的解析。  
+DoubleStackProcessor类的操作符堆栈的元素类型需要由char改为String。
 
-### 8.3.1 DoubleStackProcessor
+先将操作符堆栈的元素类型由char改为String，再增加“幂”操作符功能。
+
+先后分别修改DoubleStackProcessor和Expression的测试代码和产品代码。
+
+### 8.3.1 Change the Element Type of Operator Stack
+将操作符堆栈的元素类型由char改为String。
+
+#### 8.3.1.1 DoubleStackProcessor
+##### 8.3.1.1.1 Test Cases
+为了做到小步，先把DoubleStackProcessorTest类中原有的测试用例方法名都加“_2”，等全部改好了以后，再删掉这些不再有用的测试用例。
+
+测试用例如下：
+```
+1.  12         (新增process(String item)方法)
+2.  12+        (process(String item)增加allDigits判断分支。  
+                操作符堆栈的元素类型需要由char改为String)
+3.  12+34+     (测试用例直接测试通过)
+4.  12+34*     (测试用例直接测试通过)
+5.  12*10*     (测试用例直接测试通过)
+6.  12*10+     (测试用例直接测试通过)
+7.  12+34-     (测试用例直接测试通过)
+8.  34-12+     (测试用例直接测试通过)
+9.  34-12/     (测试用例直接测试通过)
+10. 24/12+     (测试用例直接测试通过)
+11. 12+34%     (测试用例直接测试通过)
+12. 34%12+     (测试用例直接测试通过)
+13. 12+10*34+  (测试用例直接测试通过)
+14. "12"       (测试用例直接测试通过)
+15. "12+34"    (测试用例直接测试通过)
+16. "12+34*10" (测试用例直接测试通过)
+```
+
+##### 8.3.1.1.2 Coding
+###### 8.3.1.1.2.1 Test Case 1：12
+####### 8.3.1.1.2.1.1 Add a Test
+先把DoubleStackProcessor类的process(String item)方法改名为process_2(String item)，等全部改好了以后，再删掉process_2(String item)方法。这样对Expression的影响也比较小。
+```java
+    public void test_num()
+    {        
+        dsp.process("12");
+        
+        assertEquals(asList(12), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
+```
+
+####### 8.3.1.1.2.1.2 Write the Code
+新增process(String item)方法。因为操作数相关的逻辑不用修改，所以在process(String item)方法中直接调用processOperand()方法即可。
+```java
+    public void process(String item)
+    {
+        processOperand(item);
+    }
+```
+
+####### 8.3.1.1.2.1.3 Refactor the Code
+无。
+
+###### 8.3.1.1.2.2 Test Case 2：12+
+####### 8.3.1.1.2.2.1 Add a Test
+```java
+    public void test_num_plus()
+    {        
+        dsp.process("12");
+        dsp.process("+"); //not operator char but string
+        
+        assertEquals(asList(12), dsp.dumpOperandStack());
+        assertEquals(asList("+"), dsp.dumpOperatorStack());
+    }
+```
+
+####### 8.3.1.1.2.2.2 Write the Code
+先在process(String item)中增加allDigits判断分支。
+```java
+    public void process(String item)
+    {
+        if(allDigits(item))
+        {
+            processOperand(item);
+        }
+        else
+        {
+            processOperator(item);
+        }
+    }
+```
+
+再将操作符堆栈的元素类型由char改为String。
+
+重命名DoubleStackProcessor类以下成员变量，在原有变量名后加上“_2”：
+
+* operatorAndFuncMap -> operatorAndFuncMap_2
+* operatorAndPrioritiyMap -> operatorAndPrioritiyMap_2
+
+新增操作符数据类型为字符串的operatorAndFuncMap和operatorAndPrioritiyMap。
+```java
+    private static Map<String, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap = null;
+    
+    static
+    {
+        operatorAndFuncMap = new HashMap<>();
+        operatorAndFuncMap.put("+", (x, y) -> x + y);
+        operatorAndFuncMap.put("-", (x, y) -> x - y);
+        operatorAndFuncMap.put("*", (x, y) -> x * y);
+        operatorAndFuncMap.put("/", (x, y) -> x / y);
+        operatorAndFuncMap.put("%", (x, y) -> x % y);
+    }
+
+    private static Map<String, Integer> operatorAndPriorityMap = null;
+    
+    static
+    {
+        operatorAndPriorityMap = new HashMap<>();
+        operatorAndPriorityMap.put("+", 1);
+        operatorAndPriorityMap.put("-", 1);
+        operatorAndPriorityMap.put("*", 2);
+        operatorAndPriorityMap.put("/", 2);
+        operatorAndPriorityMap.put("%", 2);
+    }
+```
+
+将DoubleStackProcessor类的成员变量operators重命名为operators_2，新增操作符数据类型为字符串的operators。
+```java
+    private String[] operators = new String[OPERATOR_STACK_MAX_SIZE];
+```
+
+重命名以下方法，在原有方法名后加上“_2”：  
+
+* processOperator() -> processOperator_2()
+* notPriorTo() -> notPriorTo_2()
+* priority() -> priority_2()
+* topOperator() -> topOperator_2()
+* calcOnce() -> calcOnce_2()
+* popOperator() -> popOperator_2()
+* apply() -> apply_2()
+* pushOperator() -> pushOperator_2()
+
+新增processOperator()方法，并在process(String item)方法中调用新增的processOperator()方法。新增的processOperator()方法的主要逻辑和原来的一致，只是原来调用toChar()地方不用再调用toChar()方法。另外，还需要新增notPriorTo()、priority()、topOperator()、calcOnce()、apply()、popOperator()和pushOperator()方法。
+```java
+    public void process(String item)
+    {
+        if(allDigits(item))
+        {
+            processOperand(item);
+        }
+        else
+        {
+            processOperator(item);
+        }
+    }
+
+    private void processOperator(String item)
+    {
+        while(notEmptyOperatorStack() && notPriorTo(item, topOperator()))
+        {
+            calcOnce();
+        }
+        
+        pushOperator(item);
+    }
+
+    private boolean notPriorTo(String operator1, String operator2)
+    {
+        return priority(operator1) <= priority(operator2);
+    }
+
+    private int priority(String operator)
+    {
+        return operatorAndPriorityMap.get(operator);
+    }
+
+    private String topOperator()
+    {
+        return operators[idxOfOperators - 1];
+    }
+
+    private void calcOnce()
+    {
+        int rOperand = popOperand();
+        int lOperand = popOperand();
+        String operator = popOperator();
+        pushOperand(apply(operator, lOperand, rOperand));
+    }
+
+    private int apply(String operator, int lOperand, int rOperand)
+    {
+        return operatorAndFuncMap.get(operator).apply(lOperand, rOperand);
+    }
+
+    private String popOperator()
+    {
+        return operators[--idxOfOperators];
+    }
+
+    private void pushOperator(String operator)
+    {
+        operators[idxOfOperators++] = operator;
+    }    
+```
+
+将原来的dumpOperatorStack()方法重命名为dumpOperatorStack_2()。新增dumpOperatorStack()方法，并在新的测试方法中调用新增的dumpOperatorStack()方法。
+```java
+    List<String> dumpOperatorStack()
+    {
+        return IntStream.range(0, idxOfOperators).mapToObj(i -> operators[i]).collect(toList());
+    }
+```
+
+####### 8.3.1.1.2.2.3 Refactor the Code
+无。
+
+###### 8.3.1.1.2.3 Test Case 3-16
+至此DoubleStackProcessor类的操作符堆栈的元素类型由char改为String的修改全部完成，以下测试用例全部可以直接测试通过。
+```
+3.  12+34+
+4.  12+34*
+5.  12*10*
+6.  12*10+
+7.  12+34-
+8.  34-12+
+9.  34-12/
+10. 24/12+
+11. 12+34%
+12. 34%12+
+13. 12+10*34+
+14. "12"
+15. "12+34"
+16. "12+34*10"
+```
+
+```java
+    public void test_num_plus_num_plus()
+    {        
+        dsp.process("12");
+        dsp.process("+");
+        dsp.process("34");
+        dsp.process("+");
+        
+        assertEquals(asList(46), dsp.dumpOperandStack());
+        assertEquals(asList("+"), dsp.dumpOperatorStack());
+    }
+
+    public void test_num_plus_num_multiply()
+    {        
+        dsp.process("12");
+        dsp.process("+");
+        dsp.process("34");
+        dsp.process("*");
+        
+        assertEquals(asList(12, 34), dsp.dumpOperandStack());
+        assertEquals(asList("+", "*"), dsp.dumpOperatorStack());
+    }
+
+    public void test_num_multiply_num_multiply()
+    {
+        dsp.process("12");
+        dsp.process("*");
+        dsp.process("10");
+        dsp.process("*");
+        
+        assertEquals(asList(120), dsp.dumpOperandStack());
+        assertEquals(asList("*"), dsp.dumpOperatorStack());
+    }
+
+    public void test_num_multiply_num_plus()
+    {
+        dsp.process("12");
+        dsp.process("*");
+        dsp.process("10");
+        dsp.process("+");
+        
+        assertEquals(asList(120), dsp.dumpOperandStack());
+        assertEquals(asList("+"), dsp.dumpOperatorStack());
+    }
+
+    public void test_num_plus_num_subtract()
+    {
+        dsp.process("12");
+        dsp.process("+");
+        dsp.process("34");
+        dsp.process("-");
+        
+        assertEquals(asList(46), dsp.dumpOperandStack());
+        assertEquals(asList("-"), dsp.dumpOperatorStack());
+    }
+
+    public void test_num_subtract_num_plus()
+    {
+        dsp.process("34");
+        dsp.process("-");
+        dsp.process("12");
+        dsp.process("+");
+        
+        assertEquals(asList(22), dsp.dumpOperandStack());
+        assertEquals(asList("+"), dsp.dumpOperatorStack());
+    }
+
+    public void test_num_subtract_num_divide()
+    {
+        dsp.process("34");
+        dsp.process("-");
+        dsp.process("12");
+        dsp.process("/");
+        
+        assertEquals(asList(34, 12), dsp.dumpOperandStack());
+        assertEquals(asList("-", "/"), dsp.dumpOperatorStack());
+    }
+
+    public void test_num_divide_num_plus()
+    {
+        dsp.process("24");
+        dsp.process("/");
+        dsp.process("12");
+        dsp.process("+");
+        
+        assertEquals(asList(2), dsp.dumpOperandStack());
+        assertEquals(asList("+"), dsp.dumpOperatorStack());
+    }
+
+    public void test_num_plus_num_rem()
+    {
+        dsp.process("12");
+        dsp.process("+");
+        dsp.process("34");
+        dsp.process("%");
+        
+        assertEquals(asList(12, 34), dsp.dumpOperandStack());
+        assertEquals(asList("+", "%"), dsp.dumpOperatorStack());
+    }
+
+    public void test_num_rem_num_plus()
+    {
+        dsp.process("34");
+        dsp.process("%");
+        dsp.process("12");
+        dsp.process("+");
+                
+        assertEquals(asList(10), dsp.dumpOperandStack());
+        assertEquals(asList("+"), dsp.dumpOperatorStack());
+    }
+
+    public void test_num_plus_num_multiply_num_plus()
+    {
+        dsp.process("12");
+        dsp.process("+");
+        dsp.process("10");
+        dsp.process("*");
+        dsp.process("34");
+        dsp.process("+");
+        
+        assertEquals(asList(352), dsp.dumpOperandStack());
+        assertEquals(asList("+"), dsp.dumpOperatorStack());
+    }
+
+    public void test_result_num()
+    {
+        dsp.process("12");
+        
+        assertEquals(12, dsp.result());
+        assertEquals(asList(), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
+    
+    public void test_result_calc_once()
+    {
+        dsp.process("12");
+        dsp.process("+");
+        dsp.process("34");
+        
+        assertEquals(46, dsp.result());
+        assertEquals(asList(), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
+    
+    public void test_result_calc_twice()
+    {
+        dsp.process("12");
+        dsp.process("+");
+        dsp.process("34");
+        dsp.process("*");
+        dsp.process("10");
+        
+        assertEquals(352, dsp.result());
+        assertEquals(asList(), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
+```
+
+#### 8.3.1.2 Expression
+##### 8.3.1.2.1 Test Cases
+为了做到小步，先把ExpressionTest类中原有的测试用例方法名都加“_2”，等全部改好了以后，再删掉这些不再有用的测试用例。同时，把Expression类原有的eval()方法改名为eval\_2()。
+
+测试用例如下：
+```
+1.  "12"          (驱动出eval()中的数字缓存逻辑)
+2.  "12+34"       (eval()中增加字符是数字或操作符号的判断分支)
+3.  "12+34*10"    (测试用例直接测试通过)
+4.  "(12+34)*10"  (eval()中增加右括号后面紧跟着操作符的处理逻辑)
+5.  "10*(12+34)"  (eval()中增加表达式以右括号结尾的处理逻辑)
+6.  "(48-(12+34))*10" "10*(48-(12+34))"  (eval()中增加右括号紧跟右括号的处理逻辑)
+```
+
+##### 8.3.1.2.2 Coding
+###### 8.3.1.2.2.1 Test Case 1："12"
+驱动出eval()中的数字缓存逻辑。
+
+####### 8.3.1.2.2.1.1 Add a Test
+```java
+    public void test_num()
+    {
+        Expression expr = new Expression("12");
+        assertEquals(12, expr.eval());
+    }
+```
+
+####### 8.3.1.2.2.1.2 Write the Code
+将DoubleStackProcessor类的result()方法改名为result_2()。将result_2()方法中调用的calc()方法改名为calc_2()。如果一直按照文中的步骤进行小步修改，改名后的calc_2()调用的应该是calcOnce_2()方法。
+
+Expression类新增eval()方法。
+```java
+    public int eval()
+    {
+        StringBuffer digitBuffer = new StringBuffer();
+        
+        while(ctx.exprNotEnd())
+        {
+            digitBuffer.append(ctx.nextChar());
+        }
+        
+        dsp.process(digitBuffer.toString());
+        return dsp.result();
+    }
+```
+
+DoubleStackProcessor类新增result()方法。result()方法中调用新增的calc()方法，calc()方法中调用在前面步骤中已经写好的calcOnce()方法。
+```java
+    public int result()
+    {
+        calc();
+        return popOperand();
+    }
+
+    private void calc()
+    {
+        while(notEmptyOperatorStack())
+        {
+            calcOnce();
+        }
+    }
+```
+
+####### 8.3.1.2.2.1.3 Refactor the Code
+无。
+
+###### 8.3.1.2.2.2 Test Case 2："12+34"
+eval()中增加字符是数字或操作符号的判断分支。
+
+####### 8.3.1.2.2.2.1 Add a Test
+```java
+    public void test_expr_has_one_operator()
+    {
+        Expression expr = new Expression("12+34");
+        assertEquals(46, expr.eval());
+    }
+```
+
+####### 8.3.1.2.2.2.2 Write the Code
+操作数出现在操作符之前和表达式结尾。
+```java
+    public int eval()
+    {
+        StringBuffer digitBuffer = new StringBuffer();
+        
+        while(ctx.exprNotEnd())
+        {
+            char c = ctx.nextChar();
+            if(isDigit(c))
+            {
+                digitBuffer.append(c);
+            }
+            else
+            {
+                dsp.process(digitBuffer.toString());
+                digitBuffer = new StringBuffer();
+                
+                dsp.process(String.valueOf(c));
+            }
+        }
+        
+        dsp.process(digitBuffer.toString());
+        return dsp.result();
+    }
+
+    private boolean isDigit(char c)
+    {
+        return '0' <= c && c <= '9';
+    }
+```
+
+####### 8.3.1.2.2.2.3 Refactor the Code
+无。
+
+###### 8.3.1.2.2.3 Test Case 3："12+34*10"
+####### 8.3.1.2.2.3.1 Add a Test
+以目前的产品代码，这个测试用例是可以直接测试通过的。
+```java
+    public void test_expr_has_multiple_operators()
+    {
+        Expression expr = new Expression("12+34*10");
+        assertEquals(352, expr.eval());
+    }
+```
+
+####### 8.3.1.2.2.3.2 Write the Code
+无。
+
+####### 8.3.1.2.2.3.3 Refactor the Code
+无。
+
+###### 8.3.1.2.2.4 Test Case 4："(12+34)*10"
+eval()中增加右括号后面紧跟着操作符的处理逻辑。此时digitBuffer长度为0。
+
+操作数除了出现在操作符之前和表达式结尾，还可以出现在子表达式结尾，即“)”之前。
+
+####### 8.3.1.2.2.4.1 Add a Test
+```java
+    public void test_expr_with_right_parenthesis_followed_by_an_operator()
+    {
+        Expression expr = new Expression("(12+34)*10");
+        assertEquals(460, expr.eval());
+    }
+```
+
+####### 8.3.1.2.2.4.2 Write the Code
+```java
+    public int eval()
+    {
+        StringBuffer digitBuffer = new StringBuffer();
+        
+        while(ctx.exprNotEnd())
+        {
+            char c = ctx.nextChar();
+            if('(' == c)
+            {
+                dsp.pushOperand(new Expression(ctx).eval());
+            }
+            else if(')' == c)
+            {
+                dsp.process(digitBuffer.toString());
+                return dsp.result();
+            }
+            else
+            {
+                if(isDigit(c))
+                {
+                    digitBuffer.append(c);
+                }
+                else
+                {
+                    if(digitBuffer.length() != 0)
+                    {
+                        dsp.process(digitBuffer.toString());
+                        digitBuffer = new StringBuffer();
+                    } //else digitBuffer.length() == 0 when right parenthesis followed by an operator
+                    
+                    dsp.process(String.valueOf(c));
+                }
+            }
+        }
+        
+        dsp.process(digitBuffer.toString());
+        return dsp.result();
+    }
+```
+
+####### 8.3.1.2.2.4.3 Refactor the Code
+无。
+
+###### 8.3.1.2.2.5 Test Case 5："10*(12+34)"
+eval()中增加表达式以右括号结尾的处理逻辑。此时digitBuffer长度为0。
+
+####### 8.3.1.2.2.5.1 Add a Test
+```java
+    public void test_expr_ends_with_right_parenthesis()
+    {
+        Expression expr = new Expression("10*(12+34)");
+        assertEquals(460, expr.eval());
+    }
+```
+
+####### 8.3.1.2.2.5.2 Write the Code
+```java
+    public int eval()
+    {
+        StringBuffer digitBuffer = new StringBuffer();
+        
+        while(ctx.exprNotEnd())
+        {
+            char c = ctx.nextChar();
+            if('(' == c)
+            {
+                dsp.pushOperand(new Expression(ctx).eval());
+            }
+            else if(')' == c)
+            {
+                dsp.process(digitBuffer.toString());
+                return dsp.result();
+            }
+            else
+            {
+                if(isDigit(c))
+                {
+                    digitBuffer.append(c);
+                }
+                else
+                {
+                    if(digitBuffer.length() != 0)
+                    {
+                        dsp.process(digitBuffer.toString());
+                        digitBuffer = new StringBuffer();
+                    } //else digitBuffer.length() == 0 when right parenthesis followed by an operator
+                    
+                    dsp.process(String.valueOf(c));
+                }
+            }
+        }
+        
+        if(digitBuffer.length() != 0)
+        {
+            dsp.process(digitBuffer.toString());
+        } //else digitBuffer.length() == 0 when expr ends with right parenthesis
+        
+        return dsp.result();
+    }
+```
+
+####### 8.3.1.2.2.5.3 Refactor the Code
+无。
+
+###### 8.3.1.2.2.6 Test Case 6："(48-(12+34))\*10"、"10*(48-(12+34))"
+eval()中增加右括号紧跟右括号的处理逻辑。此时digitBuffer长度为0。
+
+####### 8.3.1.2.2.6.1 Add a Test
+```java
+    public void test_expr_with_right_parenthesis_followed_by_right_parenthesis()
+    {
+        Expression expr = new Expression("(48-(12+34))*10");
+        assertEquals(20, expr.eval());
+        
+        Expression expr2 = new Expression("10*(48-(12+34))");
+        assertEquals(20, expr2.eval());
+    }
+```
+
+####### 8.3.1.2.2.6.2 Write the Code
+```java
+    public int eval()
+    {
+        StringBuffer digitBuffer = new StringBuffer();
+        
+        while(ctx.exprNotEnd())
+        {
+            char c = ctx.nextChar();
+            if('(' == c)
+            {
+                dsp.pushOperand(new Expression(ctx).eval());
+            }
+            else if(')' == c)
+            {
+                if(digitBuffer.length() != 0)
+                {
+                    dsp.process(digitBuffer.toString());
+                } //else digitBuffer.length() == 0 when right parenthesis followed by right parenthesis
+                
+                return dsp.result();
+            }
+            else
+            {
+                if(isDigit(c))
+                {
+                    digitBuffer.append(c);
+                }
+                else
+                {
+                    if(digitBuffer.length() != 0)
+                    {
+                        dsp.process(digitBuffer.toString());
+                        digitBuffer = new StringBuffer();
+                    } //else digitBuffer.length() == 0 when right parenthesis followed by an operator
+                    
+                    dsp.process(String.valueOf(c));
+                }
+            }
+        }
+        
+        if(digitBuffer.length() != 0)
+        {
+            dsp.process(digitBuffer.toString());
+        } //else digitBuffer.length() == 0 when expr ends with right parenthesis
+        
+        return dsp.result();
+    }
+```
+
+####### 8.3.1.2.2.6.3 Refactor the Code
+无。
+
+###### 8.3.1.2.2.7 Final Test Cases
+至此将操作符堆栈的元素类型由char改为String的修改已全部完成。这里只是用一些复杂的测试用例验证一下。
+```java
+    public void test_expr_with_nested_parentheses()
+    {
+        Expression expr = new Expression("((10+21)+34)*20");
+        assertEquals(1300, expr.eval());
+        
+        Expression expr2 = new Expression("(50-(12+34))*20");
+        assertEquals(80, expr2.eval());
+        
+        Expression expr3 = new Expression("((11+23)%11)*20");
+        assertEquals(20, expr3.eval());
+                
+        Expression expr4 = new Expression("(12-(15-12))*10/(24-(12+10))/3");
+        assertEquals(15, expr4.eval());
+        
+        Expression expr5 = new Expression("(100-(1920-1900))*2/(24-(12+10))/2");
+        assertEquals(40, expr5.eval());
+    }
+```
+
+###### 8.3.1.2.2.8 Delete All Useless TestCases and Product Code
+先删除ExpressionTest类中所有不再有用的测试用例，即方法名以“_2”结尾的测试用例。  
+再删除Expression、DoubleStackProcess类中所有不再有用的产品代码。
+
+### 8.3.2 Pow **
 支持“幂”操作符“\*\*”。
 
-#### 8.3.1.1 Test Cases
+#### 8.3.2.1 DoubleStackProcessor
+支持“幂”操作符“\*\*”。
+
+##### 8.3.2.1.1 Test Cases
 测试用例如下：
 ```
 17. 12*2**  (驱动出“**”的优先级映射)
 18. 10**3*  (驱动出“**”的计算函数映射)
 ```
 
-#### 8.3.1.2 Coding
-##### 8.3.1.2.1 Test Case 17：12\*2\*\*
+##### 8.3.2.1.2 Coding
+###### 8.3.2.1.2.1 Test Case 17：12\*2\*\*
 驱动出“**”的优先级映射。
 
-###### 8.3.1.2.1 Add a Test
-test_doublestackprocessor.py
-```python
-    def test_num_multiply_num_pow(self):
-        self.dsp.process('12');
-        self.dsp.process('*');
-        self.dsp.process('2');
-        self.dsp.process('**');
+####### 8.3.2.1.2.1 Add a Test
+```java
+    public void test_num_multiply_num_pow()
+    {
+        dsp.process("12");
+        dsp.process("*");
+        dsp.process("2");
+        dsp.process("**");
         
-        self.assertEquals([12, 2], self.dsp._dump_operandstack())
-        self.assertEquals(['*', '**'], self.dsp._dump_operatorstack())
+        assertEquals(asList(12, 2), dsp.dumpOperandStack());
+        assertEquals(asList("*", "**"), dsp.dumpOperatorStack());
+    }
 ```
 
-###### 8.3.1.2.2 Write the Code
-doublestackprocessor.py
-```python
-    operator_priority_map = {'+':1, '-':1, '*':2, '/':2, '%':2, '**':3}
+####### 8.3.2.1.2.2 Write the Code
+```java
+    private static Map<String, Integer> operatorAndPriorityMap = null;
+    
+    static
+    {
+        operatorAndPriorityMap = new HashMap<>();
+        operatorAndPriorityMap.put("+", 1);
+        operatorAndPriorityMap.put("-", 1);
+        operatorAndPriorityMap.put("*", 2);
+        operatorAndPriorityMap.put("/", 2);
+        operatorAndPriorityMap.put("%", 2);
+        operatorAndPriorityMap.put("**", 3);
+    }
 ```
 
-###### 8.3.1.2.3 Refactor the Code
+####### 8.3.2.1.2.3 Refactor the Code
 无。
 
-##### 8.3.1.2.2 Test Case 18：10\*\*3\*
+###### 8.3.2.1.2.2 Test Case 18：10\*\*3\*
 驱动出“**”的计算函数映射。
 
-###### 8.3.1.2.2.1 Add a Test
-```python
-    def test_num_pow_num_multiply(self):
-        self.dsp.process('10');
-        self.dsp.process('**');
-        self.dsp.process('3');
-        self.dsp.process('*');
+####### 8.3.2.1.2.2.1 Add a Test
+```java
+    public void test_num_pow_num_multiply()
+    {
+        dsp.process("10");
+        dsp.process("**");
+        dsp.process("3");
+        dsp.process("*");
         
-        self.assertEquals([1000], self.dsp._dump_operandstack())
-        self.assertEquals(['*'], self.dsp._dump_operatorstack())
+        assertEquals(asList(1000), dsp.dumpOperandStack());
+        assertEquals(asList("*"), dsp.dumpOperatorStack());
+    }
 ```
 
-###### 8.3.1.2.2.2 Write the Code
-```python
-    operator_func_map = {'+':lambda x, y: x + y,
-                         '-':lambda x, y: x - y,
-                         '*':lambda x, y: x * y,
-                         '/':lambda x, y: x / y,
-                         '%':lambda x, y: x % y,
-                         '**':lambda x, y: x ** y}
+####### 8.3.2.1.2.2.2 Write the Code
+```java
+    private static Map<String, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap = null;
+    
+    static
+    {
+        operatorAndFuncMap = new HashMap<>();
+        operatorAndFuncMap.put("+", (x, y) -> x + y);
+        operatorAndFuncMap.put("-", (x, y) -> x - y);
+        operatorAndFuncMap.put("*", (x, y) -> x * y);
+        operatorAndFuncMap.put("/", (x, y) -> x / y);
+        operatorAndFuncMap.put("%", (x, y) -> x % y);
+        operatorAndFuncMap.put("**", (x, y) -> IntStream.range(0, y).map(i -> x).reduce(1, (m, n) -> m * n));
+    }
 ```
 
-###### 8.3.1.2.2.3 Refactor the Code
+####### 8.3.2.1.2.2.3 Refactor the Code
 无。
 
-### 8.3.2 Expression
+#### 8.3.2.2 Expression
 完成类似“**”这种字符长度超过1的操作符的解析。
 
-#### 8.3.2.1 Test Cases
+##### 8.3.2.2.1 Test Cases
 测试用例如下：
 ```
 7. "2**3"      (驱动出eval()中的操作符字符缓存逻辑以及操作符后面紧跟着数字的处理逻辑)
 8. "2**(1+2)"  (eval()中增加操作符后面紧跟着左括号的处理逻辑)
 ```
 
-#### 8.3.2.2 Coding
-##### 8.3.2.2.1 Test Case 7："2**3"
+##### 8.3.2.2.2 Coding
+###### 8.3.2.2.2.1 Test Case 7："2**3"
 驱动出eval()中的操作符字符缓存逻辑。
 
-###### 8.3.2.2.1.1 Add a Test
-test_expression.py
-```python
-    def test_expr_with_pow(self):
-        expr = Expression("2**3");
-        self.assertEquals(8, expr.eval());
+####### 8.3.2.2.2.1.1 Add a Test
+```java
+    public void test_expr_with_pow()
+    {
+        Expression expr = new Expression("2**3");
+        assertEquals(8, expr.eval());
+    }
 ```
 
-###### 8.3.2.2.1.2 Write the Code
+####### 8.3.2.2.2.1.2 Write the Code
 操作符后紧跟着数字。
-
-expression.py
-```python
-    def eval(self):
-        digitbuffer = ''
-        operatorbuffer = ''
-
-        while self.ctx.expr_not_end():
-            c = self.ctx.next_char()
-            if '(' == c:
-                self.dsp.push_operand(Expression(self.ctx.expr, self.ctx).eval())
-            elif ')' == c:
-                if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by right parenthesis
-                    self.dsp.process(digitbuffer)
-
-                return self.dsp.result()
-            else:
-                if c.isdigit():
-                    if len(operatorbuffer) != 0: # else len(operatorbuffer) == 0 when operator followed by digit
-                        self.dsp.process(operatorbuffer)
-                        operatorbuffer = ''
-
-                    digitbuffer += c
-                else:
-                    if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by an operator
-                        self.dsp.process(digitbuffer)
-                        digitbuffer = ''
-
-                    operatorbuffer += c
-
-        if len(digitbuffer) != 0:
-            self.dsp.process(digitbuffer) # else len(digitbuffer) == 0 when expr ends with right parenthesis
-
-        return self.dsp.result()
+```java
+    public int eval()
+    {
+        StringBuffer digitBuffer = new StringBuffer();
+        StringBuffer operatorBuffer = new StringBuffer();
+        
+        while(ctx.exprNotEnd())
+        {
+            char c = ctx.nextChar();
+            if('(' == c)
+            {
+                dsp.pushOperand(new Expression(ctx).eval());
+            }
+            else if(')' == c)
+            {
+                if(digitBuffer.length() != 0)
+                {
+                    dsp.process(digitBuffer.toString());
+                } //else digitBuffer.length() == 0 when right parenthesis followed by right parenthesis
+                
+                return dsp.result();
+            }
+            else
+            {
+                if(isDigit(c))
+                {
+                    if(operatorBuffer.length() != 0)
+                    {
+                        dsp.process(operatorBuffer.toString());
+                        operatorBuffer = new StringBuffer();
+                    } //else operatorBuffer.length() == 0 when operator followed by digit
+                    
+                    digitBuffer.append(c);
+                }
+                else
+                {
+                    if(digitBuffer.length() != 0)
+                    {
+                        dsp.process(digitBuffer.toString());
+                        digitBuffer = new StringBuffer();
+                    } //else digitBuffer.length() == 0 when right parenthesis followed by an operator
+                    
+                    operatorBuffer.append(c);
+                }
+            }
+        }
+        
+        if(digitBuffer.length() != 0)
+        {
+            dsp.process(digitBuffer.toString());
+        } //else digitBuffer.length() == 0 when expr ends with right parenthesis
+        
+        return dsp.result();
+    }
 ```
 
-###### 8.3.2.2.1.3 Refactor the Code
+####### 8.3.2.2.2.1.3 Refactor the Code
 无。
 
-##### 8.3.2.2.2 Test Case 8："2**(1+2)"
+###### 8.3.2.2.2.2 Test Case 8："2**(1+2)"
 前面的"2**3"的测试用例虽然能测试通过，但会导致下面几个测试用例测试失败。
-```python
-    def test_expr_with_right_parenthesis_followed_by_right_parenthesis(self):
-        expr = Expression("(48-(12+34))*10")
-        self.assertEquals(20, expr.eval())
+```java
+    public void test_expr_with_right_parenthesis_followed_by_right_parenthesis()
+    {
+        Expression expr = new Expression("(48-(12+34))*10");
+        assertEquals(20, expr.eval()); //failed
         
-        expr = Expression("10*(48-(12+34))")
-        self.assertEquals(20, expr.eval())
+        Expression expr2 = new Expression("10*(48-(12+34))");
+        assertEquals(20, expr2.eval());
+    }
 
-    def test_expr_with_nested_parentheses(self):
-        expr = Expression("((10+21)+34)*20")
-        self.assertEquals(1300, expr.eval())
+    public void test_expr_with_nested_parentheses()
+    {
+        Expression expr = new Expression("((10+21)+34)*20");
+        assertEquals(1300, expr.eval());
         
-        expr = Expression("(50-(12+34))*20")
-        self.assertEquals(80, expr.eval())
+        Expression expr2 = new Expression("(50-(12+34))*20");
+        assertEquals(80, expr2.eval()); //failed
         
-        expr = Expression("((11+23)%11)*20")
-        self.assertEquals(20, expr.eval())
+        Expression expr3 = new Expression("((11+23)%11)*20");
+        assertEquals(20, expr3.eval());
                 
-        expr = Expression("(12-(15-12))*10/(24-(12+10))/3")
-        self.assertEquals(15, expr.eval())
+        Expression expr4 = new Expression("(12-(15-12))*10/(24-(12+10))/3");
+        assertEquals(15, expr4.eval());
         
-        expr = Expression("(100-(1920-1900))*2/(24-(12+10))/2")
-        self.assertEquals(40, expr.eval())
+        Expression expr5 = new Expression("(100-(1920-1900))*2/(24-(12+10))/2");
+        assertEquals(40, expr5.eval());
+    }
 
-    def test_expr_ends_with_right_parenthesis(self):
-        expr = Expression("10*(12+34)")
-        self.assertEquals(460, expr.eval())
+    public void test_expr_ends_with_right_parenthesis()
+    {
+        Expression expr = new Expression("10*(12+34)");
+        assertEquals(460, expr.eval()); //failed
+    }
 ```
 
 这几个失败的测试用例的共同点在于，操作符后面紧跟着左括号。借助于"2**(1+2)"测试用例，在eval()中增加操作符后面紧跟着左括号的处理逻辑。
 
-###### 8.3.2.2.2.1 Add a Test
-```python
-    def test_expr_with_operator_followed_by_left_parenthesis(self):
-        expr = Expression("2**(1+2)");
-        self.assertEquals(8, expr.eval());
+####### 8.3.2.2.2.2.1 Add a Test
+```java
+    public void test_expr_with_operator_followed_by_left_parenthesis()
+    {
+        Expression expr = new Expression("2**(1+2)");
+        assertEquals(8, expr.eval());
+    }
 ```
 
-###### 8.3.2.2.2.2 Write the Code
+####### 8.3.2.2.2.2.2 Write the Code
 操作符后面紧跟着左括号。
-```python
-    def eval(self):
-        digitbuffer = ''
-        operatorbuffer = ''
-
-        while self.ctx.expr_not_end():
-            c = self.ctx.next_char()
-            if '(' == c:
-                if len(operatorbuffer) != 0: # else operatorBuffer.length() == 0 when operator followed by left parenthesis
-                    self.dsp.process(operatorbuffer)
-                    operatorbuffer = ''
-
-                self.dsp.push_operand(Expression(self.ctx.expr, self.ctx).eval())
-            elif ')' == c:
-                if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by right parenthesis
-                    self.dsp.process(digitbuffer)
-
-                return self.dsp.result()
-            else:
-                if c.isdigit():
-                    if len(operatorbuffer) != 0: # else len(operatorbuffer) == 0 when operator followed by digit
-                        self.dsp.process(operatorbuffer)
-                        operatorbuffer = ''
-
-                    digitbuffer += c
-                else:
-                    if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by an operator
-                        self.dsp.process(digitbuffer)
-                        digitbuffer = ''
-
-                    operatorbuffer += c
-
-        if len(digitbuffer) != 0:
-            self.dsp.process(digitbuffer) # else len(digitbuffer) == 0 when expr ends with right parenthesis
-
-        return self.dsp.result()
+```java
+    public int eval()
+    {
+        StringBuffer digitBuffer = new StringBuffer();
+        StringBuffer operatorBuffer = new StringBuffer();
+        
+        while(ctx.exprNotEnd())
+        {
+            char c = ctx.nextChar();
+            if('(' == c)
+            {
+                if(operatorBuffer.length() != 0)
+                {
+                    dsp.process(operatorBuffer.toString());
+                    operatorBuffer = new StringBuffer();
+                } //else operatorBuffer.length() == 0 when operator followed by left parenthesis
+                
+                dsp.pushOperand(new Expression(ctx).eval());
+            }
+            else if(')' == c)
+            {
+                if(digitBuffer.length() != 0)
+                {
+                    dsp.process(digitBuffer.toString());
+                } //else digitBuffer.length() == 0 when right parenthesis followed by right parenthesis
+                
+                return dsp.result();
+            }
+            else
+            {
+                if(isDigit(c))
+                {
+                    if(operatorBuffer.length() != 0)
+                    {
+                        dsp.process(operatorBuffer.toString());
+                        operatorBuffer = new StringBuffer();
+                    } //else operatorBuffer.length() == 0 when operator followed by digit
+                    
+                    digitBuffer.append(c);
+                }
+                else
+                {
+                    if(digitBuffer.length() != 0)
+                    {
+                        dsp.process(digitBuffer.toString());
+                        digitBuffer = new StringBuffer();
+                    } //else digitBuffer.length() == 0 when right parenthesis followed by an operator
+                    
+                    operatorBuffer.append(c);
+                }
+            }
+        }
+        
+        if(digitBuffer.length() != 0)
+        {
+            dsp.process(digitBuffer.toString());
+        } //else digitBuffer.length() == 0 when expr ends with right parenthesis
+        
+        return dsp.result();
+    }
 ```
 
-###### 8.3.2.2.2.3 Refactor the Code
+####### 8.3.2.2.2.2.3 Refactor the Code
 eval()目前的实现存在几个代码的坏味道：代码比较长；操作数的缓存处理、操作符的缓存处理存在重复；代码偏实现、自述性不强等。
 
-1. 抽取process_operator()方法。
+1. 抽取processOperator()方法。
 
-先打算将if('(' == c)分支中的operatorbuffer相关的代码抽取为process_operator()方法。
-```python
-    def eval(self):
-        digitbuffer = ''
-        operatorbuffer = ''
+先打算将if('(' == c)分支中的operatorBuffer相关的代码抽取为processOperator()方法。
+```java
+    public int eval()
+    {
+        StringBuffer digitBuffer = new StringBuffer();
+        StringBuffer operatorBuffer = new StringBuffer();
+        
+        while(ctx.exprNotEnd())
+        {
+            char c = ctx.nextChar();
+            if('(' == c)
+            {
+                //else operatorBuffer.length() == 0 when operator followed by left parenthesis
+                processOperator(operatorBuffer);
+                
+                dsp.pushOperand(new Expression(ctx).eval());
+            }
+            else if(')' == c)
+            {
+                if(digitBuffer.length() != 0)
+                {
+                    dsp.process(digitBuffer.toString());
+                } //else digitBuffer.length() == 0 when right parenthesis followed by right parenthesis
+                
+                return dsp.result();
+            }
+            else
+            {
+                if(isDigit(c))
+                {
+                    if(operatorBuffer.length() != 0)
+                    {
+                        dsp.process(operatorBuffer.toString());
+                        operatorBuffer = new StringBuffer();
+                    } //else operatorBuffer.length() == 0 when operator followed by digit
+                    
+                    digitBuffer.append(c);
+                }
+                else
+                {
+                    if(digitBuffer.length() != 0)
+                    {
+                        dsp.process(digitBuffer.toString());
+                        digitBuffer = new StringBuffer();
+                    } //else digitBuffer.length() == 0 when right parenthesis followed by an operator
+                    
+                    operatorBuffer.append(c);
+                }
+            }
+        }
+        
+        if(digitBuffer.length() != 0)
+        {
+            dsp.process(digitBuffer.toString());
+        } //else digitBuffer.length() == 0 when expr ends with right parenthesis
+        
+        return dsp.result();
+    }
 
-        while self.ctx.expr_not_end():
-            c = self.ctx.next_char()
-            if '(' == c:
-                # else operatorBuffer.length() == 0 when operator followed by left parenthesis
-                self.process_operator(operatorbuffer)
-
-                self.dsp.push_operand(Expression(self.ctx.expr, self.ctx).eval())
-            elif ')' == c:
-                if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by right parenthesis
-                    self.dsp.process(digitbuffer)
-
-                return self.dsp.result()
-            else:
-                if c.isdigit():
-                    if len(operatorbuffer) != 0: # else len(operatorbuffer) == 0 when operator followed by digit
-                        self.dsp.process(operatorbuffer)
-                        operatorbuffer = ''
-
-                    digitbuffer += c
-                else:
-                    if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by an operator
-                        self.dsp.process(digitbuffer)
-                        digitbuffer = ''
-
-                    operatorbuffer += c
-
-        if len(digitbuffer) != 0:
-            self.dsp.process(digitbuffer) # else len(digitbuffer) == 0 when expr ends with right parenthesis
-
-        return self.dsp.result()
-
-    def process_operator(self, operatorbuffer):
-        if len(operatorbuffer) != 0:
-            self.dsp.process(operatorbuffer)
-            operatorbuffer = ''
+    private void processOperator(StringBuffer operatorBuffer)
+    {
+        if(operatorBuffer.length() != 0)
+        {
+            dsp.process(operatorBuffer.toString());
+            operatorBuffer = new StringBuffer();
+        } 
+    }
 ```
 
 本以为这样的重构不会有问题，结果却发现下面的测试用例测试不通过了。
-```python
-    def test_expr_with_nested_parentheses(self):
-        expr = Expression("((10+21)+34)*20")
-        self.assertEquals(1300, expr.eval())
+```java
+    public void test_expr_with_nested_parentheses()
+    {
+        Expression expr = new Expression("((10+21)+34)*20");
+        assertEquals(1300, expr.eval());
         
-        expr = Expression("(50-(12+34))*20")
-        self.assertEquals(80, expr.eval())
+        Expression expr2 = new Expression("(50-(12+34))*20");
+        assertEquals(80, expr2.eval());
         
-        expr = Expression("((11+23)%11)*20")
-        self.assertEquals(20, expr.eval())
+        Expression expr3 = new Expression("((11+23)%11)*20");
+        assertEquals(20, expr3.eval());
                 
-        expr = Expression("(12-(15-12))*10/(24-(12+10))/3")
-        self.assertEquals(15, expr.eval())
+        Expression expr4 = new Expression("(12-(15-12))*10/(24-(12+10))/3");
+        assertEquals(15, expr4.eval()); //failed
         
-        expr = Expression("(100-(1920-1900))*2/(24-(12+10))/2")
-        self.assertEquals(40, expr.eval())
+        Expression expr5 = new Expression("(100-(1920-1900))*2/(24-(12+10))/2");
+        assertEquals(40, expr5.eval());
+    }
 ```
 
-分析PyUnit的提示信息，增加打印语句，发现出现了“//”操作符，感觉像是operatorbuffer没有清理干净导致的问题。
+分析JUnit的提示信息，增加打印语句，发现出现了“//”操作符，感觉像是operatorBuffer没有清理干净导致的问题。
 
-仔细查看抽取的process_operator()方法，既然怀疑是operatorbuffer没有清理干净导致的问题，自然会将焦点放在“operatorbuffer = ''”这条语句。这条语句想做的事情是清理以方法参数传入的operatorBuffer，而做事的方式是new了一个新的''字符串对象并赋值给名为operatorbuffer的变量。
-```python
-    def process_operator(self, operatorbuffer):
-        if len(operatorbuffer) != 0:
-            self.dsp.process(operatorbuffer)
-            operatorbuffer = ''
+仔细查看抽取的processOperator()方法，既然怀疑是operatorBuffer没有清理干净导致的问题，自然会将焦点放在“operatorBuffer = new StringBuffer();”这条语句。这条语句想做的事情是清理以方法参数传入的operatorBuffer，而做事的方式是new了一个新的StringBuffer对象并赋值给名为operatorBuffer的变量。
+```java
+    private void processOperator(StringBuffer operatorBuffer)
+    {
+        if(operatorBuffer.length() != 0)
+        {
+            dsp.process(operatorBuffer.toString());
+            operatorBuffer = new StringBuffer();
+        } 
+    }
 ```
 
 事实上，问题就出在这里。
 
-因为抽取了process_operator()方法，在方法外面创建的operatorbuffer对象传入方法时，实际是把operatorbuffer对象的引用赋值给了process_operator()方法的形参operatorbuffer变量。需要注意的是，形参的operatorbuffer变量跟传入方法的operatorbuffer对象虽然名字一样，但其实是完全不同的。为了讲述方便，将形参变量重新命名为operatorbuffer'。operatorbuffer和operatorbuffer'两个变量指向了同一个内存地址。如下图所示：
+因为抽取了processOperator()方法，在方法外面创建的operatorBuffer对象传入方法时，实际是把operatorBuffer对象的引用赋值给了processOperator()方法的形参operatorBuffer变量。需要注意的是，形参的operatorBuffer变量跟传入方法的operatorBuffer对象虽然名字一样，但其实是完全不同的。为了讲述方便，将形参变量重新命名为operatorBuffer'。operatorBuffer和operatorBuffer'两个变量指向了同一个内存地址。如下图所示：
 
 ![operator buffer 1](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20Arithmetic/Double%20Stack%20Algorithm/Images/operator_buffer_1.jpg)
 
-“new了一个新的''字符串对象并赋值给名为operatorbuffer的变量”这个操作修改的是operatorbuffer'变量，而operatorbuffer变量并未受到任何影响。如下图所示。所以出现了operatorbuffer没有清理干净的问题。
+“new了一个新的StringBuffer对象并赋值给名为operatorBuffer的变量”这个操作修改的是operatorBuffer'变量，而operatorBuffer变量并未受到任何影响。如下图所示。所以出现了operatorBuffer没有清理干净的问题。
 
 ![operator buffer 2](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20Arithmetic/Double%20Stack%20Algorithm/Images/operator_buffer_2.jpg)
 
-如果不抽取process_operator()方法，不存在方法形参和实参绑定过程中的赋值过程，“new了一个新的''字符串对象并赋值名为operatorbuffer的变量”这个操作修改的就是operatorbuffer变量本身，所以程序运行没有问题。
+如果不抽取processOperator()方法，不存在方法形参和实参绑定过程中的赋值过程，“new了一个新的StringBuffer对象并赋值名为operatorBuffer的变量”这个操作修改的就是operatorBuffer变量本身，所以程序运行没有问题。
 
-由于Python的字符串是不可变的，所以将operatorbuffer的类型从字符串改为列表。
-```python
-    def eval(self):
-        digitbuffer = ''
-        operatorbuffer = []
-
-        while self.ctx.expr_not_end():
-            c = self.ctx.next_char()
-            if '(' == c:
-                # else operatorBuffer.length() == 0 when operator followed by left parenthesis
-                self.process_operator(operatorbuffer)
-
-                self.dsp.push_operand(Expression(self.ctx.expr, self.ctx).eval())
-            elif ')' == c:
-                if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by right parenthesis
-                    self.dsp.process(digitbuffer)
-
-                return self.dsp.result()
-            else:
-                if c.isdigit():
-                    # else len(operatorbuffer) == 0 when operator followed by digit
-                    self.process_operator(operatorbuffer)
-
-                    digitbuffer += c
-                else:
-                    if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by an operator
-                        self.dsp.process(digitbuffer)
-                        digitbuffer = ''
-
-                    operatorbuffer += c
-
-        if len(digitbuffer) != 0:
-            self.dsp.process(digitbuffer) # else len(digitbuffer) == 0 when expr ends with right parenthesis
-
-        return self.dsp.result()
-
-    def process_operator(self, operatorbuffer):
-        if len(operatorbuffer) != 0:
-            self.dsp.process(self.tostr(operatorbuffer))
-            del operatorbuffer[:]
-
-    def tostr(self, lst):
-        return ''.join(lst)        
+processOperator()方法修改如下：
+```java
+    private void processOperator(StringBuffer operatorBuffer)
+    {
+        if(operatorBuffer.length() != 0)
+        {
+            dsp.process(operatorBuffer.toString());
+            operatorBuffer.delete(0, operatorBuffer.length());
+        } 
+    }
 ```
 
-operatorbuffer和operatorbuffer'对象的引用情况，如下图所示：
+operatorBuffer和operatorBuffer’对象的引用情况，如下图所示：
 
 ![operator buffer 1](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20Arithmetic/Double%20Stack%20Algorithm/Images/operator_buffer_1.jpg)
 
-del操作修改的是两个对象引用共同指向的内存。operatorbuffer就能被清理干净了。
+delete操作修改的是两个对象引用共同指向的内存。operatorBuffer就能被清理干净了。
 
 ![operator buffer 3](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20Arithmetic/Double%20Stack%20Algorithm/Images/operator_buffer_3.jpg)
 
 事实上，这么修改之后，之前测试不通过的测试用例就测试通过了。
 
-2. 抽取process_operand()方法。需注意：
-* 将digitbuffer的类型从字符串改为列表。
-* 重构前的代码中，有些digitbuffer相关的代码是不需要del操作的，这里为了可以抽取统一的方法，统一加上了del操作，不影响逻辑。
-
-```python
-    def eval(self):
-        digitbuffer = []
-        operatorbuffer = []
-
-        while self.ctx.expr_not_end():
-            c = self.ctx.next_char()
-            if '(' == c:
-                # else operatorBuffer.length() == 0 when operator followed by left parenthesis
-                self.process_operator(operatorbuffer)
-
-                self.dsp.push_operand(Expression(self.ctx.expr, self.ctx).eval())
-            elif ')' == c:
-                # else len(digitbuffer) == 0 when right parenthesis followed by right parenthesis
-                self.process_operand(digitbuffer)
-
-                return self.dsp.result()
-            else:
-                if c.isdigit():
-                    # else len(operatorbuffer) == 0 when operator followed by digit
-                    self.process_operator(operatorbuffer)
-
-                    digitbuffer += c
-                else:
-                    # else len(digitbuffer) == 0 when right parenthesis followed by an operator
-                    self.process_operand(digitbuffer)
-
-                    operatorbuffer += c
-
-        # else len(digitbuffer) == 0 when expr ends with right parenthesis
-        self.process_operand(digitbuffer)
+2. 用processOperator()方法替换eval()中operatorBuffer相关的代码。
+```java
+    public int eval()
+    {
+        StringBuffer digitBuffer = new StringBuffer();
+        StringBuffer operatorBuffer = new StringBuffer();
         
-        return self.dsp.result()
-
-    def process_operand(self, digitbuffer):
-        if len(digitbuffer) != 0:
-            self.dsp.process(self.tostr(digitbuffer))
-            del digitbuffer[:]        
+        while(ctx.exprNotEnd())
+        {
+            char c = ctx.nextChar();
+            if('(' == c)
+            {
+                //else operatorBuffer.length() == 0 when operator followed by left parenthesis
+                processOperator(operatorBuffer);
+                
+                dsp.pushOperand(new Expression(ctx).eval());
+            }
+            else if(')' == c)
+            {
+                if(digitBuffer.length() != 0)
+                {
+                    dsp.process(digitBuffer.toString());
+                } //else digitBuffer.length() == 0 when right parenthesis followed by right parenthesis
+                
+                return dsp.result();
+            }
+            else
+            {
+                if(isDigit(c))
+                {
+                    //else operatorBuffer.length() == 0 when operator followed by digit
+                    processOperator(operatorBuffer);
+                    
+                    digitBuffer.append(c);
+                }
+                else
+                {
+                    if(digitBuffer.length() != 0)
+                    {
+                        dsp.process(digitBuffer.toString());
+                        digitBuffer = new StringBuffer();
+                    } //else digitBuffer.length() == 0 when right parenthesis followed by an operator
+                    
+                    operatorBuffer.append(c);
+                }
+            }
+        }
+        
+        if(digitBuffer.length() != 0)
+        {
+            dsp.process(digitBuffer.toString());
+        } //else digitBuffer.length() == 0 when expr ends with right parenthesis
+        
+        return dsp.result();
+    }
 ```
 
-3. process_operator和process_operand()方法有重复，重构去重。
-```python
-    def process_operator(self, operatorbuffer):
-        self.process_operelement(operatorbuffer)
+3. 抽取processOperand()方法。需注意：
 
-    def process_operand(self, digitbuffer):
-        self.process_operelement(digitbuffer)
+* 清理digitBuffer的方法改为delete。
+* 重构前的代码中，有些digitBuffer相关的代码是不需要delete操作的，这里为了可以抽取统一的方法，统一加上了delete操作，不影响逻辑。
 
-    def process_operelement(self, buffer):
-        if len(buffer) != 0:
-            self.dsp.process(self.tostr(buffer))
-            del buffer[:]
+```java
+    public int eval()
+    {
+        StringBuffer digitBuffer = new StringBuffer();
+        StringBuffer operatorBuffer = new StringBuffer();
+        
+        while(ctx.exprNotEnd())
+        {
+            char c = ctx.nextChar();
+            if('(' == c)
+            {
+                //else operatorBuffer.length() == 0 when operator followed by left parenthesis
+                processOperator(operatorBuffer);
+                dsp.pushOperand(new Expression(ctx).eval());
+            }
+            else if(')' == c)
+            {
+                //else digitBuffer.length() == 0 when right parenthesis followed by right parenthesis
+                processOperand(digitBuffer);
+                return dsp.result();
+            }
+            else
+            {
+                if(isDigit(c))
+                {
+                    //else operatorBuffer.length() == 0 when operator followed by digit
+                    processOperator(operatorBuffer);
+                    digitBuffer.append(c);
+                }
+                else
+                {
+                    //else digitBuffer.length() == 0 when right parenthesis followed by an operator
+                    processOperand(digitBuffer);
+                    operatorBuffer.append(c);
+                }
+            }
+        }
+        
+        //else digitBuffer.length() == 0 when expr ends with right parenthesis
+        processOperand(digitBuffer);
+        return dsp.result();
+    }
+
+    private void processOperand(StringBuffer digitBuffer)
+    {
+        if(digitBuffer.length() != 0)
+        {
+            dsp.process(digitBuffer.toString());
+            digitBuffer.delete(0, digitBuffer.length());
+        } 
+    }
+```
+
+4. processOperator和processOperand()方法有重复，重构去重。
+```java
+    private void processOperand(StringBuffer digitBuffer)
+    {
+        processOperElement(digitBuffer); 
+    }
+
+    private void processOperator(StringBuffer operatorBuffer)
+    {
+        processOperElement(operatorBuffer); 
+    }
+    
+    private void processOperElement(StringBuffer buffer)
+    {
+        if(buffer.length() != 0)
+        {
+            dsp.process(buffer.toString());
+            buffer.delete(0, buffer.length());
+        }
+    }
 ```
 
 ## 8.4 negative integer
 表达式支持负整数。
 
-代码路径：oo.negint
+代码包路径：fayelab.tdd.arithmetic.doublestack.negint
 
 由Expression完成负数的解析。负号的判断方法是，首先它是一个“-”，其次，“-”是表达式的开头或者“-”前面是左括号。  
-isdigit()对于包含正负号的数字字符串无效，增加isint()方法。
+因为操作数要支持负号，DoubleStackProcessor类中的allDigits()方法需要修改。
 
 先后分别修改DoubleStackProcessor和Expression的测试代码和产品代码。
 
@@ -2050,28 +3500,35 @@ isdigit()对于包含正负号的数字字符串无效，增加isint()方法。
 操作数支持负号。
 
 ###### 8.4.1.2.1.1 Add a Test
-test_doublestackprocessor.py
-```python
-    def test_negative_num(self):
-        dsp.process('-10');
+```java
+    public void test_negative_num()
+    {
+        dsp.process("-10");
         
-        self.assertEquals([-10], self.dsp._dump_operandstack())
-        self.assertEquals([], self.dsp._dump_operatorstack())    
+        assertEquals(asList(-10), dsp.dumpOperandStack());
+        assertEquals(asList(), dsp.dumpOperatorStack());
+    }
 ```
 
 ###### 8.4.1.2.1.2 Write the Code
-doublestackprocessor.py
-```python
-import re
+allDigits()方法命名不再合适，改为isInteger()。
+```java
+    public void process(String item)
+    {
+        if(isInteger(item))
+        {
+            processOperand(item);
+        }
+        else
+        {
+            processOperator(item);
+        }
+    }
 
-    def process(self, item):
-        if isint(item):
-            self.process_operand(item)
-        else:
-            self.process_operator(item)
-
-    def isint(self, item):
-        return re.match(r'-?\b[0-9]+\b', item)
+    private boolean isInteger(String str)
+    {
+        return Pattern.matches("-?+\\d+", str);
+    }
 ```
 
 ###### 8.4.1.2.1.3 Refactor the Code
@@ -2092,61 +3549,75 @@ import re
 eval()中增加表达式以负号开头的处理逻辑。
 
 ###### 8.4.2.2.1.1 Add a Test
-test_expression.py
-```python
-    def test_expr_with_minus_when_expr_starts_with_minus(self):
-        expr = Expression("-12")
-        assertEquals(-12, expr.eval())
+```java
+    public void test_expr_with_minus_when_expr_starts_with_minus()
+    {
+        Expression expr = new Expression("-12");
+        assertEquals(-12, expr.eval());
+    }
 ```
 
 ###### 8.4.2.2.1.2 Write the Code
-expression.py
-
-Expression类
-```python
-    def eval(self):
-        digitbuffer = []
-        operatorbuffer = []
-
-        while self.ctx.expr_not_end():
-            c = self.ctx.next_char()
-            if '(' == c:
-                # else operatorBuffer.length() == 0 when operator followed by left parenthesis
-                self.process_operator(operatorbuffer)
-
-                self.dsp.push_operand(Expression(self.ctx.expr, self.ctx).eval())
-            elif ')' == c:
-                # else len(digitbuffer) == 0 when right parenthesis followed by right parenthesis
-                self.process_operand(digitbuffer)
-
-                return self.dsp.result()
-            else:
-                if c.isdigit():
-                    # else len(operatorbuffer) == 0 when operator followed by digit
-                    self.process_operator(operatorbuffer)
-
-                    digitbuffer += c
-                elif self.minus_leading_expr(c):
-                    digitbuffer.append(c)
-                else:
-                    # else len(digitbuffer) == 0 when right parenthesis followed by an operator
-                    self.process_operand(digitbuffer)
-
-                    operatorbuffer += c
-
-        # else len(digitbuffer) == 0 when expr ends with right parenthesis
-        self.process_operand(digitbuffer)
+Expression Class
+```java
+    public int eval()
+    {
+        StringBuffer digitBuffer = new StringBuffer();
+        StringBuffer operatorBuffer = new StringBuffer();
         
-        return self.dsp.result()
+        while(ctx.exprNotEnd())
+        {
+            char c = ctx.nextChar();
+            if('(' == c)
+            {
+                //else operatorBuffer.length() == 0 when operator followed by left parenthesis
+                processOperator(operatorBuffer);
+                dsp.pushOperand(new Expression(ctx).eval());
+            }
+            else if(')' == c)
+            {
+                //else digitBuffer.length() == 0 when right parenthesis followed by right parenthesis
+                processOperand(digitBuffer);
+                return dsp.result();
+            }
+            else
+            {
+                if(isDigit(c))
+                {
+                    //else operatorBuffer.length() == 0 when operator followed by digit
+                    processOperator(operatorBuffer);
+                    digitBuffer.append(c);
+                }
+                else if(isMinusLeadingExpr(c))
+                {
+                    digitBuffer.append(c);
+                }
+                else
+                {
+                    //else digitBuffer.length() == 0 when right parenthesis followed by an operator
+                    processOperand(digitBuffer);
+                    operatorBuffer.append(c);
+                }
+            }
+        }
+        
+        //else digitBuffer.length() == 0 when expr ends with right parenthesis
+        processOperand(digitBuffer);
+        return dsp.result();
+    }
 
-    def minus_leading_expr(self, c):
-        return c == '-' and self.ctx.curchar_leading_expr()
+    private boolean isMinusLeadingExpr(char c)
+    {
+        return c == '-' && ctx.isCurCharLeadingExpr();
+    }
 ```
 
-Context类:  
-```python
-    def curchar_leading_expr(self):
-        return self.curidx == 1
+Context Class
+```java
+    boolean isCurCharLeadingExpr()
+    {
+        return curIdx == 1;
+    }
 ```
 
 ###### 8.4.2.2.1.3 Refactor the Code
@@ -2156,23 +3627,29 @@ Context类:
 eval()中增加负号前面是左括号的处理逻辑。
 
 ###### 8.4.2.2.2.1 Add a Test
-```python
-    def test_expr_with_minus_when_negative_num_wrapped_with_parentheses(self):
-        expr = Expression("(-12)")
-        self.assertEquals(-12, expr.eval())
+```java
+    public void test_expr_with_minus_when_negative_num_wrapped_with_parentheses()
+    {
+        Expression expr = new Expression("(-12)");
+        assertEquals(-12, expr.eval());
+    }
 ```
 
 ###### 8.4.2.2.2.2 Write the Code
-Expression类
-```python
-    def minus_leading_expr(self, c):
-        return c == '-' and (self.ctx.curchar_leading_expr() or '(' == self.ctx.prev_char())
+Expression Class
+```java
+    private boolean isMinusLeadingExpr(char c)
+    {
+        return c == '-' && (ctx.isCurCharLeadingExpr() || '(' == ctx.prevChar());
+    }
 ```
 
-Context类：
-```python
-    def prev_char(self):
-        return self.expr[self.curidx - 2]
+Context Class
+```java
+    public char prevChar()
+    {
+        return expr.charAt(curIdx - 2);
+    }
 ```
 
 ###### 8.4.2.2.2.3 Refactor the Code
@@ -2180,287 +3657,28 @@ Context类：
 
 #### 8.4.2.3 Final Test Cases
 至此支持负整数的代码已全部实现。这里只是用一些复杂的测试用例验证一下。
-```python
-    def test_expr_with_minus(self):
-        expr = Expression("((12))")
-        self.assertEquals(12, expr.eval())
+```java
+    public void test_expr_with_minus()
+    {
+        Expression expr = new Expression("((12))");
+        assertEquals(12, expr.eval());
         
-        expr = Expression("-10+20")
-        self.assertEquals(10, expr.eval())
+        Expression expr2 = new Expression("-10+20");
+        assertEquals(10, expr2.eval());
         
-        expr = Expression("(-10)+20")
-        self.assertEquals(10, expr.eval())
+        Expression expr3 = new Expression("(-10)+20");
+        assertEquals(10, expr3.eval());
         
-        expr = Expression("20+(-10)")
-        self.assertEquals(10, expr.eval())
+        Expression expr4 = new Expression("20+(-10)");
+        assertEquals(10, expr4.eval());
         
-        expr = Expression("(-11+12)*1-15+12/2")
-        self.assertEquals(-8, expr.eval())
+        Expression expr5 = new Expression("(-11+12)*1-15+12/2");
+        assertEquals(-8, expr5.eval());
         
-        expr = Expression("(11+12)*(-1)-(15+12/2)")
-        self.assertEquals(-44, expr.eval())
+        Expression expr6 = new Expression("(11+12)*(-1)-(15+12/2)");
+        assertEquals(-44, expr6.eval());
         
-        expr = Expression("((12+(-11))*2-11)*3")
-        self.assertEquals(-27, expr.eval())
-```
-
-# 9. OO vs. Process
-前面都是用面向对象(Object-Oriented, OO)的方式实现的，也可以用面向过程(Process-Oriented, PO)的方式实现。在PO实现方式中，因为无法保存状态，操作数栈和操作符栈都需要以函数参数的形式从头传到尾。
-
-以OO方式实现的代码都在oo目录下，以PO方式实现的代码都在po目录下。
-
-用PO的方式实现了最基本的单位正整数的加、减、乘、除运算。代码路径：po.original。
-
-test_all.py
-```python
-import unittest
-
-from tests.test_doublestackprocessor import TestDoubleStackProcessor
-from tests.test_expression import TestExpression
-
-if __name__ == '__main__':
-    unittest.main()
-```
-
-test_doublestackprocessor.py
-```python
-import unittest
-
-import doublestackprocessor as dsp
-
-class TestDoubleStackProcessor(unittest.TestCase):
-    def setUp(self):
-        self.operandstack = []
-        self.operatorstack = []
-
-    def test_num(self):
-        dsp.process('3', self.operandstack, self.operatorstack)
-
-        self.assertEquals([3], dsp._dump(self.operandstack))
-
-    def test_num_plus(self):
-        dsp.process('3', self.operandstack, self.operatorstack)
-        dsp.process('+', self.operandstack, self.operatorstack)
-
-        self.assertEquals([3], dsp._dump(self.operandstack))
-        self.assertEquals(['+'], dsp._dump(self.operatorstack))
-
-    def test_num_plus_num_plus(self):
-        dsp.process('3', self.operandstack, self.operatorstack)
-        dsp.process('+', self.operandstack, self.operatorstack)
-        dsp.process('2', self.operandstack, self.operatorstack)
-        dsp.process('+', self.operandstack, self.operatorstack)
-
-        self.assertEquals([5], dsp._dump(self.operandstack))
-        self.assertEquals(['+'], dsp._dump(self.operatorstack))
-
-    def test_num_multiply_num_multiply(self):
-        dsp.process('3', self.operandstack, self.operatorstack)
-        dsp.process('*', self.operandstack, self.operatorstack)
-        dsp.process('2', self.operandstack, self.operatorstack)
-        dsp.process('*', self.operandstack, self.operatorstack)
-
-        self.assertEquals([6], dsp._dump(self.operandstack))
-        self.assertEquals(['*'], dsp._dump(self.operatorstack))
-
-    def test_num_multiply_num_plus(self):
-        dsp.process('3', self.operandstack, self.operatorstack)
-        dsp.process('*', self.operandstack, self.operatorstack)
-        dsp.process('2', self.operandstack, self.operatorstack)
-        dsp.process('+', self.operandstack, self.operatorstack)
-
-        self.assertEquals([6], dsp._dump(self.operandstack))
-        self.assertEquals(['+'], dsp._dump(self.operatorstack))
-
-    def test_num_plus_num_multiply_num_plus(self):
-        dsp.process('3', self.operandstack, self.operatorstack)
-        dsp.process('+', self.operandstack, self.operatorstack)
-        dsp.process('2', self.operandstack, self.operatorstack)
-        dsp.process('*', self.operandstack, self.operatorstack)
-        dsp.process('3', self.operandstack, self.operatorstack)
-        dsp.process('+', self.operandstack, self.operatorstack)
-
-        self.assertEquals([9], dsp._dump(self.operandstack))
-        self.assertEquals(['+'], dsp._dump(self.operatorstack))
-
-    def test_num_plus_num_subtract(self):
-        dsp.process('3', self.operandstack, self.operatorstack)
-        dsp.process('+', self.operandstack, self.operatorstack)
-        dsp.process('2', self.operandstack, self.operatorstack)
-        dsp.process('-', self.operandstack, self.operatorstack)
-
-        self.assertEquals([5], dsp._dump(self.operandstack))
-        self.assertEquals(['-'], dsp._dump(self.operatorstack))
-
-    def test_num_subtract_num_plus(self):
-        dsp.process('3', self.operandstack, self.operatorstack)
-        dsp.process('-', self.operandstack, self.operatorstack)
-        dsp.process('2', self.operandstack, self.operatorstack)
-        dsp.process('+', self.operandstack, self.operatorstack)
-
-        self.assertEquals([1], dsp._dump(self.operandstack))
-        self.assertEquals(['+'], dsp._dump(self.operatorstack))
-
-    def test_num_subtract_num_divide(self):
-        dsp.process('4', self.operandstack, self.operatorstack)
-        dsp.process('-', self.operandstack, self.operatorstack)
-        dsp.process('2', self.operandstack, self.operatorstack)
-        dsp.process('/', self.operandstack, self.operatorstack)
-
-        self.assertEquals([4, 2], dsp._dump(self.operandstack))
-        self.assertEquals(['-', '/'], dsp._dump(self.operatorstack))
-
-    def test_num_divide_num_plus(self):
-        dsp.process('4', self.operandstack, self.operatorstack)
-        dsp.process('/', self.operandstack, self.operatorstack)
-        dsp.process('2', self.operandstack, self.operatorstack)
-        dsp.process('+', self.operandstack, self.operatorstack)
-
-        self.assertEquals([2], dsp._dump(self.operandstack))
-        self.assertEquals(['+'], dsp._dump(self.operatorstack))
-
-    def test_result_num(self):
-        dsp.process('3', self.operandstack, self.operatorstack)
-
-        self.assertEquals(3, dsp.result(self.operandstack, self.operatorstack))
-        self.assertEquals([], dsp._dump(self.operandstack))
-        self.assertEquals([], dsp._dump(self.operatorstack))
-
-    def test_result_calc_once(self):
-        dsp.process('1', self.operandstack, self.operatorstack)
-        dsp.process('+', self.operandstack, self.operatorstack)
-        dsp.process('2', self.operandstack, self.operatorstack)
-
-        self.assertEquals(3, dsp.result(self.operandstack, self.operatorstack))
-        self.assertEquals([], dsp._dump(self.operandstack))
-        self.assertEquals([], dsp._dump(self.operatorstack))
-
-    def test_result_calc_twice(self):
-        dsp.process('1', self.operandstack, self.operatorstack)
-        dsp.process('+', self.operandstack, self.operatorstack)
-        dsp.process('2', self.operandstack, self.operatorstack)
-        dsp.process('*', self.operandstack, self.operatorstack)
-        dsp.process('3', self.operandstack, self.operatorstack)
-
-        self.assertEquals(7, dsp.result(self.operandstack, self.operatorstack))
-        self.assertEquals([], dsp._dump(self.operandstack))
-        self.assertEquals([], dsp._dump(self.operatorstack))
-```
-
-doublestackprocessor.py
-```python
-import copy
-
-operator_func_map = {'+':lambda x, y: x + y,
-                     '-':lambda x, y: x - y,
-                     '*':lambda x, y: x * y,
-                     '/':lambda x, y: x / y}
-
-operator_priority_map = {'+':1, '-':1, '*':2, '/':2}
-
-def process(c, operandstack, operatorstack):
-    if c.isdigit():
-        process_operand(c, operandstack)
-    else:
-        process_operator(c, operandstack, operatorstack)
-
-def result(operandstack, operatorstack):
-    calc(operandstack, operatorstack)
-    return pop_operand(operandstack)
-
-def calc(operandstack, operatorstack):
-    while not_empty(operatorstack):
-        calc_once(operandstack, operatorstack)
-
-def process_operand(c, operandstack):
-    push_operand(int(c), operandstack)
-
-def process_operator(c, operandstack, operatorstack):
-    while not_empty(operatorstack) and not_prior_to(c, top_operator(operatorstack)):
-        calc_once(operandstack, operatorstack)
-
-    push_operator(c, operatorstack)
-
-def not_empty(operatorstack):
-    return len(operatorstack) != 0
-
-def not_prior_to(operator1, operator2):
-    return priority(operator1) <= priority(operator2)
-
-def priority(operator):
-    return operator_priority_map[operator]
-
-def calc_once(operandstack, operatorstack):
-    r_operand = pop_operand(operandstack)
-    l_operand = pop_operand(operandstack)
-    operator = pop_operator(operatorstack)
-    push_operand(apply(operator, l_operand, r_operand), operandstack)
-
-def apply(operator, l_operand, r_operand):
-    return operator_func_map[operator](l_operand, r_operand)
-
-def push_operand(operand, operandstack):
-    operandstack.append(operand)
-
-def pop_operand(operandstack):
-    return operandstack.pop()
-
-def push_operator(operator, operatorstack):
-    operatorstack.append(operator)
-
-def pop_operator(operatorstack):
-    return operatorstack.pop()
-
-def top_operator(operatorstack):
-    return operatorstack[-1]
-
-def _dump(stack):
-    return copy.copy(stack)
-```
-
-test_expression.py
-```python
-import unittest
-
-import expression as expr
-
-class TestExpression(unittest.TestCase):
-    def test_num(self):
-        self.assertEquals(3, expr.eval_expr("3"))
-
-    def test_expr_has_parentheses(self):
-        self.assertEquals(6, expr.eval_expr("2*(1+2)"))
-
-    def test_expr_final(self):
-        self.assertEquals(8, expr.eval_expr("((1+2)+1)*2"))
-        self.assertEquals(8, expr.eval_expr("(1+(1+2))*2"))
-        self.assertEquals(6, expr.eval_expr("(2-(1-2))*3+(2-(2+1))*3"))
-```
-
-expression.py
-```python
-import doublestackprocessor as dsp
-
-def eval_expr(expr):
-    return _eval_expr(expr, [0], [], [])
-
-def _eval_expr(expr, wcuridx, operandstack, operatorstack):
-    while expr_not_end(expr, wcuridx):
-        c = next_char(expr, wcuridx)
-        if '(' == c:
-            dsp.push_operand(_eval_expr(expr, wcuridx, [], []), operandstack)
-        elif ')' == c:
-            return dsp.result(operandstack, operatorstack)
-        else:
-            dsp.process(c, operandstack, operatorstack)
-
-    return dsp.result(operandstack, operatorstack)
-
-def expr_not_end(expr, wcuridx):
-    return wcuridx[0] < len(expr)
-
-def next_char(expr, wcuridx):
-    c = expr[wcuridx[0]]
-    wcuridx[0] += 1
-    return c
+        Expression expr7 = new Expression("((12+(-11))*2-11)*3");
+        assertEquals(-27, expr7.eval());
+    }
 ```
