@@ -58,7 +58,7 @@
 * 当前字符为操作符时，如果操作符栈为空或当前操作符的优先级高于栈顶操作符时，压栈；如果当前操作符的优先级低于或等于栈顶操作符时，从操作数栈弹出两个操作数(注意顺序)，从操作符栈弹出一个操作符，进行运算，并将运算结果压入操作数栈；
 * 当到达表达式末尾时，依次弹出两个操作数和一个操作符进行运算，并将运算结果压入操作数栈，如此反复，直到操作符栈为空，此时操作数栈应该只有一个最终的运算结果。
 
-Quiz (向学员提问，看看是否真的理解了双栈算法)  
+**Quiz** (向学员提问，看看是否真的理解了双栈算法)  
 Q：操作数栈和操作符栈的大小是否有最大值？如果有，分别是多少？  
 A：操作数栈的最大长度是3，操作符栈的最大长度是2。  
 
@@ -115,6 +115,7 @@ A：操作数栈的最大长度是3，操作符栈的最大长度是2。
 
 ##### 5.2.2.1.1 Add a Test
 新增一个测试用例。要注意：
+
 * 测试方法名要有含义，能体现测试场景；
 * Wishful Thinking。此时编译不通过是正常的，不要着急让代码编译通过。
 
@@ -186,6 +187,7 @@ public class DoubleStackProcessor
 ```
 
 2. 抽取pushOperands()方法。
+
 首先，将toInt(c)提取为局部变量operand。
 ```java
     public void process(char c)
@@ -237,7 +239,7 @@ public class DoubleStackProcessor
 ```
 
 ##### 5.2.2.2.2 Write the Code
-getOperatorStackSize()和getOperatorFromStack(int idx)只供测试代码调用，因此访问属性是包可访问，而不是public。
+getOperatorStackSize()和getOperatorFromStack()方法只供测试代码调用，因此访问属性是包可访问，而不是public。
 ```java
     private static final int OPERATOR_STACK_MAX_SIZE = 2;
 
@@ -645,7 +647,7 @@ import static java.util.stream.Collectors.toList;
         int rOperand = popOperand();
         int lOperand = popOperand();
         char operator = popOperator();
-        int result = 0; //TODO
+        int result = 0; // Temporarily
         switch(operator)
         {
             case '+':
@@ -704,7 +706,7 @@ import static java.util.stream.Collectors.toList;
     }
 ```
 
-3. 改进apply()方法内部实现。定义一个操作符和操作函数的Map。
+3. 改进apply()方法内部实现。定义一个操作符和操作函数的映射。
 ```java
 import java.util.Map;
 import java.util.HashMap;
@@ -749,7 +751,7 @@ import java.util.function.BiFunction;
 ##### 5.2.2.6.3 Refactor the Code
 双栈算法描述中有一句话：如果操作符栈不为空且当前操作符的优先级不高于栈顶操作符优先级时，计算一次。按照双栈算法描述重构processOperator()方法。
 
-定义一个操作符和优先级的Map，将操作符优先级的比较转化为数的大小比较。
+定义一个操作符和优先级的映射，将操作符优先级的比较转化为数的大小比较。
 ```java
     private static Map<Character, Integer> operatorAndPriorityMap = null;
     
@@ -1176,7 +1178,7 @@ public class Expression
 ```
 
 表达式中有括号就意味着表达式可以嵌套，实现中肯定会包含递归调用。  
-首先，在整个递归调用中，需要一直准确地记录读取表达式字符串的当前位置(curIdx)。但在Java语言中int值是无法在递归调用中传递的，所以引入一个Context对象，包含curIdx。  
+首先，在整个递归调用中，需要一直准确地记录读取表达式字符串的当前位置(curIdx)。但在Java语言中int类型的curIdx是无法在递归调用中传递的，所以引入一个Context对象，包含curIdx。  
 其次，递归调用时Expression的构造方法肯定要传入子表达式字符串(expr)，所以把expr和curIdx封装为Context对象。
 
 暂时注释掉上面的括号相关的测试用例，增加Context相关的测试用例。
@@ -1394,6 +1396,7 @@ public class AllTests
 驱动出“%”的优先级映射。
 
 ##### 8.1.2.1.1 Add a Test
+DoubleStackProcessorTest.java
 ```java
     public void test_num_plus_num_rem()
     {
@@ -1408,6 +1411,7 @@ public class AllTests
 ```
 
 ##### 8.1.2.1.2 Write the Code
+DoubleStackProcessor.java
 ```java
     private static Map<Character, Integer> operatorAndPriorityMap = null;
     
@@ -1429,6 +1433,7 @@ public class AllTests
 驱动出“%”的计算函数映射。
 
 ##### 8.1.2.2.1 Add a Test
+DoubleStackProcessorTest.java
 ```java
     public void test_num_rem_num_plus()
     {
@@ -1443,6 +1448,7 @@ public class AllTests
 ```
 
 ##### 8.1.2.2.2 Write the Code
+DoubleStackProcessor.java
 ```java
     private static Map<Character, BiFunction<Integer, Integer, Integer>> operatorAndFuncMap = null;
     
@@ -2210,7 +2216,7 @@ DoubleStackProcessor类的操作符堆栈的元素类型需要由char改为Strin
 ##### 8.3.1.1.2 Coding
 ###### 8.3.1.1.2.1 Test Case 1：12
 ####### 8.3.1.1.2.1.1 Add a Test
-先把DoubleStackProcessor类的process(String item)方法改名为process2(String item)，等全部改好了以后，再删掉process2(String item)方法。这样对Expression的影响也比较小。
+先把DoubleStackProcessor类的process(String item)方法改名为process_2(String item)，等全部改好了以后，再删掉process_2(String item)方法。这样对Expression的影响也比较小。
 ```java
     public void test_num()
     {        
@@ -2264,10 +2270,10 @@ DoubleStackProcessor类的操作符堆栈的元素类型需要由char改为Strin
 
 再将操作符堆栈的元素类型由char改为String。
 
-重命名DoubleStackProcessor类以下成员变量，在原有变量名后加上“2”：
+重命名DoubleStackProcessor类以下成员变量，在原有变量名后加上“_2”：
 
-* operatorAndFuncMap -> operatorAndFuncMap2
-* operatorAndPrioritiyMap -> operatorAndPrioritiyMap2
+* operatorAndFuncMap -> operatorAndFuncMap_2
+* operatorAndPrioritiyMap -> operatorAndPrioritiyMap_2
 
 新增操作符数据类型为字符串的operatorAndFuncMap和operatorAndPrioritiyMap。
 ```java
@@ -2296,21 +2302,21 @@ DoubleStackProcessor类的操作符堆栈的元素类型需要由char改为Strin
     }
 ```
 
-将DoubleStackProcessor类的成员变量operators重命名为operators2，新增操作符数据类型为字符串的operators。
+将DoubleStackProcessor类的成员变量operators重命名为operators_2，新增操作符数据类型为字符串的operators。
 ```java
     private String[] operators = new String[OPERATOR_STACK_MAX_SIZE];
 ```
 
-重命名以下方法，在原有方法名后加上“2”：  
+重命名以下方法，在原有方法名后加上“_2”：  
 
-* processOperator() -> processOperator2()
-* notPriorTo() -> notPriorTo2()
-* priority() -> priority2()
-* topOperator() -> topOperator2()
-* calcOnce() -> calcOnce2()
-* popOperator() -> popOperator2()
-* apply() -> apply2()
-* pushOperator() -> pushOperator2()
+* processOperator() -> processOperator_2()
+* notPriorTo() -> notPriorTo_2()
+* priority() -> priority_2()
+* topOperator() -> topOperator_2()
+* calcOnce() -> calcOnce_2()
+* popOperator() -> popOperator_2()
+* apply() -> apply_2()
+* pushOperator() -> pushOperator_2()
 
 新增processOperator()方法，并在process(String item)方法中调用新增的processOperator()方法。新增的processOperator()方法的主要逻辑和原来的一致，只是原来调用toChar()地方不用再调用toChar()方法。另外，还需要新增notPriorTo()、priority()、topOperator()、calcOnce()、apply()、popOperator()和pushOperator()方法。
 ```java
@@ -2375,7 +2381,7 @@ DoubleStackProcessor类的操作符堆栈的元素类型需要由char改为Strin
     }    
 ```
 
-将原来的dumpOperatorStack()方法重命名为dumpOperatorStack2()。新增dumpOperatorStack()方法，并在新的测试方法中调用新增的dumpOperatorStack()方法。
+将原来的dumpOperatorStack()方法重命名为dumpOperatorStack_2()。新增dumpOperatorStack()方法，并在新的测试方法中调用新增的dumpOperatorStack()方法。
 ```java
     List<String> dumpOperatorStack()
     {
@@ -2565,7 +2571,7 @@ DoubleStackProcessor类的操作符堆栈的元素类型需要由char改为Strin
 
 #### 8.3.1.2 Expression
 ##### 8.3.1.2.1 Test Cases
-为了做到小步，先把ExpressionTest类中原有的测试用例方法名都加“_2”，等全部改好了以后，再删掉这些不再有用的测试用例。同时，把Expression类原有的eval()方法改名为eval2()。
+为了做到小步，先把ExpressionTest类中原有的测试用例方法名都加“_2”，等全部改好了以后，再删掉这些不再有用的测试用例。同时，把Expression类原有的eval()方法改名为eval\_2()。
 
 测试用例如下：
 ```
@@ -2591,7 +2597,7 @@ DoubleStackProcessor类的操作符堆栈的元素类型需要由char改为Strin
 ```
 
 ####### 8.3.1.2.2.1.2 Write the Code
-将DoubleStackProcessor类的result()方法改名为result2()。将reuslt2()方法中调用的calc()方法改名为calc2()。如果一直按照文中的步骤进行小步修改，改名后的calc2()调用的应该是calcOnce2()方法。
+将DoubleStackProcessor类的result()方法改名为result_2()。将result_2()方法中调用的calc()方法改名为calc_2()。如果一直按照文中的步骤进行小步修改，改名后的calc_2()调用的应该是calcOnce_2()方法。
 
 Expression类新增eval()方法。
 ```java
@@ -2643,7 +2649,6 @@ eval()中增加字符是数字或操作符号的判断分支。
 
 ####### 8.3.1.2.2.2.2 Write the Code
 操作数出现在操作符之前和表达式结尾。
-
 ```java
     public int eval()
     {
@@ -2681,7 +2686,6 @@ eval()中增加字符是数字或操作符号的判断分支。
 ###### 8.3.1.2.2.3 Test Case 3："12+34*10"
 ####### 8.3.1.2.2.3.1 Add a Test
 以目前的产品代码，这个测试用例是可以直接测试通过的。
-
 ```java
     public void test_expr_has_multiple_operators()
     {
@@ -2886,7 +2890,6 @@ eval()中增加右括号紧跟右括号的处理逻辑。此时digitBuffer长度
 
 ###### 8.3.1.2.2.7 Final Test Cases
 至此将操作符堆栈的元素类型由char改为String的修改已全部完成。这里只是用一些复杂的测试用例验证一下。
-
 ```java
     public void test_expr_with_nested_parentheses()
     {
@@ -3394,6 +3397,7 @@ delete操作修改的是两个对象引用共同指向的内存。operatorBuffer
 ```
 
 3. 抽取processOperand()方法。需注意：
+
 * 清理digitBuffer的方法改为delete。
 * 重构前的代码中，有些digitBuffer相关的代码是不需要delete操作的，这里为了可以抽取统一的方法，统一加上了delete操作，不影响逻辑。
 
@@ -3554,7 +3558,7 @@ eval()中增加表达式以负号开头的处理逻辑。
 ```
 
 ###### 8.4.2.2.1.2 Write the Code
-Expression.java
+Expression Class
 ```java
     public int eval()
     {
@@ -3608,7 +3612,7 @@ Expression.java
     }
 ```
 
-Context Class:  
+Context Class
 ```java
     boolean isCurCharLeadingExpr()
     {
@@ -3632,7 +3636,7 @@ eval()中增加负号前面是左括号的处理逻辑。
 ```
 
 ###### 8.4.2.2.2.2 Write the Code
-Expression.java
+Expression Class
 ```java
     private boolean isMinusLeadingExpr(char c)
     {
@@ -3640,7 +3644,7 @@ Expression.java
     }
 ```
 
-Context Class:  
+Context Class
 ```java
     public char prevChar()
     {
