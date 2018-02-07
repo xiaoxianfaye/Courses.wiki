@@ -663,7 +663,7 @@ tests.test_presenter.py TestPresenter Class
     def test_apply_transformer_chain_when_source_string_is_empty(self):
         self.viewstub.set_selected_available_transid('Upper')
         self.presenter.add_transformer()
-        self.viewstub.set_sourcestr(None)
+        self.viewstub.set_sourcestr('')
 
         self.presenter.apply_transformer_chain()
 
@@ -680,7 +680,7 @@ presenter.py Presenter Class
 ```python
     def apply_transformer_chain(self):
         sourcestr = self.view.get_sourcestr()
-        if not sourcestr:
+        if sourcestr == '':
             self.view.on_empty_sourcestr_input()
             return
 
@@ -726,7 +726,7 @@ Transformer Chain为空，输入源字符串，点击“Apply”按钮，View中
 tests.test_presenter.py TestPresenter Class
 ```python
     def test_apply_transformer_chain_when_chain_is_empty(self):
-        self.viewstub.set_sourcestr("Hello, world!")
+        self.viewstub.set_sourcestr('Hello, world!')
 
         self.presenter.apply_transformer_chain()
 
@@ -743,11 +743,11 @@ presenter.py Presenter Class
 ```python
     def apply_transformer_chain(self):
         sourcestr = self.view.get_sourcestr()
-        if not sourcestr:
+        if sourcestr == '':
             self.view.on_empty_sourcestr_input()
             return
 
-        if not self.chain_transids:
+        if self.chain_transids == []:
             self.view.on_empty_chain_input()
             return
 
@@ -800,7 +800,7 @@ presenter.py Presenter Class
 
     def check_input(self, sourcestr, _chain_transids):
         paramrules = [
-            (sourcestr, lambda s: s is None, self.view.on_empty_sourcestr_input),
+            (sourcestr, lambda s: s == '', self.view.on_empty_sourcestr_input),
             (_chain_transids, lambda lst: lst == [], self.view.on_empty_chain_input)
         ]
 
@@ -826,9 +826,9 @@ presenter.py Presenter Class
 ```
 1. test_transform_upper
 2. test_transform_lower
-3. test_transform_trimPrefixSpaces
+3. test_transform_trimprefixspaces
 4. test_transform
-5. test_get_all_transIds
+5. test_get_all_transids
 ```
 
 ### 6.3.2 Coding
@@ -912,7 +912,7 @@ class TestBusinessLogicImpl(unittest.TestCase):
         self.assertEquals('hello, world!', self.impl.transform('Hello, world!', ['Lower']))
 ```
 
-#### 6.3.2.3 Test Case 3：test_transform_trimPrefixSpaces
+#### 6.3.2.3 Test Case 3：test_transform_trimprefixspaces
 字符串去除前缀空格。
 
 ##### 6.3.2.3.1 Add a Test
@@ -983,6 +983,8 @@ businesslogic.py BusinessLogicImpl Class
 ```
 
 2. 再定义一个transid和转换方法的Map。upper()、lower()和trimPrefixSpaces()三个转换方法以及findFirstNonSpaceCharIdx()方法都要改为staticmethod。transform()方法代码变得非常简洁。
+
+businesslogic.py BusinessLogicImpl Class
 ```python
 class BusinessLogicImpl(BusinessLogic):
     transid_func_map = {
@@ -1020,372 +1022,65 @@ class BusinessLogicImpl(BusinessLogic):
 #### 6.3.2.4 Test Case 4：test_transform
 根据转换器链进行转换。
 
-##### 6.3.2.4.1 Add a Test [TODO]
-```java
-    public void test_transform()
-    {
-        assertEquals("hello, world!  ", 
-                     impl.transform("  Hello, world!  ", asList("Upper", "Lower", "TrimPrefixSpaces")));
-    }
+##### 6.3.2.4.1 Add a Test
+tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
+```python
+    def test_transform(self):
+        self.assertEquals("hello, world!  ",
+                          self.impl.transform('  Hello, world!  ', ['Upper', 'Lower', 'TrimPrefixSpaces']))
 ```
 
 ##### 6.3.2.4.2 Write the Code
-```java
-    public String transform(String sourceStr, List<String> transIds)
-    {
-        String resultStr = sourceStr;
-        
-        for(String transId : transIds)
-        {
-            resultStr = transIdAndFuncMap.get(transId).apply(resultStr);
-        }
-        
-        return resultStr;
-    }
+businesslogic.py BusinessLogicImpl Class
+```python
+    def transform(self, sourcestr, transids):
+        resultstr = sourcestr
+
+        for transid in transids:
+            resultstr = BusinessLogicImpl.transid_func_map[transid](resultstr)
+
+        return resultstr
 ```
 
 ##### 6.3.2.4.3 Refactor the Code
-用Java8的Stream特性重构transform()方法。
-```java
-    public String transform(String sourceStr, List<String> transIds)
-    {
-        return transIds.stream().reduce(sourceStr, 
-                (resultStr, transId) -> transIdAndFuncMap.get(transId).apply(resultStr));
-    }
+用reduce()重构transform()方法。
+
+businesslogic.py BusinessLogicImpl Class
+```python
+    def transform(self, sourcestr, transids):
+        def _acc_transform(acc, transid):
+            return BusinessLogicImpl.transid_func_map[transid](acc)
+
+        return reduce(_acc_transform, transids, sourcestr)
 ```
 
-#### 6.3.2.5 Test Case 5：test_get_all_transIds
+#### 6.3.2.5 Test Case 5：test_get_all_transids
 获得所有转换器ID。
 
 ##### 6.3.2.5.1 Add a Test
-```java
-    public void test_get_all_transIds()
-    {
-        assertEquals(asList("Upper", "Lower", "TrimPrefixSpaces"), impl.getAllTransIds());
-    }
+tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
+```python
+    def test_get_all_transids(self):
+        self.assertEquals(['Upper', 'Lower', 'TrimPrefixSpaces'], self.impl.get_all_transids())
 ```
 
 ##### 6.3.2.5.2 Write the Code
-```java
-    public List<String> getAllTransIds()
-    {
-        return transIdAndFuncMap.keySet().stream().collect(toList());
-    }
+businesslogic.py BusinessLogicImpl Class
+```python
+    def get_all_transids(self):
+        return BusinessLogicImpl.transid_func_map.keys()
 ```
 
 ##### 6.3.2.5.3 Refactor the Code
 无。
 
-#### 6.3.2.6 Let BusinessLogicImpl Implement BusinessLogic Interface
-让BusinessLogicImp实现BusinessLogic接口，是为了把BusinessLogicImpl和Presenter联系起来。在transform()和getAllTransIds()方法签名上方加上“@Override”即可。
+到这里，BusinessLogicImpl类已完成，已实现了BusinessLogic接口的所有方法。
 
-```java
-public class BusinessLogicImpl implements BusinessLogic
-{
-    ...
+## 6.4 ViewImpl
+### 6.4.1 ViewImpl containing layout only
+代码详见[view(Only Layout).py](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Reference/view(Only%20Layout).py)。
 
-    @Override
-    public String transform(String sourceStr, List<String> transIds)
-    {
-        return transIds.stream().reduce(sourceStr, 
-                (resultStr, transId) -> transIdAndFuncMap.get(transId).apply(resultStr));
-    }
-
-    @Override
-    public List<String> getAllTransIds()
-    {
-        return transIdAndFuncMap.keySet().stream().collect(toList());
-    }
-
-    ...
-}
-```
-
-到这里，BusinessLogicImpl类已完成。
-
-## 6.4 Test Suite
-```java
-import junit.framework.Test;
-import junit.framework.TestSuite;
-
-public class AllTests
-{
-    public static Test suite()
-    {
-        TestSuite suite = new TestSuite(AllTests.class.getName());
-        //$JUnit-BEGIN$
-        suite.addTestSuite(BusinessLogicImplTest.class);
-        suite.addTestSuite(PresenterTest.class);
-        //$JUnit-END$
-        return suite;
-    }
-}
-```
-
-## 6.5 ViewImpl
-### 6.5.1 ViewImpl containing layout only
-代码详见[ViewImpl(Only Layout, Modify Package).java](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Reference/ViewImpl(Only%20Layout%2C%20Modify%20Package).java)。注意可能需要修改包路径。运行起来，如下图所示：
-
-![viewimpl only layout](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/viewimpl_only_layout.jpg)
-
-### 6.5.2 Let ViewImpl Implement View Interface
-```java
-public class ViewImpl extends JFrame implements View
-{
-    ...
-
-    @Override
-    public void presentAvailableTransIds(List<String> transIds)
-    {
-        lstAvailableTransformers.setListData(transIds.toArray(new String[] {}));
-    }
-
-    @Override
-    public String getSelectedAvailableTransId()
-    {
-        return lstAvailableTransformers.getSelectedValue();
-    }
-
-    @Override
-    public void presentChainTransIds(List<String> transIds)
-    {
-        lstTransformerChain.setListData(transIds.toArray(new String[] {}));
-    }
-
-    @Override
-    public String getSelectedChainTransId()
-    {
-        return lstTransformerChain.getSelectedValue();
-    }
-
-    @Override
-    public String getSourceStr()
-    {
-        return txtSourceStr.getText();
-    }
-
-    @Override
-    public void presentResultStr(String str)
-    {
-        txtResultStr.setText(str);
-    }
-
-    @Override
-    public void onEmptySourceStrInput()
-    {
-        JOptionPane.showMessageDialog(this, "Enter a source string, please.");
-        txtSourceStr.requestFocus();
-    }
-
-    @Override
-    public void onEmptyChainInput()
-    {
-        JOptionPane.showMessageDialog(this, "Specify the transformer chain, please.");
-    }
-
-    ...
-}
-```
-
-### 6.5.3 Implement Event Action Methods of ViewImpl
-ViewImpl的各个事件响应方法的实现都是简单委托给Presenter来做。  
-
-通过set方式将Presenter注入到ViewImpl中。之所以不直接在ViewImpl的构造方法中创建Presenter，是因为创建Presenter对象需要有View和BusinessLogic。如果直接在ViewImpl的构造方法中创建Presenter，View就要知道BusinessLogic，而View本来是不需要知道BusinessLogic的。
-
-在Presenter的构造方法中调用view.setPresenter()方法，真正建立Presenter和View的联系。而Presenter只知道View接口，因此setPresenter()是View的接口方法。ViewStub也需要增加一个setPresenter()接口方法的空实现。
-
-在ViewImpl类中增加setPresenter()方法注入Presenter，并实现各个事件响应方法。
-```java
-    private Presenter presenter;
-
-    @Override
-    public void setPresenter(Presenter presenter)
-    {
-        this.presenter = presenter;
-    }
-
-    private void btnAdd_actionPerformed(ActionEvent e)
-    {
-        presenter.addTransformer();
-    }
-
-    private void btnRemove_actionPerformed(ActionEvent e)
-    {
-        presenter.removeTransformer();
-    }
-
-    private void btnRemoveAll_actionPerformed(ActionEvent e)
-    {
-        presenter.removeAllTransformers();
-    }
-
-    private void btnApply_actionPerformed(ActionEvent e)
-    {
-        presenter.applyTransformerChain();
-    }
-```
-
-在View接口中增加setPresenter()方法。
-```java
-    void setPresenter(Presenter presenter);
-```
-
-ViewStub测试桩类需要实现View接口的新方法setPresenter()，实现为空方法即可。
-```java
-    @Override
-    public void setPresenter(Presenter presenter)
-    {
-    }
-```
-
-在Presenter类的构造方法中调用View接口的setPresenter()方法，把自己注入到View中，真正建立Presenter和View的联系。
-```java
-    public Presenter(View view, BusinessLogic businessLogic)
-    {
-        this.view = view;
-        this.businessLogic = businessLogic;
-        
-        this.view.setPresenter(this);
-    }
-```
-
-### 6.5.4 Assembly
-```java
-    public static void main(String[] args)
-    {
-        ViewImpl viewImpl = new ViewImpl();
-        BusinessLogic businessLogicImpl = new BusinessLogicImpl();
-        Presenter presenter = new Presenter(viewImpl, businessLogicImpl);
-        presenter.init();
-        
-        centerShow(viewImpl);
-    }
-```
-
-到这里，ViewImpl类已完成。整个字符串转换器也全部完成。
-
-# 7 Summary
-请学员先总结一下。
-
-1. TDD三步军规、小步。
-2. 测试：  
-    * 始终选择当前最有价值的测试用例；  
-    * 测试三步曲：Environment、Action、Verify；  
-    * 不要忘了测试代码也需要重构；  
-    * 合理使用TestSuite。
-3. 规范：  
-    * 代码目录规范：testsrc、src；  
-    * 类名命名规范：XyzTest、Xyz。
-4. 每次修改代码，都运行一下测试用例，注意**红绿绿**的节奏。
-5. 写代码应做到：  
-    * 简洁明了：概念定义清晰、准确；简明清晰地表达语义；  
-    * 表达到位：层次分明、表现意图；跟问题领域的概念、规则相吻合；  
-    * 安全可靠：状态、时序管理得当；具有必要的测试安全网络。
-
-代码包路径：fayelab.tdd.stringtransformer.original
-
-# 8 Homework
-1. 【必选】字符串转换器支持“Reverse”转换。举个例子：
-    ```
-    “Hello, world!”-- Reverse -->“!dlrow , olleH”。
-    ```
-2. 【必选】增加“Add All”(添加所有转换器)功能。不需要在界面上添加按钮，只需要添加逻辑即可。
-
-# 9 My Homework
-## 9.1 Reverse
-字符串转换器支持“Reverse”转换。
-
-只需要修改BusinessLogicImpl即可。
-
-代码包路径：fayelab.tdd.stringtransformer.reverse
-
-### 9.1.1 Test Code
-```java
-    public void test_transform_reverse()
-    {
-        assertEquals("  !dlrow ,olleH  ", impl.transform("  Hello, world!  ", asList("Reverse")));
-    }
-
-    public void test_get_all_transIds()
-    {
-        assertEquals(asList("Upper", "Lower", "Reverse", "TrimPrefixSpaces"), impl.getAllTransIds());
-    }
-```
-
-注意test_get_all_transIds()中期望值的顺序是HashMap的内建顺序，不是put的顺序。
-
-### 9.1.2 Product Code
-```java
-    private static Map<String, Function<String, String>> transIdAndFuncMap = null;
-    
-    static
-    {
-        transIdAndFuncMap = new HashMap<>();
-        transIdAndFuncMap.put("Upper", str -> upper(str));
-        transIdAndFuncMap.put("Lower", str -> lower(str));
-        transIdAndFuncMap.put("TrimPrefixSpaces", str -> trimPrefixSpaces(str));
-        transIdAndFuncMap.put("Reverse", str -> reverse(str));
-    }
-
-    private static String reverse(String str)
-    {
-        return new StringBuffer(str).reverse().toString();
-    }
-```
-
-### 9.1.3 Run
-运行效果如下图所示：
-
-![viewimpl reverse](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/viewimpl_reverse.jpg)
-
-## 9.2 Add All
-增加“Add All”(添加所有转换器)功能。不需要在界面上添加按钮，只需要添加逻辑即可。
-
-只需要修改Presenter即可。
-
-代码包路径：fayelab.tdd.stringtransformer.addall
-
-### 9.2.1 Test Code
-```java
-    public void test_add_all_transformers_when_chain_is_empty()
-    {
-        presenter.addAllTransformers();
-        assertEquals(asList("Upper", "Lower", "TrimPrefixSpaces"), viewStub.getChainTransIds());
-    }
-    
-    public void test_add_all_transformers_when_chain_is_not_empty()
-    {
-        viewStub.setSelectedAvailableTransId("Upper");
-        presenter.addTransformer();
-        
-        presenter.addAllTransformers();
-        assertEquals(asList("Upper", "Lower", "TrimPrefixSpaces"), viewStub.getChainTransIds());
-    }
-```
-
-### 9.2.2 Product Code
-```java
-    private List<String> availableTransIds;
-    
-    public void init()
-    {
-        availableTransIds = businessLogic.getAllTransIds();
-        view.presentAvailableTransIds(availableTransIds);
-    }
-
-    public void addAllTransformers()
-    {
-        chainTransIds.clear();
-        chainTransIds.addAll(availableTransIds);
-        view.presentChainTransIds(chainTransIds);
-    }
-```
-
-
-
-# view(Only Layout).py
-
-view_impl.py
+view.py ViewImpl Class
 ```python
 from Tkinter import *
 
@@ -1393,11 +1088,7 @@ class ViewImpl(object):
     def __init__(self):
         self.root = Tk()
         self.root.title('String Transformer')
-
         self.initui()
-        self.centerwindow(560, 400)
-
-        self.root.mainloop()
 
     def centerwindow(self, wndwidth, wndheight):
         scnwidth, scnheight = self.root.maxsize()
@@ -1467,7 +1158,7 @@ class ViewImpl(object):
         Label(bottomemptyframe, text="").pack()
 
         Button(operbtnsframe, text='Add >>', width=10, command=self.add_transformer).pack(pady=10)
-        Button(operbtnsframe, text='Remove >>', width=10, command=self.remove_transformer).pack(pady=10)
+        Button(operbtnsframe, text='Remove <<', width=10, command=self.remove_transformer).pack(pady=10)
         Button(operbtnsframe, text='Remove All', width=10, command=self.remove_all_transformers).pack(pady=10)
 
     def init_bottomframe(self):
@@ -1480,21 +1171,283 @@ class ViewImpl(object):
         Button(btnsframe, text='Apply', width=10, command=self.apply_transformer_chain).pack(side=LEFT, padx=5)
         Button(btnsframe, text='Exit', width=10, command=self.exit).pack(side=LEFT, padx=5)
 
-    def add_transformer(self):
-        pass
+    def add_transformer(self): pass
 
-    def remove_transformer(self):
-        pass
+    def remove_transformer(self): pass
 
-    def remove_all_transformers(self):
-        pass
+    def remove_all_transformers(self): pass
 
-    def apply_transformer_chain(self):
-        pass
+    def apply_transformer_chain(self): pass
 
     def exit(self):
         self.root.destroy()
 
 if __name__ == '__main__':
-    ViewImpl()
+    viewimpl = ViewImpl()
+    viewimpl.centerwindow(560, 400)
+    viewimpl.root.mainloop()
+```
+
+运行起来，如下图所示：
+
+![python viewimpl only layout](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_only_layout.jpg)
+
+### 6.4.2 Let ViewImpl Implement View Interface
+view.py ViewImpl Class
+```python
+import tkMessageBox
+
+class ViewImpl(View):
+    ...
+
+    def present_available_transids(self, transids):
+        self.lstavailable.delete(0, END)
+        for transid in transids:
+            self.lstavailable.insert(END, transid)
+
+    def get_selected_available_transid(self):
+        return self.lstavailable.get(ACTIVE)
+
+    def present_chain_transids(self, transids):
+        self.lstchain.delete(0, END)
+        for transid in transids:
+            self.lstchain.insert(END, transid)
+
+    def get_selected_chain_transid(self):
+        return self.lstchain.get(ACTIVE)
+
+    def get_sourcestr(self):
+        return self.txtsourcestr.get()
+
+    def present_resultstr(self, s):
+        self.resultstr.set(s)
+
+    def on_empty_sourcestr_input(self):
+        tkMessageBox.showinfo('Information', 'Enter a source string, please.')
+        self.txtsourcestr.focus_set()
+
+    def on_empty_chain_input(self):
+        tkMessageBox.showinfo('Information', 'Specify the transformer chain, please.')
+
+    ...
+```
+
+设置列表数据、获取当前列表选中项、弹提示信息等代码均有重复，重构一下。
+
+view.py ViewImpl Class
+```python
+    def present_available_transids(self, transids):
+        self.set_list_data(self.lstavailable, transids)
+
+    def get_selected_available_transid(self):
+        return self.get_selected_item(self.lstavailable)
+
+    def present_chain_transids(self, transids):
+        self.set_list_data(self.lstchain, transids)
+
+    def get_selected_chain_transid(self):
+        return self.get_selected_item(self.lstchain)
+
+    def on_empty_sourcestr_input(self):
+        self.show_info('Enter a source string, please.')
+        self.txtsourcestr.focus_set()
+
+    def on_empty_chain_input(self):
+        self.show_info('Specify the transformer chain, please.')
+
+    def set_list_data(self, lstbox, items):
+        lstbox.delete(0, END)
+        for item in items:
+            lstbox.insert(END, item)
+
+    def get_selected_item(self, lstbox):
+        return lstbox.get(ACTIVE)
+
+    def show_info(self, info):
+        tkMessageBox.showinfo('Information', info)
+```
+
+### 6.4.3 Implement Event Action Methods of ViewImpl
+ViewImpl的各个事件响应方法的实现都是简单委托给Presenter来做。  
+
+通过set方式将Presenter注入到ViewImpl中。之所以不直接在ViewImpl的构造方法中创建Presenter，是因为创建Presenter对象需要有View和BusinessLogic。如果直接在ViewImpl的构造方法中创建Presenter，View就要知道BusinessLogic，而View本来是不需要知道BusinessLogic的。
+
+在Presenter的构造方法中调用View.set_presenter()方法，真正建立Presenter和View的联系。而Presenter只知道View接口，因此set_presenter()是View的接口方法。ViewStub也需要增加一个set_presenter()接口方法的空实现。
+
+在ViewImpl类中增加set_presenter()方法注入Presenter，并实现各个事件响应方法。
+
+view.py ViewImpl Class
+```python
+    def set_presenter(self, presenter):
+        self.presenter = presenter
+
+    def add_transformer(self):
+        self.presenter.add_transformer()
+
+    def remove_transformer(self):
+        self.presenter.remove_transformer()
+
+    def remove_all_transformers(self):
+        self.presenter.remove_all_transformers()
+
+    def apply_transformer_chain(self):
+        self.presenter.apply_transformer_chain()
+```
+
+在View接口中增加set_presenter()方法。
+
+view.py View Class
+```python
+    def set_presenter(self): pass
+```
+
+ViewStub测试桩类需要实现View接口的新方法set_presenter()，实现为空方法即可。
+
+test_presenter.py ViewStub Class
+```python
+    # Override
+    def set_presenter(self, presenter): pass
+```
+
+在Presenter类的构造方法中调用View接口的set_presenter()方法，把自己注入到View中，真正建立Presenter和View的联系。
+
+presenter.py Presenter Class
+```python
+    def __init__(self, view, businesslogic):
+        self.view = view
+        self.businesslogic = businesslogic
+        self.view.set_presenter(self)
+
+        self.chain_transids = []
+```
+
+### 6.4.4 Assembly
+view.py
+```python
+from businesslogic import BusinessLogicImpl
+from presenter import Presenter
+
+if __name__ == '__main__':
+    viewimpl = ViewImpl()
+    businesslogicimpl = BusinessLogicImpl()
+    presenter = Presenter(viewimpl, businesslogicimpl)
+    presenter.init()
+
+    viewimpl.centerwindow(560, 400)
+    viewimpl.root.mainloop()
+```
+
+到这里，ViewImpl类已完成。整个字符串转换器也全部完成。
+
+# 7 Summary
+请学员先总结一下。
+
+1. TDD三步军规、小步。
+2. 测试：  
+    * 始终选择当前最有价值的测试用例；  
+    * 测试三段式：Assign、Act、Assert；   
+    * 不要忘了测试代码也需要重构。
+3. 每次修改代码，都运行一下测试用例，注意**红绿绿**的节奏。
+4. 写代码应做到：  
+    * 简洁明了：概念定义清晰、准确；简明清晰地表达语义；  
+    * 表达到位：层次分明、表现意图；跟问题领域的概念、规则相吻合；  
+    * 安全可靠：状态、时序管理得当；具有必要的测试安全网络。
+5. 规范
+    * 目录结构；
+    * 模块名；
+    * 类名；
+    * 方法/函数名。
+
+代码路径：original
+
+# 8 Homework
+1. 【必选】字符串转换器支持“Reverse”转换。举个例子：
+    ```
+    “Hello, world!”-- Reverse -->“!dlrow , olleH”。
+    ```
+2. 【必选】增加“Add All”(添加所有转换器)功能。不需要在界面上添加按钮，只需要添加逻辑即可。
+
+# 9 My Homework
+## 9.1 Reverse
+字符串转换器支持“Reverse”转换。
+
+只需要修改BusinessLogicImpl即可。
+
+代码路径：reverse
+
+### 9.1.1 Test Code
+tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
+```python
+    def test_get_all_transids(self):
+        self.assertEquals(['Upper', 'Lower', 'TrimPrefixSpaces', 'Reverse'], self.impl.get_all_transids())
+
+    def test_transform_reverse(self):
+        self.assertEquals('  !dlrow ,olleH  ', self.impl.transform("  Hello, world!  ", ['Reverse']))
+```
+
+注意test_get_all_transIds()中期望值的顺序是HashMap的内建顺序，不是put的顺序。
+
+### 9.1.2 Product Code
+businesslogic.py BusinessLogicImpl Class
+```python
+    transid_func_map = {
+        'Upper':lambda s: BusinessLogicImpl.upper(s),
+        'Lower':lambda s: BusinessLogicImpl.lower(s),
+        'TrimPrefixSpaces':lambda s: BusinessLogicImpl.trim_prefix_spaces(s),
+        'Reverse':lambda s: BusinessLogicImpl.reverse(s)
+    }
+
+    @staticmethod
+    def reverse(s):
+        return s[::-1]
+```
+
+### 9.1.3 Run
+运行效果如下图所示：
+
+![python viewimpl reverse](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_reverse.jpg)
+
+## 9.2 Add All
+增加“Add All”(添加所有转换器)功能。不需要在界面上添加按钮，只需要添加逻辑即可。
+
+只需要修改Presenter即可。
+
+代码包路径：addall
+
+### 9.2.1 Test Code
+tests.test_presenter.py TestPresenter Class
+```python
+    def test_add_all_transformers_when_chain_is_empty(self):
+        self.presenter.add_all_transformers()
+
+        self.assertEquals(['Upper', 'Lower', 'TrimPrefixSpaces'], self.viewstub.get_chain_transids())
+
+    def test_add_all_transformers_when_chain_is_not_empty(self):
+        self.viewstub.set_selected_available_transid('Upper')
+        self.presenter.add_transformer()
+
+        self.presenter.add_all_transformers()
+
+        self.assertEquals(['Upper', 'Lower', 'TrimPrefixSpaces'], self.viewstub.get_chain_transids())
+```
+
+### 9.2.2 Product Code
+presenter.py Presenter Class
+```python
+    def __init__(self, view, businesslogic):
+        self.view = view
+        self.businesslogic = businesslogic
+        self.view.set_presenter(self)
+
+        self.chain_transids = []
+        self.avail_transids = None
+    
+    def init(self):
+        self.avail_transids = self.businesslogic.get_all_transids()
+        self.view.present_available_transids(self.avail_transids)
+
+    def add_all_transformers(self):
+        del self.chain_transids[:]
+        self.chain_transids.extend(self.avail_transids)
+        self.view.present_chain_transids(self.chain_transids)
 ```
