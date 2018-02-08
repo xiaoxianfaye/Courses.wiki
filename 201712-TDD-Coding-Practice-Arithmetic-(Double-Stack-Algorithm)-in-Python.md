@@ -1,79 +1,142 @@
 # 1 Problem
-编写一个简单的计算器，该计算器目前只需要支持单位正整数的加、减、乘、除运算，并支持用括号表示优先级别。和我们小学时学过的算术规则一致，乘法和除法的优先级一样，加法和减法的优先级一样。乘除法的优先级高于加减法。括号的优先级最高。同一优先级的运算顺序为自左向右。几个简单的例子如下：
-```
-1+2 = 3
-3-(2+1) = 0
-4-(3-1) = 2
-1+2*3 = 7
-4/2*2 = 4
-(1+2)*2+3 = 9
-```
-要求提供一个名为eval的API，输入字符串类型的表达式，输出整数类型的运算结果。
+实现一个基于GUI的应用——字符串转换器。 
+
+用户在“Source String(源字符串)”文本框中输入一个英文字符串，然后选择所需要的转换器，点击“Apply(应用)”按钮，系统会按照用户所选择的转换器链对输入字符串进行转换，并将结果显示在“Result String(结果字符串)”文本框中。  
+
+目前有3个转换器：Upper(转换为大写)、Lower(转换为小写)和TrimPrefixSpaces(去除前缀空格)。
+
+举个例子，用户输入“    hello, world.  ”，并选择了Upper和TrimPrefixSpaces转换器，点击“Apply(应用)”按钮后的界面可参考下图：
+
+![python string transformer](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_string_transformer.jpg)
 
 # 2 Showcase & Discuss
 请学员展示自己之前的设计思路和实现方式，大家可以互相点评、讨论。以学员为主，讲师为辅。
 
-# 3 Analysis
+# 3 Guide
+**《The Test Bus Imperative: Architectures That Support Automated Acceptance Testing》**  
+Author: Robert C. Martin
+
+Robert C. Martin也是《Clean Code》、《Agile Software Development, Principles, Patterns, and Practices》等书的作者。
+
+**《测试总线势在必行——设计支持自动化验收测试的架构》**  
+译者：孙鸣
+
+邓辉、孙鸣同时也是《Agile Software Development, Principles, Patterns, and Practices》、 《Balancing Agility and Discipline》、《Erlang In Anger》、《Learning You Some Erlang for Great Good！》等书的中文译者。
+
+* 《Agile Software Development, Principles, Patterns, and Practices》：《敏捷软件开发：原则、模式与实践》
+* 《Balancing Agility and Discipline》：《平衡敏捷与规范》
+* 《Erlang In Anger》：《硝烟中的Erlang》
+* 《Learning You Some Erlang for Great Good！》：《Erlang趣学指南》
+
+## 3.1 Preface
+### 3.1.1 自动化验收测试
+敏捷方法，特别是测试驱动开发实践，已经唤醒了软件业对于自动化验收测试的认识。人们现在已经知道，在版本发布冲刺阶段的进度压力下，让大量的测试人员疯狂地手工运行那些枯燥乏味的测试脚本是根本不能保证软件质量的。
+
+### 3.1.2 基于UI的自动化测试
+市面上可以买到很多工具，这些工具可以帮助测试者编写通过用户界面来进行系统测试的自动化脚本。这样的工具就像一个机器人，它们被编程用来模拟测试人员——它们揿下按钮，选择菜单项，勾上复选框，在文本框里输入数据，然后观察屏幕。
+
+这种自动化测试方法的问题在于：
+
+* 测试运行缓慢，无法频繁运行。
+* 测试是用一种和码字类似的语言写出来的，使得测试难以理解。
+* 测试非常脆弱，界面上每个微小的改变都会造成多个测试的失败或者无法运行。
+
+### 3.1.3 测试总线
+大概一个世纪以前，电话公司设计了包含内置测试装置的电话交换机，解决了类似的问题。这样的装置，又称作测试总线，能够让电话公司在晚间自动测试每条电话线，这样远在用户发现问题前，他们就把故障和对服务质量的影响给消除了。
+
+软件开发商也开始采用类似的策略，用内置的测试总线来构架软件系统。他们使用类似Fit以及FitNesse ([www.fitnesse.org](www.fitnesse.org))这样的工具，用一种业务人员易于理解的说明性语言来描述测试。
+
+不过，要想构建出这样的自动化验收测试，在架构设计层面，至少要做到三个主要的隔离：
+
+* 绕过UI 
+* 隔离测试总线 
+* 隔离数据库
+
+## 3.2 Three Major Architectural Separations
+### 3.2.1 Bypassing the UI
+
+**在软件系统中，测试总线指的是一组API，通过这组API能够方便地编写单元测试和验收测试**。这些测试描述了系统行为。单元测试描述了模块行为，而验收测试描述了功能特性行为。
+
+**测试总线的存在意味着系统中存在一些相应的结构，能够让测试去访问一些承载它们所描述行为的模块和子系统**。例如，想要编写绕过UI去操作底层业务规则的测试，就得有这样一个API，UI 和测试都可以使用这个API调用业务规则。此外，这个API必须还要独立于UI。
+
+![test bus bypassing ui 1](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/test_bus_bypassing_ui_1.jpg)
+
+在上图中，我们可以清晰地看到，**测试和UI是可以互换的**。它们使用同样的API，因此，测试可以通过所有的真实操作去驱动系统并指明所要求的行为细节。
+
+![test bus bypassing ui 2](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/test_bus_bypassing_ui_2.jpg)
+
+然而，有些UI富含逻辑，很容易将业务规则包含进去。例如，有些系统会在UI中校验数据或者执行一些重要计算。在客户-服务器以及基于WEB的系统中，这种情况尤其普遍。此时，采用一般的设计策略往往会使得业务规则难以测试。不过，如果开发团队**把可测试性作为一种强制的架构要求**，那么他们就必须得提供能够让测试访问业务规则的机制。一种常见的解决方案就是**在UI中创建另一个API来把校验、计算规则与UI的底层细节隔离**。
+
+显然，这种API会约束UI的设计方式以及设计者使用客户端工具(例如JavaScript)的方式。设计者必须找到一种使得测试可以方便地访问客户端业务规则的方法，这种方法就是：**把客户端业务规则和UI进行隔离，使得测试总线API可以调用这些业务规则**。分离UI和业务规则一直以来都是一个好的设计目标：“模型—视图隔离原则告诉我们，模型(领域)对象不应当和视图对象有直接的依赖关系”。**强制的测试总线要求会把好的设计目标变成一个必须要实现的需求**。
+
+### 3.2.2 Isolating the Test Bus
+**基于每个API写的测试应当仅仅测试该API所涵盖的东西**。针对Presentation API编写的测试不应该直接测试业务规则API涵盖的内容。原因和不要通过UI去测试业务逻辑一样。如果你通过Presentation API去测试业务规则，那么Presentation 层就会变得难以改变，因为这些改变会破坏测试。
+
+这里，我们再一次看到，**把测试总线当成一种强制要求会迫使我们达成好的设计目标**。在子系统和层级间进行解耦一直以来都是良好设计的特征，不过当我们用自动化测试来明确系统的行为时，这种解耦就变成了一个需求，而不仅仅只是一个设计目标。
+
+通过被隔离的API(而不是UI)运行这些测试极大地加快了测试的运行速度，使得测试可以在每次构建后都运行，一天能运行很多次。
+
+### 3.2.3 Separating the Database
+数据库是测试运行慢的另外一个原因。在大型数据库上的操作会比较慢，而同样的操作在小型数据库上就可能快很多。这里有一个简单的加速测试的策略，就是在一系列小型的、预先准备好的数据库上运行测试。测试系统只在每次测试前创建这些数据库，测试运行完毕即删除它。
+
+即便是小型数据库，也需要通过磁头的旋转从磁盘上读写数据。这些磁盘操作和RAM上的同样操作相比，慢得不是一个数量级。所以，另外一个加速测试运行的策略就是从应用中将数据库分离出去，在测试中用一个只在RAM中存在的数据库替换它。
+
+![test bus separating database](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/test_bus_separating_database.jpg)
+
+上图展示了我们可以**创建另外一个API来达到这个目标，业务规则可以使用这个API，无论是真实的数据库还是RAM中的数据库都来实现这个API**。
+
+**速度不是这种隔离带来的唯一好处。在RAM中运行测试用例能够让测试完全控制数据库中的内容**。测试首先使用一个空白的数据库，调用特定的启动函数将RAM 数据库设置到一个已知的状态。而且，如果测试在一个RAM 数据库上运行，那么它们对数据的修改是不会持久化的，这使得测试既是独立的又是可重复运行的。**对测试速度，测试可重复性以及测试独立性的要求使得这个分离成为了一个至关重要的架构需求。**
+
+## 3.3 Separation in the Small
+在一个真实的测试驱动环境中，对隔离的要求会延伸到更低的层次，从主要的子系统到模块，到类，甚至到方法。作为编写验收测试的业务分析师，质量保证专家，和测试人员，以及编写单元测试的开发人员，将软件隔离成测试可以独立访问和操作的单元，已经成为一个急迫的需求。而这又进一步要求架构师，设计人员以及开发人员具有更高、更好的面向对象设计技能。面向对象的设计为我们提供了工具，原则以及模式，使得以上提到的自动化测试需要的那些隔离能够达成。
+
+**当我们把可测试性作为一个强制的架构设计要求时，它会迫使我们去遵循好的设计原则并降低我们系统的耦合**。
+
+# 4 Analysis
 **分析**：定义清楚问题是什么。
 
-## 3.1 Problem Domain
-### 3.1.1 Concepts
-* 表达式：Expression
-* 操作数：Operand
-* 操作符：Operator
-* 子表达式：SubExpression
+Problem Domain：String Transformer based on UI
 
-### 3.1.2 Boundaries
-* 进入系统的表达式是规格化后合法的表达式。 
-* 表达式的规格化和合法性校验放在系统边界以外。
-* 操作数均为单位正整数。
-* 操作符只包括：+  -  *  /，其中除法均为整除。
-* 子表达式用圆括号()括起来，可嵌套。
+* 字符串转换器：String Transformer
+* 源字符串：Source String
+* 结果字符串：Result String
+* 可用转换器：Available Transformers，Upper|Lower|TrimPrefixSpaces，单选
+* 转换器链：Transformer Chain，从上到下的顺序，单选
+* 构造转换器链：  
+    * Add：在可用转换器中选择一个转换器，点击Add按钮，转换器链增加选中的转换器到列表末尾，可用转换器保持不变。如果添加了转换器链中已存在的转换器，不做任何反应。
+    * Remove：在转换器链中选择一个转换器，点击Remove按钮，转换器链中去除选中的转换器，可用转换器保持不变。
+    * Remove All：直接从转换器链中去除所有转换器，可用转换器保持不变。
+    * 以上操作方式只是当前的选择，可以根据项目统一界面风格或规范做出别的选择，保证用户操作友好和逻辑严密即可。
+* 应用转换器链：Apply，当源字符串不为空且转换器链不为空时，点击Apply按钮，按照转换器链中从上到下的顺序依次应用转换器到源字符串上，得到最终的结果字符串。
 
-```
-  6 * (( 1+ 3) / 2) --规格化--> 6*((1+3)/2)
-
-  Illegal Expressions (可以让学员讲一下怎么不合法)：
-  (-16)**2     多位正整数、非法操作符
-  2++3         非法操作符
-  (1+2)-3)     括号不对称
-```
-
-### 3.1.3 Rules
-* 操作符优先级：+ 和 - 同级， * 和 / 同级， * 和 / 优先级高于 + 和 -。
-* 优先级相同的情况下，“+ - * /”操作符都是左结合 (自左向右进行运算)。
-* 先看优先级、再看结合性。
-* ()优先级最高。
-
-## 3.2 Double-stack Algorithm
-用以下几个表达式讲解双栈算法，可以让学员来讲。
-```
-1+2
-3+2-1
-1+2*3
-1+2*3-1
-```
-
-* 当前字符为操作数时，直接压栈；
-* 当前字符为操作符时，如果操作符栈为空或当前操作符的优先级高于栈顶操作符时，压栈；如果当前操作符的优先级低于或等于栈顶操作符时，从操作数栈弹出两个操作数(注意顺序)，从操作符栈弹出一个操作符，进行运算，并将运算结果压入操作数栈；
-* 当到达表达式末尾时，依次弹出两个操作数和一个操作符进行运算，并将运算结果压入操作数栈，如此反复，直到操作符栈为空，此时操作数栈应该只有一个最终的运算结果。
-
-**Quiz** (向学员提问，看看是否真的理解了双栈算法)  
-Q：操作数栈和操作符栈的大小是否有最大值？如果有，分别是多少？  
-A：操作数栈的最大长度是3，操作符栈的最大长度是2。  
-
-# 4 Design
+# 5 Design
 **设计**：问题分析清楚以后，提出解决问题的逻辑框架。
 
-![design](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20Arithmetic/Double%20Stack%20Algorithm/Images/design.jpg)
+## 5.1 Layered System
+根据《测试总线势在必行》“Bypassing the UI”一节中的Figure 2，设计如下：
 
-* 输入：表达式“字符串”、输出：“整型”结果。
-* 分层：
-    - Expression：将表达式字符串解析成单个字符。
-    - DoubleStackProcessor：接收Expression解析出的单个字符进行双栈算法的处理。
+![design layered system](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/design_layered_system.jpg)
 
-# 5 Implementation
-## 5.1 Instructions
+* View(视图层)：Layout、Accept User Input / Output to User
+* Presenter(表示层)：Client-side Presentation、Validation、Calculation
+* Business Logic(业务逻辑层)：Business Logic
+
+## 5.2 OOD
+### 5.2.1 Presenter
+#### 5.2.1.1 Test Scenario
+![design presenter test scenario](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/design_presenter_test_scenario.jpg)
+
+#### 5.2.1.2 Product Scenario
+![design presenter product scenario](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/design_presenter_product_scenario.jpg)
+
+### 5.2.2 BusinessLogic
+![design businesslogic](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/design_businesslogic.jpg)
+
+### 5.2.3 Global View
+![design global view](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/design_global_view.jpg)
+
+# 6 Implementation
+## 6.1 Instructions
 1. TDD三步军规、小步。
 2. 测试：  
     * 始终选择当前最有价值的测试用例；  
@@ -132,840 +195,1249 @@ class ClassA(object):
     ...
 ```
 
-## 5.2 DoubleStackProcessor
-### 5.2.1 Test Cases
+## 6.2 Presenter
+### 6.2.1 Test Cases
 ```
-1.  3       (驱动出Operand Stack相关代码)
-2.  3+      (驱动出Operator Stack相关代码)
-3.  3+2+    (驱动出calc_once和加法计算)
-4.  3+2*    (驱动出当前操作符“+”和栈顶操作符“*”的条件判断)
-5.  3*2*    (驱动出apply和乘法计算)
-6.  3*2+    (测试用例直接测试通过，按照双栈算法描述重构代码)
-7.  3+2*3+  (驱动出while{calc_once})
-8.  3+2-    (驱动出“-”的优先级映射)
-9.  3-2+    (驱动出“-”的计算函数映射)
-10. 4-2/    (驱动出“/”的优先级映射)
-11. 4/2+    (驱动出“/”的计算函数映射)
-12. "3"     (驱动出result popOperand)
-13. "1+2"   (驱动出result if{calc_once})
-14. "1+2*3" (驱动出result while{calc_once})
+1. test_init
+2. test_add_a_transformer 
+3. test_remove_a_transformer
+4. test_apply_transformer_chain
+5. test_remove_all_transformers 
+6. test_add_two_same_transformers
+7. test_apply_transformer_chain_when_source_string_is_empty
+8. test_apply_transformer_chain_when_chain_is_empty
+9. test_remove_when_transformer_chain_is_empty
 ```
 
-### 5.2.2 Coding
-#### 5.2.2.1 Test Case 1：3
-驱动出Operand Stack相关代码。
+### 6.2.2 Coding
+#### 6.2.2.1 Test Case 1：test_init
+由BusinessLogic提供的all_transids经由Presenter推送给View显示，并选中“Available Transformers”列表的第0项。在View这一层验证View拿到的available_transids是否和BusinessLogic提供的all_transids一样。在View这一层验证View拿到的selected_available_transid_idx是否是0。
 
-##### 5.2.2.1.1 Add a Test
-新增一个测试用例。要注意：
-
-* 测试方法名要有含义，能体现测试场景；
-* Wishful Thinking。
+##### 6.2.2.1.1 Add a Test
+1. 根据之前的设计，在测试场景下，用viewstub和businesslogicstub构造Presenter。
+2. 要在View这一层验证available_transids和selected_available_transid_idx是否正确，如果只在Presenter这一层判断，无法验证Presenter和View是否正确地进行了交互。
 
 test_all.py
 ```python
 import unittest
 
-from tests.test_doublestackprocessor import TestDoubleStackProcessor
+from tests.test_presenter import TestPresenter
 
 if __name__ == '__main__':
     unittest.main()
 ```
 
-tests.test_doublestackprocessor.py
+tests.test_presenter.py TestPresenter Class
 ```python
 import unittest
 
-from doublestackprocessor import DoubleStackProcessor
+from presenter import Presenter
 
-class TestDoubleStackProcessor(unittest.TestCase):
-    def test_num(self):
-        dsp = DoubleStackProcessor()
+class TestPresenter(unittest.TestCase):
+    def test_init(self):
+        viewstub = ViewStub()
+        businesslogicstub = BusinessLogicStub()
+        presenter = Presenter(viewstub, businesslogicstub)
 
-        dsp.process('3')
+        presenter.init()
 
-        self.assertEquals([3], dsp._dump_operandstack())
+        self.assertEquals(['Upper', 'Lower', 'TrimPrefixSpaces'], viewstub.get_available_transids())
+        self.assertEquals(0, viewstub.get_selected_available_transid_idx())
 ```
 
-##### 5.2.2.1.2 Write the Code
-添加恰好足够的代码使所有(含新增)测试用例快速通过。要注意：
+##### 6.2.2.1.2 Write the Code
+首先，让代码编译通过。
 
-* 用最直白的方式让代码尽快通过测试；
-* 测试失败时，注意仔细查看PyUnit的提示，根据提示分析解决问题，不要着急。
-* \_operandstack成员变量不想暴露出去，所以以下划线开头。
-* \_dump_operandstack()方法仅供测试调用，所以以下划线开头。
-* 产品代码中包含一点点测试辅助代码是可以。在这里，如果不增加_dump_operandstack()方法，就要以别的方式把Operand Stack的数据结构暴露出去，更不好。关于测试辅助代码需要注意几点：
-    * 测试辅助代码的逻辑要非常简单，且不能包含业务逻辑。  
-    * 严格控制测试辅助方法的访问属性。  
-    * 测试辅助代码尽量少。
+1. 增加ViewStub、BusinessLogicStub测试桩类。
+2. 增加Presenter类。
+3. 增加Presenter类的构造方法，注意构造参数应该是“View view”和“BusinessLogic businessLogic”，而不是“ViewStub viewstub”和“BusinessLogicStub businesslogicstub”。可以从两个方面来思考这个问题。一方面，Presenter其实是不知道自己身处测试场景还是产品场景，它看到的只是View和BusinessLogic；另一方面，Presenter是产品代码，不能引用测试代码。
+4. 增加View和BusinessLogic接口类。
+5. 让ViewStub测试桩类实现View接口，让BusinessLogicStub测试桩类实现BusinessLogic接口。
+6. 在Presenter类中增加init()方法。
+7. get_available_transids()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。可以这样思考，假设viewStub.get_available_transids()是View接口方法，View接口是给Presenter使用的，那么站在Presenter的角度是否需要使用View接口的这个方法呢？Presenter需要从View获取available_transids吗？不需要。同理，get_selected_available_transid_idx()也是ViewStub测试桩类中的测试辅助方法。
 
-doublestackprocessor.py
+tests.test_presenter.py ViewStub Class
 ```python
-import copy
+from view import View
 
-class DoubleStackProcessor(object):
+class ViewStub(View):
+    def get_available_transids(self): pass
+
+    def get_selected_available_transid_idx(self): pass
+```
+
+tests.test_presenter.py BusinessLogicStub Class
+```python
+from businesslogic import BusinessLogic
+
+class BusinessLogicStub(BusinessLogic): pass
+```
+
+presenter.py Presenter Class
+```python
+class Presenter(object):
+    def __init__(self, view, businesslogic): pass
+
+    def init(self): pass
+```
+
+view.py View Class (Interface)
+```python
+class View(object): pass
+```
+
+businesslogic.py BusinessLogic Class (Interface)
+```python
+class BusinessLogic(object): pass
+```
+
+再让测试快速通过。
+
+由BusinessLogic提供的all_transids经由Presenter推送给View显示，Presenter告诉View选中“Available Transformers”列表的第0项。
+
+presenter.py Presenter Class
+```python
+class Presenter(object):
+    def __init__(self, view, businesslogic):
+        self.view = view
+        self.businesslogic = businesslogic
+
+    def init(self):
+        self.view.present_available_transids(self.businesslogic.get_all_transids(), 0)
+```
+
+View接口增加present_available_transids()方法。
+
+view.py View Class
+```python
+class View(object):
+    def present_available_transids(self, transids, selected_transid_idx): pass
+```
+
+ViewStub测试桩类需要实现View接口的新方法present_available_transids()，把该方法传入的transids和selected_transid_idx分别保存到available_transids和selected_available_transid_idx，并在get_available_transids()方法中直接返回available_transids，在get_selected_available_transid_idx()方法中直接返回selected_available_transid_idx。这是一种打桩的方法，证明present_available_transids()方法确实被Presenter产品代码调用过。
+
+tests.test_presenter.py ViewStub Class
+```python
+class ViewStub(View):
     def __init__(self):
-        self._operandstack = []
+        self.available_transids = None
+        self.selected_available_transid_idx = None
 
-    def process(self, c):
-        self._operandstack.append(int(c))
+    # Override
+    def present_available_transids(self, transids, selected_transid_idx):
+        self.available_transids = transids
+        self.selected_available_transid_idx = selected_transid_idx
 
-    def _dump_operandstack(self):
-        return copy.copy(self._operandstack)
+    def get_available_transids(self):
+        return self.available_transids
+
+    def get_selected_available_transid_idx(self):
+        return self.selected_available_transid_idx
 ```
 
-##### 5.2.2.1.3 Refactor the Code
-抽取push_operand()方法。
+BusinessLogic接口增加get_all_transids()方法。
+
+businesslogic.py BusinessLogic Class
 ```python
-    def process(self, c):
-        self.push_operand(int(c))
-
-    def push_operand(self, operand):
-        self._operandstack.append(operand)
+class BusinessLogic(object):
+    def get_all_transIds(self): pass
 ```
 
-#### 5.2.2.2 Test Case 2：3+
-驱动出Operator Stack相关代码。
+BusinessLogicStub测试桩类需要实现BusinessLogic接口的新方法get_all_transids()。看上去BusinessLogicStub.get_all_transids()似乎做了产品代码要做的事情。但这里其实还是打桩。因为all_transids有可能来自于分布式的服务端、数据库或者文件。在TDD开发时，这些耦合都要解除，否则无法测试。
 
-##### 5.2.2.2.1 Add a Test
-* \_operatorstack成员变量不想暴露出去，所以以下划线开头。
-* \_dump_operatorstack()方法仅供测试调用，所以以下划线开头。
+tests.test_presenter.py BusinessLogicStub Class
 ```python
-    def test_num_plus(self):
-        dsp = DoubleStackProcessor()
-
-        dsp.process('3')
-        dsp.process('+')
-
-        self.assertEquals([3], dsp._dump_operandstack())
-        self.assertEquals(['+'], dsp._dump_operatorstack())
+class BusinessLogicStub(BusinessLogic):
+    def get_all_transids(self):
+        return ['Upper', 'Lower', 'TrimPrefixSpaces']
 ```
 
-##### 5.2.2.2.2 Write the Code
+##### 6.2.2.1.3 Refactor the Code
+无。
+
+#### 6.2.2.2 Test Case 2：test_add_a_transformer
+模拟用户在“Available Transformers”中选中了一个条目，并点击“Add>>”按钮，在“Transformer Chain”中应出现该条目并被选中，同时清除“Available Transformers”列表中的选择。
+
+##### 6.2.2.2.1 Add a Test
+tests.test_presenter.py TestPresenter Class
+```python
+    def test_add_a_transformer(self):
+        viewstub = ViewStub()
+        businesslogicstub = BusinessLogicStub()
+        presenter = Presenter(viewstub, businesslogicstub)
+        presenter.init()
+        viewstub.set_selected_available_transid('Upper')
+
+        presenter.add_transformer()
+
+        self.assertEquals(['Upper'], viewstub.get_chain_transids())
+        self.assertEquals(0, viewstub.get_selected_chain_transid_idx())
+        self.assertEquals(-1, viewstub.get_selected_available_transid_idx())
+```
+
+set_selected_available_transid()、get_chain_transids()、get_selected_chain_transid_idx()和get_selected_available_transid_idx()都是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
+
+##### 6.2.2.2.2 Write the Code
+Presenter类增加add_transformer()方法，增加chain_transids成员变量，将选中的available_transid加入其中，再将chain_transids推送给View显示，并选中“Transformer Chain”列表的相应项，同时清除“Available Transformers”列表中的选择，即选中“Available Transformers”列表的第-1项。
+
+presenter.py Presenter Class
+```python
+    def __init__(self, view, businesslogic):
+        self.view = view
+        self.businesslogic = businesslogic
+        self.chain_transids = []
+
+    def add_transformer(self):
+        selected_available_transid = self.view.get_selected_available_transid()
+        self.chain_transids.append(selected_available_transid)
+        self.view.present_chain_transids(self.chain_transids,
+                                         self.chain_transids.index(selected_available_transid), -1)
+```
+
+View接口增加get_selected_available_transid()和present_chain_transids()方法。
+
+view.py View Class
+```python
+    def get_selected_available_transid(self): pass
+
+    def present_chain_transids(self, transids,
+                               selected_chain_transid_idx, selected_available_transid_idx): pass
+```
+
+ViewStub测试桩类需要实现View接口的新方法get_selected_available_transid()和present_chain_transids()。在get_selected_available_transid()方法中返回在set_selected_available_transid()方法中保存下来的selected_available_transid成员变量。把present_chain_transids()方法中传入的transids、selected_chain_transid_idx和selected_available_transid_idx分别保存到chain_transids、selected_chain_transid_idx和selected_available_transid_id，并在get_chain_transids()方法中直接返回chain_transids，在get_selected_chain_transid_idx()方法中直接返回selected_chain_transid_idx，在get_selected_available_transid_idx()方法中直接返回selected_available_transid_idx。这还是一种打桩的方法，证明get_selected_available_transid()方法和present_chain_transids()方法确实被Presenter产品代码调用过。
+
+tests.test_presenter.py ViewStub Class
 ```python
     def __init__(self):
-        self._operandstack = []
-        self._operatorstack = []
+        self.available_transids = None
+        self.selected_available_transid_idx = None
+        self.selected_available_transid = None
+        self.chain_transids = None
+        self.selected_chain_transid_idx = None
 
-    def process(self, c):
-        if c.isdigit():
-            self.push_operand(int(c))
-        else:
-            self._operatorstack.append(c)
+    # Override
+    def get_selected_available_transid(self):
+        return self.selected_available_transid
 
-    def _dump_operatorstack(self):
-        return copy.copy(self._operatorstack)
+    def set_selected_available_transid(self, transid):
+        self.selected_available_transid = transid
+
+    # Override
+    def present_chain_transids(self, transids,
+                               selected_chain_transid_idx, selected_available_transid_idx):
+        self.chain_transids = transids
+        self.selected_chain_transid_idx = selected_chain_transid_idx
+        self.selected_available_transid_idx = selected_available_transid_idx
+
+    def get_chain_transids(self):
+        return self.chain_transids
+
+    def get_selected_chain_transid_idx(self):
+        return self.selected_chain_transid_idx
 ```
 
-##### 5.2.2.2.3 Refactor the Code
-1. 重构产品代码，抽取push_operator()和_dump_stack()方法。
+##### 6.2.2.2.3 Refactor the Code
+重构测试代码。TestPresenter类抽取setUp()方法。
+
+tests.test_presenter.py TestPresenter Class
 ```python
-    def process(self, c):
-        if c.isdigit():
-            self.push_operand(int(c))
-        else:
-            self.push_operator(c)
-
-    def push_operator(self, operator):
-        self._operatorstack.append(operator)
-
-    def _dump_operandstack(self):
-        return self._dump_stack(self._operandstack)
-
-    def _dump_operatorstack(self):
-        return self._dump_stack(self._operatorstack)
-
-    def _dump_stack(self, stack):
-        return copy.copy(stack)        
-```
-
-2. 重构测试代码，增加setUp()方法，将dsp提升为成员变量，在setUp()方法中初始化dsp。
-```python
+class TestPresenter(unittest.TestCase):
     def setUp(self):
-        self.dsp = DoubleStackProcessor()
+        self.viewstub = ViewStub()
+        self.businesslogicstub = BusinessLogicStub()
+        self.presenter = Presenter(self.viewstub, self.businesslogicstub)
 
-    def test_num(self):
-        self.dsp.process('3')
+        self.presenter.init()
 
-        self.assertEquals([3], self.dsp._dump_operandstack())
+    def test_init(self):
+        self.assertEquals(['Upper', 'Lower', 'TrimPrefixSpaces'], self.viewstub.get_available_transids())
+        self.assertEquals(0, self.viewstub.get_selected_available_transid_idx())
 
-    def test_num_plus(self):
-        self.dsp.process('3')
-        self.dsp.process('+')
+    def test_add_a_transformer(self):
+        self.viewstub.set_selected_available_transid('Upper')
 
-        self.assertEquals([3], self.dsp._dump_operandstack())
-        self.assertEquals(['+'], self.dsp._dump_operatorstack())
+        self.presenter.add_transformer()
+
+        self.assertEquals(['Upper'], self.viewstub.get_chain_transids())
+        self.assertEquals(0, self.viewstub.get_selected_chain_transid_idx())
+        self.assertEquals(-1, self.viewstub.get_selected_available_transid_idx())
 ```
 
-#### 5.2.2.3 Test Case 3：3+2+
-驱动出calc_once和加法计算。
+#### 6.2.2.3 Test Case 3：test_remove_a_transformer
+首先要Add一个Transformer到“Transformer Chain”中，然后模拟用户在“Transformer Chain”中选中了一个条目，并点击“Remove<<”按钮，“Transformer Chain”中应不再有该条目，且无选中项，同时选中“Available Transformers”列表中的该条目。
 
-##### 5.2.2.3.1 Add a Test
+##### 6.2.2.3.1 Add a Test
+tests.test_presenter.py TestPresenter Class
 ```python
-    def test_num_plus_num_plus(self):
-        self.dsp.process('3')
-        self.dsp.process('+')
-        self.dsp.process('2')
-        self.dsp.process('+')        
+    def test_remove_a_transformer(self):
+        self.viewstub.set_selected_available_transid('Upper')
+        self.presenter.add_transformer()
+        self.viewstub.set_selected_chain_transid('Upper')
 
-        self.assertEquals([5], self.dsp._dump_operandstack())
-        self.assertEquals(['+'], self.dsp._dump_operatorstack())
+        self.presenter.remove_transformer()
+
+        self.assertEquals([], self.viewstub.get_chain_transids())
+        self.assertEquals(-1, self.viewstub.get_selected_chain_transid_idx())
+        self.assertEquals(0, self.viewstub.get_selected_available_transid_idx())
 ```
 
-##### 5.2.2.3.2 Write the Code
+set_selected_chain_transid()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
+
+##### 6.2.2.3.2 Write the Code
+Presenter类增加remove_transformer()方法，从chain_transids中去除选中的chain_transid，再将chain_transids推送给View显示，清除“Transformer Chain”列表中的选择，即选中“Transformer Chain”列表的第-1项，同时选中“Available Transformers”列表的相应选项。
+
+presenter.py Presenter Class
 ```python
-    def process(self, c):
-        if c.isdigit():
-            self.push_operand(int(c))
-        else:
-            if len(self._operatorstack) != 0:
-                r_operand = self._operandstack.pop()
-                l_operand = self._operandstack.pop()
-                operator = self._operatorstack.pop()
-                self.push_operand(l_operand + r_operand)
-
-            self.push_operator(c)
+    def remove_transformer(self):
+        selected_chain_transid = self.view.get_selected_chain_transid()
+        self.chain_transids.remove(selected_chain_transid)
+        self.view.present_chain_transids(self.chain_transids,
+                                         -1, self.available_transids.index(selected_chain_transid))
 ```
 
-##### 5.2.2.3.3 Refactor the Code
-1. 抽取not_empty_operatorstack()方法。
+View接口增加get_selected_chain_transid()方法。
+
+view.py View Class
 ```python
-    def process(self, c):
-        if c.isdigit():
-            self.pushOperand(int(c))
-        else:
-            if self.not_empty_operatorstack():
-                rOperand = self._operandStack.pop()
-                lOperand = self._operandStack.pop()
-                operator = self._operatorStack.pop()
-                self.pushOperand(lOperand + rOperand)
-
-            self.pushOperator(c)
-
-    def not_empty_operatorstack(self):
-        return len(self._operatorStack) != 0
+    def get_selected_chain_transid(self): pass
 ```
 
-2. 抽取calc_once()方法。
+ViewStub测试桩类需要实现View接口的新方法get_selected_chain_transid()。在get_selected_chain_transid()方法中返回在set_selected_chain_transid()方法中保存下来的selected_chain_transid成员变量，证明get_selected_chain_transid()方法和present_chain_transids()方法确实被Presenter产品代码调用过。
+
+tests.test_presenter.py ViewStub Class
 ```python
-    def process(self, c):
-        if c.isdigit():
-            self.push_operand(int(c))
-        else:
-            if self.not_empty_operatorstack():
-                self.calc_once()
+    def __init__(self):
+        self.available_transids = None
+        self.selected_available_transid_idx = None
+        self.selected_available_transid = None
+        self.chain_transids = None
+        self.selected_chain_transid_idx = None
+        self.selected_chain_transid = None
 
-            self.push_operator(c)
+    # Override
+    def get_selected_chain_transid(self):
+        return self.selected_chain_transid
 
-    def calc_once(self):
-        r_operand = self._operandstack.pop()
-        l_operand = self._operandstack.pop()
-        operator = self._operatorstack.pop()
-        self.push_operand(l_operand + r_operand)
+    def set_selected_chain_transid(self, transid):
+        self.selected_chain_transid = transid
 ```
 
-3. 抽取pop_operand()和pop_operator()方法。
-```python
-    def calc_once(self):
-        r_operand = self.pop_operand()
-        l_operand = self.pop_operand()
-        operator = self.pop_operator()
-        self.push_operand(l_operand + r_operand)
-
-    def pop_operand(self):
-        return self._operandstack.pop()
-
-    def pop_operator(self):
-        return self._operatorstack.pop()        
-```
-
-4. 抽取process_operator()和process_operand()方法，使代码更清晰并处于同一层次。
-```python
-    def process(self, c):
-        if c.isdigit():
-            self.process_operand(c)
-        else:
-            self.process_operator(c)
-
-    def process_operand(self, c):
-        self.push_operand(int(c))
-
-    def process_operator(self, c):
-        if self.not_empty_operatorstack():
-            self.calc_once()
-
-        self.push_operator(c)
-```
-
-#### 5.2.2.4 Test Case 4：3+2*
-驱动出当前操作符“+”和栈顶操作符“*”的条件判断。
-
-##### 5.2.2.4.1 Add a Test
-```python
-    def test_num_plus_num_multiply(self):
-        self.dsp.process('3')
-        self.dsp.process('+')
-        self.dsp.process('2')
-        self.dsp.process('*')        
-
-        self.assertEquals([3, 2], self.dsp._dump_operandstack())
-        self.assertEquals(['+', '*'], self.dsp._dump_operatorstack())
-```
-
-##### 5.2.2.4.2 Write the Code
-```python
-    def process_operator(self, c):
-        if self.not_empty_operatorstack():
-            if c == '*' and self._operatorstack[-1] == '+':
-                pass
-            else:
-                self.calc_once()
-
-        self.push_operator(c)
-```
-
-##### 5.2.2.4.3 Refactor the Code
-抽取top_operator()方法。
-```python
-    def process_operator(self, c):
-        if self.not_empty_operatorstack():
-            if c == '*' and self.top_operator() == '+':
-                pass
-            else:
-                self.calc_once()
-
-        self.push_operator(c)
-
-    def top_operator(self):
-        return self._operatorstack[-1]
-```
-
-#### 5.2.2.5 Test Case 5：3\*2\*
-驱动出apply和乘法计算。
-
-##### 5.2.2.5.1 Add a Test
-```python
-    def test_num_multiply_num_multiply(self):
-        self.dsp.process('3')
-        self.dsp.process('*')
-        self.dsp.process('2')
-        self.dsp.process('*')
-        
-        self.assertEquals([6], self.dsp._dump_operandstack())
-        self.assertEquals(['*'], self.dsp._dump_operatorstack())
-```
-
-##### 5.2.2.5.2 Write the Code
-```python
-    def calc_once(self):
-        r_operand = self.pop_operand()
-        l_operand = self.pop_operand()
-        operator = self.pop_operator()
-        if '+' == operator:
-            result = l_operand + r_operand
-        elif '*' == operator:
-            result = l_operand * r_operand
-        else:
-            result = 0 # Temporarily
-        self.push_operand(result)
-```
-
-##### 5.2.2.5.3 Refactor the Code
-1. 抽取apply()方法。
-```python
-    def calc_once(self):
-        r_operand = self.pop_operand()
-        l_operand = self.pop_operand()
-        operator = self.pop_operator()
-        self.push_operand(self.apply(operator, l_operand, r_operand))
-
-    def apply(self, operator, l_operand, r_operand):
-        if '+' == operator:
-            result = l_operand + r_operand
-        elif '*' == operator:
-            result = l_operand * r_operand
-        else:
-            result = 0 # temporarily
-        return result
-```
-
-2. 改进apply()方法内部实现。定义一个操作符和操作函数的映射。
-```python
-class DoubleStackProcessor(object):
-    operator_func_map = {'+':lambda x, y: x + y,
-                         '*':lambda x, y: x * y}
-
-    def apply(self, operator, l_operand, r_operand):
-        return DoubleStackProcessor.operator_func_map[operator](l_operand, r_operand)
-```
-
-#### 5.2.2.6 Test Case 6：3*2+
-测试用例直接测试通过，按照双栈算法描述重构代码。
-
-##### 5.2.2.6.1 Add a Test
-以目前的产品代码，这个测试用例是可以直接测试通过的。
-```python
-    def test_num_multiply_num_plus(self):
-        self.dsp.process('3')
-        self.dsp.process('*')
-        self.dsp.process('2')
-        self.dsp.process('+')
-        
-        self.assertEquals([6], self.dsp._dump_operandstack())
-        self.assertEquals(['+'], self.dsp._dump_operatorstack()) 
-```
-
-##### 5.2.2.6.2 Write the Code
+##### 6.2.2.3.3 Refactor the Code
 无。
 
-##### 5.2.2.6.3 Refactor the Code
-双栈算法描述中有一句话：如果操作符栈不为空且当前操作符的优先级不高于栈顶操作符优先级时，计算一次。按照双栈算法描述重构process_operator()方法。
+#### 6.2.2.4 Test Case 4：test_apply_transformer_chain
+首先要Add一个Transformer到“Transformer Chain”中，然后模拟用户输入源字符串，并点击“Apply”按钮，View中应该可以看到转换后的结果字符串。
 
-定义一个操作符和优先级的映射，将操作符优先级的比较转化为数的大小比较。
+##### 6.2.2.4.1 Add a Test
+tests.test_presenter.py TestPresenter Class
 ```python
-    operator_priority_map = {'+':1, '*':2}
+    def test_apply_transformer_chain(self):
+        self.viewstub.set_selected_available_transid('Upper')
+        self.presenter.add_transformer()
+        self.viewstub.set_sourcestr('Hello, world!')
 
-    def process_operator(self, c):
-        if self.not_empty_operatorstack() and self.not_prior_to(c, self.top_operator()):
-            self.calc_once()
+        self.presenter.apply_transformer_chain()
 
-        self.push_operator(c)
-
-    def not_prior_to(self, operator1, operator2):
-        return DoubleStackProcessor.operator_priority_map[operator1] \
-                <= DoubleStackProcessor.operator_priority_map[operator2]
+        self.assertEquals('HELLO, WORLD!', self.viewstub.get_resultstr())
 ```
 
-继续改进not_prior_to()方法。
-```python
-    def not_prior_to(self, operator1, operator2):
-        return self.priority(operator1) <= self.priority(operator2)
+set_sourcestr()和get_resultstr()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
 
-    def priority(self, operator):
-        return DoubleStackProcessor.operator_priority_map[operator]
+##### 6.2.2.4.2 Write the Code
+Presenter类增加apply_transformer_chain()方法，从View获取源字符串，跟chain_transids一起传给BusinessLogic进行转换，并将转换后的结果字符串推送给View显示。
+
+presenter.py Presenter Class
+```python
+    def apply_transformer_chain(self):
+        self.view.present_resultstr(
+            self.businesslogic.transform(self.view.get_sourcestr(), self.chain_transids))
 ```
 
-#### 5.2.2.7 Test Case 7：3+2*3+
-驱动出while{calc_once}。
+View接口增加get_sourcestr()和present_resultstr()方法。
 
-##### 5.2.2.7.1 Add a Test
+view.py View Class
 ```python
-    def test_num_plus_num_multiply_num_plus(self):
-        self.dsp.process('3')
-        self.dsp.process('+')
-        self.dsp.process('2')
-        self.dsp.process('*')
-        self.dsp.process('3')
-        self.dsp.process('+')
-        
-        self.assertEquals([9], self.dsp._dump_operandstack())
-        self.assertEquals(['+'], self.dsp._dump_operatorstack())
+    def get_sourcestr(self): pass
+
+    def present_resultstr(self, s): pass
 ```
 
-##### 5.2.2.7.2 Write the Code
-```python
-    def process_operator(self, c):
-        while self.not_empty_operatorstack() and self.not_prior_to(c, self.top_operator()):
-            self.calc_once()
+ViewStub测试桩需要实现View接口的新方法get_sourcestr()和present_resultstr()。在get_sourcestr()方法中返回在set_sourcestr()方法中保存下来的sourcestr成员变量。在get_resultstr()方法中返回在present_resultstr()方法中保存下来的resultstr成员变量。证明get_sourcestr()方法和present_resultstr()方法确实被Presenter产品代码调用过。
 
-        self.push_operator(c)
+tests.test_presenter.py ViewStub Class
+```python
+    def __init__(self):
+        self.available_transids = None
+        self.selected_available_transid_idx = None
+        self.selected_available_transid = None
+        self.chain_transids = None
+        self.selected_chain_transid_idx = None
+        self.selected_chain_transid = None
+        self.sourcestr = None
+        self.resultstr = None
+
+    # Override
+    def get_sourcestr(self):
+        return self.sourcestr
+
+    def set_sourcestr(self, s):
+        self.sourcestr = s
+
+    # Override
+    def present_resultstr(self, s):
+        self.resultstr = s
+
+    def get_resultstr(self):
+        return self.resultstr
 ```
 
-##### 5.2.2.7.3 Refactor the Code
+BusinessLogic接口增加transform()方法。
+
+businesslogic.py BusinessLogic Class
+```python
+    def transform(self, sourcestr, transids): pass
+```
+
+BusinessLogicStub测试桩类需要实现BusinessLogic接口的新方法transform()。这里容易出现两类问题：  
+第一类：把转换逻辑写在了Presenter中。这是不对的，因为根据前面的设计，真正的转换逻辑应该在BusinessLogicImpl中实现。但此时也不应该在BusinessLogicImpl中写转换逻辑，因为现在是在测试驱动开发Presenter，所以只需要在BusinessLogicStub中打桩就可以了，不需要实现真正的转换逻辑。而且转换逻辑有可能在分布式的服务端实现。在TDD开发时，这些耦合都要解除，否则无法测试。  
+第二类：把转换逻辑写在了BusinessLogicStub中。这也是不对的。因为真正的转换逻辑是产品代码，不应该写在测试代码中。
+
+tests.test_presenter.py BusinessLogicStub Class
+```python
+    def transform(self, sourcestr, transids):
+        return 'HELLO, WORLD!'
+```
+
+##### 6.2.2.4.3 Refactor the Code
 无。
 
-#### 5.2.2.8 Test Case 8：3+2-
-驱动出“-”的优先级映射。
+#### 6.2.2.5 Test Case 5：test_remove_all_transformers
+首先要Add一个或多个Transformer到“Transformer Chain中”，然后模拟用户点击“Remove All”按钮，“Transformer Chain”应为空，且无选中项，同时选中“Available Transformers”列表的第0项。
 
-##### 5.2.2.8.1 Add a Test
+##### 6.2.2.5.1 Add a Test
+tests.test_presenter.py TestPresenter Class
 ```python
-    def test_num_plus_num_subtract(self):
-        self.dsp.process('3')
-        self.dsp.process('+')
-        self.dsp.process('2')
-        self.dsp.process('-')
-        
-        self.assertEquals([5], self.dsp._dump_operandstack())
-        self.assertEquals(['-'], self.dsp._dump_operatorstack())
+    def test_remove_all_transformers(self):
+        self.viewstub.set_selected_available_transid('Upper')
+        self.presenter.add_transformer()
+        self.viewstub.set_selected_available_transid('Lower')
+        self.presenter.add_transformer()
+
+        self.presenter.remove_all_transformers()
+
+        self.assertEquals([], self.viewstub.get_chain_transids())
+        self.assertEquals(-1, self.viewstub.get_selected_chain_transid_idx())
+        self.assertEquals(0, self.viewstub.get_selected_available_transid_idx())
 ```
 
-##### 5.2.2.8.2 Write the Code
+##### 6.2.2.5.2 Write the Code
+Presenter类增加remove_all_transformers()方法，清空chain_transIds，再将chain_transIds推送给View显示，清除“Transformer Chain”列表中的选择，即选中“Transformer Chain”列表的第-1项，同时选中“Available Transformers”列表的第0项。
+
+presenter.py Presenter Class
 ```python
-    operator_priority_map = {'+':1, '-':1, '*':2}
+    def remove_all_transformers(self):
+        del self.chain_transids[:]
+        self.view.present_chain_transids(self.chain_transids, -1, 0)
 ```
 
-##### 5.2.2.8.3 Refactor the Code
+##### 6.2.2.5.3 Refactor the Code
 无。
 
-#### 5.2.2.9 Test Case 9：3-2+
-驱动出“-”的计算函数映射。
+到这里，Presenter的主要、正常逻辑已完成。下面来看一些异常处理逻辑。
 
-##### 5.2.2.9.1 Add a Test
+#### 6.2.2.6 Test Case 6：test_add_two_same_transformers
+先Add一个Transformer到“Transformer Chain”中，再Add一个同样的Transformer到“Transformer Chain”中，“Transformer Chain”中的条目和选中项均应保持不变，同时清除“Available Transformers”列表中的选择。
+
+##### 6.2.2.6.1 Add a Test
+tests.test_presenter.py TestPresenter Class
 ```python
-    def test_num_subtract_num_plus(self):
-        self.dsp.process('3')
-        self.dsp.process('-')
-        self.dsp.process('2')
-        self.dsp.process('+')
-        
-        self.assertEquals([1], self.dsp._dump_operandstack())
-        self.assertEquals(['+'], self.dsp._dump_operatorstack())
+    def test_add_two_same_transformers(self):
+        self.viewstub.set_selected_available_transid('Upper')
+        self.presenter.add_transformer()
+        self.viewstub.set_selected_available_transid('Upper')
+
+        self.presenter.add_transformer()
+
+        self.assertEquals(['Upper'], self.viewstub.get_chain_transids())
 ```
 
-##### 5.2.2.9.2 Write the Code
+##### 6.2.2.6.2 Write the Code
+presenter.py Presenter Class
 ```python
-    operator_func_map = {'+':lambda x, y: x + y,
-                         '-':lambda x, y: x - y,
-                         '*':lambda x, y: x * y}
+    def add_transformer(self):
+        selected_available_transid = self.view.get_selected_available_transid()
+        if selected_available_transid not in self.chain_transids:
+            self.chain_transids.append(selected_available_transid)
+        self.view.present_chain_transids(self.chain_transids,
+                                         self.chain_transids.index(selected_available_transid), -1)
 ```
 
-##### 5.2.2.9.3 Refactor the Code
+##### 6.2.2.6.3 Refactor the Code
+提取not_exist_in_chain()方法。
+```python
+    def add_transformer(self):
+        selected_available_transid = self.view.get_selected_available_transid()
+        if self.not_exist_in_chain(selected_available_transid):
+            self.chain_transids.append(selected_available_transid)
+        self.view.present_chain_transids(self.chain_transids,
+                                         self.chain_transids.index(selected_available_transid), -1)
+
+    def not_exist_in_chain(self, transid):
+        return transid not in self.chain_transids
+```
+
+#### 6.2.2.7 Test Case 7：test_apply_transformer_chain_when_source_string_is_empty
+模拟用户未输入源字符串，点击“Apply”按钮，View中应该收到源字符串为空的通知消息，结果字符串为空。
+
+##### 6.2.2.7.1 Add a Test
+tests.test_presenter.py TestPresenter Class
+```python
+    def test_apply_transformer_chain_when_source_string_is_empty(self):
+        self.viewstub.set_sourcestr('')
+
+        self.presenter.apply_transformer_chain()
+
+        self.assertTrue(self.viewstub.is_empty_sourcestr_input_notified())
+        self.assertIsNone(self.viewstub.get_resultstr())
+```
+
+is_empty_sourcestr_input_notified()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
+
+##### 6.2.2.7.2 Write the Code
+Presenter类，如果源字符串为空，调用View的on_empty_sourcestr_input()方法通知View。
+
+presenter.py Presenter Class
+```python
+    def apply_transformer_chain(self):
+        sourcestr = self.view.get_sourcestr()
+        if sourcestr == '':
+            self.view.on_empty_sourcestr_input()
+            return
+
+        self.view.present_resultstr(
+            self.businesslogic.transform(sourcestr, self.chain_transids))
+```
+
+View接口增加onEmptySourceStrInput()方法。
+
+view.py View Class
+```python
+    def on_empty_sourcestr_input(self): pass
+```
+
+ViewStub测试桩类需要实现View接口的新方法on_empty_sourcestr_input()。如果Presenter产品代码调用过View.on_empty_sourcestr_input()方法，\_is_empty_sourcestr_input_notified会被设置为True，否则就是False。
+
+tests.test_presenter.py ViewStub Class
+```python
+    def __init__(self):
+        self.available_transids = None
+        self.selected_available_transid_idx = None
+        self.selected_available_transid = None
+        self.chain_transids = None
+        self.selected_chain_transid_idx = None
+        self.selected_chain_transid = None
+        self.sourcestr = None
+        self.resultstr = None
+        self._is_empty_sourcestr_input_notified = None
+
+    # Override
+    def on_empty_sourcestr_input(self):
+        self._is_empty_sourcestr_input_notified = True
+
+    def is_empty_sourcestr_input_notified(self):
+        return self._is_empty_sourcestr_input_notified
+```
+
+##### 6.2.2.7.3 Refactor the Code
 无。
 
-#### 5.2.2.10 Test Case 10：4-2/
-驱动出“/”的优先级映射。
+#### 6.2.2.8 Test Case 8：test_apply_transformer_chain_when_chain_is_empty
+“Transformer Chain”为空，模拟用户输入源字符串，点击“Apply”按钮，View中应该收到转换器链为空的通知消息，结果字符串为空。
 
-##### 5.2.2.10.1 Add a Test
+##### 6.2.2.8.1 Add a Test
+tests.test_presenter.py TestPresenter Class
 ```python
-    def test_num_subtract_num_divide(self):
-        self.dsp.process('4')
-        self.dsp.process('-')
-        self.dsp.process('2')
-        self.dsp.process('/')
-        
-        self.assertEquals([4, 2], self.dsp._dump_operandstack())
-        self.assertEquals(['-', '/'], self.dsp._dump_operatorstack())
+    def test_apply_transformer_chain_when_chain_is_empty(self):
+        self.viewstub.set_sourcestr('Hello, world!')
+
+        self.presenter.apply_transformer_chain()
+
+        self.assertTrue(self.viewstub.is_empty_chain_input_notified())
+        self.assertIsNone(self.viewstub.get_resultstr())
 ```
 
-##### 5.2.2.10.2 Write the Code
+is_empty_chain_input_notified()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
+
+##### 6.2.2.8.2 Write the Code
+Presenter类，如果转换器链为空，调用View的on_empty_chain_input()方法通知View。
+
+presenter.py Presenter Class
 ```python
-    operator_priority_map = {'+':1, '-':1, '*':2, '/':2}
+    def apply_transformer_chain(self):
+        sourcestr = self.view.get_sourcestr()
+        if sourcestr == '':
+            self.view.on_empty_sourcestr_input()
+            return
+
+        if self.chain_transids == []:
+            self.view.on_empty_chain_input()
+            return
+
+        self.view.present_resultstr(
+            self.businesslogic.transform(sourcestr, self.chain_transids))
 ```
 
-##### 5.2.2.10.3 Refactor the Code
+View接口增加onEmptyChainInput()方法。
+
+view.py View Class
+```python
+    def on_empty_chain_input(self): pass
+```
+
+ViewStub测试桩类需要实现View接口的新方法on_empty_chain_input()。如果Presenter产品代码调用过View.on_empty_chain_input()方法，\_is_empty_chain_input_notified会被设置为True，否则就是False。
+
+tests.test_presenter.py ViewStub Class
+```python
+    def __init__(self):
+        self.available_transids = None
+        self.selected_available_transid_idx = None
+        self.selected_available_transid = None
+        self.chain_transids = None
+        self.selected_chain_transid_idx = None
+        self.selected_chain_transid = None
+        self.sourcestr = None
+        self.resultstr = None
+        self._is_empty_sourcestr_input_notified = None
+        self._is_empty_chain_input_notified = None
+
+    # Override
+    def on_empty_chain_input(self):
+        self._is_empty_chain_input_notified = True
+
+    def is_empty_chain_input_notified(self):
+        return self._is_empty_chain_input_notified
+```
+
+##### 6.2.2.8.3 Refactor the Code
+重构Presenter类的apply_transformer_chain()方法，抽取check_input()方法。
+
+presenter.py Presenter Class
+```python
+    def apply_transformer_chain(self):
+        sourcestr = self.view.get_sourcestr()
+
+        if not self.check_input(sourcestr, self.chain_transids):
+            return
+
+        self.view.present_resultstr(
+            self.businesslogic.transform(sourcestr, self.chain_transids))
+
+    def check_input(self, sourcestr, _chain_transids):
+        paramrules = [
+            (sourcestr, lambda s: s == '', self.view.on_empty_sourcestr_input),
+            (_chain_transids, lambda lst: lst == [], self.view.on_empty_chain_input)
+        ]
+
+        def check_param(param, predication, action):
+            if predication(param):
+                action()
+                return False
+            return True
+
+        for paramrule in paramrules:
+            if not check_param(paramrule[0], paramrule[1], paramrule[2]):
+                return False
+
+        return True
+```
+
+#### 6.2.2.9 Test Case 9：test_remove_when_transformer_chain_is_empty
+“Transformer Chain”为空，点击“Remove<<”按钮，选中“Available Transformers”列表中的第0项。
+
+##### 6.2.2.9.1 Add a Test
+tests.test_presenter.py TestPresenter Class
+```python
+    def test_remove_when_transformer_chain_is_empty(self):
+        self.presenter.remove_transformer()
+
+        self.assertEquals([], self.viewstub.get_chain_transids())
+        self.assertEquals(-1, self.viewstub.get_selected_chain_transid_idx())
+        self.assertEquals(0, self.viewstub.get_selected_available_transid_idx())
+```
+
+##### 6.2.2.9.2 Write the Code
+Presenter类，如果转换器链为空，将空的chain_transids推送给View显示，清除“Transformer Chain”列表中的选择，即选中“Transformer Chain”列表的第-1项，同时选中“Available Transformers”列表的第0项。
+
+presenter.py Presenter Class
+```python
+    def remove_transformer(self):
+        if self.chain_transids == []:
+            self.view.present_chain_transids(self.chain_transids, -1, 0)
+            return
+
+        selected_chain_transid = self.view.get_selected_chain_transid()
+        self.chain_transids.remove(selected_chain_transid)
+        self.view.present_chain_transids(self.chain_transids,
+                                         -1, self.available_transids.index(selected_chain_transid))
+```
+
+##### 6.2.2.9.3 Refactor the Code
 无。
 
-#### 5.2.2.11 Test Case 11：4/2+
-驱动出“/”的计算函数映射。
+到这里，Presenter类已完成。
 
-##### 5.2.2.11.1 Add a Test
-```python
-    def test_num_divide_num_plus(self):
-        self.dsp.process('4')
-        self.dsp.process('/')
-        self.dsp.process('2')
-        self.dsp.process('+')
-        
-        self.assertEquals([2], self.dsp._dump_operandstack())
-        self.assertEquals(['+'], self.dsp._dump_operatorstack())
+## 6.3 BusinessLogicImpl
+实现字符串转换业务逻辑。
+
+### 6.3.1 Test Cases
+```
+1. test_transform_upper
+2. test_transform_lower
+3. test_transform_trimprefixspaces
+4. test_transform
+5. test_get_all_transids
 ```
 
-##### 5.2.2.11.2 Write the Code
-```python
-    operator_func_map = {'+':lambda x, y: x + y,
-                         '-':lambda x, y: x - y,
-                         '*':lambda x, y: x * y,
-                         '/':lambda x, y: x / y}
-```
+### 6.3.2 Coding
+#### 6.3.2.1 Test Case 1：test_transform_upper
+字符串转大写。
 
-##### 5.2.2.11.3 Refactor the Code
-无。
-
-#### 5.2.2.12 Test Case 12："3"
-DoubleStackProcessor需要为Expression提供一个获取双栈算法最终处理结果的result()方法。根据双栈算法，当表达式解析到结尾以后，双栈会有三种状态：  
-
-* 第一种状态：操作符栈为空，操作数栈只有一个操作数。这是最简单的一种状态，只需要从操作数栈中pop出这个操作数即可，双栈最终均为空。
-* 第二种状态：操作符栈有一个操作符，操作数栈有两个操作数。这时，只需要做一次calc_once，双栈状态就变成了第一种状态，只需要从操作数栈中pop出这个操作数即可，双栈最终均为空。
-* 第三种状态：操作符栈有两个操作符，操作数栈有三个操作数。这时，做两次calc_once，双栈状态就变成了第一种状态，只需要从操作数栈中pop出这个操作数即可，双栈最终均为空。
-
-先来处理第一种状态，驱动出result()方法。
-
-##### 5.2.2.12.1 Add a Test
-```python
-    def test_result_num(self):
-        self.dsp.process('3')
-
-        self.assertEquals(3, self.dsp.result())
-        self.assertEquals([], self.dsp._dump_operandstack())
-        self.assertEquals([], self.dsp._dump_operatorstack())
-```
-
-##### 5.2.2.12.2 Write the Code
-```python
-    def result(self):
-        return self.pop_operand()
-```
-
-##### 5.2.2.12.3 Refactor the Code
-无。
-
-#### 5.2.2.13 Test Case 13："1+2"
-再来处理第二种状态，驱动出result()方法中的if{calc_once}。
-
-##### 5.2.2.13.1 Add a Test
-```python
-    def test_result_calc_once(self):
-        self.dsp.process('1')
-        self.dsp.process('+')
-        self.dsp.process('2')
-
-        self.assertEquals(3, self.dsp.result())
-        self.assertEquals([], self.dsp._dump_operandstack())
-        self.assertEquals([], self.dsp._dump_operatorstack())
-```
-
-##### 5.2.2.13.2 Write the Code
-```python
-    def result(self):
-        if self.not_empty_operatorstack():
-            self.calc_once()
-        
-        return self.pop_operand()
-```
-
-##### 5.2.2.13.3 Refactor the Code
-抽取calc()方法。
-```python
-    def result(self):
-        self.calc()
-        return self.pop_operand()
-
-    def calc(self):
-        if self.not_empty_operatorstack():
-            self.calc_once()
-```
-
-#### 5.2.2.14 Test Case 14："1+2*3"
-最后处理第三种状态，驱动出result()方法中的while{calc_once}。
-
-##### 5.2.2.14.1 Add a Test
-```python
-    def test_result_calc_twice(self):
-        self.dsp.process('1')
-        self.dsp.process('+')
-        self.dsp.process('2')
-        self.dsp.process('*')
-        self.dsp.process('3')
-
-        self.assertEquals(7, self.dsp.result())
-        self.assertEquals([], self.dsp._dump_operandstack())
-        self.assertEquals([], self.dsp._dump_operatorstack())
-```
-
-##### 5.2.2.14.2 Write the Code
-将calc()方法中的if改为while。
-```python
-    def calc(self):
-        while self.not_empty_operatorstack():
-            self.calc_once()
-```
-
-##### 5.2.2.14.3 Refactor the Code
-无。
-
-## 5.3 Expression
-### 5.3.1 Test Cases
-```
-1. "3"       (驱动出Expression的主体代码)
-2. "2*(1+2)" (驱动出Context和括号相关的代码)
-```
-
-### 5.3.2 Coding
-#### 5.3.2.1 Test Case 1："3"
-驱动出Expression的主体代码。
-
-##### 5.3.2.1.1 Add a Test
-因为最终要实现括号相关的需求，括号中间的表达式称为“子表达式”。无论是表达式还是子表达式都应该拥有各自的Expression对象。所以将表达式字符串作为Expression的构造参数。
-
+##### 6.3.2.1.1 Add a Test
 test_all.py
 ```python
 import unittest
 
-from tests.test_doublestackprocessor import TestDoubleStackProcessor
-from tests.test_expression import TestExpression
+from tests.test_presenter import TestPresenter
+from tests.test_businesslogicimpl import TestBusinessLogicImpl
 
 if __name__ == '__main__':
     unittest.main()
 ```
 
-test_expression.py
+tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
 ```python
 import unittest
 
-from expression import Expression
+from businesslogic import BusinessLogicImpl
 
-class TestExpression(unittest.TestCase):
-    def test_num(self):
-        expr = Expression("3")
-        self.assertEquals(3, expr.eval())
+class TestBusinessLogicImpl(unittest.TestCase):
+    def test_transform_upper(self):
+        impl = BusinessLogicImpl()
+        self.assertEquals('HELLO, WORLD!', impl.transform('Hello, world!', ['Upper']))
 ```
 
-##### 5.3.2.1.2 Write the Code
-从构造函数传入的表达式字符串expr作为Expression的成员变量。每个表达式或子表达式都应该拥有自己的DoubleStackProcessor对象实例，所以DoubleStackProcessor dsp对象实例也作为Expression的成员变量。另外，还需要记住读取表达式字符串的当前位置，所以curidx也作为Expression的成员变量。
-
-expression.py
+##### 6.3.2.1.2 Write the Code
+businesslogic.py BusinessLogicImpl Class
 ```python
-from doublestackprocessor import DoubleStackProcessor
-
-class Expression(object):
-    def __init__(self, expr):
-        self.expr = expr
-        self.curidx = 0
-        self.dsp = DoubleStackProcessor()
-
-    def eval(self):
-        while self.curidx < len(self.expr):
-            self.dsp.process(self.expr[self.curidx])
-            self.curidx += 1
-
-        return self.dsp.result()
+class BusinessLogicImpl(BusinessLogic):
+    def transform(self, sourcestr, transids):
+        return sourcestr.upper()
 ```
 
-##### 5.3.2.1.3 Refactor the Code
-1. 抽取expr_not_end()方法。
-```python
-    def eval(self):
-        while self.expr_not_end():
-            self.dsp.process(self.expr[self.curidx])
-            self.curidx += 1
-
-        return self.dsp.result()
-
-    def expr_not_end(self):
-        return self.curidx < len(self.expr)
-```
-
-2. 抽取next_char()方法。
-```python
-    def eval(self):
-        while self.expr_not_end():
-            self.dsp.process(self.next_char())
-
-        return self.dsp.result()
-
-    def next_char(self):
-        c = self.expr[self.curidx]
-        self.curidx += 1
-        return c
-```
-
-#### 5.3.2.2 Test Case 2："2*(1+2)"
-驱动出Context和括号相关的代码。
-
-##### 5.3.2.2.1 Add a Test (Context)
-```python
-    def test_expr_has_parentheses(self):
-        expr = Expression("2*(1+2)")
-        self.assertEquals(6, expr.eval())
-```
-
-表达式中有括号就意味着表达式可以嵌套，实现中肯定会包含递归调用。  
-首先，在整个递归调用中，需要一直准确地记录读取表达式字符串的当前位置(curidx)。但在Python语言中数值型的curidx是无法在递归调用中传递的，所以引入一个Context对象，包含curidx。  
-其次，递归调用时Expression的构造方法肯定要传入子表达式字符串(expr)，所以把expr和curidx封装为Context对象。
-
-暂时注释掉上面的括号相关的测试用例，增加Context相关的测试用例。
-```python
-from expression import Expression, Context
-
-    def test_expr_context(self):
-        expr = Expression(None, Context("3", 0))
-        self.assertEquals(3, expr.eval())
-```
-
-##### 5.3.2.2.2 Write the Code (Context)
-增加Context类。
-```python
-class Context(object):
-    def __init__(self, expr, curidx):
-        self.expr = expr
-        self.curidx = curidx
-```
-
-根据《重构》中的“依恋情结”章节的描述，如果某个类的某段代码中引用的所有变量或方法都来自于另一个类，意味着这段代码放在那个类中更合适。据此，将Expression类中的expr_not_end()和next_char()挪到Context类中。
-```python
-class Context(object):
-    def __init__(self, expr, curidx):
-        self.expr = expr
-        self.curidx = curidx
-
-    def expr_not_end(self):
-        return self.curidx < len(self.expr)
-
-    def next_char(self):
-        c = self.expr[self.curidx]
-        self.curidx += 1
-        return c
-```
-
-围绕Context修改Expression类。
-```python
-class Expression(object):
-    def __init__(self, expr, context=None):
-        if context == None:
-            self.ctx = Context(expr, 0)
-        else:
-            self.ctx = context
-
-        self.dsp = DoubleStackProcessor()
-
-    def eval(self):
-        while self.ctx.expr_not_end():
-            self.dsp.process(self.ctx.next_char())
-
-        return self.dsp.result()
-```
-
-Expression类的__init__()之所以这样写，是因为Expression类需要对外提供两种构造参数形式，一种是expr字符串，一种是context。
-
-##### 5.3.2.2.3 Refactor the Code (Context)
+##### 6.3.2.1.3 Refactor the Code
 无。
 
-##### 5.3.2.2.4 Add a Test (Parentheses)
-放开之前注释的括号相关的测试用例。
+#### 6.3.2.2 Test Case 2：test_transform_lower
+字符串转小写。
+
+##### 6.3.2.2.1 Add a Test
+tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
 ```python
-    def test_expr_has_parentheses(self):
-        expr = Expression("2*(1+2)")
-        self.assertEquals(6, expr.eval())
+    def test_transform_lower(self):
+        impl = BusinessLogicImpl()
+        self.assertEquals('hello, world!', impl.transform('Hello, world!', ['Lower']))
 ```
 
-##### 5.3.2.2.5 Write the Code (Parentheses)
-修改Expression类的eval()方法。
-
-* 当前字符为“(”时，说明接下来是一个子表达式，把上下文ctx传给子表达式对应的新的Expression对象，eval()出的结果是子表达式的计算结果，入当前表达式操作数栈。
-* 当前字符为“)”时，说明子表达式即将结束，此时的dsp是子表达式的dsp，调用dsp.result()得到子表达式的计算结果并返回。
-* 其他情况下，属于一个表达式内部处理，交给自己的dsp处理即可。
-* 代码看上去是平面的，但运行起来是立体的，注意仔细体会。
+##### 6.3.2.2.2 Write the Code
+businesslogic.py BusinessLogicImpl Class
 ```python
-    def eval(self):
-        while self.ctx.expr_not_end():
-            c = self.ctx.next_char()
-            if '(' == c:
-                self.dsp.push_operand(Expression(self.ctx.expr, self.ctx).eval())
-            elif ')' == c:
-                return self.dsp.result()
-            else:
-                self.dsp.process(c)
+    def transform(self, sourcestr, transids):
+        resultstr = sourcestr
 
-        return self.dsp.result()
+        transid = transids[0]
+        if 'Upper' == transid:
+            resultstr = sourcestr.upper()
+        elif 'Lower' == transid:
+            resultstr = sourcestr.lower()
+
+        return resultstr
 ```
 
-##### 5.3.2.2.6 Refactor the Code (Parentheses)
+##### 6.3.2.2.3 Refactor the Code
+重构测试代码。TestBusinessLogicImpl类抽取setUp()方法。
+
+tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
+```python
+class TestBusinessLogicImpl(unittest.TestCase):
+    def setUp(self):
+        self.impl = BusinessLogicImpl()
+
+    def test_transform_upper(self):
+        self.assertEquals('HELLO, WORLD!', self.impl.transform('Hello, world!', ['Upper']))
+
+    def test_transform_lower(self):
+        self.assertEquals('hello, world!', self.impl.transform('Hello, world!', ['Lower']))
+```
+
+#### 6.3.2.3 Test Case 3：test_transform_trimprefixspaces
+字符串去除前缀空格。
+
+##### 6.3.2.3.1 Add a Test
+tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
+```python
+    def test_transform_trimprefixspaces(self):
+        self.assertEquals('Hello, world!  ', self.impl.transform('  Hello, world!  ', ['TrimPrefixSpaces']))
+        self.assertEquals('', self.impl.transform('  ', ['TrimPrefixSpaces']))
+        self.assertEqual('Hello, world!  ', self.impl.transform('Hello, world!  ', ['TrimPrefixSpaces']))
+```
+
+##### 6.3.2.3.2 Write the Code
+businesslogic.py BusinessLogicImpl Class
+```python
+    def transform(self, sourcestr, transids):
+        resultstr = sourcestr
+
+        transid = transids[0]
+        if 'Upper' == transid:
+            resultstr = sourcestr.upper()
+        elif 'Lower' == transid:
+            resultstr = sourcestr.lower()
+        elif 'TrimPrefixSpaces' == transid:
+            first_nonspacechar_idx = None
+            for idx, c in enumerate(sourcestr):
+                if not c is ' ':
+                    first_nonspacechar_idx = idx
+                    break
+            resultstr = resultstr[first_nonspacechar_idx:] if (first_nonspacechar_idx is not None) else ''
+
+        return resultstr
+```
+
+##### 6.3.2.3.3 Refactor the Code
+1. 先抽取upper()、lower()和trim_prefix_spaces()三个转换方法，以及find_first_nonspace_char_idx()方法。
+
+businesslogic.py BusinessLogicImpl Class
+```python
+    def transform(self, sourcestr, transids):
+        resultstr = sourcestr
+
+        transid = transids[0]
+        if 'Upper' == transid:
+            resultstr = self.upper(sourcestr)
+        elif 'Lower' == transid:
+            resultstr = self.lower(sourcestr)
+        elif 'TrimPrefixSpaces' == transid:
+            resultstr = self.trim_prefix_spaces(sourcestr)
+
+        return resultstr
+
+    def upper(self, s):
+        return s.upper()
+
+    def lower(self, s):
+        return s.lower()
+
+    def trim_prefix_spaces(self, s):
+        first_nonspacechar_idx = self.find_first_nonspace_char_idx(s)
+        return s[first_nonspacechar_idx:] if (first_nonspacechar_idx is not None) else ''
+
+    def find_first_nonspace_char_idx(self, sourcestr):
+        first_nonspacechar_idx = None
+        for idx, c in enumerate(sourcestr):
+            if not c is ' ':
+                first_nonspacechar_idx = idx
+                break
+        return first_nonspacechar_idx
+```
+
+2. 再定义一个transid和转换方法的Map。upper()、lower()和trimPrefixSpaces()三个转换方法以及findFirstNonSpaceCharIdx()方法都要改为staticmethod。transform()方法代码变得非常简洁。
+
+businesslogic.py BusinessLogicImpl Class
+```python
+class BusinessLogicImpl(BusinessLogic):
+    transid_func_map = {
+        'Upper':lambda s: BusinessLogicImpl.upper(s),
+        'Lower':lambda s: BusinessLogicImpl.lower(s),
+        'TrimPrefixSpaces':lambda s: BusinessLogicImpl.trim_prefix_spaces(s)
+    }
+
+    def transform(self, sourcestr, transids):
+        return BusinessLogicImpl.transid_func_map[transids[0]](sourcestr)
+
+    @staticmethod
+    def upper(s):
+        return s.upper()
+
+    @staticmethod
+    def lower(s):
+        return s.lower()
+
+    @staticmethod
+    def trim_prefix_spaces(s):
+        first_nonspacechar_idx = BusinessLogicImpl.find_first_nonspace_char_idx(s)
+        return s[first_nonspacechar_idx:] if (first_nonspacechar_idx is not None) else ''
+
+    @staticmethod
+    def find_first_nonspace_char_idx(s):
+        first_nonspacechar_idx = None
+        for idx, c in enumerate(s):
+            if not c is ' ':
+                first_nonspacechar_idx = idx
+                break
+        return first_nonspacechar_idx
+```
+
+#### 6.3.2.4 Test Case 4：test_transform
+根据转换器链进行转换。
+
+##### 6.3.2.4.1 Add a Test
+tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
+```python
+    def test_transform(self):
+        self.assertEquals("hello, world!  ",
+                          self.impl.transform('  Hello, world!  ', ['Upper', 'Lower', 'TrimPrefixSpaces']))
+```
+
+##### 6.3.2.4.2 Write the Code
+businesslogic.py BusinessLogicImpl Class
+```python
+    def transform(self, sourcestr, transids):
+        resultstr = sourcestr
+
+        for transid in transids:
+            resultstr = BusinessLogicImpl.transid_func_map[transid](resultstr)
+
+        return resultstr
+```
+
+##### 6.3.2.4.3 Refactor the Code
+用reduce()重构transform()方法。
+
+businesslogic.py BusinessLogicImpl Class
+```python
+    def transform(self, sourcestr, transids):
+        def _acc_transform(acc, transid):
+            return BusinessLogicImpl.transid_func_map[transid](acc)
+
+        return reduce(_acc_transform, transids, sourcestr)
+```
+
+#### 6.3.2.5 Test Case 5：test_get_all_transids
+获得所有转换器ID。
+
+##### 6.3.2.5.1 Add a Test
+tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
+```python
+    def test_get_all_transids(self):
+        self.assertEquals(['Upper', 'Lower', 'TrimPrefixSpaces'], self.impl.get_all_transids())
+```
+
+##### 6.3.2.5.2 Write the Code
+businesslogic.py BusinessLogicImpl Class
+```python
+    def get_all_transids(self):
+        return BusinessLogicImpl.transid_func_map.keys()
+```
+
+##### 6.3.2.5.3 Refactor the Code
 无。
 
-#### 5.3.2.3 Final Test Cases
-至此四则运算的代码已全部实现。这里只是用一些复杂的测试用例验证一下。
+到这里，BusinessLogicImpl类已完成，已实现了BusinessLogic接口的所有方法。
+
+## 6.4 ViewImpl
+### 6.4.1 ViewImpl containing layout only
+代码详见[view(Only Layout).py](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Reference/view(Only%20Layout).py)。
+
+view.py ViewImpl Class
 ```python
-    def test_expr_final(self):
-        expr = Expression("((1+2)+1)*2")
-        self.assertEquals(8, expr.eval())
+from Tkinter import *
+
+class ViewImpl(object):
+    def __init__(self):
+        self.root = Tk()
+        self.root.title('String Transformer')
+
+        self.initui()
+
+    def centershow(self, wndwidth, wndheight):
+        scnwidth, scnheight = self.root.maxsize()
+        geometrystr = '%dx%d+%d+%d' % (wndwidth, wndheight,
+                                       (scnwidth - wndwidth) / 2,
+                                       (scnheight - wndheight) / 2)
+        self.root.geometry(geometrystr)
+
+    def initui(self):
+        self.init_topframe()
+        self.init_centerframe()
+        self.init_bottomframe()
+
+    def init_topframe(self):
+        topframe = Frame(self.root)
+        topframe.pack(side=TOP, fill=BOTH, padx=10, pady=10)
+
+        labelsframe = Frame(topframe)
+        labelsframe.pack(side=LEFT)
+        Label(labelsframe, text="Source String").grid(row=0, sticky=W, pady=5)
+        Label(labelsframe, text="Result String").grid(row=1, sticky=W, pady=5)
+
+        txtsframe = Frame(topframe)
+        txtsframe.pack(fill=BOTH, padx=5)
+        self.txtsourcestr = Entry(txtsframe)
+        self.txtsourcestr.pack(side=TOP, fill=BOTH, pady=6)
+        self.resultstr = StringVar()
+        self.txtresultstr = Entry(txtsframe, textvariable=self.resultstr, state='readonly')
+        self.txtresultstr.pack(side=BOTTOM, fill=BOTH, pady=6)
+
+    def init_centerframe(self):
+        centerframe = Frame(self.root)
+        centerframe.pack(fill=BOTH, padx=10, pady=10)
+
+        self.init_availableframe(centerframe)
+        self.init_chainframe(centerframe)
+        self.init_operbtnsframe(centerframe)
+
+    def init_availableframe(self, parent):
+        availableframe = LabelFrame(parent, text='Available Transformers')
+        availableframe.pack(side=LEFT, padx=5)
+        scrolly = Scrollbar(availableframe)
+        scrolly.pack(side=RIGHT, fill=Y)
+        self.lstavailable = Listbox(availableframe, width=25, yscrollcommand=scrolly.set)
+        self.lstavailable.pack(fill=BOTH)
+        scrolly.config(command=self.lstavailable.yview)
+
+    def init_chainframe(self, parent):
+        chainframe = LabelFrame(parent, text='Transformer Chain')
+        chainframe.pack(side=RIGHT, padx=5)
+        scrolly = Scrollbar(chainframe)
+        scrolly.pack(side=RIGHT, fill=Y)
+        self.lstchain = Listbox(chainframe, width=25, yscrollcommand=scrolly.set)
+        self.lstchain.pack(fill=BOTH)
+        scrolly.config(command=self.lstchain.yview)
+
+    def init_operbtnsframe(self, parent):
+        operbtnsframe = Frame(parent)
+        operbtnsframe.pack(fill=BOTH)
+
+        topemptyframe = Frame(operbtnsframe)
+        topemptyframe.pack(side=TOP)
+        Label(topemptyframe, text="").pack()
+
+        bottomemptyframe = Frame(operbtnsframe)
+        bottomemptyframe.pack(side=BOTTOM)
+        Label(bottomemptyframe, text="").pack()
+
+        Button(operbtnsframe, text='Add >>', width=10, command=self.add_transformer).pack(pady=10)
+        Button(operbtnsframe, text='Remove <<', width=10, command=self.remove_transformer).pack(pady=10)
+        Button(operbtnsframe, text='Remove All', width=10, command=self.remove_all_transformers).pack(pady=10)
+
+    def init_bottomframe(self):
+        bottomframe = Frame(self.root)
+        bottomframe.pack(side=BOTTOM, fill=X, padx=10, pady=10)
+
+        btnsframe = Frame(bottomframe)
+        btnsframe.pack(side=RIGHT)
+
+        Button(btnsframe, text='Apply', width=10, command=self.apply_transformer_chain).pack(side=LEFT, padx=5)
+        Button(btnsframe, text='Exit', width=10, command=self.exit).pack(side=LEFT, padx=5)
+
+    def add_transformer(self): pass
+
+    def remove_transformer(self): pass
+
+    def remove_all_transformers(self): pass
+
+    def apply_transformer_chain(self): pass
+
+    def exit(self):
+        self.root.destroy()
+
+if __name__ == '__main__':
+    viewimpl = ViewImpl()
+    viewimpl.centershow(560, 400)
+    viewimpl.root.mainloop()
+```
+
+运行起来，如下图所示：
+
+![python viewimpl only layout](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_only_layout.jpg)
+
+### 6.4.2 Let ViewImpl Implement View Interface
+view.py ViewImpl Class
+```python
+import tkMessageBox
+
+class ViewImpl(View):
+    ...
+
+    def present_available_transids(self, transids, selected_transid_idx):
+        self.lstavailable.delete(0, END)
+        for transid in transids:
+            self.lstavailable.insert(END, transid)
+
+        self.lstavailable.selection_clear(0, END)
+        if index > -1:
+            self.lstavailable.selection_set(selected_transid_idx)
+
+    def get_selected_available_transid(self):
+        return self.lstavailable.get(ACTIVE)
+
+    def present_chain_transids(self, transids,
+                               selected_chain_transid_idx, selected_available_transid_idx):
+        self.lstchain.delete(0, END)
+        for transid in transids:
+            self.lstchain.insert(END, transid)
+
+        self.lstchain.selection_clear(0, END)
+        if index > -1:
+            self.lstchain.selection_set(selected_chain_transid_idx)
+
+        self.lstavailable.selection_clear(0, END)
+        if index > -1:
+            self.lstavailable.selection_set(selected_available_transid_idx)
+
+    def get_selected_chain_transid(self):
+        return self.lstchain.get(ACTIVE)
+
+    def get_sourcestr(self):
+        return self.txtsourcestr.get()
+
+    def present_resultstr(self, s):
+        self.resultstr.set(s)
+
+    def on_empty_sourcestr_input(self):
+        tkMessageBox.showinfo('Information', 'Enter a source string, please.')
+        self.txtsourcestr.focus_set()
+
+    def on_empty_chain_input(self):
+        tkMessageBox.showinfo('Information', 'Specify the transformer chain, please.')
+
+    ...
+```
+
+设置列表数据、选中列表条目、获取当前列表选中项、弹提示信息等代码均有重复，重构一下。
+
+view.py ViewImpl Class
+```python
+    def present_available_transids(self, transids, selected_transid_idx):
+        self.set_list_data(self.lstavailable, transids)
+        self.set_list_selected_index(self.lstavailable, selected_transid_idx)
+
+    def get_selected_available_transid(self):
+        return self.get_list_selected_item(self.lstavailable)
+
+    def present_chain_transids(self, transids,
+                               selected_chain_transid_idx, selected_available_transid_idx):
+        self.set_list_data(self.lstchain, transids)
+        self.set_list_selected_index(self.lstchain, selected_chain_transid_idx)
+        self.set_list_selected_index(self.lstavailable, selected_available_transid_idx)
+
+    def get_selected_chain_transid(self):
+        return self.get_list_selected_item(self.lstchain)
+
+    def get_sourcestr(self):
+        return self.txtsourcestr.get()
+
+    def present_resultstr(self, s):
+        self.resultstr.set(s)
+
+    def on_empty_sourcestr_input(self):
+        self.show_info('Enter a source string, please.')
+        self.txtsourcestr.focus_set()
+
+    def on_empty_chain_input(self):
+        self.show_info('Specify the transformer chain, please.')
+
+    def set_list_data(self, lstbox, items):
+        lstbox.delete(0, END)
+        for item in items:
+            lstbox.insert(END, item)
+
+    def set_list_selected_index(self, lstbox, index):
+        lstbox.selection_clear(0, END)
+        if index > -1:
+            lstbox.selection_set(index)
+
+    def get_list_selected_item(self, lstbox):
+        return lstbox.get(ACTIVE)
+
+    def show_info(self, info):
+        tkMessageBox.showinfo('Information', info)
+```
+
+### 6.4.3 Implement Event Action Methods of ViewImpl
+ViewImpl的各个事件响应方法的实现都是简单委托给Presenter来做。  
+
+通过set方式将Presenter注入到ViewImpl中。之所以不直接在ViewImpl的构造方法中创建Presenter，是因为创建Presenter对象需要有View和BusinessLogic。如果直接在ViewImpl的构造方法中创建Presenter，View就要知道BusinessLogic，而View本来是不需要知道BusinessLogic的。
+
+在Presenter的构造方法中调用View.set_presenter()方法，真正建立Presenter和View的联系。而Presenter只知道View接口，因此set_presenter()是View的接口方法。ViewStub也需要增加一个set_presenter()接口方法的空实现。
+
+在ViewImpl类中增加set_presenter()方法注入Presenter，并实现各个事件响应方法。
+
+view.py ViewImpl Class
+```python
+    def set_presenter(self, presenter):
+        self.presenter = presenter
+
+    def add_transformer(self):
+        self.presenter.add_transformer()
+
+    def remove_transformer(self):
+        self.presenter.remove_transformer()
+
+    def remove_all_transformers(self):
+        self.presenter.remove_all_transformers()
+
+    def apply_transformer_chain(self):
+        self.presenter.apply_transformer_chain()
+```
+
+在View接口中增加set_presenter()方法。
+
+view.py View Class
+```python
+    def set_presenter(self): pass
+```
+
+ViewStub测试桩类需要实现View接口的新方法set_presenter()，实现为空方法即可。
+
+test_presenter.py ViewStub Class
+```python
+    # Override
+    def set_presenter(self, presenter): pass
+```
+
+在Presenter类的构造方法中调用View接口的set_presenter()方法，把自己注入到View中，真正建立Presenter和View的联系。
+
+presenter.py Presenter Class
+```python
+    def __init__(self, view, businesslogic):
+        self.view = view
+        self.businesslogic = businesslogic
+        self.view.set_presenter(self)
         
-        expr = Expression("(1+(1+2))*2")
-        self.assertEquals(8, expr.eval())
-                
-        expr = Expression("(2-(1-2))*3+(2-(2+1))*3")
-        self.assertEquals(6, expr.eval())
+        self.chain_transids = []
+        self.available_transids = None
 ```
 
-# 6. Summary
+### 6.4.4 Assembly
+view.py
+```python
+from businesslogic import BusinessLogicImpl
+from presenter import Presenter
+
+if __name__ == '__main__':
+    viewimpl = ViewImpl()
+    businesslogicimpl = BusinessLogicImpl()
+    presenter = Presenter(viewimpl, businesslogicimpl)
+    presenter.init()
+
+    viewimpl.centershow(560, 400)
+    viewimpl.root.mainloop()
+```
+
+到这里，ViewImpl类已完成。整个字符串转换器也全部完成。
+
+# 7 Summary
 请学员先总结一下。
 
 1. TDD三步军规、小步。
@@ -984,1468 +1456,88 @@ Expression类的__init__()之所以这样写，是因为Expression类需要对�
     * 类名；
     * 方法/函数名。
 
-代码路径：oo.original
+代码路径：original
 
-# 7. Homework
-1. 【必选】表达式支持“取余”操作符“%”，优先级与“*、/”一样。
-2. 【可选】表达式支持多位正整数。
-3. 【必选】表达式支持“幂”操作符“\*\*”，优先级比“*、/”高。
-4. 【可选】表达式支持负整数。
+# 8 Homework
+1. 【必选】字符串转换器支持“Reverse”转换。举个例子：
+    ```
+    “Hello, world!”-- Reverse -->“!dlrow , olleH”。
+    ```
+2. 【必选】增加“Add All”(添加所有转换器)功能。不需要在界面上添加按钮，只需要添加逻辑即可。
 
-# 8. My Homework
-## 8.1 Rem %
-表达式支持“取余”操作符“%”，优先级与“*、/”一样。
+# 9 My Homework
+## 9.1 Reverse
+字符串转换器支持“Reverse”转换。
 
-代码路径：oo.rem
+只需要修改BusinessLogicImpl即可。
 
-### 8.1.1 Test Cases
-测试用例如下：
-```
-15. 3+2% (驱动出“%”的优先级映射)
-16. 3%2+ (驱动出“%”的计算函数映射)
-```
+代码路径：reverse
 
-### 8.1.2 Coding
-#### 8.1.2.1 Test Case 15：3+2%
-驱动出“%”的优先级映射。
-
-##### 8.1.2.1.1 Add a Test
-tests.test_doublestackprocessor.py
+### 9.1.1 Test Code
+tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
 ```python
-def test_num_plus_num_rem(self):
-        self.dsp.process('3')
-        self.dsp.process('+')
-        self.dsp.process('2')
-        self.dsp.process('%')
-        
-        self.assertEquals([3, 2], self.dsp._dump_operandstack())
-        self.assertEquals(['+', '%'], self.dsp._dump_operatorstack())
+    def test_get_all_transids(self):
+        self.assertEquals(['Upper', 'Lower', 'TrimPrefixSpaces', 'Reverse'], self.impl.get_all_transids())
+
+    def test_transform_reverse(self):
+        self.assertEquals('  !dlrow ,olleH  ', self.impl.transform("  Hello, world!  ", ['Reverse']))
 ```
 
-##### 8.1.2.1.2 Write the Code
-doublestackprocessor.py
+注意test_get_all_transIds()中期望值的顺序是HashMap的内建顺序，不是put的顺序。
+
+### 9.1.2 Product Code
+businesslogic.py BusinessLogicImpl Class
 ```python
-    operator_priority_map = {'+':1, '-':1, '*':2, '/':2, '%':2}
-```
-
-##### 8.1.2.1.3 Refactor the Code
-无。
-
-#### 8.1.2.2 Test Case 16：3%2+
-驱动出“%”的计算函数映射。
-
-##### 8.1.2.2.1 Add a Test
-tests.test_doublestackprocessor.py
-```python
-    def test_num_rem_num_plus(self):
-        self.dsp.process('3')
-        self.dsp.process('%')
-        self.dsp.process('2')
-        self.dsp.process('+')
-        
-        self.assertEquals([1], self.dsp._dump_operandstack())
-        self.assertEquals(['+'], self.dsp._dump_operatorstack()) 
-```
-
-##### 8.1.2.2.2 Write the Code
-doublestackprocessor.py
-```python
-    operator_func_map = {'+':lambda x, y: x + y,
-                         '-':lambda x, y: x - y,
-                         '*':lambda x, y: x * y,
-                         '/':lambda x, y: x / y,
-                         '%':lambda x, y: x % y}
-```
-
-##### 8.1.2.2.3 Refactor the Code
-无。
-
-## 8.2 Multi-digit Positive Integer
-表达式支持多位正整数。
-
-代码路径：oo.multidigit
-
-由Expression类完成“多位正整数”操作数的解析。  
-DoubleStackProcessor类的process()方法不能只接受一个字符，改为接受字符串。
-
-先后分别修改DoubleStackProcessor和Expression的测试代码和产品代码。
-
-### 8.2.1 DoubleStackProcessor
-#### 8.2.1.1 Test Cases
-为了做到小步，先把TestDoubleStackProcessor类中原有的测试用例方法名都加“_2”，等全部改好了以后，再删掉这些不再有用的测试用例。
-
-测试用例如下：
-```
-1.  12         (新增process(item)方法)
-2.  12+        (process(item)增加isdigit判断分支)  
-3.  12+34+     (新增process_operand(item)和process_operator(item)方法。
-                其中process_operator()中增加操作符栈是否为空的判断分支。)
-4.  12+34*     (process_operator()方法增加not_prior_to()判断分支。)
-5.  12*10*     (测试用例直接测试通过)
-6.  12*10+     (测试用例直接测试通过)
-7.  12+34-     (测试用例直接测试通过)
-8.  34-12+     (测试用例直接测试通过)
-9.  34-12/     (测试用例直接测试通过)
-10. 24/12+     (测试用例直接测试通过)
-11. 12+34%     (测试用例直接测试通过)
-12. 34%12+     (测试用例直接测试通过)
-13. 12+10*34+  (驱动出while{calc_once})
-14. "12"       (测试用例直接测试通过)
-15. "12+34"    (测试用例直接测试通过)
-16. "12+34*10" (测试用例直接测试通过)
-```
-
-#### 8.2.1.2 Coding
-##### 8.2.1.2.1 Test Case 1：12
-###### 8.2.1.2.1.1 Add a Test
-把DoubleStackProcessor类中的process(c)方法重命名为process_2(c)。TestDoubleStackProcessor类、Expression类中调用process(c)方法的地方也全部改为调用process_2(c)。
-
-新增process(item)方法，等全部改好了以后，再删掉process_2(c)方法。这样对Expression的影响也比较小。
-```python
-def test_num(self):
-        self.dsp.process('12')
-
-        self.assertEquals([12], self.dsp._dump_operandstack())
-```
-
-###### 8.2.1.2.1.2 Write the Code
-新增process(item)方法。
-```python
-    def process(self, item):
-        self.push_operand(int(item))
-```
-
-###### 8.2.1.2.1.3 Refactor the Code
-无。
-
-##### 8.2.1.2.2 Test Case 2：12+
-###### 8.2.1.2.2.1 Add a Test
-```python
-    def test_num_plus(self):
-        self.dsp.process('12')
-        self.dsp.process('+')
-
-        self.assertEquals([12], self.dsp._dump_operandstack())
-        self.assertEquals(['+'], self.dsp._dump_operatorstack())
-```
-
-###### 8.2.1.2.2.2 Write the Code
-process(item)方法增加isdigit判断分支。
-```python
-    def process(self, item):
-        if item.isdigit():
-            self.push_operand(int(item))
-        else:
-            self.push_operator(item)
-```
-
-###### 8.2.1.2.2.3 Refactor the Code
-无。
-
-##### 8.2.1.2.3 Test Case 3：12+34+
-###### 8.2.1.2.3.1 Add a Test
-```python
-    def test_num_plus_num_plus(self):
-        self.dsp.process('12')
-        self.dsp.process('+')
-        self.dsp.process('34')
-        self.dsp.process('+')
-
-        self.assertEquals([46], self.dsp._dump_operandstack())
-        self.assertEquals(['+'], self.dsp._dump_operatorstack())
-```
-
-###### 8.2.1.2.3.2 Write the Code
-将process_operand(c)重命名为process_operand_2(c)，将process_operator(c)重命名为process_operator_2(c)。
-
-新增process_operand(item)和process_operator(item)方法，等全部改好了以后，再删掉process_operand_2(c)和process_operator_2(c)方法。其中process_operator()中增加操作符栈是否为空的判断分支。
-```python
-    def process(self, item):
-        if item.isdigit():
-            self.process_operand(item)
-        else:
-            self.process_operator(item)
-
-    def process_operand(self, item):
-        self.push_operand(int(item))
-
-    def process_operator(self, item):
-        if self.not_empty_operatorstack():
-            self.calc_once()
-
-        self.push_operator(item)
-```
-
-###### 8.2.1.2.3.3 Refactor the Code
-无。
-
-##### 8.2.1.2.4 Test Case 4：12+34*
-###### 8.2.1.2.4.1 Add a Test
-```python
-    def test_num_plus_num_multiply(self):
-        self.dsp.process('12')
-        self.dsp.process('+')
-        self.dsp.process('34')
-        self.dsp.process('*')        
-
-        self.assertEquals([12, 34], self.dsp._dump_operandstack())
-        self.assertEquals(['+', '*'], self.dsp._dump_operatorstack())   
-```
-
-###### 8.2.1.2.4.2 Write the Code
-process_operator()方法增加not_prior_to()判断分支。
-```python
-    def process_operator(self, item):
-        if self.not_empty_operatorstack() and self.not_prior_to(item, self.top_operator()):
-            self.calc_once()
-
-        self.push_operator(item)   
-```
-
-###### 8.2.1.2.4.3 Refactor the Code
-无。
-
-##### 8.2.1.2.5 Test Case 5-12
-到这里，以下测试用例全部可以直接测试通过。
-```
-5.  12*10*
-6.  12*10+
-7.  12+34-
-8.  34-12+
-9.  34-12/
-10. 24/12+
-11. 12+34%
-12. 34%12+
-```
-
-```python
-    def test_num_multiply_num_multiply(self):
-        self.dsp.process('12');
-        self.dsp.process('*');
-        self.dsp.process('10');
-        self.dsp.process('*');
-        
-        self.assertEquals([120], self.dsp._dump_operandstack());
-        self.assertEquals(['*'], self.dsp._dump_operatorstack());
-    
-    def test_num_multiply_num_plus(self):
-        self.dsp.process('12');
-        self.dsp.process('*');
-        self.dsp.process('10');
-        self.dsp.process('+');
-        
-        self.assertEquals([120], self.dsp._dump_operandstack());
-        self.assertEquals(['+'], self.dsp._dump_operatorstack());
-    
-    def test_num_plus_num_subtract(self):
-        self.dsp.process('12');
-        self.dsp.process('+');
-        self.dsp.process('34');
-        self.dsp.process('-');
-        
-        self.assertEquals([46], self.dsp._dump_operandstack());
-        self.assertEquals(['-'], self.dsp._dump_operatorstack());
-
-    def test_num_subtract_num_plus(self):
-        self.dsp.process('34');
-        self.dsp.process('-');
-        self.dsp.process('12');
-        self.dsp.process('+');
-        
-        self.assertEquals([22], self.dsp._dump_operandstack());
-        self.assertEquals(['+'], self.dsp._dump_operatorstack());
-    
-    def test_num_subtract_num_divide(self):
-        self.dsp.process('34');
-        self.dsp.process('-');
-        self.dsp.process('12');
-        self.dsp.process('/');
-        
-        self.assertEquals([34, 12], self.dsp._dump_operandstack());
-        self.assertEquals(['-', '/'], self.dsp._dump_operatorstack());
-    
-    def test_num_divide_num_plus(self):
-        self.dsp.process('24');
-        self.dsp.process('/');
-        self.dsp.process('12');
-        self.dsp.process('+');
-        
-        self.assertEquals([2], self.dsp._dump_operandstack());
-        self.assertEquals(['+'], self.dsp._dump_operatorstack());
-    
-    def test_num_plus_num_rem(self):
-        self.dsp.process('12');
-        self.dsp.process('+');
-        self.dsp.process('34');
-        self.dsp.process('%');
-        
-        self.assertEquals([12, 34], self.dsp._dump_operandstack());
-        self.assertEquals(['+', '%'], self.dsp._dump_operatorstack());
-    
-    def test_num_rem_num_plus(self):
-        self.dsp.process('34');
-        self.dsp.process('%');
-        self.dsp.process('12');
-        self.dsp.process('+');
-                
-        self.assertEquals([10], self.dsp._dump_operandstack());
-        self.assertEquals(['+'], self.dsp._dump_operatorstack());
-```
-
-##### 8.2.1.2.6 Test Case 13：12+10*34+
-###### 8.2.1.2.6.1 Add a Test
-```python
-    def test_num_plus_num_multiply_num_plus(self):
-        self.dsp.process('12')
-        self.dsp.process('+')
-        self.dsp.process('10')
-        self.dsp.process('*')
-        self.dsp.process('34')
-        self.dsp.process('+')
-        
-        self.assertEquals([352], self.dsp._dump_operandstack())
-        self.assertEquals(['+'], self.dsp._dump_operatorstack())
-```
-
-###### 8.2.1.2.6.2 Write the Code
-驱动出while{calc_once}。
-```python
-    def process_operator(self, item):
-        while self.not_empty_operatorstack() and self.not_prior_to(item, self.top_operator()):
-            self.calc_once()
-
-        self.push_operator(item)
-```
-
-###### 8.2.1.2.6.3 Refactor the Code
-无。
-
-##### 8.2.1.2.7 Test Case 14-16
-到这里，以下测试用例全部可以直接测试通过。
-```
-14. "12"
-15. "12+34"
-16. "12+34*10"
-```
-
-```python
-    def test_result_num(self):
-        self.dsp.process('12')
-
-        self.assertEquals(12, self.dsp.result())
-        self.assertEquals([], self.dsp._dump_operandstack())
-        self.assertEquals([], self.dsp._dump_operatorstack())
-
-    def test_result_calc_once(self):
-        self.dsp.process('12')
-        self.dsp.process('+')
-        self.dsp.process('34')
-
-        self.assertEquals(46, self.dsp.result())
-        self.assertEquals([], self.dsp._dump_operandstack())
-        self.assertEquals([], self.dsp._dump_operatorstack())
-
-    def test_result_calc_twice(self):
-        self.dsp.process('12')
-        self.dsp.process('+')
-        self.dsp.process('34')
-        self.dsp.process('*')
-        self.dsp.process('10')
-
-        self.assertEquals(352, self.dsp.result())
-        self.assertEquals([], self.dsp._dump_operandstack())
-        self.assertEquals([], self.dsp._dump_operatorstack())
-```
-
-##### 8.2.1.2.8 Delete All Useless TestCases
-删除TestDoubleStackProcessor类中所有不再有用的测试用例，即方法名以“_2”结尾的测试用例。  
-
-由于Expression类尚未修改，DoubleStackProcess类中的process_2(c)方法暂时不能删除。
-
-### 8.2.2 Expression
-#### 8.2.2.1 Test Cases
-为了做到小步，先把TestExpression类中原有的测试用例方法名都加“_2”，等全部改好了以后，再删掉这些不再有用的测试用例。同时，把Expression类原有的eval()方法改名为eval\_2()。
-
-测试用例如下：
-```
-1.  "12"          (驱动出eval()中的数字缓存逻辑)
-2.  "12+34"       (eval()中增加字符是数字或操作符号的判断分支)
-3.  "12+34*10"    (测试用例直接测试通过)
-4.  "(12+34)*10"  (eval()中增加右括号后面紧跟着操作符的处理逻辑)
-5.  "10*(12+34)"  (eval()中增加表达式以右括号结尾的处理逻辑)
-6.  "(48-(12+34))*10" "10*(48-(12+34))"  (eval()中增加右括号紧跟右括号的处理逻辑)
-```
-
-#### 8.2.2.2 Coding
-##### 8.2.2.2.1 Test Case 1："12"
-驱动出eval()中的数字缓存逻辑。
-
-###### 8.2.2.2.1.1 Add a Test
-```python
-    def test_num(self):
-        expr = Expression("12")
-        self.assertEquals(12, expr.eval())
-```
-
-###### 8.2.2.2.1.2 Write the Code
-```python
-    def eval(self):
-        digitbuffer = ''
-
-        while self.ctx.expr_not_end():
-            digitbuffer += self.ctx.next_char()
-
-        self.dsp.process(digitbuffer)
-        return self.dsp.result()
-```
-
-###### 8.2.2.2.1.3 Refactor the Code
-无。
-
-##### 8.2.2.2.2 Test Case 2："12+34"
-eval()中增加字符是数字或操作符号的判断分支。
-
-###### 8.2.2.2.2.1 Add a Test
-```python
-    public void test_expr_has_one_operator()
-    {
-        Expression expr = new Expression("12+34");
-        assertEquals(46, expr.eval());
+    transid_func_map = {
+        'Upper':lambda s: BusinessLogicImpl.upper(s),
+        'Lower':lambda s: BusinessLogicImpl.lower(s),
+        'TrimPrefixSpaces':lambda s: BusinessLogicImpl.trim_prefix_spaces(s),
+        'Reverse':lambda s: BusinessLogicImpl.reverse(s)
     }
+
+    @staticmethod
+    def reverse(s):
+        return s[::-1]
 ```
 
-###### 8.2.2.2.2.2 Write the Code
-操作数出现在操作符之前和表达式结尾。
+### 9.1.3 Run
+运行效果如下图所示：
+
+![python viewimpl reverse](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_reverse.jpg)
+
+## 9.2 Add All
+增加“Add All”(添加所有转换器)功能。不需要在界面上添加按钮，只需要添加逻辑即可。
+
+只需要修改Presenter即可。
+
+代码包路径：addall
+
+### 9.2.1 Test Code
+tests.test_presenter.py TestPresenter Class
 ```python
-    def eval(self):
-        digitbuffer = ''
+    def test_add_all_transformers_when_chain_is_empty(self):
+        self.presenter.add_all_transformers()
 
-        while self.ctx.expr_not_end():
-            c = self.ctx.next_char()
-            if c.isdigit():
-                digitbuffer += c
-            else:
-                self.dsp.process(digitbuffer)
-                digitbuffer = ''
+        self.assertEquals(['Upper', 'Lower', 'TrimPrefixSpaces'], self.viewstub.get_chain_transids())
+        self.assertEquals(2, self.viewstub.get_selected_chain_transid_idx())
+        self.assertEquals(-1, self.viewstub.get_selected_available_transid_idx())
 
-                self.dsp.process(c)
+    def test_add_all_transformers_when_chain_is_not_empty(self):
+        self.viewstub.set_selected_available_transid('Upper')
+        self.presenter.add_transformer()
 
-        self.dsp.process(digitbuffer)
-        return self.dsp.result()
+        self.presenter.add_all_transformers()
+
+        self.assertEquals(['Upper', 'Lower', 'TrimPrefixSpaces'], self.viewstub.get_chain_transids())
+        self.assertEquals(2, self.viewstub.get_selected_chain_transid_idx())
+        self.assertEquals(-1, self.viewstub.get_selected_available_transid_idx())
 ```
 
-###### 8.2.2.2.2.3 Refactor the Code
-无。
-
-##### 8.2.2.2.3 Test Case 3："12+34*10"
-###### 8.2.2.2.3.1 Add a Test
-以目前的产品代码，这个测试用例是可以直接测试通过的。
+### 9.2.2 Product Code
+presenter.py Presenter Class
 ```python
-    def test_expr_has_multiple_operators(self):
-        expr = Expression("12+34*10")
-        self.assertEquals(352, expr.eval())
-```
-
-###### 8.2.2.2.3.2 Write the Code
-无。
-
-###### 8.2.2.2.3.3 Refactor the Code
-无。
-
-##### 8.2.2.2.4 Test Case 4："(12+34)*10"
-eval()中增加右括号后面紧跟着操作符的处理逻辑。此时digitbuffer长度为0。
-
-操作数除了出现在操作符之前和表达式结尾，还可以出现在子表达式结尾，即“)”之前。
-
-###### 8.2.2.2.4.1 Add a Test
-```python
-    def test_expr_with_right_parenthesis_followed_by_an_operator(self):
-        expr = Expression("(12+34)*10")
-        self.assertEquals(460, expr.eval())
-```
-
-###### 8.2.2.2.4.2 Write the Code
-```python
-    def eval(self):
-        digitbuffer = ''
-
-        while self.ctx.expr_not_end():
-            c = self.ctx.next_char()
-            if '(' == c:
-                self.dsp.push_operand(Expression(self.ctx.expr, self.ctx).eval())
-            elif ')' == c:
-                self.dsp.process(digitbuffer)
-                return self.dsp.result()
-            else:
-                if c.isdigit():
-                    digitbuffer += c
-                else:
-                    if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by an operator
-                        self.dsp.process(digitbuffer)
-                        digitbuffer = ''
-
-                    self.dsp.process(c)
-
-        self.dsp.process(digitbuffer)
-        return self.dsp.result()
-```
-
-###### 8.2.2.2.4.3 Refactor the Code
-无。
-
-##### 8.2.2.2.5 Test Case 5："10*(12+34)"
-eval()中增加表达式以右括号结尾的处理逻辑。此时digitbuffer长度为0。
-
-###### 8.2.2.2.5.1 Add a Test
-```python
-    def test_expr_ends_with_right_parenthesis(self):
-        expr = Expression("10*(12+34)")
-        self.assertEquals(460, expr.eval())
-```
-
-###### 8.2.2.2.5.2 Write the Code
-```python
-    def eval(self):
-        digitbuffer = ''
-
-        while self.ctx.expr_not_end():
-            c = self.ctx.next_char()
-            if '(' == c:
-                self.dsp.push_operand(Expression(self.ctx.expr, self.ctx).eval())
-            elif ')' == c:
-                self.dsp.process(digitbuffer)
-                return self.dsp.result()
-            else:
-                if c.isdigit():
-                    digitbuffer += c
-                else:
-                    if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by an operator
-                        self.dsp.process(digitbuffer)
-                        digitbuffer = ''
-
-                    self.dsp.process(c)
-
-        if len(digitbuffer) != 0:
-            self.dsp.process(digitbuffer) # else len(digitbuffer) == 0 when expr ends with right parenthesis
-
-        return self.dsp.result()
-```
-
-###### 8.2.2.2.5.3 Refactor the Code
-无。
-
-##### 8.2.2.2.6 Test Case 6："(48-(12+34))\*10"、"10*(48-(12+34))"
-eval()中增加右括号紧跟右括号的处理逻辑。此时digitbuffer长度为0。
-
-###### 8.2.2.2.6.1 Add a Test
-```python
-    def test_expr_with_right_parenthesis_followed_by_right_parenthesis(self):
-        expr = Expression("(48-(12+34))*10")
-        self.assertEquals(20, expr.eval())
-        
-        expr = Expression("10*(48-(12+34))")
-        self.assertEquals(20, expr.eval())
-```
-
-###### 8.2.2.2.6.2 Write the Code
-```python
-    def eval(self):
-        digitbuffer = ''
-
-        while self.ctx.expr_not_end():
-            c = self.ctx.next_char()
-            if '(' == c:
-                self.dsp.push_operand(Expression(self.ctx.expr, self.ctx).eval())
-            elif ')' == c:
-                if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by right parenthesis
-                    self.dsp.process(digitbuffer)
-                    
-                return self.dsp.result()
-            else:
-                if c.isdigit():
-                    digitbuffer += c
-                else:
-                    if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by an operator
-                        self.dsp.process(digitbuffer)
-                        digitbuffer = ''
-
-                    self.dsp.process(c)
-
-        if len(digitbuffer) != 0:
-            self.dsp.process(digitbuffer) # else len(digitbuffer) == 0 when expr ends with right parenthesis
-
-        return self.dsp.result()
-```
-
-###### 8.2.2.2.6.3 Refactor the Code
-无。
-
-##### 8.2.2.2.7 Final Test Cases
-至此多位正整数相关代码已全部实现。这里只是用一些复杂的测试用例验证一下。
-```python
-    def test_expr_with_nested_parentheses(self):
-        expr = Expression("((10+21)+34)*20")
-        self.assertEquals(1300, expr.eval())
-        
-        expr = Expression("(50-(12+34))*20")
-        self.assertEquals(80, expr.eval())
-        
-        expr = Expression("((11+23)%11)*20")
-        self.assertEquals(20, expr.eval())
-                
-        expr = Expression("(12-(15-12))*10/(24-(12+10))/3")
-        self.assertEquals(15, expr.eval())
-        
-        expr = Expression("(100-(1920-1900))*2/(24-(12+10))/2")
-        self.assertEquals(40, expr.eval())
-```
-
-##### 8.2.2.2.8 Delete All Useless TestCases and Product Code
-先删除TestExpression类中所有不再有用的测试用例，即方法名以“_2”结尾的测试用例。  
-再删除Expression、DoubleStackProcess类中所有不再有用的产品代码。
-
-## 8.3 Pow **
-表达式支持“幂”操作符“\*\*”，优先级比“*、/”高。
-
-代码路径：oo.pow
-
-由Expression类完成类似“\*\*”这种字符长度超过1的操作符的解析。
-
-### 8.3.1 DoubleStackProcessor
-支持“幂”操作符“\*\*”。
-
-#### 8.3.1.1 Test Cases
-测试用例如下：
-```
-17. 12*2**  (驱动出“**”的优先级映射)
-18. 10**3*  (驱动出“**”的计算函数映射)
-```
-
-#### 8.3.1.2 Coding
-##### 8.3.1.2.1 Test Case 17：12\*2\*\*
-驱动出“**”的优先级映射。
-
-###### 8.3.1.2.1 Add a Test
-```python
-    def test_num_multiply_num_pow(self):
-        self.dsp.process('12');
-        self.dsp.process('*');
-        self.dsp.process('2');
-        self.dsp.process('**');
-        
-        self.assertEquals([12, 2], self.dsp._dump_operandstack())
-        self.assertEquals(['*', '**'], self.dsp._dump_operatorstack())
-```
-
-###### 8.3.1.2.2 Write the Code
-```python
-    operator_priority_map = {'+':1, '-':1, '*':2, '/':2, '%':2, '**':3}
-```
-
-###### 8.3.1.2.3 Refactor the Code
-无。
-
-##### 8.3.1.2.2 Test Case 18：10\*\*3\*
-驱动出“**”的计算函数映射。
-
-###### 8.3.1.2.2.1 Add a Test
-```python
-    def test_num_pow_num_multiply(self):
-        self.dsp.process('10');
-        self.dsp.process('**');
-        self.dsp.process('3');
-        self.dsp.process('*');
-        
-        self.assertEquals([1000], self.dsp._dump_operandstack())
-        self.assertEquals(['*'], self.dsp._dump_operatorstack())
-```
-
-###### 8.3.1.2.2.2 Write the Code
-```python
-    operator_func_map = {'+':lambda x, y: x + y,
-                         '-':lambda x, y: x - y,
-                         '*':lambda x, y: x * y,
-                         '/':lambda x, y: x / y,
-                         '%':lambda x, y: x % y,
-                         '**':lambda x, y: x ** y}
-```
-
-###### 8.3.1.2.2.3 Refactor the Code
-无。
-
-### 8.3.2 Expression
-完成类似“**”这种字符长度超过1的操作符的解析。
-
-#### 8.3.2.1 Test Cases
-测试用例如下：
-```
-7. "2**3"      (驱动出eval()中的操作符字符缓存逻辑以及操作符后面紧跟着数字的处理逻辑)
-8. "2**(1+2)"  (eval()中增加操作符后面紧跟着左括号的处理逻辑)
-```
-
-#### 8.3.2.2 Coding
-##### 8.3.2.2.1 Test Case 7："2**3"
-驱动出eval()中的操作符字符缓存逻辑。
-
-###### 8.3.2.2.1.1 Add a Test
-```python
-    def test_expr_with_pow(self):
-        expr = Expression("2**3");
-        self.assertEquals(8, expr.eval());
-```
-
-###### 8.3.2.2.1.2 Write the Code
-操作符后紧跟着数字。
-```python
-    def eval(self):
-        digitbuffer = ''
-        operatorbuffer = ''
-
-        while self.ctx.expr_not_end():
-            c = self.ctx.next_char()
-            if '(' == c:
-                self.dsp.push_operand(Expression(self.ctx.expr, self.ctx).eval())
-            elif ')' == c:
-                if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by right parenthesis
-                    self.dsp.process(digitbuffer)
-
-                return self.dsp.result()
-            else:
-                if c.isdigit():
-                    if len(operatorbuffer) != 0: # else len(operatorbuffer) == 0 when operator followed by digit
-                        self.dsp.process(operatorbuffer)
-                        operatorbuffer = ''
-
-                    digitbuffer += c
-                else:
-                    if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by an operator
-                        self.dsp.process(digitbuffer)
-                        digitbuffer = ''
-
-                    operatorbuffer += c
-
-        if len(digitbuffer) != 0:
-            self.dsp.process(digitbuffer) # else len(digitbuffer) == 0 when expr ends with right parenthesis
-
-        return self.dsp.result()
-```
-
-###### 8.3.2.2.1.3 Refactor the Code
-无。
-
-##### 8.3.2.2.2 Test Case 8："2**(1+2)"
-前面的"2**3"的测试用例虽然能测试通过，但会导致下面几个测试用例测试失败。
-```python
-    def test_expr_with_right_parenthesis_followed_by_right_parenthesis(self):
-        expr = Expression("(48-(12+34))*10")
-        self.assertEquals(20, expr.eval())
-        
-        expr = Expression("10*(48-(12+34))")
-        self.assertEquals(20, expr.eval())
-
-    def test_expr_with_nested_parentheses(self):
-        expr = Expression("((10+21)+34)*20")
-        self.assertEquals(1300, expr.eval())
-        
-        expr = Expression("(50-(12+34))*20")
-        self.assertEquals(80, expr.eval())
-        
-        expr = Expression("((11+23)%11)*20")
-        self.assertEquals(20, expr.eval())
-                
-        expr = Expression("(12-(15-12))*10/(24-(12+10))/3")
-        self.assertEquals(15, expr.eval())
-        
-        expr = Expression("(100-(1920-1900))*2/(24-(12+10))/2")
-        self.assertEquals(40, expr.eval())
-
-    def test_expr_ends_with_right_parenthesis(self):
-        expr = Expression("10*(12+34)")
-        self.assertEquals(460, expr.eval())
-```
-
-这几个失败的测试用例的共同点在于，操作符后面紧跟着左括号。借助于"2**(1+2)"测试用例，在eval()中增加操作符后面紧跟着左括号的处理逻辑。
-
-###### 8.3.2.2.2.1 Add a Test
-```python
-    def test_expr_with_operator_followed_by_left_parenthesis(self):
-        expr = Expression("2**(1+2)");
-        self.assertEquals(8, expr.eval());
-```
-
-###### 8.3.2.2.2.2 Write the Code
-操作符后面紧跟着左括号。
-```python
-    def eval(self):
-        digitbuffer = ''
-        operatorbuffer = ''
-
-        while self.ctx.expr_not_end():
-            c = self.ctx.next_char()
-            if '(' == c:
-                if len(operatorbuffer) != 0: # else operatorBuffer.length() == 0 when operator followed by left parenthesis
-                    self.dsp.process(operatorbuffer)
-                    operatorbuffer = ''
-
-                self.dsp.push_operand(Expression(self.ctx.expr, self.ctx).eval())
-            elif ')' == c:
-                if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by right parenthesis
-                    self.dsp.process(digitbuffer)
-
-                return self.dsp.result()
-            else:
-                if c.isdigit():
-                    if len(operatorbuffer) != 0: # else len(operatorbuffer) == 0 when operator followed by digit
-                        self.dsp.process(operatorbuffer)
-                        operatorbuffer = ''
-
-                    digitbuffer += c
-                else:
-                    if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by an operator
-                        self.dsp.process(digitbuffer)
-                        digitbuffer = ''
-
-                    operatorbuffer += c
-
-        if len(digitbuffer) != 0:
-            self.dsp.process(digitbuffer) # else len(digitbuffer) == 0 when expr ends with right parenthesis
-
-        return self.dsp.result()
-```
-
-###### 8.3.2.2.2.3 Refactor the Code
-eval()目前的实现存在几个代码的坏味道：代码比较长；操作数的缓存处理、操作符的缓存处理存在重复；代码偏实现、自述性不强等。
-
-1. 抽取process_operator()方法。
-
-先打算将if('(' == c)分支中的operatorbuffer相关的代码抽取为process_operator()方法。
-```python
-    def eval(self):
-        digitbuffer = ''
-        operatorbuffer = ''
-
-        while self.ctx.expr_not_end():
-            c = self.ctx.next_char()
-            if '(' == c:
-                # else operatorBuffer.length() == 0 when operator followed by left parenthesis
-                self.process_operator(operatorbuffer)
-
-                self.dsp.push_operand(Expression(self.ctx.expr, self.ctx).eval())
-            elif ')' == c:
-                if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by right parenthesis
-                    self.dsp.process(digitbuffer)
-
-                return self.dsp.result()
-            else:
-                if c.isdigit():
-                    if len(operatorbuffer) != 0: # else len(operatorbuffer) == 0 when operator followed by digit
-                        self.dsp.process(operatorbuffer)
-                        operatorbuffer = ''
-
-                    digitbuffer += c
-                else:
-                    if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by an operator
-                        self.dsp.process(digitbuffer)
-                        digitbuffer = ''
-
-                    operatorbuffer += c
-
-        if len(digitbuffer) != 0:
-            self.dsp.process(digitbuffer) # else len(digitbuffer) == 0 when expr ends with right parenthesis
-
-        return self.dsp.result()
-
-    def process_operator(self, operatorbuffer):
-        if len(operatorbuffer) != 0:
-            self.dsp.process(operatorbuffer)
-            operatorbuffer = ''
-```
-
-本以为这样的重构不会有问题，结果却发现下面的测试用例测试不通过了。
-```python
-    def test_expr_with_nested_parentheses(self):
-        expr = Expression("((10+21)+34)*20")
-        self.assertEquals(1300, expr.eval())
-        
-        expr = Expression("(50-(12+34))*20")
-        self.assertEquals(80, expr.eval())
-        
-        expr = Expression("((11+23)%11)*20")
-        self.assertEquals(20, expr.eval())
-                
-        expr = Expression("(12-(15-12))*10/(24-(12+10))/3")
-        self.assertEquals(15, expr.eval())
-        
-        expr = Expression("(100-(1920-1900))*2/(24-(12+10))/2")
-        self.assertEquals(40, expr.eval())
-```
-
-分析PyUnit的提示信息，增加打印语句，发现出现了“//”操作符，感觉像是operatorbuffer没有清理干净导致的问题。
-
-仔细查看抽取的process_operator()方法，既然怀疑是operatorbuffer没有清理干净导致的问题，自然会将焦点放在“operatorbuffer = ''”这条语句。这条语句想做的事情是清理以方法参数传入的operatorBuffer，而做事的方式是new了一个新的''字符串对象并赋值给名为operatorbuffer的变量。
-```python
-    def process_operator(self, operatorbuffer):
-        if len(operatorbuffer) != 0:
-            self.dsp.process(operatorbuffer)
-            operatorbuffer = ''
-```
-
-事实上，问题就出在这里。
-
-因为抽取了process_operator()方法，在方法外面创建的operatorbuffer对象传入方法时，实际是把operatorbuffer对象的引用赋值给了process_operator()方法的形参operatorbuffer变量。需要注意的是，形参的operatorbuffer变量跟传入方法的operatorbuffer对象虽然名字一样，但其实是完全不同的。为了讲述方便，将形参变量重新命名为operatorbuffer'。operatorbuffer和operatorbuffer'两个变量指向了同一个内存地址。如下图所示：
-
-![operator buffer 1](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20Arithmetic/Double%20Stack%20Algorithm/Images/operator_buffer_1.jpg)
-
-“new了一个新的''字符串对象并赋值给名为operatorbuffer的变量”这个操作修改的是operatorbuffer'变量，而operatorbuffer变量并未受到任何影响。如下图所示。所以出现了operatorbuffer没有清理干净的问题。
-
-![operator buffer 2](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20Arithmetic/Double%20Stack%20Algorithm/Images/operator_buffer_2.jpg)
-
-如果不抽取process_operator()方法，不存在方法形参和实参绑定过程中的赋值过程，“new了一个新的''字符串对象并赋值名为operatorbuffer的变量”这个操作修改的就是operatorbuffer变量本身，所以程序运行没有问题。
-
-由于Python的字符串是不可变的，所以将operatorbuffer的类型从字符串改为列表。
-```python
-    def eval(self):
-        digitbuffer = ''
-        operatorbuffer = []
-
-        while self.ctx.expr_not_end():
-            c = self.ctx.next_char()
-            if '(' == c:
-                # else operatorBuffer.length() == 0 when operator followed by left parenthesis
-                self.process_operator(operatorbuffer)
-
-                self.dsp.push_operand(Expression(self.ctx.expr, self.ctx).eval())
-            elif ')' == c:
-                if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by right parenthesis
-                    self.dsp.process(digitbuffer)
-
-                return self.dsp.result()
-            else:
-                if c.isdigit():
-                    # else len(operatorbuffer) == 0 when operator followed by digit
-                    self.process_operator(operatorbuffer)
-
-                    digitbuffer += c
-                else:
-                    if len(digitbuffer) != 0: # else len(digitbuffer) == 0 when right parenthesis followed by an operator
-                        self.dsp.process(digitbuffer)
-                        digitbuffer = ''
-
-                    operatorbuffer += c
-
-        if len(digitbuffer) != 0:
-            self.dsp.process(digitbuffer) # else len(digitbuffer) == 0 when expr ends with right parenthesis
-
-        return self.dsp.result()
-
-    def process_operator(self, operatorbuffer):
-        if len(operatorbuffer) != 0:
-            self.dsp.process(self.tostr(operatorbuffer))
-            del operatorbuffer[:]
-
-    def tostr(self, lst):
-        return ''.join(lst)        
-```
-
-operatorbuffer和operatorbuffer'对象的引用情况，如下图所示：
-
-![operator buffer 1](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20Arithmetic/Double%20Stack%20Algorithm/Images/operator_buffer_1.jpg)
-
-del操作修改的是两个对象引用共同指向的内存。operatorbuffer就能被清理干净了。
-
-![operator buffer 3](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20Arithmetic/Double%20Stack%20Algorithm/Images/operator_buffer_3.jpg)
-
-事实上，这么修改之后，之前测试不通过的测试用例就测试通过了。
-
-2. 抽取process_operand()方法。需注意：
-
-* 将digitbuffer的类型从字符串改为列表。
-* 重构前的代码中，有些digitbuffer相关的代码是不需要del操作的，这里为了可以抽取统一的方法，统一加上了del操作，不影响逻辑。
-
-```python
-    def eval(self):
-        digitbuffer = []
-        operatorbuffer = []
-
-        while self.ctx.expr_not_end():
-            c = self.ctx.next_char()
-            if '(' == c:
-                # else operatorBuffer.length() == 0 when operator followed by left parenthesis
-                self.process_operator(operatorbuffer)
-
-                self.dsp.push_operand(Expression(self.ctx.expr, self.ctx).eval())
-            elif ')' == c:
-                # else len(digitbuffer) == 0 when right parenthesis followed by right parenthesis
-                self.process_operand(digitbuffer)
-
-                return self.dsp.result()
-            else:
-                if c.isdigit():
-                    # else len(operatorbuffer) == 0 when operator followed by digit
-                    self.process_operator(operatorbuffer)
-
-                    digitbuffer += c
-                else:
-                    # else len(digitbuffer) == 0 when right parenthesis followed by an operator
-                    self.process_operand(digitbuffer)
-
-                    operatorbuffer += c
-
-        # else len(digitbuffer) == 0 when expr ends with right parenthesis
-        self.process_operand(digitbuffer)
-        
-        return self.dsp.result()
-
-    def process_operand(self, digitbuffer):
-        if len(digitbuffer) != 0:
-            self.dsp.process(self.tostr(digitbuffer))
-            del digitbuffer[:]        
-```
-
-3. process_operator和process_operand()方法有重复，重构去重。
-```python
-    def process_operator(self, operatorbuffer):
-        self.process_operelement(operatorbuffer)
-
-    def process_operand(self, digitbuffer):
-        self.process_operelement(digitbuffer)
-
-    def process_operelement(self, buffer):
-        if len(buffer) != 0:
-            self.dsp.process(self.tostr(buffer))
-            del buffer[:]
-```
-
-## 8.4 negative integer
-表达式支持负整数。
-
-代码路径：oo.negint
-
-由Expression完成负数的解析。负号的判断方法是，首先它是一个“-”，其次，“-”是表达式的开头或者“-”前面是左括号。  
-isdigit()对于包含正负号的数字字符串无效，增加isint()方法。
-
-先后分别修改DoubleStackProcessor和Expression的测试代码和产品代码。
-
-### 8.4.1 DoubleStackProcessor
-操作数支持负号。
-
-#### 8.4.1.1 Test Cases
-测试用例如下：
-```
-19. -10  (操作数支持负号)
-```
-
-#### 8.4.1.2 Coding
-##### 8.4.1.2.1 Test Case 19：-10
-操作数支持负号。
-
-###### 8.4.1.2.1.1 Add a Test
-```python
-    def test_negative_num(self):
-        dsp.process('-10');
-        
-        self.assertEquals([-10], self.dsp._dump_operandstack())
-        self.assertEquals([], self.dsp._dump_operatorstack())    
-```
-
-###### 8.4.1.2.1.2 Write the Code
-```python
-import re
-
-    def process(self, item):
-        if isint(item):
-            self.process_operand(item)
-        else:
-            self.process_operator(item)
-
-    def isint(self, item):
-        return re.match(r'-?\b[0-9]+\b', item)
-```
-
-###### 8.4.1.2.1.3 Refactor the Code
-无。
-
-### 8.4.2 Expression
-完成负数的解析。负号的判断方法是，首先它是一个“-”，其次，“-”是表达式的开头或者“-”前面是左括号。
-
-#### 8.4.2.1 Test Cases
-测试用例如下：
-```
-9.  "-12"   (eval()中增加表达式以负号开头的处理逻辑)
-10. "(-12)" (eval()中增加负号前面是左括号的处理逻辑)
-```
-
-#### 8.4.2.2 Coding
-##### 8.4.2.2.1 Test Case 9："-12"
-eval()中增加表达式以负号开头的处理逻辑。
-
-###### 8.4.2.2.1.1 Add a Test
-```python
-    def test_expr_with_minus_when_expr_starts_with_minus(self):
-        expr = Expression("-12")
-        assertEquals(-12, expr.eval())
-```
-
-###### 8.4.2.2.1.2 Write the Code
-Expression Class
-```python
-    def eval(self):
-        digitbuffer = []
-        operatorbuffer = []
-
-        while self.ctx.expr_not_end():
-            c = self.ctx.next_char()
-            if '(' == c:
-                # else operatorBuffer.length() == 0 when operator followed by left parenthesis
-                self.process_operator(operatorbuffer)
-
-                self.dsp.push_operand(Expression(self.ctx.expr, self.ctx).eval())
-            elif ')' == c:
-                # else len(digitbuffer) == 0 when right parenthesis followed by right parenthesis
-                self.process_operand(digitbuffer)
-
-                return self.dsp.result()
-            else:
-                if c.isdigit():
-                    # else len(operatorbuffer) == 0 when operator followed by digit
-                    self.process_operator(operatorbuffer)
-
-                    digitbuffer += c
-                elif self.minus_leading_expr(c):
-                    digitbuffer.append(c)
-                else:
-                    # else len(digitbuffer) == 0 when right parenthesis followed by an operator
-                    self.process_operand(digitbuffer)
-
-                    operatorbuffer += c
-
-        # else len(digitbuffer) == 0 when expr ends with right parenthesis
-        self.process_operand(digitbuffer)
-        
-        return self.dsp.result()
-
-    def minus_leading_expr(self, c):
-        return c == '-' and self.ctx.curchar_leading_expr()
-```
-
-Context Class
-```python
-    def curchar_leading_expr(self):
-        return self.curidx == 1
-```
-
-###### 8.4.2.2.1.3 Refactor the Code
-无。
-
-##### 8.4.2.2.2 Test Case 10："(-12)"
-eval()中增加负号前面是左括号的处理逻辑。
-
-###### 8.4.2.2.2.1 Add a Test
-```python
-    def test_expr_with_minus_when_negative_num_wrapped_with_parentheses(self):
-        expr = Expression("(-12)")
-        self.assertEquals(-12, expr.eval())
-```
-
-###### 8.4.2.2.2.2 Write the Code
-Expression Class
-```python
-    def minus_leading_expr(self, c):
-        return c == '-' and (self.ctx.curchar_leading_expr() or '(' == self.ctx.prev_char())
-```
-
-Context Class
-```python
-    def prev_char(self):
-        return self.expr[self.curidx - 2]
-```
-
-###### 8.4.2.2.2.3 Refactor the Code
-无。
-
-#### 8.4.2.3 Final Test Cases
-至此支持负整数的代码已全部实现。这里只是用一些复杂的测试用例验证一下。
-```python
-    def test_expr_with_minus(self):
-        expr = Expression("((12))")
-        self.assertEquals(12, expr.eval())
-        
-        expr = Expression("-10+20")
-        self.assertEquals(10, expr.eval())
-        
-        expr = Expression("(-10)+20")
-        self.assertEquals(10, expr.eval())
-        
-        expr = Expression("20+(-10)")
-        self.assertEquals(10, expr.eval())
-        
-        expr = Expression("(-11+12)*1-15+12/2")
-        self.assertEquals(-8, expr.eval())
-        
-        expr = Expression("(11+12)*(-1)-(15+12/2)")
-        self.assertEquals(-44, expr.eval())
-        
-        expr = Expression("((12+(-11))*2-11)*3")
-        self.assertEquals(-27, expr.eval())
-```
-
-# 9. OO vs. Process
-前面都是用面向对象(Object-Oriented, OO)的方式实现的，也可以用面向过程(Process-Oriented, PO)的方式实现。在PO实现方式中，因为无法保存状态，操作数栈和操作符栈都需要以函数参数的形式从头传到尾。
-
-以OO方式实现的代码都在oo目录下，以PO方式实现的代码都在po目录下。
-
-用PO的方式实现了最基本的单位正整数的加、减、乘、除运算。代码路径：po.original。
-
-test_all.py
-```python
-import unittest
-
-from tests.test_doublestackprocessor import TestDoubleStackProcessor
-from tests.test_expression import TestExpression
-
-if __name__ == '__main__':
-    unittest.main()
-```
-
-tests.test_doublestackprocessor.py
-```python
-import unittest
-
-import doublestackprocessor as dsp
-
-class TestDoubleStackProcessor(unittest.TestCase):
-    def setUp(self):
-        self.operandstack = []
-        self.operatorstack = []
-
-    def test_num(self):
-        dsp.process('3', self.operandstack, self.operatorstack)
-
-        self.assertEquals([3], dsp._dump(self.operandstack))
-
-    def test_num_plus(self):
-        dsp.process('3', self.operandstack, self.operatorstack)
-        dsp.process('+', self.operandstack, self.operatorstack)
-
-        self.assertEquals([3], dsp._dump(self.operandstack))
-        self.assertEquals(['+'], dsp._dump(self.operatorstack))
-
-    def test_num_plus_num_plus(self):
-        dsp.process('3', self.operandstack, self.operatorstack)
-        dsp.process('+', self.operandstack, self.operatorstack)
-        dsp.process('2', self.operandstack, self.operatorstack)
-        dsp.process('+', self.operandstack, self.operatorstack)
-
-        self.assertEquals([5], dsp._dump(self.operandstack))
-        self.assertEquals(['+'], dsp._dump(self.operatorstack))
-
-    def test_num_multiply_num_multiply(self):
-        dsp.process('3', self.operandstack, self.operatorstack)
-        dsp.process('*', self.operandstack, self.operatorstack)
-        dsp.process('2', self.operandstack, self.operatorstack)
-        dsp.process('*', self.operandstack, self.operatorstack)
-
-        self.assertEquals([6], dsp._dump(self.operandstack))
-        self.assertEquals(['*'], dsp._dump(self.operatorstack))
-
-    def test_num_multiply_num_plus(self):
-        dsp.process('3', self.operandstack, self.operatorstack)
-        dsp.process('*', self.operandstack, self.operatorstack)
-        dsp.process('2', self.operandstack, self.operatorstack)
-        dsp.process('+', self.operandstack, self.operatorstack)
-
-        self.assertEquals([6], dsp._dump(self.operandstack))
-        self.assertEquals(['+'], dsp._dump(self.operatorstack))
-
-    def test_num_plus_num_multiply_num_plus(self):
-        dsp.process('3', self.operandstack, self.operatorstack)
-        dsp.process('+', self.operandstack, self.operatorstack)
-        dsp.process('2', self.operandstack, self.operatorstack)
-        dsp.process('*', self.operandstack, self.operatorstack)
-        dsp.process('3', self.operandstack, self.operatorstack)
-        dsp.process('+', self.operandstack, self.operatorstack)
-
-        self.assertEquals([9], dsp._dump(self.operandstack))
-        self.assertEquals(['+'], dsp._dump(self.operatorstack))
-
-    def test_num_plus_num_subtract(self):
-        dsp.process('3', self.operandstack, self.operatorstack)
-        dsp.process('+', self.operandstack, self.operatorstack)
-        dsp.process('2', self.operandstack, self.operatorstack)
-        dsp.process('-', self.operandstack, self.operatorstack)
-
-        self.assertEquals([5], dsp._dump(self.operandstack))
-        self.assertEquals(['-'], dsp._dump(self.operatorstack))
-
-    def test_num_subtract_num_plus(self):
-        dsp.process('3', self.operandstack, self.operatorstack)
-        dsp.process('-', self.operandstack, self.operatorstack)
-        dsp.process('2', self.operandstack, self.operatorstack)
-        dsp.process('+', self.operandstack, self.operatorstack)
-
-        self.assertEquals([1], dsp._dump(self.operandstack))
-        self.assertEquals(['+'], dsp._dump(self.operatorstack))
-
-    def test_num_subtract_num_divide(self):
-        dsp.process('4', self.operandstack, self.operatorstack)
-        dsp.process('-', self.operandstack, self.operatorstack)
-        dsp.process('2', self.operandstack, self.operatorstack)
-        dsp.process('/', self.operandstack, self.operatorstack)
-
-        self.assertEquals([4, 2], dsp._dump(self.operandstack))
-        self.assertEquals(['-', '/'], dsp._dump(self.operatorstack))
-
-    def test_num_divide_num_plus(self):
-        dsp.process('4', self.operandstack, self.operatorstack)
-        dsp.process('/', self.operandstack, self.operatorstack)
-        dsp.process('2', self.operandstack, self.operatorstack)
-        dsp.process('+', self.operandstack, self.operatorstack)
-
-        self.assertEquals([2], dsp._dump(self.operandstack))
-        self.assertEquals(['+'], dsp._dump(self.operatorstack))
-
-    def test_result_num(self):
-        dsp.process('3', self.operandstack, self.operatorstack)
-
-        self.assertEquals(3, dsp.result(self.operandstack, self.operatorstack))
-        self.assertEquals([], dsp._dump(self.operandstack))
-        self.assertEquals([], dsp._dump(self.operatorstack))
-
-    def test_result_calc_once(self):
-        dsp.process('1', self.operandstack, self.operatorstack)
-        dsp.process('+', self.operandstack, self.operatorstack)
-        dsp.process('2', self.operandstack, self.operatorstack)
-
-        self.assertEquals(3, dsp.result(self.operandstack, self.operatorstack))
-        self.assertEquals([], dsp._dump(self.operandstack))
-        self.assertEquals([], dsp._dump(self.operatorstack))
-
-    def test_result_calc_twice(self):
-        dsp.process('1', self.operandstack, self.operatorstack)
-        dsp.process('+', self.operandstack, self.operatorstack)
-        dsp.process('2', self.operandstack, self.operatorstack)
-        dsp.process('*', self.operandstack, self.operatorstack)
-        dsp.process('3', self.operandstack, self.operatorstack)
-
-        self.assertEquals(7, dsp.result(self.operandstack, self.operatorstack))
-        self.assertEquals([], dsp._dump(self.operandstack))
-        self.assertEquals([], dsp._dump(self.operatorstack))
-```
-
-doublestackprocessor.py
-```python
-import copy
-
-operator_func_map = {'+':lambda x, y: x + y,
-                     '-':lambda x, y: x - y,
-                     '*':lambda x, y: x * y,
-                     '/':lambda x, y: x / y}
-
-operator_priority_map = {'+':1, '-':1, '*':2, '/':2}
-
-def process(c, operandstack, operatorstack):
-    if c.isdigit():
-        process_operand(c, operandstack)
-    else:
-        process_operator(c, operandstack, operatorstack)
-
-def result(operandstack, operatorstack):
-    calc(operandstack, operatorstack)
-    return pop_operand(operandstack)
-
-def calc(operandstack, operatorstack):
-    while not_empty(operatorstack):
-        calc_once(operandstack, operatorstack)
-
-def process_operand(c, operandstack):
-    push_operand(int(c), operandstack)
-
-def process_operator(c, operandstack, operatorstack):
-    while not_empty(operatorstack) and not_prior_to(c, top_operator(operatorstack)):
-        calc_once(operandstack, operatorstack)
-
-    push_operator(c, operatorstack)
-
-def not_empty(operatorstack):
-    return len(operatorstack) != 0
-
-def not_prior_to(operator1, operator2):
-    return priority(operator1) <= priority(operator2)
-
-def priority(operator):
-    return operator_priority_map[operator]
-
-def calc_once(operandstack, operatorstack):
-    r_operand = pop_operand(operandstack)
-    l_operand = pop_operand(operandstack)
-    operator = pop_operator(operatorstack)
-    push_operand(apply(operator, l_operand, r_operand), operandstack)
-
-def apply(operator, l_operand, r_operand):
-    return operator_func_map[operator](l_operand, r_operand)
-
-def push_operand(operand, operandstack):
-    operandstack.append(operand)
-
-def pop_operand(operandstack):
-    return operandstack.pop()
-
-def push_operator(operator, operatorstack):
-    operatorstack.append(operator)
-
-def pop_operator(operatorstack):
-    return operatorstack.pop()
-
-def top_operator(operatorstack):
-    return operatorstack[-1]
-
-def _dump(stack):
-    return copy.copy(stack)
-```
-
-tests.test_expression.py
-```python
-import unittest
-
-import expression as expr
-
-class TestExpression(unittest.TestCase):
-    def test_num(self):
-        self.assertEquals(3, expr.eval_expr("3"))
-
-    def test_expr_has_parentheses(self):
-        self.assertEquals(6, expr.eval_expr("2*(1+2)"))
-
-    def test_expr_final(self):
-        self.assertEquals(8, expr.eval_expr("((1+2)+1)*2"))
-        self.assertEquals(8, expr.eval_expr("(1+(1+2))*2"))
-        self.assertEquals(6, expr.eval_expr("(2-(1-2))*3+(2-(2+1))*3"))
-```
-
-expression.py
-```python
-import doublestackprocessor as dsp
-
-def eval_expr(expr):
-    return _eval_expr(expr, [0], [], [])
-
-def _eval_expr(expr, wcuridx, operandstack, operatorstack):
-    while expr_not_end(expr, wcuridx):
-        c = next_char(expr, wcuridx)
-        if '(' == c:
-            dsp.push_operand(_eval_expr(expr, wcuridx, [], []), operandstack)
-        elif ')' == c:
-            return dsp.result(operandstack, operatorstack)
-        else:
-            dsp.process(c, operandstack, operatorstack)
-
-    return dsp.result(operandstack, operatorstack)
-
-def expr_not_end(expr, wcuridx):
-    return wcuridx[0] < len(expr)
-
-def next_char(expr, wcuridx):
-    c = expr[wcuridx[0]]
-    wcuridx[0] += 1
-    return c
+    def add_all_transformers(self):
+        del self.chain_transids[:]
+        self.chain_transids.extend(self.available_transids)
+        self.view.present_chain_transids(self.chain_transids, len(self.chain_transids) - 1, -1)
 ```
