@@ -171,7 +171,7 @@ if __name__ == '__main__':
     unittest.main()
 ```
 
-test_doublestackprocessor.py
+tests.test_doublestackprocessor.py
 ```python
 import unittest
 
@@ -465,7 +465,7 @@ class DoubleStackProcessor(object):
         elif '*' == operator:
             result = l_operand * r_operand
         else:
-            result = 0 # temporarily
+            result = 0 # Temporarily
         self.push_operand(result)
 ```
 
@@ -765,13 +765,13 @@ DoubleStackProcessor需要为Expression提供一个获取双栈算法最终处�
 ## 5.3 Expression
 ### 5.3.1 Test Cases
 ```
-1. "3"       (驱动出Expression的主体代码和dsp.result()方法)
+1. "3"       (驱动出Expression的主体代码)
 2. "2*(1+2)" (驱动出Context和括号相关的代码)
 ```
 
 ### 5.3.2 Coding
 #### 5.3.2.1 Test Case 1："3"
-驱动出Expression的主体代码和dsp.result()方法。
+驱动出Expression的主体代码。
 
 ##### 5.3.2.1.1 Add a Test
 因为最终要实现括号相关的需求，括号中间的表达式称为“子表达式”。无论是表达式还是子表达式都应该拥有各自的Expression对象。所以将表达式字符串作为Expression的构造参数。
@@ -1010,7 +1010,7 @@ Expression类的__init__()之所以这样写，是因为Expression类需要对�
 驱动出“%”的优先级映射。
 
 ##### 8.1.2.1.1 Add a Test
-test_doublestackprocessor.py
+tests.test_doublestackprocessor.py
 ```python
 def test_num_plus_num_rem(self):
         self.dsp.process('3')
@@ -1035,6 +1035,7 @@ doublestackprocessor.py
 驱动出“%”的计算函数映射。
 
 ##### 8.1.2.2.1 Add a Test
+tests.test_doublestackprocessor.py
 ```python
     def test_num_rem_num_plus(self):
         self.dsp.process('3')
@@ -1047,6 +1048,7 @@ doublestackprocessor.py
 ```
 
 ##### 8.1.2.2.2 Write the Code
+doublestackprocessor.py
 ```python
     operator_func_map = {'+':lambda x, y: x + y,
                          '-':lambda x, y: x - y,
@@ -1098,9 +1100,7 @@ DoubleStackProcessor类的process()方法不能只接受一个字符，改为接
 ###### 8.2.1.2.1.1 Add a Test
 把DoubleStackProcessor类中的process(c)方法重命名为process_2(c)。TestDoubleStackProcessor类、Expression类中调用process(c)方法的地方也全部改为调用process_2(c)。
 
-新增process(item)方法，等全部改好了以后，再删掉process_2(c)方法。这样对expression的影响也比较小。
-
-test_doublestackprocessor.py
+新增process(item)方法，等全部改好了以后，再删掉process_2(c)方法。这样对Expression的影响也比较小。
 ```python
 def test_num(self):
         self.dsp.process('12')
@@ -1110,8 +1110,6 @@ def test_num(self):
 
 ###### 8.2.1.2.1.2 Write the Code
 新增process(item)方法。
-
-doublestackprocessor.py
 ```python
     def process(self, item):
         self.push_operand(int(item))
@@ -1147,7 +1145,7 @@ process(item)方法增加isdigit判断分支。
 ##### 8.2.1.2.3 Test Case 3：12+34+
 ###### 8.2.1.2.3.1 Add a Test
 ```python
-def test_num_plus_num_plus(self):
+    def test_num_plus_num_plus(self):
         self.dsp.process('12')
         self.dsp.process('+')
         self.dsp.process('34')
@@ -1383,7 +1381,6 @@ process_operator()方法增加not_prior_to()判断分支。
 驱动出eval()中的数字缓存逻辑。
 
 ###### 8.2.2.2.1.1 Add a Test
-test_expression.py
 ```python
     def test_num(self):
         expr = Expression("12")
@@ -1391,7 +1388,6 @@ test_expression.py
 ```
 
 ###### 8.2.2.2.1.2 Write the Code
-expression.py
 ```python
     def eval(self):
         digitbuffer = ''
@@ -1630,7 +1626,6 @@ eval()中增加右括号紧跟右括号的处理逻辑。此时digitbuffer长度
 驱动出“**”的优先级映射。
 
 ###### 8.3.1.2.1 Add a Test
-test_doublestackprocessor.py
 ```python
     def test_num_multiply_num_pow(self):
         self.dsp.process('12');
@@ -1643,7 +1638,6 @@ test_doublestackprocessor.py
 ```
 
 ###### 8.3.1.2.2 Write the Code
-doublestackprocessor.py
 ```python
     operator_priority_map = {'+':1, '-':1, '*':2, '/':2, '%':2, '**':3}
 ```
@@ -2134,7 +2128,7 @@ Expression Class
         return c == '-' and self.ctx.curchar_leading_expr()
 ```
 
-Context Class  
+Context Class
 ```python
     def curchar_leading_expr(self):
         return self.curidx == 1
@@ -2213,7 +2207,7 @@ if __name__ == '__main__':
     unittest.main()
 ```
 
-test_doublestackprocessor.py
+tests.test_doublestackprocessor.py
 ```python
 import unittest
 
@@ -2409,7 +2403,7 @@ def _dump(stack):
     return copy.copy(stack)
 ```
 
-test_expression.py
+tests.test_expression.py
 ```python
 import unittest
 
@@ -2455,4 +2449,3 @@ def next_char(expr, wcuridx):
     wcuridx[0] += 1
     return c
 ```
-
