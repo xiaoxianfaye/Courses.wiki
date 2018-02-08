@@ -488,6 +488,18 @@ Presenter类增加remove_transformer()方法，从chain_transids中去除选中�
 
 presenter.py Presenter Class
 ```python
+    def __init__(self, view, businesslogic):
+        self.view = view
+        self.businesslogic = businesslogic
+        self.view.set_presenter(self)
+
+        self.chain_transids = []
+        self.available_transids = None
+
+    def init(self):
+        self.available_transids = self.businesslogic.get_all_transids()
+        self.view.present_available_transids(self.available_transids, 0)
+
     def remove_transformer(self):
         selected_chain_transid = self.view.get_selected_chain_transid()
         self.chain_transids.remove(selected_chain_transid)
