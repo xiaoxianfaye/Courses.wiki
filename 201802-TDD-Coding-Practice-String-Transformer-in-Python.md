@@ -206,15 +206,16 @@ class ClassA(object):
 6. test_add_two_same_transformers
 7. test_apply_transformer_chain_when_source_string_is_empty
 8. test_apply_transformer_chain_when_chain_is_empty
+9. test_remove_when_transformer_chain_is_empty
 ```
 
 ### 6.2.2 Coding
 #### 6.2.2.1 Test Case 1：test_init
-由BusinessLogic提供的all_transids经由Presenter推送给View显示。在View这一层验证View拿到的available_transids是否和BusinessLogic提供的all_transids一样。
+由BusinessLogic提供的all_transids经由Presenter推送给View显示，并选中“Available Transformers”列表的第0项。在View这一层验证View拿到的available_transids是否和BusinessLogic提供的all_transids一样。在View这一层验证View拿到的selected_available_transid_idx是否是0。
 
 ##### 6.2.2.1.1 Add a Test
 1. 根据之前的设计，在测试场景下，用viewstub和businesslogicstub构造Presenter。
-2. 要在View这一层验证available_transids是否正确，如果只在Presenter这一层判断，无法验证Presenter和View是否正确地进行了交互。
+2. 要在View这一层验证available_transids和selected_available_transid_idx是否正确，如果只在Presenter这一层判断，无法验证Presenter和View是否正确地进行了交互。
 
 test_all.py
 ```python
@@ -241,6 +242,7 @@ class TestPresenter(unittest.TestCase):
         presenter.init()
 
         self.assertEquals(['Upper', 'Lower', 'TrimPrefixSpaces'], viewstub.get_available_transids())
+        self.assertEquals(0, viewstub.get_selected_available_transid_idx())
 ```
 
 ##### 6.2.2.1.2 Write the Code
@@ -252,50 +254,46 @@ class TestPresenter(unittest.TestCase):
 4. 增加View和BusinessLogic接口类。
 5. 让ViewStub测试桩类实现View接口，让BusinessLogicStub测试桩类实现BusinessLogic接口。
 6. 在Presenter类中增加init()方法。
-7. get_available_transids()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。可以这样思考，假设viewStub.get_available_transids()是View接口方法，View接口是给Presenter使用的，那么站在Presenter的角度是否需要使用View接口的这个方法呢？Presenter需要从View获取available_transids吗？不需要。
+7. get_available_transids()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。可以这样思考，假设viewStub.get_available_transids()是View接口方法，View接口是给Presenter使用的，那么站在Presenter的角度是否需要使用View接口的这个方法呢？Presenter需要从View获取available_transids吗？不需要。同理，get_selected_available_transid_idx()也是ViewStub测试桩类中的测试辅助方法。
 
 tests.test_presenter.py ViewStub Class
 ```python
 from view import View
 
 class ViewStub(View):
-    def get_available_transids(self):
-        pass
+    def get_available_transids(self): pass
+
+    def get_selected_available_transid_idx(self): pass
 ```
 
 tests.test_presenter.py BusinessLogicStub Class
 ```python
 from businesslogic import BusinessLogic
 
-class BusinessLogicStub(BusinessLogic):
-    pass
+class BusinessLogicStub(BusinessLogic): pass
 ```
 
 presenter.py Presenter Class
 ```python
 class Presenter(object):
-    def __init__(self, view, businesslogic):
-        pass
+    def __init__(self, view, businesslogic): pass
 
-    def init(self):
-        pass
+    def init(self): pass
 ```
 
 view.py View Class (Interface)
 ```python
-class View(object):
-    pass
+class View(object): pass
 ```
 
 businesslogic.py BusinessLogic Class (Interface)
 ```python
-class BusinessLogic(object):
-    pass
+class BusinessLogic(object): pass
 ```
 
 再让测试快速通过。
 
-由BusinessLogic提供的all_transids经由Presenter推送给View显示。
+由BusinessLogic提供的all_transids经由Presenter推送给View显示，Presenter告诉View选中“Available Transformers”列表的第0项。
 
 presenter.py Presenter Class
 ```python
@@ -305,7 +303,7 @@ class Presenter(object):
         self.businesslogic = businesslogic
 
     def init(self):
-        self.view.present_available_transids(self.businesslogic.get_all_transids())
+        self.view.present_available_transids(self.businesslogic.get_all_transids(), 0)
 ```
 
 View接口增加present_available_transids()方法。
@@ -313,23 +311,28 @@ View接口增加present_available_transids()方法。
 view.py View Class
 ```python
 class View(object):
-    def present_available_transids(self, transids): pass
+    def present_available_transids(self, transids, selected_transid_idx): pass
 ```
 
-ViewStub测试桩类需要实现View接口的新方法present_available_transids()，把该方法传入的transIds保存到available_transids，并在get_available_transids()方法中直接返回available_transids。这是一种打桩的方法，证明present_available_transids()方法确实被Presenter产品代码调用过。
+ViewStub测试桩类需要实现View接口的新方法present_available_transids()，把该方法传入的transids和selected_transid_idx分别保存到available_transids和selected_available_transid_idx，并在get_available_transids()方法中直接返回available_transids，在get_selected_available_transid_idx()方法中直接返回selected_available_transid_idx。这是一种打桩的方法，证明present_available_transids()方法确实被Presenter产品代码调用过。
 
 tests.test_presenter.py ViewStub Class
 ```python
 class ViewStub(View):
     def __init__(self):
         self.available_transids = None
+        self.selected_available_transid_idx = None
 
     # Override
-    def present_available_transids(self, transids):
+    def present_available_transids(self, transids, selected_transid_idx):
         self.available_transids = transids
+        self.selected_available_transid_idx = selected_transid_idx
 
     def get_available_transids(self):
         return self.available_transids
+
+    def get_selected_available_transid_idx(self):
+        return self.selected_available_transid_idx
 ```
 
 BusinessLogic接口增加get_all_transids()方法。
@@ -353,7 +356,7 @@ class BusinessLogicStub(BusinessLogic):
 无。
 
 #### 6.2.2.2 Test Case 2：test_add_a_transformer
-模拟用户在“Available Transformers”中选中了“Upper”条目，并点击了“Add>>”按钮，在“Transformer Chain”中应该出现一个“Upper”条目。
+模拟用户在“Available Transformers”中选中了一个条目，并点击“Add>>”按钮，在“Transformer Chain”中应出现该条目并被选中，同时清除“Available Transformers”列表中的选择。
 
 ##### 6.2.2.2.1 Add a Test
 tests.test_presenter.py TestPresenter Class
@@ -368,12 +371,14 @@ tests.test_presenter.py TestPresenter Class
         presenter.add_transformer()
 
         self.assertEquals(['Upper'], viewstub.get_chain_transids())
+        self.assertEquals(0, viewstub.get_selected_chain_transid_idx())
+        self.assertEquals(-1, viewstub.get_selected_available_transid_idx())
 ```
 
-set_selected_available_transid()和get_chain_transids()都是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
+set_selected_available_transid()、get_chain_transids()、get_selected_chain_transid_idx()和get_selected_available_transid_idx()都是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
 
 ##### 6.2.2.2.2 Write the Code
-Presenter类增加add_transformer()方法，增加chain_transids成员变量，将选中的available_transid加入其中，并将chain_transids推送给View显示。
+Presenter类增加add_transformer()方法，增加chain_transids成员变量，将选中的available_transid加入其中，再将chain_transids推送给View显示，并选中“Transformer Chain”列表的相应项，同时清除“Available Transformers”列表中的选择，即选中“Available Transformers”列表的第-1项。
 
 presenter.py Presenter Class
 ```python
@@ -383,8 +388,10 @@ presenter.py Presenter Class
         self.chain_transids = []
 
     def add_transformer(self):
-        self.chain_transids.append(self.view.get_selected_available_transid())
-        self.view.present_chain_transids(self.chain_transids)
+        selected_available_transid = self.view.get_selected_available_transid()
+        self.chain_transids.append(selected_available_transid)
+        self.view.present_chain_transids(self.chain_transids,
+                                         self.chain_transids.index(selected_available_transid), -1)
 ```
 
 View接口增加get_selected_available_transid()和present_chain_transids()方法。
@@ -393,17 +400,20 @@ view.py View Class
 ```python
     def get_selected_available_transid(self): pass
 
-    def present_chain_transids(self, transids): pass
+    def present_chain_transids(self, transids,
+                               selected_chain_transid_idx, selected_available_transid_idx): pass
 ```
 
-ViewStub测试桩类需要实现View接口的新方法get_selected_available_transid()和present_chain_transids()。在get_selected_available_transid()方法中返回在set_selected_available_transid()方法中保存下来的selected_available_transid成员变量。在get_chain_transids()中返回在present_chain_transids()方法中保存下来的chain_transids成员变量。这还是一种打桩的方法，证明get_selected_available_transid()方法和present_chain_transids()方法确实被presenter产品代码调用过。
+ViewStub测试桩类需要实现View接口的新方法get_selected_available_transid()和present_chain_transids()。在get_selected_available_transid()方法中返回在set_selected_available_transid()方法中保存下来的selected_available_transid成员变量。把present_chain_transids()方法中传入的transids、selected_chain_transid_idx和selected_available_transid_idx分别保存到chain_transids、selected_chain_transid_idx和selected_available_transid_id，并在get_chain_transids()方法中直接返回chain_transids，在get_selected_chain_transid_idx()方法中直接返回selected_chain_transid_idx，在get_selected_available_transid_idx()方法中直接返回selected_available_transid_idx。这还是一种打桩的方法，证明get_selected_available_transid()方法和present_chain_transids()方法确实被Presenter产品代码调用过。
 
 tests.test_presenter.py ViewStub Class
 ```python
     def __init__(self):
         self.available_transids = None
+        self.selected_available_transid_idx = None
         self.selected_available_transid = None
         self.chain_transids = None
+        self.selected_chain_transid_idx = None
 
     # Override
     def get_selected_available_transid(self):
@@ -413,11 +423,17 @@ tests.test_presenter.py ViewStub Class
         self.selected_available_transid = transid
 
     # Override
-    def present_chain_transids(self, transids):
+    def present_chain_transids(self, transids,
+                               selected_chain_transid_idx, selected_available_transid_idx):
         self.chain_transids = transids
+        self.selected_chain_transid_idx = selected_chain_transid_idx
+        self.selected_available_transid_idx = selected_available_transid_idx
 
     def get_chain_transids(self):
         return self.chain_transids
+
+    def get_selected_chain_transid_idx(self):
+        return self.selected_chain_transid_idx
 ```
 
 ##### 6.2.2.2.3 Refactor the Code
@@ -435,6 +451,7 @@ class TestPresenter(unittest.TestCase):
 
     def test_init(self):
         self.assertEquals(['Upper', 'Lower', 'TrimPrefixSpaces'], self.viewstub.get_available_transids())
+        self.assertEquals(0, self.viewstub.get_selected_available_transid_idx())
 
     def test_add_a_transformer(self):
         self.viewstub.set_selected_available_transid('Upper')
@@ -442,10 +459,12 @@ class TestPresenter(unittest.TestCase):
         self.presenter.add_transformer()
 
         self.assertEquals(['Upper'], self.viewstub.get_chain_transids())
+        self.assertEquals(0, self.viewstub.get_selected_chain_transid_idx())
+        self.assertEquals(-1, self.viewstub.get_selected_available_transid_idx())
 ```
 
 #### 6.2.2.3 Test Case 3：test_remove_a_transformer
-首先要Add一个Transformer到Transformer Chain中，然后模拟用户在“Transformer Chain”中选中了“Upper”条目，并点击了“Remove<<”按钮，“Transformer Chain”应该为空。
+首先要Add一个Transformer到“Transformer Chain”中，然后模拟用户在“Transformer Chain”中选中了一个条目，并点击“Remove<<”按钮，“Transformer Chain”中应不再有该条目，且无选中项，同时选中“Available Transformers”列表中的该条目。
 
 ##### 6.2.2.3.1 Add a Test
 tests.test_presenter.py TestPresenter Class
@@ -458,18 +477,22 @@ tests.test_presenter.py TestPresenter Class
         self.presenter.remove_transformer()
 
         self.assertEquals([], self.viewstub.get_chain_transids())
+        self.assertEquals(-1, self.viewstub.get_selected_chain_transid_idx())
+        self.assertEquals(0, self.viewstub.get_selected_available_transid_idx())
 ```
 
 set_selected_chain_transid()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
 
 ##### 6.2.2.3.2 Write the Code
-Presenter类增加remove_transformer()方法，从chain_transids中去除选中的chain_transid，并将chain_transids推送给View显示。
+Presenter类增加remove_transformer()方法，从chain_transids中去除选中的chain_transid，再将chain_transids推送给View显示，清除“Transformer Chain”列表中的选择，即选中“Transformer Chain”列表的第-1项，同时选中“Available Transformers”列表的相应选项。
 
 presenter.py Presenter Class
 ```python
     def remove_transformer(self):
-        self.chain_transids.remove(self.view.get_selected_chain_transid())
-        self.view.present_chain_transids(self.chain_transids)
+        selected_chain_transid = self.view.get_selected_chain_transid()
+        self.chain_transids.remove(selected_chain_transid)
+        self.view.present_chain_transids(self.chain_transids,
+                                         -1, self.available_transids.index(selected_chain_transid))
 ```
 
 View接口增加get_selected_chain_transid()方法。
@@ -485,8 +508,10 @@ tests.test_presenter.py ViewStub Class
 ```python
     def __init__(self):
         self.available_transids = None
+        self.selected_available_transid_idx = None
         self.selected_available_transid = None
         self.chain_transids = None
+        self.selected_chain_transid_idx = None
         self.selected_chain_transid = None
 
     # Override
@@ -501,7 +526,7 @@ tests.test_presenter.py ViewStub Class
 无。
 
 #### 6.2.2.4 Test Case 4：test_apply_transformer_chain
-首先要Add一个Transformer到Transformer Chain中，然后模拟用户输入源字符串，点击“Apply”按钮，View中应该可以看到转换后的结果字符串。
+首先要Add一个Transformer到“Transformer Chain”中，然后模拟用户输入源字符串，并点击“Apply”按钮，View中应该可以看到转换后的结果字符串。
 
 ##### 6.2.2.4.1 Add a Test
 tests.test_presenter.py TestPresenter Class
@@ -543,8 +568,10 @@ tests.test_presenter.py ViewStub Class
 ```python
     def __init__(self):
         self.available_transids = None
+        self.selected_available_transid_idx = None
         self.selected_available_transid = None
         self.chain_transids = None
+        self.selected_chain_transid_idx = None
         self.selected_chain_transid = None
         self.sourcestr = None
         self.resultstr = None
@@ -585,7 +612,7 @@ tests.test_presenter.py BusinessLogicStub Class
 无。
 
 #### 6.2.2.5 Test Case 5：test_remove_all_transformers
-首先要Add一个或多个Transformer到Transformer Chain中，然后模拟用户点击了“Remove All”按钮，“Transformer Chain”应该为空。
+首先要Add一个或多个Transformer到“Transformer Chain中”，然后模拟用户点击“Remove All”按钮，“Transformer Chain”应为空，且无选中项，同时选中“Available Transformers”列表的第0项。
 
 ##### 6.2.2.5.1 Add a Test
 tests.test_presenter.py TestPresenter Class
@@ -599,16 +626,18 @@ tests.test_presenter.py TestPresenter Class
         self.presenter.remove_all_transformers()
 
         self.assertEquals([], self.viewstub.get_chain_transids())
+        self.assertEquals(-1, self.viewstub.get_selected_chain_transid_idx())
+        self.assertEquals(0, self.viewstub.get_selected_available_transid_idx())
 ```
 
 ##### 6.2.2.5.2 Write the Code
-Presenter类增加remove_all_transformers()方法，清空chain_transIds，并将chain_transIds推送给View显示。
+Presenter类增加remove_all_transformers()方法，清空chain_transIds，再将chain_transIds推送给View显示，清除“Transformer Chain”列表中的选择，即选中“Transformer Chain”列表的第-1项，同时选中“Available Transformers”列表的第0项。
 
 presenter.py Presenter Class
 ```python
     def remove_all_transformers(self):
         del self.chain_transids[:]
-        self.view.present_chain_transids(self.chain_transids)
+        self.view.present_chain_transids(self.chain_transids, -1, 0)
 ```
 
 ##### 6.2.2.5.3 Refactor the Code
@@ -617,7 +646,7 @@ presenter.py Presenter Class
 到这里，Presenter的主要、正常逻辑已完成。下面来看一些异常处理逻辑。
 
 #### 6.2.2.6 Test Case 6：test_add_two_same_transformers
-先Add一个Transformer到Transformer Chain中，再Add一个同样的Transformer到Transformer Chain中，“Transformer Chain”应该保持不变。
+先Add一个Transformer到“Transformer Chain”中，再Add一个同样的Transformer到“Transformer Chain”中，“Transformer Chain”中的条目和选中项均应保持不变，同时清除“Available Transformers”列表中的选择。
 
 ##### 6.2.2.6.1 Add a Test
 tests.test_presenter.py TestPresenter Class
@@ -636,34 +665,34 @@ tests.test_presenter.py TestPresenter Class
 presenter.py Presenter Class
 ```python
     def add_transformer(self):
-        selected_transid = self.view.get_selected_available_transid()
-        if selected_transid not in self.chain_transids:
-            self.chain_transids.append(selected_transid)
-        self.view.present_chain_transids(self.chain_transids)
+        selected_available_transid = self.view.get_selected_available_transid()
+        if selected_available_transid not in self.chain_transids:
+            self.chain_transids.append(selected_available_transid)
+        self.view.present_chain_transids(self.chain_transids,
+                                         self.chain_transids.index(selected_available_transid), -1)
 ```
 
 ##### 6.2.2.6.3 Refactor the Code
 提取not_exist_in_chain()方法。
 ```python
     def add_transformer(self):
-        selected_transid = self.view.get_selected_available_transid()
-        if self.not_exist_in_chain(selected_transid):
-            self.chain_transids.append(selected_transid)
-        self.view.present_chain_transids(self.chain_transids)
+        selected_available_transid = self.view.get_selected_available_transid()
+        if self.not_exist_in_chain(selected_available_transid):
+            self.chain_transids.append(selected_available_transid)
+        self.view.present_chain_transids(self.chain_transids,
+                                         self.chain_transids.index(selected_available_transid), -1)
 
     def not_exist_in_chain(self, transid):
         return transid not in self.chain_transids
 ```
 
 #### 6.2.2.7 Test Case 7：test_apply_transformer_chain_when_source_string_is_empty
-首先要Add一个Transformer到Transformer Chain中，但未输入源字符串，点击“Apply”按钮，View中应该收到源字符串为空的通知消息，结果字符串为空。
+模拟用户未输入源字符串，点击“Apply”按钮，View中应该收到源字符串为空的通知消息，结果字符串为空。
 
 ##### 6.2.2.7.1 Add a Test
 tests.test_presenter.py TestPresenter Class
 ```python
     def test_apply_transformer_chain_when_source_string_is_empty(self):
-        self.viewstub.set_selected_available_transid('Upper')
-        self.presenter.add_transformer()
         self.viewstub.set_sourcestr('')
 
         self.presenter.apply_transformer_chain()
@@ -696,14 +725,16 @@ view.py View Class
     def on_empty_sourcestr_input(self): pass
 ```
 
-ViewStub测试桩类需要实现View接口的新方法on_empty_sourcestr_input()。如果Presenter产品代码调用过View.on_empty_sourcestr_input()方法，_is_empty_sourcestr_input_notified会被设置为True，否则就是False。
+ViewStub测试桩类需要实现View接口的新方法on_empty_sourcestr_input()。如果Presenter产品代码调用过View.on_empty_sourcestr_input()方法，\_is_empty_sourcestr_input_notified会被设置为True，否则就是False。
 
 tests.test_presenter.py ViewStub Class
 ```python
     def __init__(self):
         self.available_transids = None
+        self.selected_available_transid_idx = None
         self.selected_available_transid = None
         self.chain_transids = None
+        self.selected_chain_transid_idx = None
         self.selected_chain_transid = None
         self.sourcestr = None
         self.resultstr = None
@@ -721,7 +752,7 @@ tests.test_presenter.py ViewStub Class
 无。
 
 #### 6.2.2.8 Test Case 8：test_apply_transformer_chain_when_chain_is_empty
-Transformer Chain为空，输入源字符串，点击“Apply”按钮，View中应该收到转换器链为空的通知消息，结果字符串为空。
+“Transformer Chain”为空，模拟用户输入源字符串，点击“Apply”按钮，View中应该收到转换器链为空的通知消息，结果字符串为空。
 
 ##### 6.2.2.8.1 Add a Test
 tests.test_presenter.py TestPresenter Class
@@ -763,14 +794,16 @@ view.py View Class
     def on_empty_chain_input(self): pass
 ```
 
-ViewStub测试桩类需要实现View接口的新方法on_empty_chain_input()。如果Presenter产品代码调用过View.on_empty_chain_input()方法，_is_empty_chain_input_notified会被设置为True，否则就是False。
+ViewStub测试桩类需要实现View接口的新方法on_empty_chain_input()。如果Presenter产品代码调用过View.on_empty_chain_input()方法，\_is_empty_chain_input_notified会被设置为True，否则就是False。
 
 tests.test_presenter.py ViewStub Class
 ```python
     def __init__(self):
         self.available_transids = None
+        self.selected_available_transid_idx = None
         self.selected_available_transid = None
         self.chain_transids = None
+        self.selected_chain_transid_idx = None
         self.selected_chain_transid = None
         self.sourcestr = None
         self.resultstr = None
@@ -817,6 +850,39 @@ presenter.py Presenter Class
 
         return True
 ```
+
+#### 6.2.2.9 Test Case 9：test_remove_when_transformer_chain_is_empty
+“Transformer Chain”为空，点击“Remove<<”按钮，选中“Available Transformers”列表中的第0项。
+
+##### 6.2.2.9.1 Add a Test
+tests.test_presenter.py TestPresenter Class
+```python
+    def test_remove_when_transformer_chain_is_empty(self):
+        self.presenter.remove_transformer()
+
+        self.assertEquals([], self.viewstub.get_chain_transids())
+        self.assertEquals(-1, self.viewstub.get_selected_chain_transid_idx())
+        self.assertEquals(0, self.viewstub.get_selected_available_transid_idx())
+```
+
+##### 6.2.2.9.2 Write the Code
+Presenter类，如果转换器链为空，将空的chain_transids推送给View显示，清除“Transformer Chain”列表中的选择，即选中“Transformer Chain”列表的第-1项，同时选中“Available Transformers”列表的第0项。
+
+presenter.py Presenter Class
+```python
+    def remove_transformer(self):
+        if self.chain_transids == []:
+            self.view.present_chain_transids(self.chain_transids, -1, 0)
+            return
+
+        selected_chain_transid = self.view.get_selected_chain_transid()
+        self.chain_transids.remove(selected_chain_transid)
+        self.view.present_chain_transids(self.chain_transids,
+                                         -1, self.available_transids.index(selected_chain_transid))
+```
+
+##### 6.2.2.9.3 Refactor the Code
+无。
 
 到这里，Presenter类已完成。
 
@@ -1090,6 +1156,7 @@ class ViewImpl(object):
     def __init__(self):
         self.root = Tk()
         self.root.title('String Transformer')
+
         self.initui()
 
     def centershow(self, wndwidth, wndheight):
@@ -1202,18 +1269,31 @@ import tkMessageBox
 class ViewImpl(View):
     ...
 
-    def present_available_transids(self, transids):
+    def present_available_transids(self, transids, selected_transid_idx):
         self.lstavailable.delete(0, END)
         for transid in transids:
             self.lstavailable.insert(END, transid)
 
+        self.lstavailable.selection_clear(0, END)
+        if index > -1:
+            self.lstavailable.selection_set(selected_transid_idx)
+
     def get_selected_available_transid(self):
         return self.lstavailable.get(ACTIVE)
 
-    def present_chain_transids(self, transids):
+    def present_chain_transids(self, transids,
+                               selected_chain_transid_idx, selected_available_transid_idx):
         self.lstchain.delete(0, END)
         for transid in transids:
             self.lstchain.insert(END, transid)
+
+        self.lstchain.selection_clear(0, END)
+        if index > -1:
+            self.lstchain.selection_set(selected_chain_transid_idx)
+
+        self.lstavailable.selection_clear(0, END)
+        if index > -1:
+            self.lstavailable.selection_set(selected_available_transid_idx)
 
     def get_selected_chain_transid(self):
         return self.lstchain.get(ACTIVE)
@@ -1234,21 +1314,31 @@ class ViewImpl(View):
     ...
 ```
 
-设置列表数据、获取当前列表选中项、弹提示信息等代码均有重复，重构一下。
+设置列表数据、选中列表条目、获取当前列表选中项、弹提示信息等代码均有重复，重构一下。
 
 view.py ViewImpl Class
 ```python
-    def present_available_transids(self, transids):
+    def present_available_transids(self, transids, selected_transid_idx):
         self.set_list_data(self.lstavailable, transids)
+        self.set_list_selected_index(self.lstavailable, selected_transid_idx)
 
     def get_selected_available_transid(self):
-        return self.get_selected_item(self.lstavailable)
+        return self.get_list_selected_item(self.lstavailable)
 
-    def present_chain_transids(self, transids):
+    def present_chain_transids(self, transids,
+                               selected_chain_transid_idx, selected_available_transid_idx):
         self.set_list_data(self.lstchain, transids)
+        self.set_list_selected_index(self.lstchain, selected_chain_transid_idx)
+        self.set_list_selected_index(self.lstavailable, selected_available_transid_idx)
 
     def get_selected_chain_transid(self):
-        return self.get_selected_item(self.lstchain)
+        return self.get_list_selected_item(self.lstchain)
+
+    def get_sourcestr(self):
+        return self.txtsourcestr.get()
+
+    def present_resultstr(self, s):
+        self.resultstr.set(s)
 
     def on_empty_sourcestr_input(self):
         self.show_info('Enter a source string, please.')
@@ -1262,7 +1352,12 @@ view.py ViewImpl Class
         for item in items:
             lstbox.insert(END, item)
 
-    def get_selected_item(self, lstbox):
+    def set_list_selected_index(self, lstbox, index):
+        lstbox.selection_clear(0, END)
+        if index > -1:
+            lstbox.selection_set(index)
+
+    def get_list_selected_item(self, lstbox):
         return lstbox.get(ACTIVE)
 
     def show_info(self, info):
@@ -1319,8 +1414,9 @@ presenter.py Presenter Class
         self.view = view
         self.businesslogic = businesslogic
         self.view.set_presenter(self)
-
+        
         self.chain_transids = []
+        self.available_transids = None
 ```
 
 ### 6.4.4 Assembly
@@ -1423,6 +1519,8 @@ tests.test_presenter.py TestPresenter Class
         self.presenter.add_all_transformers()
 
         self.assertEquals(['Upper', 'Lower', 'TrimPrefixSpaces'], self.viewstub.get_chain_transids())
+        self.assertEquals(2, self.viewstub.get_selected_chain_transid_idx())
+        self.assertEquals(-1, self.viewstub.get_selected_available_transid_idx())
 
     def test_add_all_transformers_when_chain_is_not_empty(self):
         self.viewstub.set_selected_available_transid('Upper')
@@ -1431,25 +1529,15 @@ tests.test_presenter.py TestPresenter Class
         self.presenter.add_all_transformers()
 
         self.assertEquals(['Upper', 'Lower', 'TrimPrefixSpaces'], self.viewstub.get_chain_transids())
+        self.assertEquals(2, self.viewstub.get_selected_chain_transid_idx())
+        self.assertEquals(-1, self.viewstub.get_selected_available_transid_idx())
 ```
 
 ### 9.2.2 Product Code
 presenter.py Presenter Class
 ```python
-    def __init__(self, view, businesslogic):
-        self.view = view
-        self.businesslogic = businesslogic
-        self.view.set_presenter(self)
-
-        self.chain_transids = []
-        self.avail_transids = None
-    
-    def init(self):
-        self.avail_transids = self.businesslogic.get_all_transids()
-        self.view.present_available_transids(self.avail_transids)
-
     def add_all_transformers(self):
         del self.chain_transids[:]
-        self.chain_transids.extend(self.avail_transids)
-        self.view.present_chain_transids(self.chain_transids)
+        self.chain_transids.extend(self.available_transids)
+        self.view.present_chain_transids(self.chain_transids, len(self.chain_transids) - 1, -1)
 ```
