@@ -671,6 +671,8 @@ tests.test_presenter.py TestPresenter Class
         self.presenter.add_transformer()
 
         self.assertEquals(['Upper'], self.viewstub.get_chain_transids())
+        self.assertEquals(0, self.viewstub.get_selected_chain_transid_idx())
+        self.assertEquals(-1, self.viewstub.get_selected_available_transid_idx())
 ```
 
 ##### 6.2.2.6.2 Write the Code
