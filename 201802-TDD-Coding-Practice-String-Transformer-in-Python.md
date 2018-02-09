@@ -491,7 +491,6 @@ presenter.py Presenter Class
     def __init__(self, view, businesslogic):
         self.view = view
         self.businesslogic = businesslogic
-        self.view.set_presenter(self)
 
         self.chain_transids = []
         self.available_transids = None
@@ -1064,7 +1063,7 @@ businesslogic.py BusinessLogicImpl Class
         return first_nonspacechar_idx
 ```
 
-2. 再定义一个transid和转换方法的Map。upper()、lower()和trimPrefixSpaces()三个转换方法以及findFirstNonSpaceCharIdx()方法都要改为staticmethod。transform()方法代码变得非常简洁。
+2. 再定义一个transid和转换方法的映射。upper()、lower()和trimPrefixSpaces()三个转换方法以及findFirstNonSpaceCharIdx()方法都要改为staticmethod。transform()方法代码变得非常简洁。
 
 businesslogic.py BusinessLogicImpl Class
 ```python
@@ -1289,7 +1288,7 @@ class ViewImpl(View):
             self.lstavailable.insert(END, transid)
 
         self.lstavailable.selection_clear(0, END)
-        if index > -1:
+        if selected_transid_idx > -1:
             self.lstavailable.selection_set(selected_transid_idx)
 
     def get_selected_available_transid(self):
@@ -1302,11 +1301,11 @@ class ViewImpl(View):
             self.lstchain.insert(END, transid)
 
         self.lstchain.selection_clear(0, END)
-        if index > -1:
+        if selected_chain_transid_idx > -1:
             self.lstchain.selection_set(selected_chain_transid_idx)
 
         self.lstavailable.selection_clear(0, END)
-        if index > -1:
+        if selected_available_transid_idx > -1:
             self.lstavailable.selection_set(selected_available_transid_idx)
 
     def get_selected_chain_transid(self):
