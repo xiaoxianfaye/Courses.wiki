@@ -156,29 +156,28 @@ Problem Domain：String Transformer based on UI
 ## 6.2 Presenter
 ### 6.2.1 Test Cases
 ```
-1. test_init
-2. test_add_a_transformer 
-3. test_remove_a_transformer
-4. test_apply_transformer_chain
-5. test_remove_all_transformers 
-6. test_add_two_same_transformers
-7. test_apply_transformer_chain_when_source_string_is_empty
-8. test_apply_transformer_chain_when_chain_is_empty
+1.  test_init
+2.  test_add_a_transformer 
+3.  test_remove_a_transformer
+4.  test_apply_transformer_chain
+5.  test_remove_all_transformers 
+6.  test_add_two_same_transformers
+7.  test_apply_transformer_chain_when_source_string_is_empty
+8.  test_apply_transformer_chain_when_chain_is_empty
+9.  test_add_a_transformer_when_available_transId_not_specified
+10. test_remove_a_transformer_when_chain_is_empty
+11. test_remove_a_transformer_when_chain_transId_not_specified
 ```
 
 ### 6.2.2 Coding
 #### 6.2.2.1 Test Case 1：test_init
-由BusinessLogic提供的AllTransIds经由Presenter推送给View显示。在View这一层验证View拿到的availableTransIds是否和BusinessLogic提供的AllTransIds一样。
+由BusinessLogic提供的AllTransIds经由Presenter推送给View显示，并选中“Available Transformers”列表的第0项。在View这一层验证View拿到的availableTransIds是否和BusinessLogic提供的AllTransIds一样。在View这一层验证View拿到的selectedAvailableTransIdIndex是否是0。
 
 ##### 6.2.2.1.1 Add a Test
 1. 根据之前的设计，在测试场景下，用viewStub和businessLogicStub构造Presenter。
 2. 要在View这一层验证availableTransIds是否正确，如果只在Presenter这一层判断，无法验证Presenter和View是否正确地进行了交互。
 
 ```java
-import junit.framework.TestCase;
-
-import static java.util.Arrays.asList;
-
 public class PresenterTest extends TestCase
 {
     public void test_init()
@@ -190,6 +189,7 @@ public class PresenterTest extends TestCase
         presenter.init();
         
         assertEquals(asList("Upper", "Lower", "TrimPrefixSpaces"), viewStub.getAvailableTransIds());
+        assertEquals(0, viewStub.getSelectedAvailableTransIdIndex());
     }
 }
 ```
@@ -203,17 +203,20 @@ public class PresenterTest extends TestCase
 4. 增加View和BusinessLogic接口类。
 5. 让ViewStub测试桩类实现View接口，让BusinessLogicStub测试桩类实现BusinessLogic接口。
 6. 在Presenter类中增加init()方法。
-7. getAvailableTransIds()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。可以这样思考，假设viewStub.getAvailableTransIds()是View接口方法，View接口是给Presenter使用的，那么站在Presenter的角度是否需要使用View接口的这个方法呢？Presenter需要从View获取availableTransIds吗？不需要。
+7. getAvailableTransIds()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。可以这样思考，假设viewStub.getAvailableTransIds()是View接口方法，View接口是给Presenter使用的，那么站在Presenter的角度是否需要使用View接口的这个方法呢？Presenter需要从View获取availableTransIds吗？不需要。同理，getSelectedAvailableTransIdIndex()也是ViewStub测试桩类中的测试辅助方法。
 
 ViewStub测试桩类：
 ```java
-import java.util.List;
-
 public class ViewStub implements View
 {
     public List<String> getAvailableTransIds()
     {
         return null;
+    }
+
+    public int getSelectedAvailableTransIdIndex()
+    {
+        return -1;
     }
 }
 ```
@@ -255,7 +258,7 @@ public interface BusinessLogic
 
 再让测试快速通过。
 
-Presenter类，由BusinessLogic提供的AllTransIds经由Presenter推送给View显示。
+Presenter类，由BusinessLogic提供的AllTransIds经由Presenter推送给View显示。Presenter告诉View选中“Available Transformers”列表的第0项。
 ```java
 public class Presenter
 {
@@ -270,7 +273,7 @@ public class Presenter
 
     public void init()
     {
-        view.presentAvailableTransIds(businessLogic.getAllTransIds());
+        view.presentAvailableTransIds(businessLogic.getAllTransIds(), 0);
     }
 }
 ```
@@ -279,33 +282,38 @@ View接口增加presentAvailableTransIds()方法。
 ```java
 public interface View
 {
-    void presentAvailableTransIds(List<String> transIds);
+    void presentAvailableTransIds(List<String> transIds, int selectedTransIdIndex);
 }
 ```
 
-ViewStub测试桩类需要实现View接口的新方法presentAvailableTransIds()，把该方法传入的transIds保存到availableTransIds，并在getAvailableTransIds()方法中直接返回availableTransIds。这是一种打桩的方法，证明presentAvailableTransIds()方法确实被Presenter产品代码调用过。
+ViewStub测试桩类需要实现View接口的新方法presentAvailableTransIds()，把该方法传入的transIds和selectedTransIdIndex分别保存到availableTransIds和selectedAvailableTransIdIndex，并在getAvailableTransIds()方法中直接返回availableTransIds，在getSelectedAvailableTransIdIndex()方法中直接返回selectedAvailableTransIdIndex。这是一种打桩的方法，证明presentAvailableTransIds()方法确实被Presenter产品代码调用过。
 ```java
 public class ViewStub implements View
 {
     private List<String> availableTransIds;
+    private int selectedAvailableTransIdIndex;
 
     @Override
-    public void presentAvailableTransIds(List<String> transIds)
+    public void presentAvailableTransIds(List<String> transIds, int selectedTransIdIndex)
     {
-        availableTransIds = transIds;
+        this.availableTransIds = transIds;
+        this.selectedAvailableTransIdIndex = selectedTransIdIndex;
     }
     
     public List<String> getAvailableTransIds()
     {
         return availableTransIds;
     }
+
+    public int getSelectedAvailableTransIdIndex()
+    {
+        return selectedAvailableTransIdIndex;
+    }
 }
 ```
 
 BusinessLogic接口增加getAllTransIds()方法。
 ```java
-import java.util.List;
-
 public interface BusinessLogic
 {
     List<String> getAllTransIds();
@@ -314,10 +322,6 @@ public interface BusinessLogic
 
 BusinessLogicStub测试桩类需要实现BusinessLogic接口的新方法getAllTransIds()。看上去BusinessLogicStub.getAllTransIds()似乎做了产品代码要做的事情。但这里其实还是打桩。因为allTransIds有可能来自于分布式的服务端、数据库或者文件。在TDD开发时，这些耦合都要解除，否则无法测试。
 ```java
-import java.util.List;
-
-import static java.util.Arrays.asList;
-
 public class BusinessLogicStub implements BusinessLogic
 {
     @Override
@@ -332,7 +336,7 @@ public class BusinessLogicStub implements BusinessLogic
 无。
 
 #### 6.2.2.2 Test Case 2：test_add_a_transformer
-模拟用户在“Available Transformers”中选中了“Upper”条目，并点击了“Add>>”按钮，在“Transformer Chain”中应该出现一个“Upper”条目。
+模拟用户在“Available Transformers”中选中了一个条目，并点击“Add>>”按钮，在“Transformer Chain”中应出现该条目并被选中，同时清除“Available Transformers”列表中的选择。
 
 ##### 6.2.2.2.1 Add a Test
 ```java
@@ -348,20 +352,23 @@ public class BusinessLogicStub implements BusinessLogic
         presenter.addTransformer();
         
         assertEquals(asList("Upper"), viewStub.getChainTransIds());
+        assertEquals(0, viewStub.getSelectedChainTransIdIndex());
+        assertEquals(-1, viewStub.getSelectedAvailableTransIdIndex());
     }
 ```
 
-setSelectedAvailableTransId()和getChainTransIds()都是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
+setSelectedAvailableTransId()、getChainTransIds()、getSelectedChainTransIdIndex()和getSelectedAvailableTransIdIndex()和都是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
 
 ##### 6.2.2.2.2 Write the Code
-Presenter类，增加addTransformer()方法，增加chainTransIds成员变量，将选中的availableTransId加入其中，并将chainTransIds推送给View显示。
+Presenter类增加addTransformer()方法，增加chainTransIds成员变量，将选中的availableTransId加入其中，并将chainTransIds推送给View显示，并选中“Transformer Chain”列表的相应项，同时清除“Available Transformers”列表中的选择，即选中“Available Transformers”列表的第-1项。
 ```java
     private List<String> chainTransIds = new ArrayList<>();
 
     public void addTransformer()
     {
-        chainTransIds.add(view.getSelectedAvailableTransId());
-        view.presentChainTransIds(chainTransIds);
+        String selectedAvailableTransId = view.getSelectedAvailableTransId();
+        chainTransIds.add(selectedAvailableTransId);
+        view.presentChainTransIds(chainTransIds, chainTransIds.indexOf(selectedAvailableTransId), -1);
     }
 ```
 
@@ -369,13 +376,15 @@ View接口增加getSelectedAvailableTransId()和presentChainTransIds()方法。
 ```java
     String getSelectedAvailableTransId();
 
-    void presentChainTransIds(List<String> transIds);
+    void presentChainTransIds(List<String> transIds, 
+        int selectedChainTransIdIndex, int selectedAvailableTransIdIndex);
 ```
 
-ViewStub测试桩类需要实现View接口的新方法getSelectedAvailableTransId()和presentChainTransIds()。在getSelectedAvailableTransId()方法中返回在setSelectedAvailableTransId()方法中保存下来的selectedAvailableTransId成员变量。在getChainTransIds()中返回在presentChainTransIds()方法中保存下来的chainTransIds成员变量。这还是一种打桩的方法，证明getSelectedAvailableTransId()方法和presentChainTransIds()方法确实被Presenter产品代码调用过。
+ViewStub测试桩类需要实现View接口的新方法getSelectedAvailableTransId()和presentChainTransIds()。在getSelectedAvailableTransId()方法中返回在setSelectedAvailableTransId()方法中保存下来的selectedAvailableTransId成员变量。把presentChainTransIds()方法中传入的transIds、selectedChainTransIdIndex和selectedAvailableTransIdIndex分别保存到chainTransIds、selectedChainTransIdIndex和selectedAvailableTransIdIndex，并在getChainTransIds()中直接返回chainTransIds，在getSelectedChainTransIdIndex()中直接返回selectedChainTransIdIndex，在getSelectedAvailableTransIdIndex()中直接返回selectedAvailableTransIdIndex。这还是一种打桩的方法，证明getSelectedAvailableTransId()方法和presentChainTransIds()方法确实被Presenter产品代码调用过。
 ```java
     private String selectedAvailableTransId;
     private List<String> chainTransIds;
+    private int selectedChainTransIdIndex;
 
     @Override
     public String getSelectedAvailableTransId()
@@ -385,18 +394,26 @@ ViewStub测试桩类需要实现View接口的新方法getSelectedAvailableTransI
 
     public void setSelectedAvailableTransId(String transId)
     {
-        selectedAvailableTransId = transId;
+        this.selectedAvailableTransId = transId;
     }
 
     @Override
-    public void presentChainTransIds(List<String> transIds)
+    public void presentChainTransIds(List<String> transIds, 
+            int selectedChainTransIdIndex, int selectedAvailableTransIdIndex)
     {
-        chainTransIds = transIds;
+        this.chainTransIds = transIds;
+        this.selectedChainTransIdIndex = selectedChainTransIdIndex;
+        this.selectedAvailableTransIdIndex = selectedAvailableTransIdIndex;
     }
 
     public List<String> getChainTransIds()
     {
         return chainTransIds;
+    }
+
+    public int getSelectedChainTransIdIndex()
+    {
+        return selectedChainTransIdIndex;
     }
 ```
 
@@ -420,23 +437,26 @@ public class PresenterTest extends TestCase
     }
     
     public void test_init()
-    {
+    {        
         assertEquals(asList("Upper", "Lower", "TrimPrefixSpaces"), viewStub.getAvailableTransIds());
+        assertEquals(0, viewStub.getSelectedAvailableTransIdIndex());
     }
     
     public void test_add_a_transformer()
     {
         viewStub.setSelectedAvailableTransId("Upper");
-        
+
         presenter.addTransformer();
         
         assertEquals(asList("Upper"), viewStub.getChainTransIds());
+        assertEquals(0, viewStub.getSelectedChainTransIdIndex());
+        assertEquals(-1, viewStub.getSelectedAvailableTransIdIndex());
     }
 }
 ```
 
 #### 6.2.2.3 Test Case 3：test_remove_a_transformer
-首先要Add一个Transformer到Transformer Chain中，然后模拟用户在“Transformer Chain”中选中了“Upper”条目，并点击了“Remove<<”按钮，“Transformer Chain”应该为空。
+首先要Add一个Transformer到“Transformer Chain”中，然后模拟用户在“Transformer Chain”中选中了一个条目，并点击“Remove<<”按钮，“Transformer Chain”中应不再有该条目，且无选中项，同时选中“Available Transformers”列表中的该条目。
 
 ##### 6.2.2.3.1 Add a Test
 ```java
@@ -450,18 +470,29 @@ public class PresenterTest extends TestCase
         presenter.removeTransformer();
         
         assertEquals(asList(), viewStub.getChainTransIds());
-    }
+        assertEquals(-1, viewStub.getSelectedChainTransIdIndex());
+        assertEquals(0, viewStub.getSelectedAvailableTransIdIndex());
+    } 
 ```
 
 setSelectedChainTransId()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
 
 ##### 6.2.2.3.2 Write the Code
-Presenter类，增加removeTransformer()方法，从chainTransIds中去除选中的chainTransId，并将chainTransIds推送给View显示。
+Presenter类增加removeTransformer()方法，从chainTransIds中去除选中的chainTransId，再将chainTransIds推送给View显示。清除“Transformer Chain”列表中的选择，即选中“Transformer Chain”列表的第-1项，同时选中“Available Transformers”列表的相应选项。
 ```java
+    private List<String> availableTransIds = null;
+
+    public void init()
+    {
+        availableTransIds = businessLogic.getAllTransIds();
+        view.presentAvailableTransIds(availableTransIds, 0);
+    }
+
     public void removeTransformer()
     {
-        chainTransIds.remove(view.getSelectedChainTransId());
-        view.presentChainTransIds(chainTransIds);
+        String selectedChainTransId = view.getSelectedChainTransId();
+        chainTransIds.remove(selectedChainTransId);
+        view.presentChainTransIds(chainTransIds, -1, availableTransIds.indexOf(selectedChainTransId));
     }
 ```
 
@@ -490,7 +521,7 @@ ViewStub测试桩类需要实现View接口的新方法getSelectedChainTransId()�
 无。
 
 #### 6.2.2.4 Test Case 4：test_apply_transformer_chain
-首先要Add一个Transformer到Transformer Chain中，然后模拟用户输入源字符串，点击“Apply”按钮，View中应该可以看到转换后的结果字符串。
+首先要Add一个Transformer到“Transformer Chain”中，然后模拟用户输入源字符串，并点击“Apply”按钮，View中应该可以看到转换后的结果字符串。
 
 ##### 6.2.2.4.1 Add a Test
 ```java
@@ -509,7 +540,7 @@ ViewStub测试桩类需要实现View接口的新方法getSelectedChainTransId()�
 setSourceStr()和getResultStr()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
 
 ##### 6.2.2.4.2 Write the Code
-Presenter类，增加applyTransformerChain()方法，从View获取源字符串，跟chainTransIds一起传给BusinessLogic进行转换，并将转换后的结果字符串推送给View显示。
+Presenter类增加applyTransformerChain()方法，从View获取源字符串，跟chainTransIds一起传给BusinessLogic进行转换，并将转换后的结果字符串推送给View显示。
 ```java
     public void applyTransformerChain()
     {
@@ -572,7 +603,7 @@ BusinessLogicStub测试桩类需要实现BusinessLogic接口的新方法transfor
 无。
 
 #### 6.2.2.5 Test Case 5：test_remove_all_transformers
-首先要Add一个或多个Transformer到Transformer Chain中，然后模拟用户点击了“Remove All”按钮，“Transformer Chain”应该为空。
+首先要Add一个或多个Transformer到“Transformer Chain中”，然后模拟用户点击“Remove All”按钮，“Transformer Chain”应为空，且无选中项，同时选中“Available Transformers”列表的第0项。
 
 ##### 6.2.2.5.1 Add a Test
 ```java
@@ -586,16 +617,18 @@ BusinessLogicStub测试桩类需要实现BusinessLogic接口的新方法transfor
         presenter.removeAllTransformers();
         
         assertEquals(asList(), viewStub.getChainTransIds());
+        assertEquals(-1, viewStub.getSelectedChainTransIdIndex());
+        assertEquals(0, viewStub.getSelectedAvailableTransIdIndex());
     }
 ```
 
 ##### 6.2.2.5.2 Write the Code
-Presenter类，增加removeAllTransformers()方法，清空chainTransIds，并将chainTransIds推送给View显示。
+Presenter类增加removeAllTransformers()方法，清空chainTransIds，再将chainTransIds推送给View显示。清除“Transformer Chain”列表中的选择，即选中“Transformer Chain”列表的第-1项，同时选中“Available Transformers”列表的第0项。
 ```java
     public void removeAllTransformers()
     {
         chainTransIds.clear();
-        view.presentChainTransIds(chainTransIds);
+        view.presentChainTransIds(chainTransIds, -1, 0);
     }
 ```
 
@@ -605,7 +638,7 @@ Presenter类，增加removeAllTransformers()方法，清空chainTransIds，并�
 到这里，Presenter的主要、正常逻辑已完成。下面来看一些异常处理逻辑。
 
 #### 6.2.2.6 Test Case 6：test_add_two_same_transformers
-先Add一个Transformer到Transformer Chain中，再Add一个同样的Transformer到Transformer Chain中，“Transformer Chain”应该保持不变。
+先Add一个Transformer到“Transformer Chain”中，再Add一个同样的Transformer到“Transformer Chain”中，“Transformer Chain”中的条目和选中项均应保持不变，同时清除“Available Transformers”列表中的选择。
 
 ##### 6.2.2.6.1 Add a Test
 ```java
@@ -618,6 +651,8 @@ Presenter类，增加removeAllTransformers()方法，清空chainTransIds，并�
         presenter.addTransformer();
         
         assertEquals(asList("Upper"), viewStub.getChainTransIds());
+        assertEquals(0, viewStub.getSelectedChainTransIdIndex());
+        assertEquals(-1, viewStub.getSelectedAvailableTransIdIndex());
     }
 ```
 
@@ -630,7 +665,7 @@ Presenter类，增加removeAllTransformers()方法，清空chainTransIds，并�
         {
             chainTransIds.add(selectedAvailableTransId);
         }
-        view.presentChainTransIds(chainTransIds);
+        view.presentChainTransIds(chainTransIds, chainTransIds.indexOf(selectedAvailableTransId), -1);
     }
 ```
 
@@ -644,18 +679,17 @@ Presenter类，增加removeAllTransformers()方法，清空chainTransIds，并�
         {
             chainTransIds.add(selectedAvailableTransId);
         }
-        
-        view.presentChainTransIds(chainTransIds);
+        view.presentChainTransIds(chainTransIds, chainTransIds.indexOf(selectedAvailableTransId), -1);
     }
 
-    private boolean notExistedInChain(String transId)
+    private boolean notExistedInChain(String selectedAvailableTransId)
     {
-        return !chainTransIds.contains(transId);
+        return !chainTransIds.contains(selectedAvailableTransId);
     }
 ```
 
 #### 6.2.2.7 Test Case 7：test_apply_transformer_chain_when_source_string_is_empty
-首先要Add一个Transformer到Transformer Chain中，但未输入源字符串，点击“Apply”按钮，View中应该收到源字符串为空的通知消息，结果字符串为空。
+模拟用户未输入源字符串，点击“Apply”按钮，View中应该收到源字符串为空的通知消息，结果字符串为空。
 
 ##### 6.2.2.7.1 Add a Test
 ```java
@@ -715,7 +749,7 @@ ViewStub测试桩类需要实现View接口的新方法onEmptySourceStrInput()。
 无。
 
 #### 6.2.2.8 Test Case 8：test_apply_transformer_chain_when_chain_is_empty
-Transformer Chain为空，输入源字符串，点击“Apply”按钮，View中应该收到转换器链为空的通知消息，结果字符串为空。
+“Transformer Chain”为空，模拟用户输入源字符串，点击“Apply”按钮，View中应该收到转换器链为空的通知消息，结果字符串为空。
 
 ##### 6.2.2.8.1 Add a Test
 ```java
@@ -781,6 +815,7 @@ ViewStub测试桩类需要实现View接口的新方法onEmptyChainInput()。如�
     public void applyTransformerChain()
     {
         String sourceStr = view.getSourceStr();
+
         if(!checkInput(sourceStr, chainTransIds))
         {
             return;
@@ -819,32 +854,244 @@ ViewStub测试桩类需要实现View接口的新方法onEmptyChainInput()。如�
 
 进一步用Java8的函数式编程特性重构checkInput代码。
 ```java
+    @SuppressWarnings("rawtypes")
     private boolean checkInput(String sourceStr, List<String> chain)
     {
-        return checkSourceStr(sourceStr) && checkChain(chain);
-    }
-
-    private boolean checkSourceStr(String str)
-    {
-        return checkParam(str, s -> s.isEmpty(), () -> view.onEmptySourceStrInput());
-    }
-
-    private boolean checkChain(List<String> chain)
-    {
-        return checkParam(chain, c -> c.isEmpty(), () -> view.onEmptyChainInput());
-    }
-    
-    private <T> boolean checkParam(T param, Predicate<T> pred, Runnable notify)
-    {
-        if(pred.test(param))
+        List<ParamCheckRule> paramCheckRules = asList(
+                new ParamCheckRule<String>(sourceStr, str -> str.isEmpty(), () -> view.onEmptySourceStrInput()),
+                new ParamCheckRule<List<String>>(chain, list -> list.isEmpty(), () -> view.onEmptyChainInput()));
+                
+        for(ParamCheckRule paramCheckRule : paramCheckRules)
         {
-            notify.run();
-            return false;
-        }
+            if(!paramCheckRule.check())
+            {
+                return false;
+            }
+        } 
         
         return true;
     }
+    
+    class ParamCheckRule<T>
+    {
+        private T param;
+        private Predicate<T> predication;
+        private Runnable action;
+        
+        public ParamCheckRule(T param, Predicate<T> predication, Runnable action)
+        {
+            this.param = param;
+            this.predication = predication;
+            this.action = action;
+        }
+        
+        public boolean check()
+        {
+            if(predication.test(param))
+            {
+                action.run();
+                return false;
+            }
+            
+            return true;
+        }
+
+        public T getParam()
+        {
+            return param;
+        }
+
+        public Predicate<T> getPredication()
+        {
+            return predication;
+        }
+
+        public Runnable getAction()
+        {
+            return action;
+        }
+    }
 ```
+
+#### 6.2.2.9 Test Case 9：test_add_a_transformer_when_available_transId_not_specified [Unfinished]
+先Add一个Transformer到“Transformer Chain”中，此时“Available Transformers”处于未选中状态，直接点击“Add”按钮，View中应该收到未指定转换器的通知消息，清除“Transformer Chain”列表中的选择，即选中“Transformer Chain”列表的第-1项，同时选中“Available Transformers”列表的第0项。
+
+##### 6.2.2.9.1 Add a Test
+```java
+    public void test_add_a_transformer_when_available_transId_not_specified()
+    {
+        viewStub.setSelectedAvailableTransId("Upper");
+        presenter.addTransformer();
+        viewStub.setSelectedAvailableTransId(null);
+        
+        presenter.addTransformer();
+        
+        assertTrue(viewStub.isAvailableTransIdNotSpecified());
+        assertEquals(asList("Upper"), viewStub.getChainTransIds());
+//        assertEquals(-1, viewStub.getSelectedChainTransIdIndex()); // Temporally
+        assertEquals(0, viewStub.getSelectedAvailableTransIdIndex());
+    }
+```
+
+##### 6.2.2.9.2 Write the Code
+Presenter类的addTransformer()方法增加selectedAvailableTransId是否为空的判断逻辑，如果为空，View中应该收到未指定转换器的通知消息，清除“Transformer Chain”列表中的选择，即选中“Transformer Chain”列表的第-1项，同时选中“Available Transformers”列表的第0项。
+```java
+    public void addTransformer()
+    {
+        String selectedAvailableTransId = view.getSelectedAvailableTransId();
+        if(selectedAvailableTransId == null)
+        {
+            view.onAvailableTransIdNotSpecified();
+            view.presentAvailableTransIds(availableTransIds, 0); // Temporally
+            return;
+        }
+        
+        if(notExistedInChain(selectedAvailableTransId))
+        {
+            chainTransIds.add(selectedAvailableTransId);
+        }
+        view.presentChainTransIds(chainTransIds, chainTransIds.indexOf(selectedAvailableTransId), -1);
+    }
+```
+
+View接口增加onAvailableTransIdNotSpecified()方法。
+```java
+    void onAvailableTransIdNotSpecified();
+```
+
+ViewStub测试桩类需要实现View接口的新方法onAvailableTransIdNotSpecified()。如果Presenter产品代码调用过view.onAvailableTransIdNotSpecified()方法，isAvailableTransIdNotSpecified会被设置为true，否则就是false。
+```java
+    private boolean isAvailableTransIdNotSpecified;
+
+    @Override
+    public void onAvailableTransIdNotSpecified()
+    {
+        isAvailableTransIdNotSpecified = true;
+    }
+
+    public boolean isAvailableTransIdNotSpecified()
+    {
+        return isAvailableTransIdNotSpecified;
+    }
+```
+
+##### 6.2.2.9.3 Refactor the Code
+提取isAvailableTransIdNotSpecified()方法。
+```java
+    public void addTransformer()
+    {
+        String selectedAvailableTransId = view.getSelectedAvailableTransId();
+        if(notSpecified(selectedAvailableTransId))
+        {
+            view.onAvailableTransIdNotSpecified();
+            view.presentAvailableTransIds(availableTransIds, 0); // Temporally
+            return;
+        }
+        
+        if(notExistedInChain(selectedAvailableTransId))
+        {
+            chainTransIds.add(selectedAvailableTransId);
+        }
+        view.presentChainTransIds(chainTransIds, chainTransIds.indexOf(selectedAvailableTransId), -1);
+    }
+
+    private boolean notSpecified(String selectedAvailableTransId)
+    {
+        return selectedAvailableTransId == null;
+    }
+```
+
+#### 6.2.2.10 Test Case 10：test_remove_a_transformer_when_chain_transId_not_specified [Unfinished]
+“Transformer Chain”为空，点击“Remove<<”按钮，View中应该收到未指定转换器的通知消息，清除“Transformer Chain”列表中的选择，即选中“Transformer Chain”列表的第-1项，同时选中“Available Transformers”列表的第0项。
+
+[TODO]
+
+
+##### 6.2.2.9.1 Add a Test
+```java
+    public void test_add_a_transformer_when_available_transId_not_specified()
+    {
+        viewStub.setSelectedAvailableTransId("Upper");
+        presenter.addTransformer();
+        viewStub.setSelectedAvailableTransId(null);
+        
+        presenter.addTransformer();
+        
+        assertTrue(viewStub.isAvailableTransIdNotSpecified());
+        assertEquals(asList("Upper"), viewStub.getChainTransIds());
+//        assertEquals(-1, viewStub.getSelectedChainTransIdIndex()); // Temporally
+        assertEquals(0, viewStub.getSelectedAvailableTransIdIndex());
+    }
+```
+
+##### 6.2.2.9.2 Write the Code
+Presenter类的addTransformer()方法增加selectedAvailableTransId是否为空的判断逻辑，如果为空，View中应该收到未指定转换器的通知消息，清除“Transformer Chain”列表中的选择，即选中“Transformer Chain”列表的第-1项，同时选中“Available Transformers”列表的第0项。
+```java
+    public void addTransformer()
+    {
+        String selectedAvailableTransId = view.getSelectedAvailableTransId();
+        if(selectedAvailableTransId == null)
+        {
+            view.onAvailableTransIdNotSpecified();
+            view.presentAvailableTransIds(availableTransIds, 0); // Temporally
+            return;
+        }
+        
+        if(notExistedInChain(selectedAvailableTransId))
+        {
+            chainTransIds.add(selectedAvailableTransId);
+        }
+        view.presentChainTransIds(chainTransIds, chainTransIds.indexOf(selectedAvailableTransId), -1);
+    }
+```
+
+View接口增加onAvailableTransIdNotSpecified()方法。
+```java
+    void onAvailableTransIdNotSpecified();
+```
+
+ViewStub测试桩类需要实现View接口的新方法onAvailableTransIdNotSpecified()。如果Presenter产品代码调用过view.onAvailableTransIdNotSpecified()方法，isAvailableTransIdNotSpecified会被设置为true，否则就是false。
+```java
+    private boolean isAvailableTransIdNotSpecified;
+
+    @Override
+    public void onAvailableTransIdNotSpecified()
+    {
+        isAvailableTransIdNotSpecified = true;
+    }
+
+    public boolean isAvailableTransIdNotSpecified()
+    {
+        return isAvailableTransIdNotSpecified;
+    }
+```
+
+##### 6.2.2.9.3 Refactor the Code
+提取isAvailableTransIdNotSpecified()方法。
+```java
+    public void addTransformer()
+    {
+        String selectedAvailableTransId = view.getSelectedAvailableTransId();
+        if(notSpecified(selectedAvailableTransId))
+        {
+            view.onAvailableTransIdNotSpecified();
+            view.presentAvailableTransIds(availableTransIds, 0); // Temporally
+            return;
+        }
+        
+        if(notExistedInChain(selectedAvailableTransId))
+        {
+            chainTransIds.add(selectedAvailableTransId);
+        }
+        view.presentChainTransIds(chainTransIds, chainTransIds.indexOf(selectedAvailableTransId), -1);
+    }
+
+    private boolean notSpecified(String selectedAvailableTransId)
+    {
+        return selectedAvailableTransId == null;
+    }
+```
+
 
 到这里，Presenter类已完成。
 
@@ -866,10 +1113,6 @@ ViewStub测试桩类需要实现View接口的新方法onEmptyChainInput()。如�
 
 ##### 6.3.2.1.1 Add a Test
 ```java
-import junit.framework.TestCase;
-
-import static java.util.Arrays.asList;
-
 public class BusinessLogicImplTest extends TestCase
 {
     public void test_transform_upper()
@@ -882,8 +1125,6 @@ public class BusinessLogicImplTest extends TestCase
 
 ##### 6.3.2.1.2 Write the Code
 ```java
-import java.util.List;
-
 public class BusinessLogicImpl
 {
     public String transform(String sourceStr, List<String> transIds)
@@ -930,7 +1171,6 @@ public class BusinessLogicImpl
 
 ##### 6.3.2.2.3 Refactor the Code
 重构测试代码。BusinessLogicImplTest类抽取setUp()方法。
-
 ```java
 public class BusinessLogicImplTest extends TestCase
 {
@@ -1003,7 +1243,6 @@ public class BusinessLogicImplTest extends TestCase
 
 ##### 6.3.2.3.3 Refactor the Code
 1. 先抽取upper()、lower()和trimPrefixSpaces()三个转换方法，以及findFirstNonSpaceCharIdx()方法。
-
 ```java
     public String transform(String sourceStr, List<String> transIds)
     {
@@ -1057,21 +1296,21 @@ public class BusinessLogicImplTest extends TestCase
     }
 ```
 
-2. 再定义一个transId和转换方法的Map，upper()、lower()和trimPrefixSpaces()三个转换方法以及findFirstNonSpaceCharIdx()方法都要改为static的。transform()方法代码变得非常简洁。
+2. 再定义一个transId和转换方法的映射。upper()、lower()和trimPrefixSpaces()三个转换方法以及findFirstNonSpaceCharIdx()方法都要改为static的。transform()方法代码变得非常简洁。
 ```java
-    private static Map<String, Function<String, String>> transIdAndFuncMap = null;
+    private static Map<String, Function<String, String>> TRANSID_FUNC_MAP = null;
     
     static
     {
-        transIdAndFuncMap = new HashMap<>();
-        transIdAndFuncMap.put("Upper", str -> upper(str));
-        transIdAndFuncMap.put("Lower", str -> lower(str));
-        transIdAndFuncMap.put("TrimPrefixSpaces", str -> trimPrefixSpaces(str));
+        TRANSID_FUNC_MAP = new HashMap<>();
+        TRANSID_FUNC_MAP.put("Upper", str -> upper(str));
+        TRANSID_FUNC_MAP.put("Lower", str -> lower(str));
+        TRANSID_FUNC_MAP.put("TrimPrefixSpaces", str -> trimPrefixSpaces(str));
     }
-
+    
     public String transform(String sourceStr, List<String> transIds)
     {
-        return transIdAndFuncMap.get(transIds.get(0)).apply(sourceStr);
+        return TRANSID_FUNC_MAP.get(transIds.get(0)).apply(sourceStr);
     }
 ```
 
@@ -1095,7 +1334,7 @@ public class BusinessLogicImplTest extends TestCase
         
         for(String transId : transIds)
         {
-            resultStr = transIdAndFuncMap.get(transId).apply(resultStr);
+            resultStr = TRANSID_FUNC_MAP.get(transId).apply(resultStr);
         }
         
         return resultStr;
@@ -1108,7 +1347,7 @@ public class BusinessLogicImplTest extends TestCase
     public String transform(String sourceStr, List<String> transIds)
     {
         return transIds.stream().reduce(sourceStr, 
-                (resultStr, transId) -> transIdAndFuncMap.get(transId).apply(resultStr));
+                (resultStr, transId) -> TRANSID_FUNC_MAP.get(transId).apply(resultStr));
     }
 ```
 
@@ -1127,7 +1366,7 @@ public class BusinessLogicImplTest extends TestCase
 ```java
     public List<String> getAllTransIds()
     {
-        return transIdAndFuncMap.keySet().stream().collect(toList());
+        return TRANSID_FUNC_MAP.keySet().stream().collect(Collectors.toList());
     }
 ```
 
@@ -1146,13 +1385,13 @@ public class BusinessLogicImpl implements BusinessLogic
     public String transform(String sourceStr, List<String> transIds)
     {
         return transIds.stream().reduce(sourceStr, 
-                (resultStr, transId) -> transIdAndFuncMap.get(transId).apply(resultStr));
+                (resultStr, transId) -> TRANSID_FUNC_MAP.get(transId).apply(resultStr));
     }
 
     @Override
     public List<String> getAllTransIds()
     {
-        return transIdAndFuncMap.keySet().stream().collect(toList());
+        return TRANSID_FUNC_MAP.keySet().stream().collect(Collectors.toList());
     }
 
     ...
@@ -1193,9 +1432,15 @@ public class ViewImpl extends JFrame implements View
     ...
 
     @Override
-    public void presentAvailableTransIds(List<String> transIds)
+    public void presentAvailableTransIds(List<String> transIds, int selectedTransIdIndex)
     {
         lstAvailableTransformers.setListData(transIds.toArray(new String[] {}));
+        
+        lstAvailableTransformers.setSelectedIndices(new int[] {});
+        if(selectedTransIdIndex > -1)
+        {
+            lstAvailableTransformers.setSelectedIndex(selectedTransIdIndex);
+        }
     }
 
     @Override
@@ -1205,9 +1450,22 @@ public class ViewImpl extends JFrame implements View
     }
 
     @Override
-    public void presentChainTransIds(List<String> transIds)
+    public void presentChainTransIds(List<String> transIds, int selectedChainTransIdIndex,
+            int selectedAvailableTransIdIndex)
     {
         lstTransformerChain.setListData(transIds.toArray(new String[] {}));
+     
+        lstTransformerChain.setSelectedIndices(new int[] {});
+        if(selectedChainTransIdIndex > -1)
+        {
+            lstTransformerChain.setSelectedIndex(selectedChainTransIdIndex);
+        }
+        
+        lstAvailableTransformers.setSelectedIndices(new int[] {});
+        if(selectedAvailableTransIdIndex > -1)
+        {
+            lstAvailableTransformers.setSelectedIndex(selectedAvailableTransIdIndex);
+        }
     }
 
     @Override
@@ -1243,6 +1501,34 @@ public class ViewImpl extends JFrame implements View
 
     ...
 }
+```
+
+选中列表条目有重复，重构一下。
+```java
+    @Override
+    public void presentAvailableTransIds(List<String> transIds, int selectedTransIdIndex)
+    {
+        lstAvailableTransformers.setListData(transIds.toArray(new String[] {}));
+        setListSelectedIndex(lstAvailableTransformers, selectedTransIdIndex);
+    }
+
+    @Override
+    public void presentChainTransIds(List<String> transIds, int selectedChainTransIdIndex,
+            int selectedAvailableTransIdIndex)
+    {
+        lstTransformerChain.setListData(transIds.toArray(new String[] {}));
+        setListSelectedIndex(lstTransformerChain, selectedChainTransIdIndex);
+        setListSelectedIndex(lstAvailableTransformers, selectedAvailableTransIdIndex);
+    }
+
+    private void setListSelectedIndex(JList<String> lst, int index)
+    {
+        lst.setSelectedIndices(new int[] {});
+        if(index > -1)
+        {
+            lst.setSelectedIndex(index);
+        }
+    }    
 ```
 
 ### 6.5.3 Implement Event Action Methods of ViewImpl
@@ -1359,14 +1645,14 @@ ViewStub测试桩类需要实现View接口的新方法setPresenter()，实现为
 
 ### 9.1.1 Test Code
 ```java
-    public void test_transform_reverse()
-    {
-        assertEquals("  !dlrow ,olleH  ", impl.transform("  Hello, world!  ", asList("Reverse")));
-    }
-
     public void test_get_all_transIds()
     {
         assertEquals(asList("Upper", "Lower", "Reverse", "TrimPrefixSpaces"), impl.getAllTransIds());
+    }
+    
+    public void test_transform_reverse()
+    {
+        assertEquals("  !dlrow ,olleH  ", impl.transform("  Hello, world!  ", asList("Reverse")));
     }
 ```
 
