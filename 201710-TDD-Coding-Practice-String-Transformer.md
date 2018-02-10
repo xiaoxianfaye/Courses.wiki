@@ -7,6 +7,7 @@
 
 举个例子，用户输入“    hello, world.  ”，并选择了Upper和TrimPrefixSpaces转换器，点击“Apply(应用)”按钮后的界面可参考下图：
 
+[TODO 换图]
 ![string transformer](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/string_transformer.jpg)
 
 # 2 Showcase & Discuss
@@ -155,6 +156,7 @@ Problem Domain：String Transformer based on UI
 
 ## 6.2 Presenter
 ### 6.2.1 Test Cases
+[TODO 增加测试用例]
 ```
 1.  test_init
 2.  test_add_a_transformer 
@@ -171,11 +173,13 @@ Problem Domain：String Transformer based on UI
 
 ### 6.2.2 Coding
 #### 6.2.2.1 Test Case 1：test_init
-由BusinessLogic提供的AllTransIds经由Presenter推送给View显示，并选中“Available Transformers”列表的第0项。在View这一层验证View拿到的availableTransIds是否和BusinessLogic提供的AllTransIds一样。在View这一层验证View拿到的selectedAvailableTransIdIndex是否是0。
+由BusinessLogic提供的AllTransIds经由Presenter推送给View显示，“Available Transformers”列表选中第0项，“Transformer Chain”为空，无选中项。
+
+在View这一层验证：View拿到的availableTransIds是否和BusinessLogic提供的AllTransIds一样，以及View拿到的selectedAvailableTransIdIndex是否是0。
 
 ##### 6.2.2.1.1 Add a Test
 1. 根据之前的设计，在测试场景下，用viewStub和businessLogicStub构造Presenter。
-2. 要在View这一层验证availableTransIds是否正确，如果只在Presenter这一层判断，无法验证Presenter和View是否正确地进行了交互。
+2. 要在View这一层验证availableTransIds和selectedAvailableTransIdIndex是否正确，如果只在Presenter这一层判断，无法验证Presenter和View是否正确地进行了交互。
 
 ```java
 public class PresenterTest extends TestCase
