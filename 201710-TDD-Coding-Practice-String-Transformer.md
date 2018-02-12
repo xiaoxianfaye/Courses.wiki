@@ -2621,4 +2621,175 @@ public class ViewImpl extends JFrame implements View
 }
 ```
 
+------------------------------------------------------------------------
+一、 string_transformer.jpg 图片需要更换
+
+二、ViewImpl onlyLayout代码要加ScrollPanel
+
+    import javax.swing.JScrollPane;
+
+    pnCWest.add(scrPnAvailableTransformers, BorderLayout.CENTER);
+    scrPnAvailableTransformers.getViewport().add(lstAvailableTransformers);
+    lstAvailableTransformers.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+
+    pnCEast.add(scrPnTransformerChain, BorderLayout.CENTER);
+    scrPnTransformerChain.getViewport().add(lstTransformerChain);
+    lstTransformerChain.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+    
+    private JScrollPane scrPnAvailableTransformers = new JScrollPane();
+    private JList<String> lstAvailableTransformers = new JList<>();
+    private JScrollPane scrPnTransformerChain = new JScrollPane();
+    private JList<String> lstTransformerChain = new JList<String>();
+
+三、Tkinter与Swing不一样
+    1. Tkinter 两个ListBox不可能同时显示选中项，哪个在后面设置选中项显示哪个。
+    2. Tkinter ListBox选中项用完以后要清一下，否则还能再用一次，但也只能再用一次。
+    3. Tkinter 单选模式下的ListBox如果同时选中多项，selection_get()返回None。
+    
+希望Presenter里的业务逻辑跟View中使用的控件无关
+
+以add_transformer为例，步骤如下：
+1. 判断available List有无选中项，如无，提示用户，如有，下一步
+2. chain.add
+3. present chain to view
+4. set chain selected && set available selected
+
+之所以把 set chain selected && set available selected放在一个步骤里，也就是合并为View的一个接口方法
+是因为 Tkinter与Swing不一样的第1点，必须最后设置available列表选中，设置chain列表选中其实是不需要的，
+即使都设置，也必须先chain再available。
+而Java Swing则希望设置available和chain，并无顺序要求。
+既然差异是由控件引起，那就把这种差异放到View中去。
+
+再进一步想，如果按上面的思路，add和remove操作对应的设置两个列表选中的方法需要分开。
+对于Tkinter来说，add需要最后设置available，不需要设置chain，remove需要最后设置chain，不需要设置available
+而JavaSwing，并不需要区分add和remove操作。
+所以，这里还是跟控件相关了。
+
+View接口可以这样定义：
+
+onInit(params)
+params: available transformers, selectedAvailableTransIndex
+
+onAddTransformer(params)
+params: chain, selectedChainTransIndex, selectedAvailableTransIndex
+
+onRemoveTransformer(params)
+params: chain, selectedAvailableTransIndex, selectedChainTransIndex 
+
+onApplyTransformer(params)
+params: resultStr
+
+------------------------------------------------------------------
+init()
+
+addTransformer(params)
+params: selectedAvailableTransName
+
+old: view.getSelectedAvailableTransName()
+
+new: view.collectAddParams()
+
+
+removeTransformer(params)
+params: selectedChainTransName
+
+applyTransformer
+param: sourceStr
+
+   
+
+二、 分析各种场景
+
+1.  test_init
+J availableTransIds selectedAvailableTransIndex:0     focus:sourceStr(auto)
+P availableTransIds selectedAvailableTransIndex:0
+
+2. test_add_first_transformer
+J chainTransIds selectedChainTransIndex:chainTransIds.index(selectedAvailableTransId) selectedAvailableTransIndex:挪到下一个   focus:add(auto)
+P chainTransIds selectedChainTransIndex：不设置 selectedAvailableTransIndex:挪到下一个
+
+3. test_add_last_transformer
+J chainTransIds selectedChainTransIndex:chainTransIds.index(selectedAvailableTransId) selectedAvailableTransIndex:0   focus:add(auto)
+P chainTransIds selectedChainTransIndex：不设置 selectedAvailableTransIndex:0
+
+4. test_remove_first_transformer_when_chain_has_more_than_one_transformers
+J chainTransIds selectedChainTransIndex:挪到下一个 selectedAvailableTransIndex:availableTransIds.index(selectedChainTransId)      focus:remove(auto)
+P chainTransIds selectedChainTransIndex:挪到下一个 selectedAvailableTransIndex：不设置
+
+5.  test_remove_last_transformer_when_chain_has_more_than_one_transformers
+J chainTransIds selectedChainTransIndex:0 selectedAvailableTransIndex:availableTransIds.index(selectedChainTransId)      focus:remove(auto)
+P chainTransIds selectedChainTransIndex:0 selectedAvailableTransIndex：不设置
+
+6.  test_remove_last_transformer_when_chain_has_only_one_transformer
+chainTransIds selectedChainTransIndex:不用选 selectedAvailableTransIndex:availableTransIds.index(selectedChainTransId)      focus:remove(auto)
+lstTransformerChain.setSelectedIndex(transNameIndex); -1 不报错
+
+7.  test_remove_all_transformers 不用区分chain是否为空，Java的list.clear 和Python 的 delete[:]都不报错
+chainTransIds selectedChainTransIndex:不用选 selectedAvailableTransIndex:0    focus:remove_all(auto)
+
+8.  test_apply_transformer_chain 
+resultStr   focus:apply(apply)
+
+9.  test_add_two_same_transformers
+selectedChainTransIndex:chainTransIds.index(selectedAvailableTransId) selectedAvailableTransIndex:不变   focus:available
+
+10.  test_apply_transformer_chain_when_source_string_is_empty
+isEmptySourceStrInputNotified   focus:sourceStr
+
+11.  test_apply_transformer_chain_when_chain_is_empty
+isEmptyChainInputNotified       focus:available
+
+12.  test_add_a_transformer_when_available_transId_not_specified  对Java来说可能不需要，因为AvailableList不变，且因为前面的控制始终有选中项
+isAvailableTransIdNotSpecifiedNotified selectedAvailableTransIndex:0 selectedChainTransIndex:不变
+
+13. test_remove_a_transformer_when_chain_is_empty
+isChainTransIdNotSpecifiedWhenChainIsEmptyNotified selectedAvailableTransIndex:不变 selectedChainTransIndex:不变
+
+14. test_remove_a_transformer_when_chain_transId_not_specified
+isChainTransIdNotSpecifiedWhenChainIsNotEmptyNotified selectedAvailableTransIndex:不变 selectedChainTransIndex:0
+
+test_remove_all_transformers_when_chain_transId_not_specified
+
+
+
+有两种思路：接口细分型和指令型
+可能需要写写才知道
+自己写的时候，写完一个场景，就把ViewImpl写了看效果
+讲课不按这个顺序
+
+转换器定义成枚举值后，View拿到的是String name还是枚举值本身，也是要考虑的。
+完全Dummy，拿到的就是String name
+
+接口细分 + 完全Dummy  dummy 
+指令性  instruction
+
+enum Transformer
+
+
+
+
+输入源字符串有效性检查，英文、标点符号、空格。。。 ？？
+
+
+2. 考虑到参数校验失败的情况比较多，如果每个参数每种情况都在View接口中增加一个接口方法，接口会经常变化，不太好。所以定义一个ValidatingFailedResult类封装了参数名称和失败类型两个属性。当参数校验失败时，无论是哪个参数哪种失败，Presenter都向View发送含ValidatingFailedResult的通知。
+
+Validation部分可参考TDD FAQ讲义ValidationResult的做法。
+
+
+
+
+Java/Python
+1. Wiki写清楚index -1的含义
+2. onEmptyChainInput lstAvailableTransformers.requestFocus(); 等其他异常流程中焦点的处理
+3. 增加Add/Remove前必须选中List条目的逻辑
+4. 把presentList和selectList的接口分开，在View中增加接口  
+   或者 传递的参数 transId和index应该封装成一个对象，参考js？保证接口稳定  
+   类似于onFetchTrapServers onAddTrapServer等
+
+5. 参数检查不通过时通知合并
+
+
+Python
+1. checkParam里，paramRule的数据结构列表改成Class
+2. onEmptyChainInput lstAvailableTransformers.requestFocus(); 
 
