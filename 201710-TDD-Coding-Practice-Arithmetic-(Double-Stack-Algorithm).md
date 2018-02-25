@@ -77,7 +77,7 @@ A：操作数栈的最大长度是3，操作符栈的最大长度是2。
 1. TDD三步军规、小步。
 2. 测试：  
     * 始终选择当前最有价值的测试用例；  
-    * 测试三段式：Assign、Act、Assert；   
+    * 测试三段式：Arrange、Act、Assert；   
     * 不要忘了测试代码也需要重构；  
     * 合理使用TestSuite。
 3. 规范：  
@@ -1358,7 +1358,7 @@ public class AllTests
 1. TDD三步军规、小步。
 2. 测试：  
     * 始终选择当前最有价值的测试用例；  
-    * 测试三段式：Assign、Act、Assert；   
+    * 测试三段式：Arrange、Act、Assert；   
     * 不要忘了测试代码也需要重构；  
     * 合理使用TestSuite。
 3. 规范：  
