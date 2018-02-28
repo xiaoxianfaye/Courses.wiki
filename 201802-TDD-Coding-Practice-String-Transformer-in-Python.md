@@ -5,7 +5,7 @@
 
 目前有3个转换器：Upper(转换为大写)、Lower(转换为小写)和TrimPrefixSpaces(去除前缀空格)。
 
-举个例子，用户输入“    hello, world.  ”，并选择了Upper和TrimPrefixSpaces转换器，点击“Apply(应用)”按钮后的界面可参考下图：
+举个例子，用户输入“    hello, world.  ”，并依次添加了Upper和TrimPrefixSpaces转换器到转换器链中，点击Apply按钮后的界面可参考下图：
 
 ![python string transformer](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_string_transformer.jpg)
 
@@ -95,19 +95,82 @@ Robert C. Martin也是《Clean Code》、《Agile Software Development, Principl
 # 4 Analysis
 **分析**：定义清楚问题是什么。
 
-Problem Domain：String Transformer based on UI
+## 4.1 Problem Domain
+String Transformer based on UI (基于UI的字符串转换器)
 
-* 字符串转换器：String Transformer
-* 源字符串：Source String
-* 结果字符串：Result String
-* 可用转换器：Available Transformers，Upper|Lower|TrimPrefixSpaces，单选
-* 转换器链：Transformer Chain，从上到下的顺序，单选
-* 构造转换器链：  
-    * Add：在可用转换器中选择一个转换器，点击Add按钮，转换器链增加选中的转换器到列表末尾，可用转换器保持不变。如果添加了转换器链中已存在的转换器，不做任何反应。
-    * Remove：在转换器链中选择一个转换器，点击Remove按钮，转换器链中去除选中的转换器，可用转换器保持不变。
-    * Remove All：直接从转换器链中去除所有转换器，可用转换器保持不变。
-    * 以上操作方式只是当前的选择，可以根据项目统一界面风格或规范做出别的选择，保证用户操作友好和逻辑严密即可。
-* 应用转换器链：Apply，当源字符串不为空且转换器链不为空时，点击Apply按钮，按照转换器链中从上到下的顺序依次应用转换器到源字符串上，得到最终的结果字符串。
+## 4.2 UI Elements
+界面要素包括：
+
+* Source String：源字符串，单行文本框、可编辑
+* Result String：结果字符串，单行文本框、不可编辑、可拷贝选中文本
+* Available Transformers：可用转换器，Upper|Lower|TrimPrefixSpaces，列表、单选
+* Transformer Chain：转换器链，列表、单选
+* Add >>：添加转换器到转换器链，按钮
+* Remove <<：从转换器链移除转换器，按钮
+* Remove All：从转换器链移除所有转换器，按钮
+* Apply：将转换器链应用到源字符串，按钮
+* Exit：退出，按钮
+
+## 4.3 Business Processes
+业务流程包括：初始化、构建转换器链、将转换器链应用到源字符串。
+
+### 4.3.1 Init
+初始化完成后：
+
+* 在可用转换器列表中依次呈现Upper、Lower和TrimPrefixSpaces三个条目，并选中第一个转换器。
+* 转换器链列表、源字符串文本框、结果字符串文本框均为空。
+
+### 4.3.2 Build Transformer Chain
+构建转换器链包括：添加转换器、移除转换器和移除所有转换器。
+
+#### 4.3.2.1 Add a Transformer
+##### 4.3.2.1.1 Normal Business Process 1: Add the transformer which is not the last
+在可用转换器列表中选中不是最后的一个转换器，点击Add按钮，选中的转换器被添加到转换器链列表末尾，转换器链列表选中新添加的转换器。可用转换器列表中的转换器条目不变，选中之前选中的转换器的下一个转换器。
+
+##### 4.3.2.1.2 Normal Business Process 2: Add the transformer which is the last
+在可用转换器列表中选中最后一个转换器，点击Add按钮，选中的转换器被添加到转换器链列表末尾，转换器链列表选中新添加的转换器。可用转换器列表中的转换器条目不变，选中第一个转换器。
+
+##### 4.3.2.1.3 Abnormal Business Process 1: Add a transformer which has been already existed in the chain
+在可用转换器列表中选中一个在转换器链列表中已存在的转换器，点击Add按钮，提示“待添加的转换器在转换器链中已存在”。转换器链列表中的转换器条目不变，选中已存在的转换器。可用转换器列表中的转换器条目不变，选中之前选中的转换器。
+
+##### 4.3.2.1.4 Abnormal Business Process 2: Add a transformer but none of the available transformers is specified
+在可用转换器列表中未选中任何转换器，点击Add按钮，提示“请在可用转换器中指定一个转换器”。转换器链列表中的转换器条目不变，选中之前已经选中的转换器。可用转换器列表中的转换器条目不变，选中第一个转换器。
+
+#### 4.3.2.2 Remove a Transformer
+##### 4.3.2.2.1 Normal Business Process 1: Remove the transformer which is not the last when the chain has more than one transformers
+当转换器链列表包含多于一个的转换器时，在转换器链列表中选中不是最后的一个转换器，点击Remove按钮，选中的转换器被移除出转换器链。可用转换器列表中的转换器条目不变，选中被移除的转换器。转换器链列表选中之前选中的转换器的下一个转换器。
+
+##### 4.3.2.2.2 Normal Business Process 2: Remove the transformer which is the last when the chain has more than one transformers
+当转换器链列表包含多于一个的转换器时，在转换器链列表中选中最后一个转换器，点击Remove按钮，选中的转换器被移除出转换器链。可用转换器列表中的转换器条目不变，选中被移除的转换器。转换器链列表选中第一个转换器。
+
+##### 4.3.2.2.3 Normal Business Process 3: Remove the transformer when the chain has only one transformer
+当转换器链列表仅包含一个转换器时，在转换器链列表中选中这个转换器，点击Remove按钮，选中的转换器被移除出转换器链，转换器链列表为空，无选中项。可用转换器列表中的转换器条目不变，选中被移除的转换器。
+
+##### 4.3.2.2.4 Abnormal Business Process 1: Remove a transformer when the chain is not empty but none of the transformers in the chain is specified
+转换器链列表不为空，但在转换器链列表中未选中任何转换器，点击Remove按钮，提示“请在转换器链中指定一个转换器”。可用转换器列表中的转换器条目不变，选中之前已经选中的转换器。转换器链列表中的转换器条目不变，选中第一个转换器。
+
+##### 4.3.2.2.5 Abnormal Business Process 2: Remove a transformer when the chain is empty
+转换器链列表为空，无选中项，点击Remove按钮，提示“转换器链为空”。可用转换器列表中的转换器条目不变，选中第一个转换器。
+
+#### 4.3.2.3 Remove All Transformers
+##### 4.3.2.3.1 Normal Business Process 1: Remove all transformers when the chain is not empty
+转换器链列表不为空，无论转换器链列表是否选中转换器，点击Remove All按钮，所有转换器均被移除出转换器链，转换器链列表为空，无选中项。可用转换器列表中的转换器条目不变，选中第一个转换器。
+
+##### 4.3.2.3.2 Abnormal Business Process 1: Remove all transformers when the chain is empty
+转换器链列表为空，无选中项，点击Remove All按钮，提示“转换器链为空”。可用转换器列表中的转换器条目不变，选中第一个转换器。
+
+### 4.3.3 Apply Transformer Chain
+##### 4.3.3.1 Normal Business Process 1: Apply the transformer chain
+输入合法的源字符串，构建好非空的转换器链，点击Apply按钮，将转换器链中的转换器从上到下依次应用到源字符串上，得到最终的结果字符串。
+
+##### 4.3.3.2 Abnormal Business Process 1: Apply the transformer chain but the source string is empty
+构建好非空的转换器链，但未输入源字符串或源字符串为空，点击Apply按钮，提示“请输入源字符串”，焦点定位到源字符串文本框。
+
+##### 4.3.3.3 Abnormal Business Process 2: Apply the transformer chain but the source string is illegal
+构建好非空的转换器链，但输入了非法的源字符串，例如包含中文字符等，点击Apply按钮，提示“请输入合法的源字符串”，焦点定位到源字符串文本框，并全选高亮当前文本。
+
+##### 4.3.3.4 Abnormal Business Process 3: Apply the transformer chain but the transformer chain is empty
+输入合法的源字符串，但转换器链为空，点击Apply按钮，提示“请指定转换器链”，焦点定位到Add按钮。
 
 # 5 Design
 **设计**：问题分析清楚以后，提出解决问题的逻辑框架。
@@ -140,7 +203,7 @@ Problem Domain：String Transformer based on UI
 1. TDD三步军规、小步。
 2. 测试：  
     * 始终选择当前最有价值的测试用例；  
-    * 测试三段式：Assign、Act、Assert；   
+    * 测试三段式：Arrange、Act、Assert；   
     * 不要忘了测试代码也需要重构。
 3. 每次修改代码，都运行一下测试用例，注意**红绿绿**的节奏。
 4. 写代码应做到：  
@@ -195,7 +258,185 @@ class ClassA(object):
     ...
 ```
 
-## 6.2 Presenter
+## 6.2 Business Processes Summary
+从交付角度，以一个业务流程为单位，将所有业务流程按端到端(View-Presenter-BusinessLogic)逐一实现。
+
+业务流程汇总如下：
+```
+1 Init
+
+2 Build Transformer Chain
+  2.1 Add a Transformer
+      2.1.1 Normal Business Process 1: Add the transformer which is not the last
+      2.1.2 Normal Business Process 2: Add the transformer which is the last
+      2.1.3 Abnormal Business Process 1: Add a transformer which has been already existed in the chain
+      2.1.4 Abnormal Business Process 2: Add a transformer but none of the available transformers is specified
+  2.2 Remove a Transformer
+      2.2.1 Normal Business Process 1: Remove the transformer which is not the last when the chain has more than one transformers
+      2.2.2 Normal Business Process 2: Remove the transformer which is the last when the chain has more than one transformers
+      2.2.3 Normal Business Process 3: Remove the transformer when the chain has only one transformer
+      2.2.4 Abnormal Business Process 1: Remove a transformer when the chain is not empty but none of the transformers in the chain is specified
+      2.2.5 Abnormal Business Process 2: Remove a transformer when the chain is empty
+  2.3 Remove All Transformers
+      2.3.1 Normal Business Process 1: Remove all transformers when the chain is not empty
+      2.3.2 Abnormal Business Process 1: Remove all transformers when the chain is empty
+
+3 Apply Transformer Chain
+  3.1 Normal Business Process 1: Apply the transformer chain
+  3.2 Abnormal Business Process 1: Apply the transformer chain but the source string is empty
+  3.3 Abnormal Business Process 2: Apply the transformer chain but the source string is illegal
+  3.4 Abnormal Business Process 3: Apply the transformer chain but the transformer chain is empty
+```
+
+## 6.3 ViewImpl in Which Business Processes not Included
+包括界面控件和布局但不包括业务流程的ViewImpl类。使用Python自带的Tkinter库实现界面控件和布局，并提供了一些方法封装了Tkinter控件操作细节。
+
+代码详见[view(Only Layout).py](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Reference/view(Only%20Layout).py)。
+
+view.py ViewImpl Class
+```python
+from Tkinter import *
+
+class ViewImpl(object):
+    def __init__(self):
+        self.root = Tk()
+        self.root.title('String Transformer')
+
+        self.initui()
+
+    def centershow(self, wndwidth, wndheight):
+        scnwidth, scnheight = self.root.maxsize()
+        geometrystr = '%dx%d+%d+%d' % (wndwidth, wndheight,
+                                       (scnwidth - wndwidth) / 2,
+                                       (scnheight - wndheight) / 2)
+        self.root.geometry(geometrystr)
+
+    def initui(self):
+        self.init_topframe()
+        self.init_centerframe()
+        self.init_bottomframe()
+
+    def init_topframe(self):
+        topframe = Frame(self.root)
+        topframe.pack(side=TOP, fill=BOTH, padx=10, pady=10)
+
+        labelsframe = Frame(topframe)
+        labelsframe.pack(side=LEFT)
+        Label(labelsframe, text="Source String").grid(row=0, sticky=W, pady=5)
+        Label(labelsframe, text="Result String").grid(row=1, sticky=W, pady=5)
+
+        txtsframe = Frame(topframe)
+        txtsframe.pack(fill=BOTH, padx=5)
+        self.txtsourcestr = Entry(txtsframe)
+        self.txtsourcestr.pack(side=TOP, fill=BOTH, pady=6)
+        self.resultstr = StringVar()
+        self.txtresultstr = Entry(txtsframe, textvariable=self.resultstr, state='readonly')
+        self.txtresultstr.pack(side=BOTTOM, fill=BOTH, pady=6)
+
+    def init_centerframe(self):
+        centerframe = Frame(self.root)
+        centerframe.pack(fill=BOTH, padx=10, pady=10)
+
+        self.init_availframe(centerframe)
+        self.init_chainframe(centerframe)
+        self.init_operbtnsframe(centerframe)
+
+    def init_availframe(self, parent):
+        availframe = LabelFrame(parent, text='Available Transformers')
+        availframe.pack(side=LEFT, padx=5)
+        scrolly = Scrollbar(availframe)
+        scrolly.pack(side=RIGHT, fill=Y)
+        self.lstavail = Listbox(availframe, width=25, yscrollcommand=scrolly.set)
+        self.lstavail.pack(fill=BOTH)
+        scrolly.config(command=self.lstavail.yview)
+
+    def init_chainframe(self, parent):
+        chainframe = LabelFrame(parent, text='Transformer Chain')
+        chainframe.pack(side=RIGHT, padx=5)
+        scrolly = Scrollbar(chainframe)
+        scrolly.pack(side=RIGHT, fill=Y)
+        self.lstchain = Listbox(chainframe, width=25, yscrollcommand=scrolly.set)
+        self.lstchain.pack(fill=BOTH)
+        scrolly.config(command=self.lstchain.yview)
+
+    def init_operbtnsframe(self, parent):
+        operbtnsframe = Frame(parent)
+        operbtnsframe.pack(fill=BOTH)
+
+        topemptyframe = Frame(operbtnsframe)
+        topemptyframe.pack(side=TOP)
+        Label(topemptyframe, text="").pack()
+
+        bottomemptyframe = Frame(operbtnsframe)
+        bottomemptyframe.pack(side=BOTTOM)
+        Label(bottomemptyframe, text="").pack()
+
+        Button(operbtnsframe, text='Add >>', width=10, command=self.add_transformer).pack(pady=10)
+        Button(operbtnsframe, text='Remove <<', width=10, command=self.remove_transformer).pack(pady=10)
+        Button(operbtnsframe, text='Remove All', width=10, command=self.remove_all_transformers).pack(pady=10)
+
+    def init_bottomframe(self):
+        bottomframe = Frame(self.root)
+        bottomframe.pack(side=BOTTOM, fill=X, padx=10, pady=10)
+
+        btnsframe = Frame(bottomframe)
+        btnsframe.pack(side=RIGHT)
+
+        Button(btnsframe, text='Apply', width=10, command=self.apply_transformer_chain).pack(side=LEFT, padx=5)
+        Button(btnsframe, text='Exit', width=10, command=self.exit).pack(side=LEFT, padx=5)
+
+    def set_list_data(self, lstbox, items):
+        lstbox.delete(0, END)
+        for item in items:
+            lstbox.insert(END, item)
+
+    def set_list_selected_index(self, lstbox, index):
+        lstbox.selection_clear(0, END)
+        lstbox.selection_set(index)
+
+    def get_list_selected_item(self, lstbox):
+        return lstbox.selection_get()
+
+    def get_source_str(self):
+        return self.txtsourcestr.get()
+
+    def set_result_str(self, s):
+        self.resultstr.set(s)
+
+    def add_transformer(self): pass
+
+    def remove_transformer(self): pass
+
+    def remove_all_transformers(self): pass
+
+    def apply_transformer_chain(self): pass
+
+    def exit(self):
+        self.root.destroy()
+
+if __name__ == '__main__':
+    viewimpl = ViewImpl()
+    viewimpl.centershow(560, 400)
+    viewimpl.root.mainloop()
+```
+
+运行起来，如下图所示：
+
+![python viewimpl only layout](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_only_layout.jpg)
+
+## 6.4 Business Processes
+### 6.4.1 Init
+初始化完成后：
+
+* 在可用转换器列表中依次呈现Upper、Lower和TrimPrefixSpaces三个条目，并选中第一个转换器。
+* 转换器链列表、源字符串文本框、结果字符串文本框均为空。
+
+#### 6.4.1.1 Presenter
+
+
+[continue]
+
+
 ### 6.2.1 Test Cases
 ```
 1. test_init
