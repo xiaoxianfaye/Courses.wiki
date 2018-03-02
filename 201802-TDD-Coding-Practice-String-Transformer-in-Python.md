@@ -385,17 +385,21 @@ class ViewImpl(object):
         Button(btnsframe, text='Apply', width=10, command=self.apply_transformer_chain).pack(side=LEFT, padx=5)
         Button(btnsframe, text='Exit', width=10, command=self.exit).pack(side=LEFT, padx=5)
 
-    def set_list_data(self, lstbox, items):
+    @staticmethod
+    def set_list_data(lstbox, items):
         lstbox.delete(0, END)
         for item in items:
             lstbox.insert(END, item)
 
-    def set_list_selected_index(self, lstbox, index):
+    @staticmethod
+    def set_list_selected_index(lstbox, index):
         lstbox.selection_clear(0, END)
         lstbox.selection_set(index)
 
-    def get_list_selected_item(self, lstbox):
-        return lstbox.selection_get()
+    @staticmethod
+    def get_list_selected_item(lstbox):
+        selected_index = lstbox.curselection()
+        return lstbox.get(selected_index) if selected_index else None
 
     def get_source_str(self):
         return self.txtsourcestr.get()
@@ -425,6 +429,8 @@ if __name__ == '__main__':
 ![python viewimpl only layout](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_only_layout.jpg)
 
 ## 6.4 Business Processes
+代码路径：dummy.original
+
 ### 6.4.1 Init
 初始化完成后：
 
@@ -432,9 +438,270 @@ if __name__ == '__main__':
 * 转换器链列表、源字符串文本框、结果字符串文本框均为空。
 
 #### 6.4.1.1 Presenter
+由BusinessLogic提供的所有转换器经由Presenter推送给View显示，可用转换器列表选中索引为0的转换器。
 
+##### 6.4.1.1.1 Add a Test
+test_all.py
+```python
+import unittest
 
-[continue]
+from tests.test_presenter import TestPresenter
+
+if __name__ == '__main__':
+    unittest.main()
+```
+
+tests.test_presenter.py TestPresenter Class
+```python
+import unittest
+
+from presenter import Presenter
+
+class TestPresenter(unittest.TestCase):
+    def test_init(self):
+        viewstub = ViewStub()
+        businesslogicstub = BusinessLogicStub()
+        presenter = Presenter(viewstub, businesslogicstub)
+
+        presenter.init()
+
+        self.assertEquals(['Upper', 'Lower', 'TrimPrefixSpaces'], viewstub.get_avail_transes())
+        self.assertEquals(0, viewstub.get_avail_selected_index())
+```
+
+在View这一层验证View拿到的可用转换器列表和可用转换器列表选中转换器的索引。强调一下，必须在View这一层验证。如果只在Presenter这一层验证，无法验证Presenter和View是否正确地进行了交互。
+
+##### 6.4.1.1.2 Write the Code
+1 新增ViewStub类。
+
+tests.test_presenter.py ViewStub Class
+```python
+from view import View
+
+class ViewStub(View):
+    def get_avail_transes(self): pass
+
+    def get_avail_selected_index(self): pass
+```
+
+2 ViewStub继承自View，新增View(接口)类。
+
+view.py View (Interface) Class
+```python
+class View(object): pass
+```
+
+Q：ViewStub继承自View，那么viewstub.get_avail_transes()是View的方法，还是ViewStub的方法？  
+viewstub.get_avail_transes()是ViewStub的测试辅助方法，不是View的方法。假设viewstub.get_avail_transes()是View的方法，View的方法都是给Presenter使用的，那么站在Presenter的角度是否需要使用View的这个方法？换个问法，Presenter需要从View获取可用转换器列表吗？不需要。同理，viewstub.get_avail_selected_index()也是ViewStub的测试辅助方法。
+
+3 新增BusinessLogicStub类。
+
+tests.test_presenter.py BusinessLogicStub Class
+```python
+from businesslogic import BusinessLogic
+
+class BusinessLogicStub(BusinessLogic): pass
+```
+
+4 BusinessLogicStub继承自BusinessLogic，新增BusinessLogic(接口)类。
+
+businesslogic.py BusinessLogic (Interface) Class
+```python
+class BusinessLogic(object): pass
+```
+
+5 新增Presenter类。
+
+presenter.py Presenter Class
+```python
+class Presenter(object):
+    def __init__(self, view, businesslogic):
+        self.view = view
+        self.businesslogic = businesslogic
+
+    def init(self):
+        self.view.present_avail_transes(self.businesslogic.get_all_transes())
+        self.view.set_avail_selected_index(0)
+```
+
+* Presenter类的构造参数应该是“View view”和“BusinessLogic businesslogic”，而不是“ViewStub viewstub”和“BusinessLogicStub businesslogicstub”。Presenter是产品代码，不能引用测试代码，它只会看到View和BusinessLogic，看不到ViewStub和BusinessLogicStub。
+* 在Presenter.init()方法中，从businesslogic获得所有转换器，推送给View显示为可用转换器，并告诉View可用转换器列表选中索引为0的转换器。
+
+6 View类新增present_avail_transes()和set_avail_selected_index()方法。
+
+view.py View (Interface) Class
+```python
+    def present_avail_transes(self, transes): pass
+
+    def set_avail_selected_index(self, index): pass
+```
+
+7 ViewStub类实现View新增方法。
+
+tests.test_presenter.py ViewStub Class
+```python
+    # Override
+    def present_avail_transes(self, transes):
+        self.avail_transes = transes
+
+    def get_avail_transes(self):
+        return self.avail_transes
+
+    # Override
+    def set_avail_selected_index(self, index):
+        self.avail_selected_index = index
+
+    def get_avail_selected_index(self):
+        return self.avail_selected_index
+```
+
+在ViewStub.present_avail_transes()方法中，把传入的transes保存到avail_transes，并在get_avail_transes()方法中返回avail_transes。这是一种打桩的方法，证明View.present_avail_transes()方法确实被Presenter调用过，以此验证Presenter和View之间的交互是否正确。
+
+同理，在ViewStub.set_avail_selected_index()方法中，把传入的index保存到avail_selected_index，并在get_avail_selected_index()方法中返回avail_selected_index，证明View.set_avail_selected_index()方法确实被Presenter调用过，以此验证Presenter和View之间的交互是否正确。
+
+8 BusinessLogic类新增get_all_transes()方法。
+
+businesslogic.py BusinessLogic Class
+```python
+    def get_all_transes(self): pass
+```
+
+9 BusinessLogicStub类实现BusinessLogic新增方法。
+
+tests.test_presenter.py BusinessLogicStub Class
+```python
+    def get_all_transes(self):
+        return ['Upper', 'Lower', 'TrimPrefixSpaces']
+```
+
+看上去BusinessLogicStub.get_all_transes()似乎做了产品代码要做的事情，但这里其实还是打桩。因为在产品场景中，all_transes有可能来自于分布式的服务端、数据库或者文件。在TDD开发时，这些耦合都要解除，否则无法测试。
+
+##### 6.4.1.1.3 Refactor the Code
+将'Upper'、'Lower'和'TrimPrefixSpaces'字符串单独定义到一个“常量”文件中。这里的“常量”打上引号，是因为并不是真正意义上的不可变常量，但这属于非常细小的实现细节，这里就先用全局变量简单实现一下。
+
+const.py
+```python
+UPPER_TRANS = 'Upper'
+LOWER_TRANS = 'Lower'
+TRIM_PREFIX_SPACES_TRANS = 'TrimPrefixSpaces'
+```
+
+tests.test_presenter.py TestPresenter Class
+```python
+from const import *
+
+    def test_init(self):
+        viewstub = ViewStub()
+        businesslogicstub = BusinessLogicStub()
+        presenter = Presenter(viewstub, businesslogicstub)
+
+        presenter.init()
+
+        self.assertEquals([UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS], viewstub.get_avail_transes())
+        self.assertEquals(0, viewstub.get_avail_selected_index())
+```
+
+tests.test_presenter.py BusinessLogicStub Class
+```python
+    def get_all_transes(self):
+        return [UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS]
+```
+
+#### 6.4.1.2 BusinessLogicImpl
+BusinessLogicImpl提供所有的转换器。
+
+##### 6.4.1.2.1 Add a Test
+test_all.py
+```python
+from tests.test_businesslogicimpl import TestBusinessLogicImpl
+```
+
+tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
+```python
+import unittest
+
+from businesslogic import BusinessLogicImpl
+
+from const import *
+
+class TestBusinessLogicImpl(unittest.TestCase):
+    def test_get_all_transes(self):
+        impl = BusinessLogicImpl()
+        self.assertEquals([UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS], impl.get_all_transes())
+```
+
+##### 6.4.1.2.2 Write the Code
+新增BusinessLogicImpl类，继承自BusinessLogic，实现BusinessLogic新增方法。
+
+businesslogic.py BusinessLogicImpl Class
+```python
+from const import *
+
+class BusinessLogicImpl(BusinessLogic):
+    # Override
+    def get_all_transes(self):
+        return [UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS]
+```
+
+##### 6.4.1.2.3 Refactor the Code
+无。
+
+#### 6.4.1.3 ViewImpl
+ViewImpl继承自View，实现View新增方法。
+
+view.py ViewImpl Class
+```python
+    # Override
+    def present_avail_transes(self, transes):
+        ViewImpl.set_list_data(self.lstavail, transes)
+
+    # Override
+    def set_avail_selected_index(self, index):
+        ViewImpl.set_list_selected_index(self.lstavail, index)
+```
+
+#### 6.4.1.4 main
+在TestPresenter的test_init()方法中，viewstub、businesslogicstub作为构造参数构造出测试环境中的presenter，并调用presenter.init()方法完成初始化。那么，如何构造产品环境中的presenter，并调用presenter.init()方法完成初始化呢？
+
+view.py的“main”是整个程序的运行总入口，在这里完成上述过程是合适的。
+
+view.py
+```python
+from businesslogic import BusinessLogicImpl
+from presenter import Presenter
+
+if __name__ == '__main__':
+    viewimpl = ViewImpl()
+    businesslogicimpl = BusinessLogicImpl()
+    presenter = Presenter(viewimpl, businesslogicimpl)
+    presenter.init()
+
+    viewimpl.centershow(560, 400)
+    viewimpl.root.mainloop()
+```
+
+#### 6.4.1.5 Running Result
+运行起来，如下图所示：
+
+![python viewimpl init](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_init.jpg)
+
+### 6.4.2 Build Transformer Chain
+构建转换器链包括：添加转换器、移除转换器和移除所有转换器。
+
+构建转换器链的代码主要集中在Presenter和View。
+
+#### 6.4.2.1 Add a Transformer
+##### 6.4.2.1.1 Normal Business Process 1: Add the transformer which is not the last
+在可用转换器列表中选中不是最后的一个转换器，点击Add按钮，选中的转换器被添加到转换器链列表末尾，转换器链列表选中新添加的转换器。可用转换器列表中的转换器条目不变，选中之前选中的转换器的下一个转换器。
+
+###### 6.4.2.1.1.1 Presenter
+####### 6.4.2.1.1.1.1 Add a Test
+tests.test_presenter.py TestPresenter Class
+```python
+```
+
+[Continue]
+
 
 
 ### 6.2.1 Test Cases
@@ -522,12 +789,12 @@ class Presenter(object):
     def init(self): pass
 ```
 
-view.py View Class (Interface)
+view.py View (Interface) Class
 ```python
 class View(object): pass
 ```
 
-businesslogic.py BusinessLogic Class (Interface)
+businesslogic.py BusinessLogic (Interface) Class
 ```python
 class BusinessLogic(object): pass
 ```
@@ -549,7 +816,7 @@ class Presenter(object):
 
 View接口增加present_available_transids()方法。
 
-view.py View Class
+view.py View (Interface) Class
 ```python
 class View(object):
     def present_available_transids(self, transids, selected_transid_idx): pass
