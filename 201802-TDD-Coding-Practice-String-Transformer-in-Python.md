@@ -157,7 +157,7 @@ String Transformer based on UI (基于UI的字符串转换器)
 转换器链列表不为空，无论转换器链列表是否选中转换器，点击Remove All按钮，所有转换器均被移除出转换器链，转换器链列表为空，无选中项。可用转换器列表中的转换器条目不变，选中第一个转换器。
 
 ##### 4.3.2.3.2 Abnormal Business Process 1: Remove all transformers when the chain is empty
-转换器链列表为空，无选中项，点击Remove All按钮，提示“转换器链为空”。可用转换器列表中的转换器条目不变，选中之前选中的转换器。
+转换器链列表为空，无选中项，点击Remove All按钮，提示“请指定转换器链”。可用转换器列表中的转换器条目不变，选中之前选中的转换器。
 
 ### 4.3.3 Apply Transformer Chain
 ##### 4.3.3.1 Normal Business Process 1: Apply the transformer chain
@@ -170,7 +170,7 @@ String Transformer based on UI (基于UI的字符串转换器)
 构建好非空的转换器链，但输入了非法的源字符串，例如包含中文字符等，点击Apply按钮，提示“请输入合法的源字符串”，焦点定位到源字符串文本框，并全选高亮当前文本。
 
 ##### 4.3.3.4 Abnormal Business Process 3: Apply the transformer chain but the transformer chain is empty
-输入合法的源字符串，但转换器链为空，点击Apply按钮，提示“请指定转换器链”，焦点定位到Add按钮。
+输入合法的源字符串，但转换器链为空，点击Apply按钮，提示“请指定转换器链”。可用转换器列表中的转换器条目不变，选中第一个转换器。
 
 # 5 Design
 **设计**：问题分析清楚以后，提出解决问题的逻辑框架。
@@ -949,7 +949,7 @@ tests.test_presenter.py TestPresenter Class
 
         self.assertEquals([TRIM_PREFIX_SPACES_TRANS], self.viewstub.get_chain_transes())
         self.assertEquals(0, self.viewstub.get_chain_selected_index())
-        self.assertEquals(0, self.viewstub.get_avail_selected_index())   
+        self.assertEquals(0, self.viewstub.get_avail_selected_index())
 ```
 
 在View这一层验证View拿到的转换器链列表、转换器链列表选中转换器的索引和可用转换器列表选中转换器的索引。
@@ -1325,7 +1325,7 @@ from validator import ValidatingResult
     return validating_succeeded_result
 ```
 
-用函数式编程重构这部分代码，在validator.py中新增Validator类，并新增validate_param()静态方法。
+用函数式编程重构这部分代码。在validator.py中新增Validator类，并新增validate_param()静态方法。
 
 validator.py Validator Class
 ```python
@@ -2010,7 +2010,7 @@ view.py ViewImpl Class
 ![python viewimpl remove all transformers](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_remove_all_transformers.jpg)
 
 ##### 6.4.2.3.2 Abnormal Business Process 1: Remove all transformers when the chain is empty
-转换器链列表为空，无选中项，点击Remove All按钮，提示“转换器链为空”。可用转换器列表中的转换器条目不变，选中之前选中的转换器。
+转换器链列表为空，无选中项，点击Remove All按钮，提示“请指定转换器链”。可用转换器列表中的转换器条目不变，选中之前选中的转换器。
 
 ###### 6.4.2.3.2.1 Presenter
 ####### 6.4.2.3.2.1.1 Add a Test
@@ -2031,7 +2031,7 @@ tests.test_presenter.py TestPresenter Class
 ```
 
 * 在验证View拿到的转换器链列表、可用转换器列表选中转换器的索引和转换器链列表选中转换器的索引之前，先验证View是否收到chain_empty的通知。
-* 之所以先add LOWER_TRANS、再remove LOWER_TRANS这样制造空转换器链，是为了让avail_selected_index不为0。上一个测试用例驱动出来的avail_selected_index为0。这样验证更充分。
+* 之所以先add LOWER_TRANS、再remove LOWER_TRANS这样构建空转换器链，是为了让avail_selected_index不为0。上一个测试用例驱动出来的avail_selected_index为0。这样验证更充分。
 
 ####### 6.4.2.3.2.1.2 Write the Code
 presenter.py Presenter Class
@@ -2268,7 +2268,7 @@ presenter.py Presenter Class
         param_validating_rules = [ParamValidatingRule(source_str,
                                                       Presenter.empty_str,
                                                       self.view.notify_source_str_empty,
-                                                      ValidatingResult.VRFR_CHAIN_EMPTY)]
+                                                      ValidatingResult.VRFR_SOURCE_STR_EMPTY)]
         return Validator.validate(param_validating_rules)
 
     @staticmethod
@@ -2319,368 +2319,306 @@ view.py ViewImpl Class
 #### 6.4.3.3 Abnormal Business Process 2: Apply the transformer chain but the source string is illegal
 构建好非空的转换器链，但输入了非法的源字符串，例如包含中文字符等，点击Apply按钮，提示“请输入合法的源字符串”，焦点定位到源字符串文本框，并全选高亮当前文本。
 
-[Continue]
-
-
-
-1 记得完成BusinessLogicImpl其他转换器以及转换器链的逻辑。
-
-整体重构
-2 Presenter validate_xxx存在重复，可以抽取self.validate() validate_xxx改为build_param_validating_rule_for_xxx
-3 Presenter add_trans、remove_trans、remove_all_transes存在重复，例如
-        self.view.present_chain_transes(self.chain_transes)
-        self.view.set_chain_selected_index(self.chain_selected_index)
-        self.view.set_avail_selected_index(self.avail_selected_index)
-4 作业 add_all做完整，包括ViewImpl。把focus_source抽取成交互接口?
-
-
-
-Validator机制，可以再做一次重构。还是放到Reload？？
-
-#### 6.2.2.7 Test Case 7：test_apply_transformer_chain_when_source_string_is_empty
-模拟用户未输入源字符串，点击“Apply”按钮，View中应该收到源字符串为空的通知消息，结果字符串为空。
-
-##### 6.2.2.7.1 Add a Test
+##### 6.4.3.3.1 Presenter
+###### 6.4.3.3.1.1 Add a Test
 tests.test_presenter.py TestPresenter Class
 ```python
-    def test_apply_transformer_chain_when_source_string_is_empty(self):
-        self.viewstub.set_sourcestr('')
+# -*- coding: UTF-8 -*-
 
-        self.presenter.apply_transformer_chain()
+    def test_apply_trans_chain_when_source_str_is_illegal(self):
+        self.viewstub.set_avail_selected_trans(UPPER_TRANS)
+        self.presenter.add_trans()
+        self.viewstub.set_source_str('a中文b')
 
-        self.assertTrue(self.viewstub.is_empty_sourcestr_input_notified())
-        self.assertIsNone(self.viewstub.get_resultstr())
+        self.presenter.apply_trans_chain()
+
+        self.assertTrue(self.viewstub.is_source_str_illegal_notified())
+        self.assertIsNone(self.viewstub.get_result_str())
 ```
 
-is_empty_sourcestr_input_notified()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
-
-##### 6.2.2.7.2 Write the Code
-Presenter类，如果源字符串为空，调用View的on_empty_sourcestr_input()方法通知View。
-
-presenter.py Presenter Class
-```python
-    def apply_transformer_chain(self):
-        sourcestr = self.view.get_sourcestr()
-        if sourcestr == '':
-            self.view.on_empty_sourcestr_input()
-            return
-
-        self.view.present_resultstr(
-            self.businesslogic.transform(sourcestr, self.chain_transids))
+因为测试代码中有中文，需要在tests.test_presenter.py文件的开头加上编码格式的声明，否则Python会报如下错误信息：
+```
+SyntaxError: Non-ASCII character '\xe4' in file ...
 ```
 
-View接口增加onEmptySourceStrInput()方法。
+这样测试运行环境的编码格式也是UTF-8。
 
-view.py View Class
-```python
-    def on_empty_sourcestr_input(self): pass
-```
+在View这一层先验证是否收到source_str_illegal的通知，再验证View拿到的转换结果字符串是否为None。
 
-ViewStub测试桩类需要实现View接口的新方法on_empty_sourcestr_input()。如果Presenter产品代码调用过View.on_empty_sourcestr_input()方法，\_is_empty_sourcestr_input_notified会被设置为True，否则就是False。
+###### 6.4.3.3.1.2 Write the Code
+1 ViewStub
 
 tests.test_presenter.py ViewStub Class
 ```python
-    def __init__(self):
-        self.available_transids = None
-        self.selected_available_transid_idx = None
-        self.selected_available_transid = None
-        self.chain_transids = None
-        self.selected_chain_transid_idx = None
-        self.selected_chain_transid = None
-        self.sourcestr = None
-        self.resultstr = None
-        self._is_empty_sourcestr_input_notified = None
-
-    # Override
-    def on_empty_sourcestr_input(self):
-        self._is_empty_sourcestr_input_notified = True
-
-    def is_empty_sourcestr_input_notified(self):
-        return self._is_empty_sourcestr_input_notified
+    def is_source_str_illegal_notified(self): pass
 ```
 
-##### 6.2.2.7.3 Refactor the Code
+is_source_str_illegal_notified()是ViewStub的测试辅助方法，不是View的方法。
+
+2 Validator
+
+validator.py Validator Class
+```python
+    VRFR_SOURCE_STR_ILLEGAL = 'validating_result_failed_reason_source_str_illegal'
+```
+
+3 Presenter
+
+presenter.py Presenter Class
+```python
+import re
+
+    def validate_apply_trans_chain(self, source_str):
+        param_validating_rules = [ParamValidatingRule(source_str,
+                                                      Presenter.empty_str,
+                                                      self.view.notify_source_str_empty,
+                                                      ValidatingResult.VRFR_SOURCE_STR_EMPTY),
+                                  ParamValidatingRule(source_str,
+                                                      Presenter.illegal_source_str,
+                                                      self.view.notify_source_str_illegal,
+                                                      ValidatingResult.VRFR_SOURCE_STR_ILLEGAL)]
+        return Validator.validate(param_validating_rules)
+
+    @staticmethod
+    def illegal_source_str(s):
+        pattern = re.compile(u'[\u4e00-\u9fa5]+')
+        return pattern.search(s.decode('utf-8')) is not None
+```
+
+Python中字符串的表示时用Unicode编码。所以在做编码转换时，通常要以Unicode作为中间编码。decode的作用是将其他编码的字符串转换成Unicode编码，比如s.decode('utf-8')，表示将UTF-8编码的字符串转换成Unicode编码。
+
+另外，encode的作用是将Unicode编码的字符串转换成其他编码格式的字符串，比如s.encode('utf-8')，表示将Unicode编码的字符串转换成UTF-8编码的字符串。
+
+这里的正则表达式的模式中使用了Unicode，那么要匹配的字符串也必须调用decode()转换为Unicode编码，否则肯定会不匹配。
+
+4 View
+
+view.py View (Interface) Class
+```python
+    def notify_source_str_illegal(self): pass
+```
+
+5 ViewStub
+
+tests.test_presenter.py ViewStub Class
+```python
+    # Override
+    def notify_source_str_illegal(self):
+        self.source_str_illegal_notified = True
+
+    def is_source_str_illegal_notified(self):
+        return self.source_str_illegal_notified
+```
+
+在is_source_str_illegal_notified()方法中返回在notify_source_str_illegal()方法中保存下来的source_str_illegal_notified。
+
+这还是打桩的方法，证明View.notify_source_str_illegal()方法确实被Presenter调用过，以此验证Presenter和View之间的交互是否正确。
+
+###### 6.4.3.3.1.3 Write the Code
 无。
 
-#### 6.2.2.8 Test Case 8：test_apply_transformer_chain_when_chain_is_empty
-“Transformer Chain”为空，模拟用户输入源字符串，点击“Apply”按钮，View中应该收到转换器链为空的通知消息，结果字符串为空。
-
-##### 6.2.2.8.1 Add a Test
-tests.test_presenter.py TestPresenter Class
+##### 6.4.3.3.2 ViewImpl
+view.py ViewImpl Class
 ```python
-    def test_apply_transformer_chain_when_chain_is_empty(self):
-        self.viewstub.set_sourcestr('Hello, world!')
-
-        self.presenter.apply_transformer_chain()
-
-        self.assertTrue(self.viewstub.is_empty_chain_input_notified())
-        self.assertIsNone(self.viewstub.get_resultstr())
-```
-
-is_empty_chain_input_notified()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
-
-##### 6.2.2.8.2 Write the Code
-Presenter类，如果转换器链为空，调用View的on_empty_chain_input()方法通知View。
-
-presenter.py Presenter Class
-```python
-    def apply_transformer_chain(self):
-        sourcestr = self.view.get_sourcestr()
-        if sourcestr == '':
-            self.view.on_empty_sourcestr_input()
-            return
-
-        if self.chain_transids == []:
-            self.view.on_empty_chain_input()
-            return
-
-        self.view.present_resultstr(
-            self.businesslogic.transform(sourcestr, self.chain_transids))
-```
-
-View接口增加onEmptyChainInput()方法。
-
-view.py View Class
-```python
-    def on_empty_chain_input(self): pass
-```
-
-ViewStub测试桩类需要实现View接口的新方法on_empty_chain_input()。如果Presenter产品代码调用过View.on_empty_chain_input()方法，\_is_empty_chain_input_notified会被设置为True，否则就是False。
-
-tests.test_presenter.py ViewStub Class
-```python
-    def __init__(self):
-        self.available_transids = None
-        self.selected_available_transid_idx = None
-        self.selected_available_transid = None
-        self.chain_transids = None
-        self.selected_chain_transid_idx = None
-        self.selected_chain_transid = None
-        self.sourcestr = None
-        self.resultstr = None
-        self._is_empty_sourcestr_input_notified = None
-        self._is_empty_chain_input_notified = None
-
     # Override
-    def on_empty_chain_input(self):
-        self._is_empty_chain_input_notified = True
-
-    def is_empty_chain_input_notified(self):
-        return self._is_empty_chain_input_notified
+    def notify_source_str_illegal(self):
+        ViewImpl.show_info('Specify the legal source string, please.')
+        self.txtsourcestr.focus_set()
+        self.txtsourcestr.select_range(0, END)
 ```
 
-##### 6.2.2.8.3 Refactor the Code
-重构Presenter类的apply_transformer_chain()方法，抽取check_input()方法。
+运行ViewImpl，Python会报如下错误信息：
+```
+UnicodeEncodeError: 'ascii' codec can't encode characters in position 1-2: ordinal not in range(128)
+```
 
-presenter.py Presenter Class
+产品运行环境中，Python2的默认编码格式是ASCII，会用ASCII编码格式处理字符，档处理的字符不在ASCII范围之内，例如中文字符，就会抛出异常“ordinal not in range(128)”。解决方案是修改默认的编码格式，代码如下：
 ```python
-    def apply_transformer_chain(self):
-        sourcestr = self.view.get_sourcestr()
-
-        if not self.check_input(sourcestr, self.chain_transids):
-            return
-
-        self.view.present_resultstr(
-            self.businesslogic.transform(sourcestr, self.chain_transids))
-
-    def check_input(self, sourcestr, _chain_transids):
-        paramrules = [
-            (sourcestr, lambda s: s == '', self.view.on_empty_sourcestr_input),
-            (_chain_transids, lambda lst: lst == [], self.view.on_empty_chain_input)
-        ]
-
-        def check_param(param, predication, action):
-            if predication(param):
-                action()
-                return False
-            return True
-
-        for paramrule in paramrules:
-            if not check_param(paramrule[0], paramrule[1], paramrule[2]):
-                return False
-
-        return True
+import sys
+reload(sys)
+sys.setdefaultencoding('utf-8')
 ```
 
+另外，Python3的默认编码格式是UTF-8，就不需要这三行代码了。
 
-## 6.3 BusinessLogicImpl
-实现字符串转换业务逻辑。
-
-### 6.3.1 Test Cases
-```
-1. test_transform_upper
-2. test_transform_lower
-3. test_transform_trimprefixspaces
-4. test_transform
-5. test_get_all_transids
-```
-
-### 6.3.2 Coding
-#### 6.3.2.1 Test Case 1：test_transform_upper
-字符串转大写。
-
-##### 6.3.2.1.1 Add a Test
-test_all.py
-```python
-import unittest
-
-from tests.test_presenter import TestPresenter
-from tests.test_businesslogicimpl import TestBusinessLogicImpl
-
+view.py ViewImpl Class
+```Python
 if __name__ == '__main__':
-    unittest.main()
+    import sys
+    reload(sys)
+    sys.setdefaultencoding('utf-8')
+
+    viewimpl = ViewImpl()
+    businesslogicimpl = BusinessLogicImpl()
+    presenter = Presenter(viewimpl, businesslogicimpl)
+    presenter.init()
+
+    viewimpl.centershow(560, 400)
+    viewimpl.root.mainloop()
 ```
 
-tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
+##### 6.4.3.2.3 Running Result
+运行起来，如下图所示：
+
+![python viewimpl remove transformer from empty chain](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_apply_transformer_chain_for_illegal_source_string.jpg)
+
+##### 6.4.3.4 Abnormal Business Process 3: Apply the transformer chain but the transformer chain is empty
+输入合法的源字符串，但转换器链为空，点击Apply按钮，提示“请指定转换器链”。可用转换器列表中的转换器条目不变，选中第一个转换器。
+
+##### 6.4.3.4.1 Presenter
+###### 6.4.3.4.1.1 Add a Test
+tests.test_presenter.py TestPresenter Class
 ```python
-import unittest
+    def test_apply_trans_chain_when_chain_is_empty(self):
+        self.viewstub.set_avail_selected_trans(LOWER_TRANS)
+        self.presenter.add_trans()
+        self.viewstub.set_chain_selected_trans(LOWER_TRANS)
+        self.presenter.remove_trans()
+        self.viewstub.set_source_str('Hello, world.')
 
-from businesslogic import BusinessLogicImpl
+        self.presenter.apply_trans_chain()
 
-class TestBusinessLogicImpl(unittest.TestCase):
-    def test_transform_upper(self):
-        impl = BusinessLogicImpl()
-        self.assertEquals('HELLO, WORLD!', impl.transform('Hello, world!', ['Upper']))
+        self.assertTrue(self.viewstub.is_chain_empty_notified())
+        self.assertIsNone(self.viewstub.get_result_str())
+        self.assertEquals(0, self.viewstub.get_avail_selected_index())
 ```
 
-##### 6.3.2.1.2 Write the Code
-businesslogic.py BusinessLogicImpl Class
+* 在View这一层先验证是否收到chain_empty的通知，再验证View拿到的转换结果字符串是否为None，以及可用转换器列表选中转换器的索引。
+* 之所以先add LOWER_TRANS、再remove LOWER_TRANS这样构建空转换器链，是为了让apply_trans_chain()之前的avail_selected_index不为0。这样验证更充分。
+
+###### 6.4.3.4.1.2 Write the Code
+presenter.py Presenter Class
 ```python
-class BusinessLogicImpl(BusinessLogic):
-    def transform(self, sourcestr, transids):
-        return sourcestr.upper()
+    def apply_trans_chain(self):
+        source_str = self.view.get_source_str()
+
+        validating_result = self.validate_apply_trans_chain(source_str)
+        if validating_result.is_succeeded:
+            self.view.present_result_str(self.businesslogic.transform(source_str, self.chain_transes))
+        self.update_avail_selected_index_for_apply(validating_result.failed_reason)
+
+        self.view.set_avail_selected_index(self.avail_selected_index)
+
+    def validate_apply_trans_chain(self, source_str):
+        param_validating_rules = [ParamValidatingRule(source_str,
+                                                      Presenter.empty_str,
+                                                      self.view.notify_source_str_empty,
+                                                      ValidatingResult.VRFR_SOURCE_STR_EMPTY),
+                                  ParamValidatingRule(source_str,
+                                                      Presenter.illegal_source_str,
+                                                      self.view.notify_source_str_illegal,
+                                                      ValidatingResult.VRFR_SOURCE_STR_ILLEGAL),
+                                  ParamValidatingRule(self.chain_transes,
+                                                      Presenter.empty_list,
+                                                      self.view.notify_chain_empty,
+                                                      ValidatingResult.VRFR_CHAIN_EMPTY)]
+        return Validator.validate(param_validating_rules)
+
+    def update_avail_selected_index_for_apply(self, validating_result_failed_reason):
+        if validating_result_failed_reason == ValidatingResult.VRFR_CHAIN_EMPTY:
+            self.avail_selected_index = 0
 ```
 
-##### 6.3.2.1.3 Refactor the Code
+###### 6.4.3.4.1.3 Write the Code
 无。
 
-#### 6.3.2.2 Test Case 2：test_transform_lower
+##### 6.4.3.4.2 Running Result
+运行起来，如下图所示：
+
+![python viewimpl remove transformer from empty chain](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_apply_transformer_chain_for_empty_chain.jpg)
+
+## 6.5 BusinessLogicImpl (In Addition to Upper, Other Transformers and Transformer Chain)
+
+### 6.5.1 Test Cases
+```
+1. test_get_all_transes (Done)
+2. test_transform_upper (Done)
+3. test_transform_lower
+4. test_transform_trimprefixspaces
+5. test_transform
+```
+
+### 6.5.2 Coding
+#### 6.5.2.1 Test Case 3: test_transform_lower
 字符串转小写。
 
-##### 6.3.2.2.1 Add a Test
+##### 6.5.2.1.1 Add a Test
 tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
 ```python
     def test_transform_lower(self):
         impl = BusinessLogicImpl()
-        self.assertEquals('hello, world!', impl.transform('Hello, world!', ['Lower']))
+        self.assertEquals('hello, world.', impl.transform('Hello, world.', [LOWER_TRANS]))
 ```
 
-##### 6.3.2.2.2 Write the Code
+##### 6.5.2.1.2 Write the Code
 businesslogic.py BusinessLogicImpl Class
 ```python
-    def transform(self, sourcestr, transids):
-        resultstr = sourcestr
+    # Override
+    def transform(self, source_str, transes):
+        result_str = source_str
 
-        transid = transids[0]
-        if 'Upper' == transid:
-            resultstr = sourcestr.upper()
-        elif 'Lower' == transid:
-            resultstr = sourcestr.lower()
+        trans = transes[0]
+        if trans == UPPER_TRANS:
+            result_str = source_str.upper()
+        elif trans == LOWER_TRANS:
+            result_str = source_str.lower()
 
-        return resultstr
+        return result_str
 ```
 
-##### 6.3.2.2.3 Refactor the Code
+##### 6.5.2.1.3 Refactor the Code
 重构测试代码。TestBusinessLogicImpl类抽取setUp()方法。
 
 tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
 ```python
-class TestBusinessLogicImpl(unittest.TestCase):
     def setUp(self):
         self.impl = BusinessLogicImpl()
 
+    def test_get_all_transes(self):
+        self.assertEquals([UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS], self.impl.get_all_transes())
+
     def test_transform_upper(self):
-        self.assertEquals('HELLO, WORLD!', self.impl.transform('Hello, world!', ['Upper']))
+        self.assertEquals('HELLO, WORLD.', self.impl.transform('Hello, world.', [UPPER_TRANS]))
 
     def test_transform_lower(self):
-        self.assertEquals('hello, world!', self.impl.transform('Hello, world!', ['Lower']))
+        self.assertEquals('hello, world.', self.impl.transform('Hello, world.', [LOWER_TRANS]))
 ```
 
-#### 6.3.2.3 Test Case 3：test_transform_trimprefixspaces
+#### 6.5.2.2 Test Case 4: test_transform_trimprefixspaces
 字符串去除前缀空格。
 
-##### 6.3.2.3.1 Add a Test
+##### 6.5.2.2.1 Add a Test
 tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
 ```python
     def test_transform_trimprefixspaces(self):
-        self.assertEquals('Hello, world!  ', self.impl.transform('  Hello, world!  ', ['TrimPrefixSpaces']))
-        self.assertEquals('', self.impl.transform('  ', ['TrimPrefixSpaces']))
-        self.assertEquals('Hello, world!  ', self.impl.transform('Hello, world!  ', ['TrimPrefixSpaces']))
+        self.assertEquals('Hello, world.  ', self.impl.transform('  Hello, world.  ', [TRIM_PREFIX_SPACES_TRANS]))
+        self.assertEquals('', self.impl.transform('  ', [TRIM_PREFIX_SPACES_TRANS]))
+        self.assertEquals('Hello, world.  ', self.impl.transform('Hello, world.  ', [TRIM_PREFIX_SPACES_TRANS]))
 ```
 
-##### 6.3.2.3.2 Write the Code
+##### 6.5.2.2.2 Write the Code
 businesslogic.py BusinessLogicImpl Class
 ```python
-    def transform(self, sourcestr, transids):
-        resultstr = sourcestr
+    # Override
+    def transform(self, source_str, transes):
+        result_str = source_str
 
-        transid = transids[0]
-        if 'Upper' == transid:
-            resultstr = sourcestr.upper()
-        elif 'Lower' == transid:
-            resultstr = sourcestr.lower()
-        elif 'TrimPrefixSpaces' == transid:
-            first_nonspacechar_idx = None
-            for idx, c in enumerate(sourcestr):
-                if not c is ' ':
-                    first_nonspacechar_idx = idx
-                    break
-            resultstr = resultstr[first_nonspacechar_idx:] if (first_nonspacechar_idx is not None) else ''
+        trans = transes[0]
+        if trans == UPPER_TRANS:
+            result_str = source_str.upper()
+        elif trans == LOWER_TRANS:
+            result_str = source_str.lower()
+        elif trans == TRIM_PREFIX_SPACES_TRANS:
+            result_str = source_str.lstrip()
 
-        return resultstr
+        return result_str
 ```
 
-##### 6.3.2.3.3 Refactor the Code
-1. 先抽取upper()、lower()和trim_prefix_spaces()三个转换方法，以及find_first_nonspace_char_idx()方法。
+##### 6.5.2.2.3 Refactor the Code
+1 定义upper()、lower()和trim_prefix_spaces()三个静态转换方法。
 
 businesslogic.py BusinessLogicImpl Class
 ```python
-    def transform(self, sourcestr, transids):
-        resultstr = sourcestr
-
-        transid = transids[0]
-        if 'Upper' == transid:
-            resultstr = self.upper(sourcestr)
-        elif 'Lower' == transid:
-            resultstr = self.lower(sourcestr)
-        elif 'TrimPrefixSpaces' == transid:
-            resultstr = self.trim_prefix_spaces(sourcestr)
-
-        return resultstr
-
-    def upper(self, s):
-        return s.upper()
-
-    def lower(self, s):
-        return s.lower()
-
-    def trim_prefix_spaces(self, s):
-        first_nonspacechar_idx = self.find_first_nonspace_char_idx(s)
-        return s[first_nonspacechar_idx:] if (first_nonspacechar_idx is not None) else ''
-
-    def find_first_nonspace_char_idx(self, sourcestr):
-        first_nonspacechar_idx = None
-        for idx, c in enumerate(sourcestr):
-            if not c is ' ':
-                first_nonspacechar_idx = idx
-                break
-        return first_nonspacechar_idx
-```
-
-2. 再定义一个transid和转换方法的映射。upper()、lower()和trimPrefixSpaces()三个转换方法以及findFirstNonSpaceCharIdx()方法都要改为staticmethod。transform()方法代码变得非常简洁。
-
-businesslogic.py BusinessLogicImpl Class
-```python
-class BusinessLogicImpl(BusinessLogic):
-    transid_func_map = {
-        'Upper':lambda s: BusinessLogicImpl.upper(s),
-        'Lower':lambda s: BusinessLogicImpl.lower(s),
-        'TrimPrefixSpaces':lambda s: BusinessLogicImpl.trim_prefix_spaces(s)
-    }
-
-    def transform(self, sourcestr, transids):
-        return BusinessLogicImpl.transid_func_map[transids[0]](sourcestr)
-
     @staticmethod
     def upper(s):
         return s.upper()
@@ -2691,368 +2629,365 @@ class BusinessLogicImpl(BusinessLogic):
 
     @staticmethod
     def trim_prefix_spaces(s):
-        first_nonspacechar_idx = BusinessLogicImpl.find_first_nonspace_char_idx(s)
-        return s[first_nonspacechar_idx:] if (first_nonspacechar_idx is not None) else ''
-
-    @staticmethod
-    def find_first_nonspace_char_idx(s):
-        first_nonspacechar_idx = None
-        for idx, c in enumerate(s):
-            if not c is ' ':
-                first_nonspacechar_idx = idx
-                break
-        return first_nonspacechar_idx
+        return s.lstrip()
 ```
 
-#### 6.3.2.4 Test Case 4：test_transform
+2 定义一个trans和转换方法的映射。
+
+businesslogic.py BusinessLogicImpl Class
+```python
+    TRANS_FUNC_MAP = {
+        UPPER_TRANS:lambda s: BusinessLogicImpl.upper(s),
+        LOWER_TRANS:lambda s: BusinessLogicImpl.lower(s),
+        TRIM_PREFIX_SPACES_TRANS:lambda s: BusinessLogicImpl.trim_prefix_spaces(s)}
+
+    # Override
+    def transform(self, source_str, transes):
+        return BusinessLogicImpl.TRANS_FUNC_MAP[transes[0]](source_str)    
+```
+
+3 get_all_transes()方法中返回映射的keys。
+
+businesslogic.py BusinessLogicImpl Class
+```python
+    # Override
+    def get_all_transes(self):
+        return BusinessLogicImpl.TRANS_FUNC_MAP.keys()
+```
+
+注意Map.keys()方法返回的顺序是Map的内建顺序，不是put的顺序。
+
+#### 6.5.2.3 Test Case 5: test_transform
 根据转换器链进行转换。
 
-##### 6.3.2.4.1 Add a Test
+##### 6.5.2.3.1 Add a Test
 tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
 ```python
     def test_transform(self):
-        self.assertEquals("hello, world!  ",
-                          self.impl.transform('  Hello, world!  ', ['Upper', 'Lower', 'TrimPrefixSpaces']))
+        self.assertEquals("hello, world.  ",
+                          self.impl.transform('  Hello, world.  ',
+                                              [UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS]))
 ```
 
-##### 6.3.2.4.2 Write the Code
+##### 6.5.2.3.2 Write the Code
 businesslogic.py BusinessLogicImpl Class
 ```python
-    def transform(self, sourcestr, transids):
-        resultstr = sourcestr
+    # Override
+    def transform(self, source_str, transes):
+        result_str = source_str
 
-        for transid in transids:
-            resultstr = BusinessLogicImpl.transid_func_map[transid](resultstr)
+        for trans in transes:
+            result_str = BusinessLogicImpl.TRANS_FUNC_MAP[trans](result_str)
 
-        return resultstr
+        return result_str
 ```
 
-##### 6.3.2.4.3 Refactor the Code
+##### 6.5.2.3.3 Refactor the Code
 用reduce()重构transform()方法。
 
 businesslogic.py BusinessLogicImpl Class
 ```python
-    def transform(self, sourcestr, transids):
-        def _acc_transform(acc, transid):
-            return BusinessLogicImpl.transid_func_map[transid](acc)
-
-        return reduce(_acc_transform, transids, sourcestr)
-```
-
-#### 6.3.2.5 Test Case 5：test_get_all_transids
-获得所有转换器ID。
-
-##### 6.3.2.5.1 Add a Test
-tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
-```python
-    def test_get_all_transids(self):
-        self.assertEquals(['Upper', 'Lower', 'TrimPrefixSpaces'], self.impl.get_all_transids())
-```
-
-##### 6.3.2.5.2 Write the Code
-businesslogic.py BusinessLogicImpl Class
-```python
-    def get_all_transids(self):
-        return BusinessLogicImpl.transid_func_map.keys()
-```
-
-##### 6.3.2.5.3 Refactor the Code
-无。
-
-到这里，BusinessLogicImpl类已完成，已实现了BusinessLogic接口的所有方法。
-
-## 6.4 ViewImpl
-### 6.4.1 ViewImpl containing layout only
-代码详见[view(Only Layout).py](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Reference/view(Only%20Layout).py)。
-
-view.py ViewImpl Class
-```python
-from Tkinter import *
-
-class ViewImpl(object):
-    def __init__(self):
-        self.root = Tk()
-        self.root.title('String Transformer')
-
-        self.initui()
-
-    def centershow(self, wndwidth, wndheight):
-        scnwidth, scnheight = self.root.maxsize()
-        geometrystr = '%dx%d+%d+%d' % (wndwidth, wndheight,
-                                       (scnwidth - wndwidth) / 2,
-                                       (scnheight - wndheight) / 2)
-        self.root.geometry(geometrystr)
-
-    def initui(self):
-        self.init_topframe()
-        self.init_centerframe()
-        self.init_bottomframe()
-
-    def init_topframe(self):
-        topframe = Frame(self.root)
-        topframe.pack(side=TOP, fill=BOTH, padx=10, pady=10)
-
-        labelsframe = Frame(topframe)
-        labelsframe.pack(side=LEFT)
-        Label(labelsframe, text="Source String").grid(row=0, sticky=W, pady=5)
-        Label(labelsframe, text="Result String").grid(row=1, sticky=W, pady=5)
-
-        txtsframe = Frame(topframe)
-        txtsframe.pack(fill=BOTH, padx=5)
-        self.txtsourcestr = Entry(txtsframe)
-        self.txtsourcestr.pack(side=TOP, fill=BOTH, pady=6)
-        self.resultstr = StringVar()
-        self.txtresultstr = Entry(txtsframe, textvariable=self.resultstr, state='readonly')
-        self.txtresultstr.pack(side=BOTTOM, fill=BOTH, pady=6)
-
-    def init_centerframe(self):
-        centerframe = Frame(self.root)
-        centerframe.pack(fill=BOTH, padx=10, pady=10)
-
-        self.init_availableframe(centerframe)
-        self.init_chainframe(centerframe)
-        self.init_operbtnsframe(centerframe)
-
-    def init_availableframe(self, parent):
-        availableframe = LabelFrame(parent, text='Available Transformers')
-        availableframe.pack(side=LEFT, padx=5)
-        scrolly = Scrollbar(availableframe)
-        scrolly.pack(side=RIGHT, fill=Y)
-        self.lstavailable = Listbox(availableframe, width=25, yscrollcommand=scrolly.set)
-        self.lstavailable.pack(fill=BOTH)
-        scrolly.config(command=self.lstavailable.yview)
-
-    def init_chainframe(self, parent):
-        chainframe = LabelFrame(parent, text='Transformer Chain')
-        chainframe.pack(side=RIGHT, padx=5)
-        scrolly = Scrollbar(chainframe)
-        scrolly.pack(side=RIGHT, fill=Y)
-        self.lstchain = Listbox(chainframe, width=25, yscrollcommand=scrolly.set)
-        self.lstchain.pack(fill=BOTH)
-        scrolly.config(command=self.lstchain.yview)
-
-    def init_operbtnsframe(self, parent):
-        operbtnsframe = Frame(parent)
-        operbtnsframe.pack(fill=BOTH)
-
-        topemptyframe = Frame(operbtnsframe)
-        topemptyframe.pack(side=TOP)
-        Label(topemptyframe, text="").pack()
-
-        bottomemptyframe = Frame(operbtnsframe)
-        bottomemptyframe.pack(side=BOTTOM)
-        Label(bottomemptyframe, text="").pack()
-
-        Button(operbtnsframe, text='Add >>', width=10, command=self.add_transformer).pack(pady=10)
-        Button(operbtnsframe, text='Remove <<', width=10, command=self.remove_transformer).pack(pady=10)
-        Button(operbtnsframe, text='Remove All', width=10, command=self.remove_all_transformers).pack(pady=10)
-
-    def init_bottomframe(self):
-        bottomframe = Frame(self.root)
-        bottomframe.pack(side=BOTTOM, fill=X, padx=10, pady=10)
-
-        btnsframe = Frame(bottomframe)
-        btnsframe.pack(side=RIGHT)
-
-        Button(btnsframe, text='Apply', width=10, command=self.apply_transformer_chain).pack(side=LEFT, padx=5)
-        Button(btnsframe, text='Exit', width=10, command=self.exit).pack(side=LEFT, padx=5)
-
-    def add_transformer(self): pass
-
-    def remove_transformer(self): pass
-
-    def remove_all_transformers(self): pass
-
-    def apply_transformer_chain(self): pass
-
-    def exit(self):
-        self.root.destroy()
-
-if __name__ == '__main__':
-    viewimpl = ViewImpl()
-    viewimpl.centershow(560, 400)
-    viewimpl.root.mainloop()
-```
-
-运行起来，如下图所示：
-
-![python viewimpl only layout](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_only_layout.jpg)
-
-### 6.4.2 Let ViewImpl Implement View Interface
-view.py ViewImpl Class
-```python
-import tkMessageBox
-
-class ViewImpl(View):
-    ...
-
-    def present_available_transids(self, transids, selected_transid_idx):
-        self.lstavailable.delete(0, END)
-        for transid in transids:
-            self.lstavailable.insert(END, transid)
-
-        self.lstavailable.selection_clear(0, END)
-        if selected_transid_idx > -1:
-            self.lstavailable.selection_set(selected_transid_idx)
-
-    def get_selected_available_transid(self):
-        return self.lstavailable.get(ACTIVE)
-
-    def present_chain_transids(self, transids,
-                               selected_chain_transid_idx, selected_available_transid_idx):
-        self.lstchain.delete(0, END)
-        for transid in transids:
-            self.lstchain.insert(END, transid)
-
-        self.lstchain.selection_clear(0, END)
-        if selected_chain_transid_idx > -1:
-            self.lstchain.selection_set(selected_chain_transid_idx)
-
-        self.lstavailable.selection_clear(0, END)
-        if selected_available_transid_idx > -1:
-            self.lstavailable.selection_set(selected_available_transid_idx)
-
-    def get_selected_chain_transid(self):
-        return self.lstchain.get(ACTIVE)
-
-    def get_sourcestr(self):
-        return self.txtsourcestr.get()
-
-    def present_resultstr(self, s):
-        self.resultstr.set(s)
-
-    def on_empty_sourcestr_input(self):
-        tkMessageBox.showinfo('Information', 'Enter a source string, please.')
-        self.txtsourcestr.focus_set()
-
-    def on_empty_chain_input(self):
-        tkMessageBox.showinfo('Information', 'Specify the transformer chain, please.')
-
-    ...
-```
-
-设置列表数据、选中列表条目、获取当前列表选中项、弹提示信息等代码均有重复，重构一下。
-
-view.py ViewImpl Class
-```python
-    def present_available_transids(self, transids, selected_transid_idx):
-        self.set_list_data(self.lstavailable, transids)
-        self.set_list_selected_index(self.lstavailable, selected_transid_idx)
-
-    def get_selected_available_transid(self):
-        return self.get_list_selected_item(self.lstavailable)
-
-    def present_chain_transids(self, transids,
-                               selected_chain_transid_idx, selected_available_transid_idx):
-        self.set_list_data(self.lstchain, transids)
-        self.set_list_selected_index(self.lstchain, selected_chain_transid_idx)
-        self.set_list_selected_index(self.lstavailable, selected_available_transid_idx)
-
-    def get_selected_chain_transid(self):
-        return self.get_list_selected_item(self.lstchain)
-
-    def get_sourcestr(self):
-        return self.txtsourcestr.get()
-
-    def present_resultstr(self, s):
-        self.resultstr.set(s)
-
-    def on_empty_sourcestr_input(self):
-        self.show_info('Enter a source string, please.')
-        self.txtsourcestr.focus_set()
-
-    def on_empty_chain_input(self):
-        self.show_info('Specify the transformer chain, please.')
-
-    def set_list_data(self, lstbox, items):
-        lstbox.delete(0, END)
-        for item in items:
-            lstbox.insert(END, item)
-
-    def set_list_selected_index(self, lstbox, index):
-        lstbox.selection_clear(0, END)
-        if index > -1:
-            lstbox.selection_set(index)
-
-    def get_list_selected_item(self, lstbox):
-        return lstbox.get(ACTIVE)
-
-    def show_info(self, info):
-        tkMessageBox.showinfo('Information', info)
-```
-
-### 6.4.3 Implement Event Action Methods of ViewImpl
-ViewImpl的各个事件响应方法的实现都是简单委托给Presenter来做。  
-
-通过set方式将Presenter注入到ViewImpl中。之所以不直接在ViewImpl的构造方法中创建Presenter，是因为创建Presenter对象需要有View和BusinessLogic。如果直接在ViewImpl的构造方法中创建Presenter，View就要知道BusinessLogic，而View本来是不需要知道BusinessLogic的。
-
-在Presenter的构造方法中调用View.set_presenter()方法，真正建立Presenter和View的联系。而Presenter只知道View接口，因此set_presenter()是View的接口方法。ViewStub也需要增加一个set_presenter()接口方法的空实现。
-
-在ViewImpl类中增加set_presenter()方法注入Presenter，并实现各个事件响应方法。
-
-view.py ViewImpl Class
-```python
-    def set_presenter(self, presenter):
-        self.presenter = presenter
-
-    def add_transformer(self):
-        self.presenter.add_transformer()
-
-    def remove_transformer(self):
-        self.presenter.remove_transformer()
-
-    def remove_all_transformers(self):
-        self.presenter.remove_all_transformers()
-
-    def apply_transformer_chain(self):
-        self.presenter.apply_transformer_chain()
-```
-
-在View接口中增加set_presenter()方法。
-
-view.py View Class
-```python
-    def set_presenter(self): pass
-```
-
-ViewStub测试桩类需要实现View接口的新方法set_presenter()，实现为空方法即可。
-
-test_presenter.py ViewStub Class
-```python
     # Override
-    def set_presenter(self, presenter): pass
+    def transform(self, source_str, transes):
+        def _acc_transform(acc, transid):
+            return BusinessLogicImpl.TRANS_FUNC_MAP[transid](acc)
+
+        return reduce(_acc_transform, transes, source_str)
 ```
 
-在Presenter类的构造方法中调用View接口的set_presenter()方法，把自己注入到View中，真正建立Presenter和View的联系。
+## 6.6 Review and Refactor the Code
+从全局、整体上审视并重构代码。这一点很重要，站在全局整体的视角，而不再陷入局部细节。
+
+重构主要集中在Presenter。
+
+### 6.6.1 Validate
+仔细观察，validate_add_trans()、validate_remove_trans()、validate_remove_all_transes()和validate_apply_trans_chain()方法中的最后一行代码都是相同的，不同的是构建param_validating_rules的代码。
+
+以validate_add_trans()为例。新增validate()静态方法。新增build_param_validating_rules_for_add()方法，删除validate_add_trans()方法，add_trans改为调用validate()静态方法。
 
 presenter.py Presenter Class
 ```python
-    def __init__(self, view, businesslogic):
-        self.view = view
-        self.businesslogic = businesslogic
-        self.view.set_presenter(self)
-        
-        self.chain_transids = []
-        self.available_transids = None
+    def add_trans(self):
+        avail_selected_trans = self.view.get_avail_selected_trans()
+
+        validating_result = Presenter.validate(self.build_param_validating_rules_for_add(avail_selected_trans))
+        if validating_result.is_succeeded:
+            self.chain_transes.append(avail_selected_trans)
+
+        self.update_chain_selected_index_for_add(avail_selected_trans, validating_result.failed_reason)
+        self.update_avail_selected_index_for_add(avail_selected_trans, validating_result.failed_reason)
+
+        self.view.present_chain_transes(self.chain_transes)
+        self.view.set_chain_selected_index(self.chain_selected_index)
+        self.view.set_avail_selected_index(self.avail_selected_index)
+
+    def build_param_validating_rules_for_add(self, avail_selected_trans):
+        return [ParamValidatingRule(avail_selected_trans,
+                                    Presenter.trans_not_specified,
+                                    self.view.notify_avail_trans_not_specified,
+                                    ValidatingResult.VRFR_AVAIL_TRANS_NOT_SPECIFIED),
+                ParamValidatingRule(avail_selected_trans,
+                                    self.already_existed_in_chain,
+                                    self.view.notify_add_already_existed_in_chain_trans,
+                                    ValidatingResult.VRFR_ADD_ALREADY_EXISTED_IN_CHAIN_TRANS)]
+
+    @staticmethod
+    def validate(param_validating_rules):
+        return Validator.validate(param_validating_rules)
 ```
 
-### 6.4.4 Assembly
-view.py
+同理，validate_remove_trans()、validate_remove_all_transes()和validate_apply_trans_chain()做类似重构。
+presenter.py Presenter Class
 ```python
-from businesslogic import BusinessLogicImpl
-from presenter import Presenter
+    def remove_trans(self):
+        chain_selected_trans = self.view.get_chain_selected_trans()
 
-if __name__ == '__main__':
-    viewimpl = ViewImpl()
-    businesslogicimpl = BusinessLogicImpl()
-    presenter = Presenter(viewimpl, businesslogicimpl)
-    presenter.init()
+        validating_result = Presenter.validate(self.build_param_validating_rules_for_remove(chain_selected_trans))
+        self.update_chain_selected_index_for_remove(chain_selected_trans, validating_result.failed_reason)
+        if validating_result.is_succeeded:
+            self.chain_transes.remove(chain_selected_trans)
+        self.update_avail_selected_index_for_remove(chain_selected_trans, validating_result.failed_reason)
 
-    viewimpl.centershow(560, 400)
-    viewimpl.root.mainloop()
+        self.view.present_chain_transes(self.chain_transes)
+        self.view.set_avail_selected_index(self.avail_selected_index)
+        self.view.set_chain_selected_index(self.chain_selected_index)
+
+    def build_param_validating_rules_for_remove(self, chain_selected_trans):
+        return [ParamValidatingRule(self.chain_transes,
+                                    Presenter.empty_list,
+                                    self.view.notify_chain_empty,
+                                    ValidatingResult.VRFR_CHAIN_EMPTY),
+                ParamValidatingRule(chain_selected_trans,
+                                    Presenter.trans_not_specified,
+                                    self.view.notify_chain_trans_not_specified,
+                                    ValidatingResult.VRFR_CHAIN_TRANS_NOT_SPECIFIED)]
+
+    def remove_all_transes(self):
+        validating_result = Presenter.validate(self.build_param_validating_rules_for_remove_all())
+        if validating_result.is_succeeded:
+            del self.chain_transes[:]
+
+        self.update_chain_selected_index_for_remove_all()
+        self.update_avail_selected_index_for_remove_all(validating_result.failed_reason)
+
+        self.view.present_chain_transes(self.chain_transes)
+        self.view.set_chain_selected_index(self.chain_selected_index)
+        self.view.set_avail_selected_index(self.avail_selected_index)
+
+    def build_param_validating_rules_for_remove_all(self):
+        return [ParamValidatingRule(self.chain_transes,
+                                    Presenter.empty_list,
+                                    self.view.notify_chain_empty,
+                                    ValidatingResult.VRFR_CHAIN_EMPTY)]
+
+    def apply_trans_chain(self):
+        source_str = self.view.get_source_str()
+
+        validating_result = Presenter.validate(self.build_param_validating_rules_for_apply(source_str))
+        if validating_result.is_succeeded:
+            self.view.present_result_str(self.businesslogic.transform(source_str, self.chain_transes))
+        self.update_avail_selected_index_for_apply(validating_result.failed_reason)
+
+        self.view.set_avail_selected_index(self.avail_selected_index)
+
+    def build_param_validating_rules_for_apply(self, source_str):
+        return [ParamValidatingRule(source_str,
+                                    Presenter.empty_str,
+                                    self.view.notify_source_str_empty,
+                                    ValidatingResult.VRFR_SOURCE_STR_EMPTY),
+                ParamValidatingRule(source_str,
+                                    Presenter.illegal_source_str,
+                                    self.view.notify_source_str_illegal,
+                                    ValidatingResult.VRFR_SOURCE_STR_ILLEGAL),
+                ParamValidatingRule(self.chain_transes,
+                                    Presenter.empty_list,
+                                    self.view.notify_chain_empty,
+                                    ValidatingResult.VRFR_CHAIN_EMPTY)]
 ```
 
-到这里，ViewImpl类已完成。整个字符串转换器也全部完成。
+### 6.6.2 \_oper_trans
+仔细观察，add_trans()、remove_trans()、remove_all_transes()和apply_trans_chain()方法中的代码都遵循同一种模式，模式用伪码描述如下：
+```python
+    view_data = collect_view_data()
+    validating_result = validate(build_param_validating_rules(view_data))
+    update_presenter_data(view_data, validating_result)
+    present_view_data()
+```
+
+用函数式编程重构这部分代码。在presenter.py中新增OperData类，并新增_oper_data()方法。
+
+presenter.py OperData Class
+```python
+    def _oper_trans(self, oper_data):
+        view_data = oper_data.collect_view_data()
+        validating_result= Presenter.validate(oper_data.build_param_validating_rules(view_data))
+        oper_data.update_presenter_data(view_data, validating_result)
+        oper_data.present_view_data()
+
+class OperData(object):
+    def __init__(self, collect_view_data, build_param_validating_rules,
+                 update_presenter_data, present_view_data):
+        self.collect_view_data = collect_view_data
+        self.build_param_validating_rules = build_param_validating_rules
+        self.update_presenter_data = update_presenter_data
+        self.present_view_data = present_view_data
+```
+
+修改add_trans()方法，新增collect_view_data_for_add()、update_presenter_data_for_add()和present_view_data_for_add()方法。build_param_validating_rules_for_add()已有。
+
+presenter.py Presenter Class
+```python
+    def add_trans(self):
+        self._oper_trans(OperData(self.collect_view_data_for_add,
+                                  self.build_param_validating_rules_for_add,
+                                  self.update_presenter_data_for_add,
+                                  self.present_view_data_for_add))
+
+    def collect_view_data_for_add(self):
+        return self.view.get_avail_selected_trans()
+
+    def build_param_validating_rules_for_add(self, avail_selected_trans):
+        return [ParamValidatingRule(avail_selected_trans,
+                                    Presenter.trans_not_specified,
+                                    self.view.notify_avail_trans_not_specified,
+                                    ValidatingResult.VRFR_AVAIL_TRANS_NOT_SPECIFIED),
+                ParamValidatingRule(avail_selected_trans,
+                                    self.already_existed_in_chain,
+                                    self.view.notify_add_already_existed_in_chain_trans,
+                                    ValidatingResult.VRFR_ADD_ALREADY_EXISTED_IN_CHAIN_TRANS)]
+
+    def update_presenter_data_for_add(self, avail_selected_trans, validating_result):
+        if validating_result.is_succeeded:
+            self.chain_transes.append(avail_selected_trans)
+        self.update_chain_selected_index_for_add(avail_selected_trans, validating_result.failed_reason)
+        self.update_avail_selected_index_for_add(avail_selected_trans, validating_result.failed_reason)
+
+    def present_view_data_for_add(self):
+        self.view.present_chain_transes(self.chain_transes)
+        self.view.set_chain_selected_index(self.chain_selected_index)
+        self.view.set_avail_selected_index(self.avail_selected_index)
+```
+
+修改remove_trans()方法，新增collect_view_data_for_remove()、update_presenter_data_for_remove()和present_view_data_for_remove()方法。build_param_validating_rules_for_remove()已有。
+
+presenter.py Presenter Class
+```python
+    def remove_trans(self):
+        self._oper_trans(OperData(self.collect_view_data_for_remove,
+                                  self.build_param_validating_rules_for_remove,
+                                  self.update_presenter_data_for_remove,
+                                  self.present_view_data_for_remove))
+
+    def collect_view_data_for_remove(self):
+        return self.view.get_chain_selected_trans()
+
+    def build_param_validating_rules_for_remove(self, chain_selected_trans):
+        return [ParamValidatingRule(self.chain_transes,
+                                    Presenter.empty_list,
+                                    self.view.notify_chain_empty,
+                                    ValidatingResult.VRFR_CHAIN_EMPTY),
+                ParamValidatingRule(chain_selected_trans,
+                                    Presenter.trans_not_specified,
+                                    self.view.notify_chain_trans_not_specified,
+                                    ValidatingResult.VRFR_CHAIN_TRANS_NOT_SPECIFIED)]
+
+    def update_presenter_data_for_remove(self, chain_selected_trans, validating_result):
+        self.update_chain_selected_index_for_remove(chain_selected_trans, validating_result.failed_reason)
+        if validating_result.is_succeeded:
+            self.chain_transes.remove(chain_selected_trans)
+        self.update_avail_selected_index_for_remove(chain_selected_trans, validating_result.failed_reason)
+
+    def present_view_data_for_remove(self):
+        self.view.present_chain_transes(self.chain_transes)
+        self.view.set_avail_selected_index(self.avail_selected_index)
+        self.view.set_chain_selected_index(self.chain_selected_index)
+```
+
+对于remove_all_transes()方法，由于不需要collect_view_data，所以_oper_data()方法要先改一下。再修改remove_all_transes()方法，新增update_presenter_data_for_remove()和present_view_data_for_remove_all()方法。build_param_validating_rules_for_remove_all()已有。
+
+presenter.py Presenter Class
+```python
+    def _oper_trans(self, oper_data):
+        if oper_data.collect_view_data:
+            view_data = oper_data.collect_view_data()
+            validating_result = Presenter.validate(oper_data.build_param_validating_rules(view_data))
+            oper_data.update_presenter_data(view_data, validating_result)
+        else:
+            validating_result = Presenter.validate(oper_data.build_param_validating_rules())
+            oper_data.update_presenter_data(validating_result)
+
+        oper_data.present_view_data()
+
+    def remove_all_transes(self):
+        self._oper_trans(OperData(None,
+                                  self.build_param_validating_rules_for_remove_all,
+                                  self.update_presenter_data_for_remove_all,
+                                  self.present_view_data_for_remove_all))
+
+    def build_param_validating_rules_for_remove_all(self):
+        return [ParamValidatingRule(self.chain_transes,
+                                    Presenter.empty_list,
+                                    self.view.notify_chain_empty,
+                                    ValidatingResult.VRFR_CHAIN_EMPTY)]
+
+    def update_presenter_data_for_remove_all(self, validating_result):
+        if validating_result.is_succeeded:
+            del self.chain_transes[:]
+
+        self.update_chain_selected_index_for_remove_all()
+        self.update_avail_selected_index_for_remove_all(validating_result.failed_reason)
+
+    def present_view_data_for_remove_all(self):
+        self.view.present_chain_transes(self.chain_transes)
+        self.view.set_chain_selected_index(self.chain_selected_index)
+        self.view.set_avail_selected_index(self.avail_selected_index)
+```
+
+修改apply_trans_chain()方法，新增collect_view_data_for_apply()、update_presenter_data_for_apply()和present_view_data_for_apply()方法。build_param_validating_rules_for_apply()已有。
+
+presenter.py Presenter Class
+```python
+    def apply_trans_chain(self):
+        self._oper_trans(OperData(self.collect_view_data_for_apply,
+                                  self.build_param_validating_rules_for_apply,
+                                  self.update_presenter_data_for_apply,
+                                  self.present_view_data_for_apply))
+
+    def collect_view_data_for_apply(self):
+        return self.view.get_source_str()
+
+    def build_param_validating_rules_for_apply(self, source_str):
+        return [ParamValidatingRule(source_str,
+                                    Presenter.empty_str,
+                                    self.view.notify_source_str_empty,
+                                    ValidatingResult.VRFR_SOURCE_STR_EMPTY),
+                ParamValidatingRule(source_str,
+                                    Presenter.illegal_source_str,
+                                    self.view.notify_source_str_illegal,
+                                    ValidatingResult.VRFR_SOURCE_STR_ILLEGAL),
+                ParamValidatingRule(self.chain_transes,
+                                    Presenter.empty_list,
+                                    self.view.notify_chain_empty,
+                                    ValidatingResult.VRFR_CHAIN_EMPTY)]
+
+    def update_presenter_data_for_apply(self, source_str, validating_result):
+        if validating_result.is_succeeded:
+            self.view.present_result_str(self.businesslogic.transform(source_str, self.chain_transes))
+        self.update_avail_selected_index_for_apply(validating_result.failed_reason)
+
+    def present_view_data_for_apply(self):
+        self.view.set_avail_selected_index(self.avail_selected_index)
+```
+
+这里依然运用了“计算描述与执行分离”的设计思想。定义OperData就是在描述计算，而Presenter.\_oper_data就是在执行计算，是一个解释器。
+
+定义OperData的过程就是在用自定义的领域特定语言(DSL: Domain-Specific Language)定义一份规格说明(Specification)。这份规格说明是一个纯数据，是声明性的、抽象的。只要把这份规格说明传给解释器Presenter.\_oper_data解释执行，结果就出来了。这个领域特定语言最主要的语素是OperData(collect_view_data, build_param_validating_rules, update_presenter_data, present_view_data)。它们是针对“操作转换器”这个特定问题领域抽象出来的计算模型。这是最本质的抽象，跟OO或函数式编程没有关系，因为它们都是实现层面的，不是设计层面的。事实上，我们现在使用函数式编程实现的，也可以改为用OO实现，但OperData描述不变。
+
+我们可以使用实现语言(Python/Java/C等)内置的语言特性实现DSL，例如这里的OperData，也可以自定义一套跟实现语言无关的小语言实现。
+
+用DSL编写规格说明(Specification)也是在“编程”，只不过是在我们自己抽象出的针对“操作转换器”这个特定问题领域的计算模型上用DSL表达计算，即“编程”，跟我们用Python编程并没有本质区别。用Python编程不过是在Python语言提供的计算模型上用Python语言提供的DSL表达计算，即“编程”。
+
+编写add_trans、remove_trans、remove_all_transes、apply_trans_chain的代码就是在这里抽象出来的计算模型上用DSL(OperData)在编程，编写这些操作的规格说明(Specification)。
 
 # 7 Summary
 请学员先总结一下。
@@ -3073,61 +3008,65 @@ if __name__ == '__main__':
     * 类名；
     * 方法/函数名。
 
-代码路径：original
-
 # 8 Homework
 1. 【必选】字符串转换器支持“Reverse”转换。举个例子：
     ```
-    “Hello, world!”-- Reverse -->“!dlrow , olleH”。
+    "Hello, world." -- Reverse --> ".dlrow , olleH"。
     ```
-2. 【必选】增加“Add All”(添加所有转换器)功能。不需要在界面上添加按钮，只需要添加逻辑即可。
+
+2. 【必选】新增“Add All”(添加所有转换器)功能。
 
 # 9 My Homework
 ## 9.1 Reverse
 字符串转换器支持“Reverse”转换。
 
-只需要修改BusinessLogicImpl即可。
+主要修改BusinessLogicImpl。
 
-代码路径：reverse
+代码路径：dummy.reverse
 
 ### 9.1.1 Test Code
 tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
 ```python
-    def test_get_all_transids(self):
-        self.assertEquals(['Upper', 'Lower', 'TrimPrefixSpaces', 'Reverse'], self.impl.get_all_transids())
+    def test_get_all_transes(self):
+        self.assertEquals([UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS, REVERSE_TRANS],
+                          self.impl.get_all_transes())
 
     def test_transform_reverse(self):
-        self.assertEquals('  !dlrow ,olleH  ', self.impl.transform("  Hello, world!  ", ['Reverse']))
+        self.assertEquals('  .dlrow ,olleH  ', self.impl.transform("  Hello, world.  ", [REVERSE_TRANS]))
 ```
 
-注意test_get_all_transIds()中期望值的顺序是HashMap的内建顺序，不是put的顺序。
+注意test_get_all_transes()中期望值的顺序是Map的内建顺序，不是put的顺序。
 
 ### 9.1.2 Product Code
+trans.py
+```python
+REVERSE_TRANS = 'Reverse'
+```
+
 businesslogic.py BusinessLogicImpl Class
 ```python
-    transid_func_map = {
-        'Upper':lambda s: BusinessLogicImpl.upper(s),
-        'Lower':lambda s: BusinessLogicImpl.lower(s),
-        'TrimPrefixSpaces':lambda s: BusinessLogicImpl.trim_prefix_spaces(s),
-        'Reverse':lambda s: BusinessLogicImpl.reverse(s)
-    }
+    TRANS_FUNC_MAP = {
+        UPPER_TRANS:lambda s: BusinessLogicImpl.upper(s),
+        LOWER_TRANS:lambda s: BusinessLogicImpl.lower(s),
+        TRIM_PREFIX_SPACES_TRANS:lambda s: BusinessLogicImpl.trim_prefix_spaces(s),
+        REVERSE_TRANS:lambda s: BusinessLogicImpl.reverse(s)}
 
     @staticmethod
     def reverse(s):
         return s[::-1]
 ```
 
-### 9.1.3 Run
-运行效果如下图所示：
+### 9.1.3 Running Result
+运行起来，如下图所示：
 
-![python viewimpl reverse](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_reverse.jpg)
+![python viewimpl remove transformer from empty chain](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_reverse.jpg)
 
 ## 9.2 Add All
-增加“Add All”(添加所有转换器)功能。不需要在界面上添加按钮，只需要添加逻辑即可。
+新增“Add All”(添加所有转换器)功能。
 
-只需要修改Presenter即可。
+代码包路径：dummy.addall
 
-代码包路径：addall
+[TODO]
 
 ### 9.2.1 Test Code
 tests.test_presenter.py TestPresenter Class
