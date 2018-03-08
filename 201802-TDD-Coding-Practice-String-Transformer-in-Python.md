@@ -2343,7 +2343,7 @@ SyntaxError: Non-ASCII character '\xe4' in file ...
 
 这样测试运行环境的编码格式也是UTF-8。
 
-在View这一层先验证是否收到source_str_illegal的通知，再验证View拿到的转换结果字符串是否为None。
+在View这一层先验证View是否收到source_str_illegal的通知，再验证View拿到的转换结果字符串是否为None。
 
 ###### 6.4.3.3.1.2 Write the Code
 1 ViewStub
@@ -2385,7 +2385,7 @@ import re
         return pattern.search(s.decode('utf-8')) is not None
 ```
 
-Python中字符串的表示时用Unicode编码。所以在做编码转换时，通常要以Unicode作为中间编码。decode的作用是将其他编码的字符串转换成Unicode编码，比如s.decode('utf-8')，表示将UTF-8编码的字符串转换成Unicode编码。
+Python中字符串的表示是用Unicode编码。所以在做编码转换时，通常要以Unicode作为中间编码。decode的作用是将其他编码的字符串转换成Unicode编码，比如s.decode('utf-8')，表示将UTF-8编码的字符串转换成Unicode编码。
 
 另外，encode的作用是将Unicode编码的字符串转换成其他编码格式的字符串，比如s.encode('utf-8')，表示将Unicode编码的字符串转换成UTF-8编码的字符串。
 
@@ -2414,7 +2414,7 @@ tests.test_presenter.py ViewStub Class
 
 这还是打桩的方法，证明View.notify_source_str_illegal()方法确实被Presenter调用过，以此验证Presenter和View之间的交互是否正确。
 
-###### 6.4.3.3.1.3 Write the Code
+###### 6.4.3.3.1.3 Refactor the Code
 无。
 
 ##### 6.4.3.3.2 ViewImpl
@@ -2432,7 +2432,7 @@ view.py ViewImpl Class
 UnicodeEncodeError: 'ascii' codec can't encode characters in position 1-2: ordinal not in range(128)
 ```
 
-产品运行环境中，Python2的默认编码格式是ASCII，会用ASCII编码格式处理字符，档处理的字符不在ASCII范围之内，例如中文字符，就会抛出异常“ordinal not in range(128)”。解决方案是修改默认的编码格式，代码如下：
+产品运行环境中，Python2的默认编码格式是ASCII，会用ASCII编码格式处理字符，当处理的字符不在ASCII范围之内，例如中文字符，就会抛出异常“ordinal not in range(128)”。解决方案是修改默认的编码格式，代码如下：
 ```python
 import sys
 reload(sys)
@@ -2442,7 +2442,7 @@ sys.setdefaultencoding('utf-8')
 另外，Python3的默认编码格式是UTF-8，就不需要这三行代码了。
 
 view.py ViewImpl Class
-```Python
+```python
 if __name__ == '__main__':
     import sys
     reload(sys)
@@ -2457,12 +2457,12 @@ if __name__ == '__main__':
     viewimpl.root.mainloop()
 ```
 
-##### 6.4.3.2.3 Running Result
+##### 6.4.3.3.3 Running Result
 运行起来，如下图所示：
 
-![python viewimpl remove transformer from empty chain](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_apply_transformer_chain_for_illegal_source_string.jpg)
+![python viewimpl apply transformer chain for illegal source string](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_apply_transformer_chain_for_illegal_source_string.jpg)
 
-##### 6.4.3.4 Abnormal Business Process 3: Apply the transformer chain but the transformer chain is empty
+#### 6.4.3.4 Abnormal Business Process 3: Apply the transformer chain but the transformer chain is empty
 输入合法的源字符串，但转换器链为空，点击Apply按钮，提示“请指定转换器链”。可用转换器列表中的转换器条目不变，选中第一个转换器。
 
 ##### 6.4.3.4.1 Presenter
@@ -2483,7 +2483,7 @@ tests.test_presenter.py TestPresenter Class
         self.assertEquals(0, self.viewstub.get_avail_selected_index())
 ```
 
-* 在View这一层先验证是否收到chain_empty的通知，再验证View拿到的转换结果字符串是否为None，以及可用转换器列表选中转换器的索引。
+* 在View这一层先验证View是否收到chain_empty的通知，再验证View拿到的转换结果字符串是否为None，以及可用转换器列表选中转换器的索引。
 * 之所以先add LOWER_TRANS、再remove LOWER_TRANS这样构建空转换器链，是为了让apply_trans_chain()之前的avail_selected_index不为0。这样验证更充分。
 
 ###### 6.4.3.4.1.2 Write the Code
@@ -2519,13 +2519,13 @@ presenter.py Presenter Class
             self.avail_selected_index = 0
 ```
 
-###### 6.4.3.4.1.3 Write the Code
+###### 6.4.3.4.1.3 Refactor the Code
 无。
 
 ##### 6.4.3.4.2 Running Result
 运行起来，如下图所示：
 
-![python viewimpl remove transformer from empty chain](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_apply_transformer_chain_for_empty_chain.jpg)
+![python viewimpl apply transformer chain for empty chain](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_apply_transformer_chain_for_empty_chain.jpg)
 
 ## 6.5 BusinessLogicImpl (In Addition to Upper, Other Transformers and Transformer Chain)
 
@@ -2639,7 +2639,8 @@ businesslogic.py BusinessLogicImpl Class
     TRANS_FUNC_MAP = {
         UPPER_TRANS:lambda s: BusinessLogicImpl.upper(s),
         LOWER_TRANS:lambda s: BusinessLogicImpl.lower(s),
-        TRIM_PREFIX_SPACES_TRANS:lambda s: BusinessLogicImpl.trim_prefix_spaces(s)}
+        TRIM_PREFIX_SPACES_TRANS:lambda s: BusinessLogicImpl.trim_prefix_spaces(s)
+    }
 
     # Override
     def transform(self, source_str, transes):
@@ -2689,8 +2690,8 @@ businesslogic.py BusinessLogicImpl Class
 ```python
     # Override
     def transform(self, source_str, transes):
-        def _acc_transform(acc, transid):
-            return BusinessLogicImpl.TRANS_FUNC_MAP[transid](acc)
+        def _acc_transform(acc, trans):
+            return BusinessLogicImpl.TRANS_FUNC_MAP[trans](acc)
 
         return reduce(_acc_transform, transes, source_str)
 ```
@@ -2814,13 +2815,13 @@ presenter.py Presenter Class
     present_view_data()
 ```
 
-用函数式编程重构这部分代码。在presenter.py中新增OperData类，并新增_oper_data()方法。
+用函数式编程重构这部分代码。在presenter.py中新增OperData类，并新增_oper_trans()方法。
 
 presenter.py OperData Class
 ```python
     def _oper_trans(self, oper_data):
         view_data = oper_data.collect_view_data()
-        validating_result= Presenter.validate(oper_data.build_param_validating_rules(view_data))
+        validating_result = Presenter.validate(oper_data.build_param_validating_rules(view_data))
         oper_data.update_presenter_data(view_data, validating_result)
         oper_data.present_view_data()
 
@@ -2903,7 +2904,7 @@ presenter.py Presenter Class
         self.view.set_chain_selected_index(self.chain_selected_index)
 ```
 
-对于remove_all_transes()方法，由于不需要collect_view_data，所以_oper_data()方法要先改一下。再修改remove_all_transes()方法，新增update_presenter_data_for_remove()和present_view_data_for_remove_all()方法。build_param_validating_rules_for_remove_all()已有。
+对于remove_all_transes()方法，由于不需要collect_view_data，所以_oper_trans()方法要先改一下。再修改remove_all_transes()方法，新增update_presenter_data_for_remove_all()和present_view_data_for_remove_all()方法。build_param_validating_rules_for_remove_all()已有。
 
 presenter.py Presenter Class
 ```python
@@ -2979,9 +2980,9 @@ presenter.py Presenter Class
         self.view.set_avail_selected_index(self.avail_selected_index)
 ```
 
-这里依然运用了“计算描述与执行分离”的设计思想。定义OperData就是在描述计算，而Presenter.\_oper_data就是在执行计算，是一个解释器。
+这里依然运用了“计算描述与执行分离”的设计思想。定义OperData就是在描述计算，而Presenter.\_oper_trans就是在执行计算，是一个解释器。
 
-定义OperData的过程就是在用自定义的领域特定语言(DSL: Domain-Specific Language)定义一份规格说明(Specification)。这份规格说明是一个纯数据，是声明性的、抽象的。只要把这份规格说明传给解释器Presenter.\_oper_data解释执行，结果就出来了。这个领域特定语言最主要的语素是OperData(collect_view_data, build_param_validating_rules, update_presenter_data, present_view_data)。它们是针对“操作转换器”这个特定问题领域抽象出来的计算模型。这是最本质的抽象，跟OO或函数式编程没有关系，因为它们都是实现层面的，不是设计层面的。事实上，我们现在使用函数式编程实现的，也可以改为用OO实现，但OperData描述不变。
+定义OperData的过程就是在用自定义的领域特定语言(DSL: Domain-Specific Language)定义一份规格说明(Specification)。这份规格说明是一个纯数据，是声明性的、抽象的。只要把这份规格说明传给解释器Presenter.\_oper_trans解释执行，结果就出来了。这个领域特定语言最主要的语素是OperData(collect_view_data, build_param_validating_rules, update_presenter_data, present_view_data)。它们是针对“操作转换器”这个特定问题领域抽象出来的计算模型。这是最本质的抽象，跟OO或函数式编程没有关系，因为它们都是实现层面的，不是设计层面的。事实上，我们现在使用函数式编程实现的，也可以改为用OO实现，但OperData描述不变。
 
 我们可以使用实现语言(Python/Java/C等)内置的语言特性实现DSL，例如这里的OperData，也可以自定义一套跟实现语言无关的小语言实现。
 
@@ -3032,7 +3033,7 @@ tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
                           self.impl.get_all_transes())
 
     def test_transform_reverse(self):
-        self.assertEquals('  .dlrow ,olleH  ', self.impl.transform("  Hello, world.  ", [REVERSE_TRANS]))
+        self.assertEquals('  .dlrow ,olleH  ', self.impl.transform('  Hello, world.  ', [REVERSE_TRANS]))
 ```
 
 注意test_get_all_transes()中期望值的顺序是Map的内建顺序，不是put的顺序。
@@ -3049,7 +3050,8 @@ businesslogic.py BusinessLogicImpl Class
         UPPER_TRANS:lambda s: BusinessLogicImpl.upper(s),
         LOWER_TRANS:lambda s: BusinessLogicImpl.lower(s),
         TRIM_PREFIX_SPACES_TRANS:lambda s: BusinessLogicImpl.trim_prefix_spaces(s),
-        REVERSE_TRANS:lambda s: BusinessLogicImpl.reverse(s)}
+        REVERSE_TRANS:lambda s: BusinessLogicImpl.reverse(s)
+    }
 
     @staticmethod
     def reverse(s):
@@ -3059,7 +3061,7 @@ businesslogic.py BusinessLogicImpl Class
 ### 9.1.3 Running Result
 运行起来，如下图所示：
 
-![python viewimpl remove transformer from empty chain](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_reverse.jpg)
+![python viewimpl reverse](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_reverse.jpg)
 
 ## 9.2 Add All
 新增“Add All”(添加所有转换器)功能。
