@@ -2161,6 +2161,7 @@ tests.test_presenter.py BusinessLogicStub Class
 ```
 
 这里容易出现两类问题：  
+
 * 把转换逻辑写在了Presenter中。这是不对的。因为根据前面的设计，真正的转换逻辑应该在BusinessLogicImpl中实现。但此时也不应该在BusinessLogicImpl中写转换逻辑，因为现在是在测试驱动开发Presenter，所以只需要在BusinessLogicStub中打桩就可以了，不需要实现真正的转换逻辑。而且转换逻辑有可能在分布式的服务端实现。在TDD开发时，这些耦合都要解除，否则无法测试。
 * 把转换逻辑写在了BusinessLogicStub中。这也是不对的。因为真正的转换逻辑是产品代码，不应该写在测试代码中。
 
@@ -2946,8 +2947,21 @@ presenter.py Presenter Class
 
 修改apply_trans_chain()方法，新增collect_view_data_for_apply()、update_presenter_data_for_apply()和present_view_data_for_apply()方法。build_param_validating_rules_for_apply()已有。
 
+为了让update_presenter_data_for_apply()方法更名副其实，新增result_str成员变量，并初始化为None。
+
 presenter.py Presenter Class
 ```python
+    def __init__(self, view, businesslogic):
+        self.view = view
+        self.businesslogic = businesslogic
+        self.view.set_presenter(self)
+
+        self.avail_selected_index = 0
+        self.chain_selected_index = NONE_SELECTED_INDEX
+        self.avail_transes = None
+        self.chain_transes = []
+        self.result_str = None
+
     def apply_trans_chain(self):
         self._oper_trans(OperData(self.collect_view_data_for_apply,
                                   self.build_param_validating_rules_for_apply,
@@ -2973,10 +2987,12 @@ presenter.py Presenter Class
 
     def update_presenter_data_for_apply(self, source_str, validating_result):
         if validating_result.is_succeeded:
-            self.view.present_result_str(self.businesslogic.transform(source_str, self.chain_transes))
+            self.result_str = self.businesslogic.transform(source_str, self.chain_transes)
+
         self.update_avail_selected_index_for_apply(validating_result.failed_reason)
 
     def present_view_data_for_apply(self):
+        self.view.present_result_str(self.result_str)
         self.view.set_avail_selected_index(self.avail_selected_index)
 ```
 
@@ -3012,7 +3028,7 @@ presenter.py Presenter Class
 # 8 Homework
 1. 【必选】字符串转换器支持“Reverse”转换。举个例子：
     ```
-    "Hello, world." -- Reverse --> ".dlrow , olleH"。
+    "Hello, world." -- Reverse --> ".dlrow , olleH"
     ```
 
 2. 【必选】新增“Add All”(添加所有转换器)功能。
@@ -3066,36 +3082,122 @@ businesslogic.py BusinessLogicImpl Class
 ## 9.2 Add All
 新增“Add All”(添加所有转换器)功能。
 
-代码包路径：dummy.addall
+代码路径：dummy.addall
 
-[TODO]
+### 9.2.1 Business Process of Add All Transformers
+无论转换器链列表是否为空，无论可用转换器列表是否选中转换器，点击Add All按钮，所有转换器均被添加到转换器链列表。转换器链列表和可用转换器列表完全一样。可用转换器列表中的转换器条目不变，选中第一个转换器。转换器链列表选中最后一个转换器。
 
-### 9.2.1 Test Code
+### 9.2.2 Implementation
+#### 9.2.2.1 Presenter
+##### 9.2.2.1.1 Add a Test
 tests.test_presenter.py TestPresenter Class
 ```python
-    def test_add_all_transformers_when_chain_is_empty(self):
-        self.presenter.add_all_transformers()
+    def test_add_all_transes(self):
+        self.presenter.add_all_transes()
 
-        self.assertEquals(['Upper', 'Lower', 'TrimPrefixSpaces'], self.viewstub.get_chain_transids())
-        self.assertEquals(2, self.viewstub.get_selected_chain_transid_idx())
-        self.assertEquals(-1, self.viewstub.get_selected_available_transid_idx())
-
-    def test_add_all_transformers_when_chain_is_not_empty(self):
-        self.viewstub.set_selected_available_transid('Upper')
-        self.presenter.add_transformer()
-
-        self.presenter.add_all_transformers()
-
-        self.assertEquals(['Upper', 'Lower', 'TrimPrefixSpaces'], self.viewstub.get_chain_transids())
-        self.assertEquals(2, self.viewstub.get_selected_chain_transid_idx())
-        self.assertEquals(-1, self.viewstub.get_selected_available_transid_idx())
+        self.assertEquals([UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS], self.viewstub.get_chain_transes())
+        self.assertEquals(0, self.viewstub.get_avail_selected_index())
+        self.assertEquals(2, self.viewstub.get_chain_selected_index())
 ```
 
-### 9.2.2 Product Code
+在View这一层验证View拿到的转换器链列表、可用转换器列表选中转换器的索引和转换器链列表选中转换器的索引。
+
+##### 9.2.2.1.2 Write the Code
 presenter.py Presenter Class
 ```python
-    def add_all_transformers(self):
-        del self.chain_transids[:]
-        self.chain_transids.extend(self.available_transids)
-        self.view.present_chain_transids(self.chain_transids, len(self.chain_transids) - 1, -1)
+    def _oper_trans(self, oper_data):
+        if oper_data.collect_view_data and oper_data.build_param_validating_rules:
+            view_data = oper_data.collect_view_data()
+            validating_result = Presenter.validate(oper_data.build_param_validating_rules(view_data))
+            oper_data.update_presenter_data(view_data, validating_result)
+        elif not oper_data.collect_view_data and oper_data.build_param_validating_rules:
+            validating_result = Presenter.validate(oper_data.build_param_validating_rules())
+            oper_data.update_presenter_data(validating_result)
+        else:
+            oper_data.update_presenter_data()
+
+        oper_data.present_view_data()
 ```
+
+Presenter准备新增的add_all_transes()方法不需要collect_view_data和build_param_validating_rules，所以_oper_trans()方法要先改一下。再新增add_all_transes()、update_presenter_data_for_add_all()、update_chain_selected_index_for_add_all()、update_avail_selected_index_for_add_all()和present_view_data_for_add_all()方法。
+
+presenter.py Presenter Class
+```python
+    def add_all_transes(self):
+        self._oper_trans(OperData(None,
+                                  None,
+                                  self.update_presenter_data_for_add_all,
+                                  self.present_view_data_for_add_all))
+
+    def update_presenter_data_for_add_all(self):
+        del self.chain_transes[:]
+        self.chain_transes.extend(self.avail_transes)
+
+        self.update_chain_selected_index_for_add_all()
+        self.update_avail_selected_index_for_add_all()
+
+    def update_chain_selected_index_for_add_all(self):
+        self.chain_selected_index = len(self.chain_transes) - 1
+
+    def update_avail_selected_index_for_add_all(self):
+        self.avail_selected_index = 0
+
+    def present_view_data_for_add_all(self):
+        self.view.present_chain_transes(self.chain_transes)
+        self.view.set_avail_selected_index(self.avail_selected_index)
+        self.view.set_chain_selected_index(self.chain_selected_index)
+```
+
+在add_all_transes()方法中，先清空chain_transes，再把整个avail_transes添加到chain_transes。更新转换器链列表选中转换器的索引chain_selected_index为最后一个索引。更新可用转换器列表选中转换器的索引avail_selected_index为0。将chain_transes推送给View显示为转换器链列表。告诉View可用转换器列表选中选中转换器的索引和转换器链列表选中转换器的索引。
+
+##### 9.2.2.1.3 Refactor the Code
+Presenter类抽取clear_chain_transes()方法。
+
+presenter.py Presenter Class
+```python
+    def update_presenter_data_for_remove_all(self, validating_result):
+        if validating_result.is_succeeded:
+            self.clear_chain_transes()
+
+        self.update_chain_selected_index_for_remove_all()
+        self.update_avail_selected_index_for_remove_all(validating_result.failed_reason)
+
+    def update_presenter_data_for_add_all(self):
+        self.clear_chain_transes()
+        self.chain_transes.extend(self.avail_transes)
+
+        self.update_chain_selected_index_for_add_all()
+        self.update_avail_selected_index_for_add_all()
+
+    def clear_chain_transes(self):
+        del self.chain_transes[:]
+```
+
+#### 9.2.2.2 ViewImpl
+view.py ViewImpl Class
+```python
+    def init_operbtnsframe(self, parent):
+        operbtnsframe = Frame(parent)
+        operbtnsframe.pack(fill=BOTH)
+
+        topemptyframe = Frame(operbtnsframe)
+        topemptyframe.pack(side=TOP)
+        Label(topemptyframe, text="").pack()
+
+        bottomemptyframe = Frame(operbtnsframe)
+        bottomemptyframe.pack(side=BOTTOM)
+        Label(bottomemptyframe, text="").pack()
+
+        Button(operbtnsframe, text='Add >>', width=10, command=self.add_transformer).pack(pady=10)
+        Button(operbtnsframe, text='Remove <<', width=10, command=self.remove_transformer).pack(pady=10)
+        Button(operbtnsframe, text='Remove All', width=10, command=self.remove_all_transformers).pack(pady=10)
+        Button(operbtnsframe, text='Add All', width=10, command=self.add_all_transformers).pack(pady=10)
+
+    def add_all_transformers(self):
+        self.presenter.add_all_transes()
+```
+
+### 9.2.3 Running Result
+运行起来，如下图所示：
+
+![python viewimpl add all transformers](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_add_all_transformers.jpg)
