@@ -3197,7 +3197,7 @@ view.py ViewImpl Class
         self.presenter.add_all_transes()
 ```
 
-### 9.2.3 Running Result
+#### 9.2.2.3 Running Result
 运行起来，如下图所示：
 
 ![python viewimpl add all transformers](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_add_all_transformers.jpg)
