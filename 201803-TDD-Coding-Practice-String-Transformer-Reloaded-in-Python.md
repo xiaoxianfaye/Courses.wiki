@@ -33,6 +33,8 @@
 请学员思考目前的设计与实现是否存在问题？  
 Presenter和View的交互接口太过细致，关注的是**交互实现细节**，而不是真正的**交互逻辑**。
 
+另外，每个参数的每种校验失败情况都对应了View接口中的一个通知方法，也偏向于“交互实现细节”，而不是真正的“交互逻辑”。
+
 这会导致：
 
 1. View接口的频繁变更。
@@ -59,6 +61,8 @@ Presenter和View的交互接口太过细致，关注的是**交互实现细节**
 * Presenter应关注**交互逻辑**而不是**交互实现细节**，才能使得View接口、Presenter测试代码及其产品代码都不会因为界面展现细节的变化而频繁变更，保持相对稳定。
 
 * 既然之前的Presenter有实现细节与控件相关，那就把这些实现细节放到ViewImpl中，使得Presenter实现与界面中使用的控件细节无关。
+
+* 定义统一的参数校验失败通知方法。
 
 为此，Presenter与View的交互接口采用指令式，将计算描述与执行分离。Presenter计算好交互逻辑所需要的所有数据，封装为指令，传递给View，View根据指令控制界面控件展现细节。
 
@@ -96,6 +100,8 @@ Presenter和View的交互接口太过细致，关注的是**交互实现细节**
 
 代码详见[view(Only Layout).py](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Reference/view(Only%20Layout).py)。
 
+另外，上一次课程中介绍过的重构细节、运行结果均不再详细展示。
+
 代码路径：instruction.original
 
 ## 3.1 Init
@@ -107,7 +113,7 @@ Presenter和View的交互接口太过细致，关注的是**交互实现细节**
 ### 3.1.1 Presenter
 由BusinessLogic提供的所有转换器经由Presenter推送给View显示，可用转换器列表选中索引为0的转换器。
 
-#### 3.1.1.1 Add a Test
+#### 3.1.1.1 Test Code
 test_all.py
 ```python
 import unittest
@@ -138,13 +144,12 @@ class TestPresenter(unittest.TestCase):
     def test_init(self):
         expected = {AVAIL_TRANSES:[UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS],
                     AVAIL_SELECTED_INDEX:0}
-
         self.assertEquals(expected, self.viewstub.get_on_init_data())
 ```
 
 在View这一层验证View拿到的on_init_data是否符合预期。on_init_data包括可用转换器列表和可用转换器列表选中转换器的索引。
 
-#### 3.1.1.2 Write the Code
+#### 3.1.1.2 Product Code
 1 新增ViewStub类。
 
 tests.test_presenter.py ViewStub Class
@@ -249,13 +254,10 @@ tests.test_presenter.py BusinessLogicStub Class
         return [UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS]
 ```
 
-#### 3.1.1.3 Refactor the Code
-无。
-
 ### 3.1.2 BusinessLogicImpl
 BusinessLogicImpl提供所有的转换器。
 
-#### 3.1.2.1 Add a Test
+#### 3.1.2.1 Test Code
 test_all.py
 ```python
 from tests.test_businesslogicimpl import TestBusinessLogicImpl
@@ -275,7 +277,7 @@ class TestBusinessLogicImpl(unittest.TestCase):
         self.assertEquals([UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS], impl.get_all_transes())
 ```
 
-#### 3.1.2.2 Write the Code
+#### 3.1.2.2 Product Code
 新增BusinessLogicImpl类，继承自BusinessLogic，实现BusinessLogic新增方法。
 
 businesslogic.py BusinessLogicImpl Class
@@ -287,9 +289,6 @@ class BusinessLogicImpl(BusinessLogic):
     def get_all_transes(self):
         return [UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS]
 ```
-
-#### 3.1.2.3 Refactor the Code
-无。
 
 ### 3.1.3 ViewImpl
 ViewImpl继承自View，实现View新增方法。
@@ -325,11 +324,6 @@ if __name__ == '__main__':
     viewimpl.root.mainloop()
 ```
 
-### 3.1.5 Running Result
-运行起来，如下图所示：
-
-![python viewimpl init](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_init.jpg)
-
 ## 3.2 Build Transformer Chain
 构建转换器链包括：添加转换器、移除转换器和移除所有转换器。
 
@@ -340,19 +334,360 @@ if __name__ == '__main__':
 在可用转换器列表中选中不是最后的一个转换器，点击Add按钮，选中的转换器被添加到转换器链列表末尾，转换器链列表选中新添加的转换器。可用转换器列表中的转换器条目不变，选中之前选中的转换器的下一个转换器。
 
 ##### 3.2.1.1.1 Presenter
-###### 3.2.1.1.1.1 Add a Test
+###### 3.2.1.1.1.1 Test Code
 tests.test_presenter.py TestPresenter Class
+```python
+    def test_add_not_the_last_trans(self):
+        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:UPPER_TRANS})
 
-[TODO]
+        self.presenter.add_trans()
+
+        expected = {CHAIN_TRANSES:[UPPER_TRANS],
+                    CHAIN_SELECTED_INDEX:0,
+                    AVAIL_SELECTED_INDEX:1}
+        self.assertEquals(expected, self.viewstub.get_on_add_trans_data())
+```
+
+在View这一层验证View拿到的on_add_trans_data是否符合预期。on_add_trans_data包括转换器链列表、转换器链列表选中转换器的索引和可用转换器列表选中转换器的索引。
+
+###### 3.2.1.1.1.2 Product Code
+1 ViewStub
+
+tests.test_presenter.py ViewStub Class
+```python
+    def set_add_trans_data(self, data): pass
+
+    def get_on_add_trans_data(self): pass
+```
+
+2 定义View与Presenter交互用的常量。
+
+interaction.py
+```python
+AVAIL_SELECTED_TRANS = 'avail_selected_trans'
+CHAIN_TRANSES = 'chain_transes'
+CHAIN_SELECTED_INDEX = 'chain_selected_index'
+```
+
+3 Presenter
+
+presenter.py Presenter Class
+```python
+    def __init__(self, view, businesslogic):
+        self.view = view
+        self.businesslogic = businesslogic
+
+        self.avail_selected_index = 0
+        self.chain_selected_index = NONE_SELECTED_INDEX
+        self.avail_transes = None
+        self.chain_transes = []
+
+    def init(self):
+        self.avail_transes = self.businesslogic.get_all_transes()
+        self.view.on_init({AVAIL_TRANSES:self.avail_transes,
+                           AVAIL_SELECTED_INDEX:self.avail_selected_index})
+
+    def add_trans(self):
+        avail_selected_trans = self.view.collect_add_trans_data()[AVAIL_SELECTED_TRANS]
+
+        self.chain_transes.append(avail_selected_trans)
+        self.update_chain_selected_index_for_add(avail_selected_trans)
+        self.update_avail_selected_index_for_add(avail_selected_trans)
+
+        self.view.on_add_trans({CHAIN_TRANSES:self.chain_transes,
+                                CHAIN_SELECTED_INDEX:self.chain_selected_index,
+                                AVAIL_SELECTED_INDEX:self.avail_selected_index})
+
+    def update_chain_selected_index_for_add(self, avail_selected_trans):
+        self.chain_selected_index = self.chain_transes.index(avail_selected_trans)
+
+    def update_avail_selected_index_for_add(self, avail_selected_trans):
+        self.avail_selected_index = self.avail_transes.index(avail_selected_trans) + 1  
+```
+
+这次将NONE_SELECTED_INDEX定义在interaction.py中，值为-1，表示无选中索引。
+
+interaction.py
+```python
+NONE_SELECTED_INDEX = -1
+```
+
+在Presenter.add_trans()方法中，调用View.collect_add_trans_data()方法从View获取add_trans所需数据，这个映射类型的数据包括选中的可用转换器。将该转换器添加到chain_transes末尾。在Presenter.update_chain_selected_index_for_add()方法中计算转换器链列表选中转换器的索引并更新chain_selected_index。在Presenter.update_avail_selected_index_for_add()方法中计算可用转换器列表选中转换器的索引并更新avail_selected_index。将转换器链列表、转换器链列表选中转换器的索引和可用转换器列表选中转换器的索引封装为一个映射类型的数据，通过调用View.on_add_trans()方法传递给View。
+
+4 View
+
+view.py View (Interface) Class
+```python
+    def collect_add_trans_data(self): pass
+
+    def on_add_trans(self, data): pass
+```
+
+5 ViewStub
+
+tests.test_presenter.py ViewStub Class
+```python
+    # Override
+    def collect_add_trans_data(self):
+        return self.add_trans_data
+
+    def set_add_trans_data(self, data):
+        self.add_trans_data = data
+
+    # Override
+    def on_add_trans(self, data):
+        self.on_add_trans_data = data
+
+    def get_on_add_trans_data(self):
+        return self.on_add_trans_data
+```
+
+##### 3.2.1.1.2 ViewImpl
+view.py ViewImpl Class
+```python
+    # Override
+    def collect_add_trans_data(self):
+        return {AVAIL_SELECTED_TRANS:ViewImpl.get_list_selected_item(self.lstavail)}
+
+    # Override
+    def on_add_trans(self, data):
+        ViewImpl.set_list_data(self.lstchain, data[CHAIN_TRANSES])
+        ViewImpl.set_list_selected_index(self.lstchain, data[CHAIN_SELECTED_INDEX])
+        ViewImpl.set_list_selected_index(self.lstavail, data[AVAIL_SELECTED_INDEX])
+```
+
+由于Tkinter的控件焦点控制机制，只有最后设置选中的控件才会高亮显示出选中状态，所以ViewImpl.on_add_trans()方法中要注意先设置转换器链列表选中转换器的索引、后设置可用转换器列表选中转换器的索引。
+
+##### 3.2.1.1.3 Assembly
+view.py View (Interface) Class
+```python
+    def set_presenter(self, presenter): pass
+```
+
+view.py ViewImpl Class
+```python
+    def add_transformer(self):
+        self.presenter.add_trans()
+
+    # Override
+    def set_presenter(self, presenter):
+        self.presenter = presenter
+```
+
+tests.test_presenter.py ViewStub Class
+```python
+    # Override
+    def set_presenter(self, presenter): pass
+```
+
+presenter.py Presenter Class
+```python
+    def __init__(self, view, businesslogic):
+        self.view = view
+        self.businesslogic = businesslogic
+        self.view.set_presenter(self)
+
+        ...
+```
+
+#### 3.2.1.2 Normal Business Process 2: Add the transformer which is the last
+在可用转换器列表中选中最后一个转换器，点击Add按钮，选中的转换器被添加到转换器链列表末尾，转换器链列表选中新添加的转换器。可用转换器列表中的转换器条目不变，选中第一个转换器。
+
+##### 3.2.1.2.1 Presenter
+###### 3.2.1.2.1.1 Test Code
+tests.test_presenter.py TestPresenter Class
+```python
+    def test_add_the_last_trans(self):
+        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:TRIM_PREFIX_SPACES_TRANS})
+
+        self.presenter.add_trans()
+
+        expected = {CHAIN_TRANSES:[TRIM_PREFIX_SPACES_TRANS],
+                    CHAIN_SELECTED_INDEX:0,
+                    AVAIL_SELECTED_INDEX:0}
+        self.assertEquals(expected, self.viewstub.get_on_add_trans_data())
+```
+
+###### 3.2.1.2.1.2 Product Code
+presenter.py Presenter Class
+```python
+    def update_avail_selected_index_for_add(self, avail_selected_trans):
+        selected_index = self.avail_transes.index(avail_selected_trans)
+        self.avail_selected_index = \
+            0 if Presenter.is_last_index(selected_index, self.avail_transes) else selected_index + 1
+
+    @staticmethod
+    def is_last_index(index, lst):
+        return index == len(lst) - 1
+```
+
+#### 3.2.1.3 Abnormal Business Process 1: Add a transformer which has been already existed in the chain
+在可用转换器列表中选中一个在转换器链列表中已存在的转换器，点击Add按钮，提示“待添加的转换器在转换器链中已存在”。转换器链列表中的转换器条目不变，选中已存在的转换器。可用转换器列表中的转换器条目不变，选中之前选中的转换器。
+
+##### 3.2.1.3.1 Presenter
+###### 3.2.1.3.1.1 Test Code
+tests.test_presenter.py TestPresenter Class
+```python
+    def test_add_already_existed_in_chain_trans(self):
+        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS: UPPER_TRANS})
+        self.presenter.add_trans()
+        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS: LOWER_TRANS})
+        self.presenter.add_trans()
+        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS: LOWER_TRANS})
+
+        self.presenter.add_trans()
+
+        self.assertEquals(ValidatingResult.VRFR_ADD_ALREADY_EXISTED_IN_CHAIN_TRANS,
+                          self.viewstub.get_on_validating_failed_data())
+        expected = {CHAIN_TRANSES:[UPPER_TRANS, LOWER_TRANS],
+                    CHAIN_SELECTED_INDEX:1,
+                    AVAIL_SELECTED_INDEX:1}
+        self.assertEquals(expected, self.viewstub.get_on_add_trans_data())
+```
+
+在验证View拿到的on_add_trans_data是否符合预期之前，先验证View是否收到参数校验失败原因为add_already_existed_in_chain_trans的通知。
+
+###### 3.2.1.3.1.2 Product Code
+关于参数校验，整体上依然采用之前的设计，但由于定义统一的参数校验失败通知方法，细节跟之前略有不同。
+
+1 ValidatingResult
+
+validator.py ValidatingResult Class
+```python
+class ValidatingResult(object):
+    VRFR_ADD_ALREADY_EXISTED_IN_CHAIN_TRANS = 'validating_result_failed_reason_add_already_existed_in_chain_trans'
+
+    def __init__(self, is_succeeded, failed_reason=None):
+        self.is_succeeded = is_succeeded
+        self.failed_reason = failed_reason
+
+    @staticmethod
+    def succeeded_result():
+        return ValidatingResult(True)
+
+    @staticmethod
+    def failed_result(failed_reason):
+        return ValidatingResult(False, failed_reason)
+```
+
+跟之前的ValidatingResult没有区别。
+
+2 ParamValidatingRule
+
+validator.py ParamValidatingRule Class
+```python
+class ParamValidatingRule(object):
+    def __init__(self, param, failed_pred, failed_reason):
+        self.param = param
+        self.failed_pred = failed_pred
+        self.failed_reason = failed_reason
+```
+
+跟之前的ParamValidatingRule相比，少了failed_action。由于定义统一的参数校验失败通知方法，所以不再需要各自的failed_action。
+
+3 Validator
+
+validator.py Validator Class
+```python
+class Validator(object):
+    @staticmethod
+    def validate_param(param_validating_rule):
+        if param_validating_rule.failed_pred(param_validating_rule.param):
+            return ValidatingResult.failed_result(param_validating_rule.failed_reason)
+
+        return ValidatingResult.succeeded_result()
+
+    @staticmethod
+    def validate(param_validating_rules):
+        for rule in param_validating_rules:
+            validating_result = Validator.validate_param(rule)
+            if not validating_result.is_succeeded:
+                return validating_result
+
+        return ValidatingResult.succeeded_result()
+```
+
+跟之前的Validator相比，在Validator.validate_param()方法中，如果failed_pred为真，不再调用failed_action。也是因为定义统一的参数校验失败通知方法。
+
+4 ViewStub
+
+tests.test_presenter.py ViewStub Class
+```python
+    def get_on_validating_failed_data(self): pass
+```
+
+5 Presenter
+
+presenter.py Presenter Class
+```python
+from validator import ValidatingResult, ParamValidatingRule, Validator
+
+    def add_trans(self):
+        avail_selected_trans = self.view.collect_add_trans_data()[AVAIL_SELECTED_TRANS]
+
+        validating_result = self.validate(self.build_param_validating_rules_for_add(avail_selected_trans))
+        if validating_result.is_succeeded:
+            self.chain_transes.append(avail_selected_trans)
+
+        self.update_chain_selected_index_for_add(avail_selected_trans)
+        self.update_avail_selected_index_for_add(avail_selected_trans, validating_result.failed_reason)
+
+        self.view.on_add_trans({CHAIN_TRANSES:self.chain_transes,
+                                CHAIN_SELECTED_INDEX:self.chain_selected_index,
+                                AVAIL_SELECTED_INDEX:self.avail_selected_index})
+
+    def build_param_validating_rules_for_add(self, avail_selected_trans):
+        return [ParamValidatingRule(avail_selected_trans,
+                                    self.already_existed_in_chain,
+                                    ValidatingResult.VRFR_ADD_ALREADY_EXISTED_IN_CHAIN_TRANS)]
+
+    def update_avail_selected_index_for_add(self, avail_selected_trans, validating_result_failed_reason):
+        selected_index = self.avail_transes.index(avail_selected_trans)
+        if validating_result_failed_reason == ValidatingResult.VRFR_ADD_ALREADY_EXISTED_IN_CHAIN_TRANS:
+            self.avail_selected_index = selected_index
+        else:
+            self.avail_selected_index = \
+                0 if Presenter.is_last_index(selected_index, self.avail_transes) else selected_index + 1
+
+    def validate(self, param_validating_rules):
+        validating_result = Validator.validate(param_validating_rules)
+        if not validating_result.is_succeeded:
+            self.view.on_validating_failed(validating_result.failed_reason)
+        return validating_result
+
+    def already_existed_in_chain(self, trans):
+        return trans in self.chain_transes
+```
+
+Presenter.validate()方法根据param_validating_rules进行参数校验。View.on_validating_failed()方法是统一的参数校验失败通知方法，当有参数校验失败时，通过调用这个方法将参数校验失败原因传递给View。
+
+##### 3.2.1.3.2 ViewImpl
+view.py ViewImpl Class
+```python
+import tkMessageBox
+
+from validator import ValidatingResult
+
+class ViewImpl(object):
+    VRFR_TIP_MAP = {
+        ValidatingResult.VRFR_ADD_ALREADY_EXISTED_IN_CHAIN_TRANS:
+            'The transformer to be added has been already existed in the chain.'
+    }
+
+    # Override
+    def on_validating_failed(self, data):
+        tkMessageBox.showinfo('Information', ViewImpl.VRFR_TIP_MAP[data])
+```
+
+在ViewImpl类中定义一个参数校验失败原因与提示信息的映射。
+
+#### 3.2.1.4 Abnormal Business Process 2: Add a transformer but none of the available transformers is specified
+在可用转换器列表中未选中任何转换器，点击Add按钮，提示“请在可用转换器中指定一个转换器”。转换器链列表中的转换器条目不变，选中之前已经选中的转换器。可用转换器列表中的转换器条目不变，选中第一个转换器。
+
+##### 3.2.1.4.1 Presenter
+###### 3.2.1.4.1.1 Test Code
+tests.test_presenter.py TestPresenter Class
+```python
+```
 
 
-
-
-
-
-
-[TODO]
-
-参数检查不通过时通知合并 ———— 最后再看看是否需要重构成这个样子
-
-考虑到参数校验失败的情况比较多，如果每个参数每种情况都在View接口中增加一个接口方法，接口会经常变化，不太好。所以定义一个ValidatingFailedResult类封装了参数名称和失败类型两个属性。当参数校验失败时，无论是哪个参数哪种失败，Presenter都向View发送含ValidatingFailedResult的通知。
