@@ -529,11 +529,11 @@ presenter.py Presenter Class
 tests.test_presenter.py TestPresenter Class
 ```python
     def test_add_already_existed_in_chain_trans(self):
-        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS: UPPER_TRANS})
+        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:UPPER_TRANS})
         self.presenter.add_trans()
-        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS: LOWER_TRANS})
+        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:LOWER_TRANS})
         self.presenter.add_trans()
-        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS: LOWER_TRANS})
+        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:LOWER_TRANS})
 
         self.presenter.add_trans()
 
@@ -688,6 +688,679 @@ class ViewImpl(object):
 ###### 3.2.1.4.1.1 Test Code
 tests.test_presenter.py TestPresenter Class
 ```python
+    def test_add_trans_but_avail_trans_not_specified(self):
+        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:UPPER_TRANS})
+        self.presenter.add_trans()
+        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:LOWER_TRANS})
+        self.presenter.add_trans()
+        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:None})
+
+        self.presenter.add_trans()
+
+        self.assertEquals(ValidatingResult.VRFR_AVAIL_TRANS_NOT_SPECIFIED,
+                          self.viewstub.get_on_validating_failed_data())
+        expected = {CHAIN_TRANSES:[UPPER_TRANS, LOWER_TRANS],
+                    CHAIN_SELECTED_INDEX:1,
+                    AVAIL_SELECTED_INDEX:0}
+        self.assertEquals(expected, self.viewstub.get_on_add_trans_data())
 ```
 
+###### 3.2.1.4.1.2 Product Code
+1 ValidatingResult
 
+validator.py ValidatingResult Class
+```python
+    VRFR_AVAIL_TRANS_NOT_SPECIFIED = 'validating_result_failed_reason_avail_trans_not_specified'
+```
+
+2 Presenter
+
+presenter.py Presenter Class
+```python
+    def add_trans(self):
+        avail_selected_trans = self.view.collect_add_trans_data()[AVAIL_SELECTED_TRANS]
+
+        validating_result = self.validate(self.build_param_validating_rules_for_add(avail_selected_trans))
+        if validating_result.is_succeeded:
+            self.chain_transes.append(avail_selected_trans)
+
+        self.update_chain_selected_index_for_add(avail_selected_trans, validating_result.failed_reason)
+        self.update_avail_selected_index_for_add(avail_selected_trans, validating_result.failed_reason)
+
+        self.view.on_add_trans({CHAIN_TRANSES:self.chain_transes,
+                                CHAIN_SELECTED_INDEX:self.chain_selected_index,
+                                AVAIL_SELECTED_INDEX:self.avail_selected_index})
+
+    def build_param_validating_rules_for_add(self, avail_selected_trans):
+        return [ParamValidatingRule(avail_selected_trans,
+                                    Presenter.trans_not_specified,
+                                    ValidatingResult.VRFR_AVAIL_TRANS_NOT_SPECIFIED),
+                ParamValidatingRule(avail_selected_trans,
+                                    self.already_existed_in_chain,
+                                    ValidatingResult.VRFR_ADD_ALREADY_EXISTED_IN_CHAIN_TRANS)]
+
+    def update_chain_selected_index_for_add(self, avail_selected_trans, validating_result_failed_reason):
+        if validating_result_failed_reason == ValidatingResult.VRFR_AVAIL_TRANS_NOT_SPECIFIED:
+            return
+
+        self.chain_selected_index = self.chain_transes.index(avail_selected_trans)
+
+    def update_avail_selected_index_for_add(self, avail_selected_trans, validating_result_failed_reason):
+        if validating_result_failed_reason == ValidatingResult.VRFR_AVAIL_TRANS_NOT_SPECIFIED:
+            self.avail_selected_index = 0
+            return
+
+        selected_index = self.avail_transes.index(avail_selected_trans)
+        if validating_result_failed_reason == ValidatingResult.VRFR_ADD_ALREADY_EXISTED_IN_CHAIN_TRANS:
+            self.avail_selected_index = selected_index
+        else:
+            self.avail_selected_index = \
+                0 if Presenter.is_last_index(selected_index, self.avail_transes) else selected_index + 1
+
+    @staticmethod
+    def trans_not_specified(trans):
+        return trans == None
+```
+
+##### 3.2.1.4.2 ViewImpl
+view.py ViewImpl Class
+```python
+    VRFR_TIP_MAP = {
+        ValidatingResult.VRFR_AVAIL_TRANS_NOT_SPECIFIED:
+            'Specify an available transformer, please.',
+        ValidatingResult.VRFR_ADD_ALREADY_EXISTED_IN_CHAIN_TRANS:
+            'The transformer to be added has been already existed in the chain.'
+    }
+```
+
+### 3.2.2 Remove a Transformer
+#### 3.2.2.1 Normal Business Process 1: Remove the transformer which is not the last when the chain has more than one transformers
+当转换器链列表包含多于一个的转换器时，在转换器链列表中选中不是最后的一个转换器，点击Remove按钮，选中的转换器被移除出转换器链。可用转换器列表中的转换器条目不变，选中被移除的转换器。转换器链列表选中之前选中的转换器的下一个转换器。
+
+##### 3.2.2.1.1 Presenter
+###### 3.2.2.1.1.1 Test Code
+tests.test_presenter.py TestPresenter Class
+```python
+    def test_remove_not_the_last_trans_when_chain_has_more_than_one_transes(self):
+        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:UPPER_TRANS})
+        self.presenter.add_trans()
+        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:LOWER_TRANS})
+        self.presenter.add_trans()
+        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:TRIM_PREFIX_SPACES_TRANS})
+        self.presenter.add_trans()
+        self.viewstub.set_remove_trans_data({CHAIN_SELECTED_TRANS:LOWER_TRANS})
+
+        self.presenter.remove_trans()
+
+        expected = {CHAIN_TRANSES:[UPPER_TRANS, TRIM_PREFIX_SPACES_TRANS],
+                    AVAIL_SELECTED_INDEX:1,
+                    CHAIN_SELECTED_INDEX:1}
+        self.assertEquals(expected, self.viewstub.get_on_remove_trans_data())
+```
+
+###### 3.2.2.1.1.2 Product Code
+1 ViewStub
+
+tests.test_presenter.py ViewStub Class
+```python
+    def set_remove_trans_data(self, data): pass
+
+    def get_on_remove_trans_data(self): pass
+```
+
+2 定义View与Presenter交互用的常量。
+
+interaction.py
+```python
+CHAIN_SELECTED_TRANS = 'chain_selected_trans'
+```
+
+3 Presenter
+
+presenter.py Presenter Class
+```python
+    def remove_trans(self):
+        chain_selected_trans = self.view.collect_remove_trans_data()[CHAIN_SELECTED_TRANS]
+
+        self.update_chain_selected_index_for_remove(chain_selected_trans)
+        self.chain_transes.remove(chain_selected_trans)
+        self.update_avail_selected_index_for_remove(chain_selected_trans)
+
+        self.view.on_remove_trans({CHAIN_TRANSES:self.chain_transes,
+                                   AVAIL_SELECTED_INDEX:self.avail_selected_index,
+                                   CHAIN_SELECTED_INDEX:self.chain_selected_index})
+
+    def update_chain_selected_index_for_remove(self, chain_selected_trans):
+        self.chain_selected_index = self.chain_transes.index(chain_selected_trans)
+
+    def update_avail_selected_index_for_remove(self, chain_selected_trans):
+        self.avail_selected_index = self.avail_transes.index(chain_selected_trans)
+```
+
+4 View
+
+view.py View (Interface) Class
+```python
+    def collect_remove_trans_data(self): pass
+
+    def on_remove_trans(self, data): pass
+```
+
+5 ViewStub
+
+tests.test_presenter.py ViewStub Class
+```python
+    # Override
+    def collect_remove_trans_data(self):
+        return self.remove_trans_data
+
+    def set_remove_trans_data(self, data):
+        self.remove_trans_data = data
+
+    # Override
+    def on_remove_trans(self, data):
+        self.on_remove_trans_data = data
+
+    def get_on_remove_trans_data(self):
+        return self.on_remove_trans_data
+```
+
+##### 3.2.2.1.2 ViewImpl
+view.py ViewImpl Class
+```python
+    def remove_transformer(self):
+        self.presenter.remove_trans()
+
+    # Override
+    def collect_remove_trans_data(self):
+        return {CHAIN_SELECTED_TRANS:ViewImpl.get_list_selected_item(self.lstchain)}
+
+    # Override
+    def on_remove_trans(self, data):
+        ViewImpl.set_list_data(self.lstchain, data[CHAIN_TRANSES])
+        ViewImpl.set_list_selected_index(self.lstavail, data[AVAIL_SELECTED_INDEX])
+        ViewImpl.set_list_selected_index(self.lstchain, data[CHAIN_SELECTED_INDEX])
+```
+
+#### 3.2.2.2 Normal Business Process 2: Remove the transformer which is the last when the chain has more than one transformers
+当转换器链列表包含多于一个的转换器时，在转换器链列表中选中最后一个转换器，点击Remove按钮，选中的转换器被移除出转换器链。可用转换器列表中的转换器条目不变，选中被移除的转换器。转换器链列表选中第一个转换器。
+
+##### 3.2.2.2.1 Presenter
+###### 3.2.2.2.1.1 Test Code
+tests.test_presenter.py TestPresenter Class
+```python
+    def test_remove_the_last_trans_when_chain_has_more_than_one_transes(self):
+        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:UPPER_TRANS})
+        self.presenter.add_trans()
+        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:LOWER_TRANS})
+        self.presenter.add_trans()
+        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:TRIM_PREFIX_SPACES_TRANS})
+        self.presenter.add_trans()
+        self.viewstub.set_remove_trans_data({CHAIN_SELECTED_TRANS:TRIM_PREFIX_SPACES_TRANS})
+
+        self.presenter.remove_trans()
+
+        expected = {CHAIN_TRANSES:[UPPER_TRANS, LOWER_TRANS],
+                    AVAIL_SELECTED_INDEX:2,
+                    CHAIN_SELECTED_INDEX:0}
+        self.assertEquals(expected, self.viewstub.get_on_remove_trans_data())
+```
+
+###### 3.2.2.2.1.2 Product Code
+presenter.py Presenter Class
+```python
+    def update_chain_selected_index_for_remove(self, chain_selected_trans):
+        selected_index = self.chain_transes.index(chain_selected_trans)
+        self.chain_selected_index = \
+            0 if Presenter.is_last_index(selected_index, self.chain_transes) else selected_index
+```
+
+#### 3.2.2.3 Normal Business Process 3: Remove the transformer when the chain has only one transformer
+当转换器链列表仅包含一个转换器时，在转换器链列表中选中这个转换器，点击Remove按钮，选中的转换器被移除出转换器链，转换器链列表为空，无选中项。可用转换器列表中的转换器条目不变，选中被移除的转换器。
+
+##### 3.2.2.3.1 Presenter
+###### 3.2.2.3.1.1 Test Code
+tests.test_presenter.py TestPresenter Class
+```python
+    def test_remove_a_trans_when_chain_has_only_one_transes(self):
+        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:UPPER_TRANS})
+        self.presenter.add_trans()
+        self.viewstub.set_remove_trans_data({CHAIN_SELECTED_TRANS:UPPER_TRANS})
+
+        self.presenter.remove_trans()
+
+        expected = {CHAIN_TRANSES:[],
+                    AVAIL_SELECTED_INDEX:0,
+                    CHAIN_SELECTED_INDEX:NONE_SELECTED_INDEX}
+        self.assertEquals(expected, self.viewstub.get_on_remove_trans_data())
+```
+
+###### 3.2.2.3.1.2 Product Code
+presenter.py Presenter Class
+```python
+    def update_chain_selected_index_for_remove(self, chain_selected_trans):
+        if len(self.chain_transes) == 1:
+            self.chain_selected_index = NONE_SELECTED_INDEX
+            return
+
+        selected_index = self.chain_transes.index(chain_selected_trans)
+        self.chain_selected_index = \
+            0 if Presenter.is_last_index(selected_index, self.chain_transes) else selected_index
+```
+
+#### 3.2.2.4 Abnormal Business Process 1: Remove a transformer when the chain is not empty but none of the transformers in the chain is specified
+转换器链列表不为空，但在转换器链列表中未选中任何转换器，点击Remove按钮，提示“请在转换器链中指定一个转换器”。可用转换器列表中的转换器条目不变，选中之前已经选中的转换器。转换器链列表中的转换器条目不变，选中第一个转换器。
+
+##### 3.2.2.4.1 Presenter
+###### 3.2.2.4.1.1 Test Code
+tests.test_presenter.py TestPresenter Class
+```python
+    def test_remove_trans_when_chain_is_not_empty_but_chain_trans_not_specified(self):
+        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:UPPER_TRANS})
+        self.presenter.add_trans()
+        self.viewstub.set_remove_trans_data({CHAIN_SELECTED_TRANS:None})
+
+        self.presenter.remove_trans()
+
+        self.assertEquals(ValidatingResult.VRFR_CHAIN_TRANS_NOT_SPECIFIED,
+                          self.viewstub.get_on_validating_failed_data())
+        expected = {CHAIN_TRANSES:[UPPER_TRANS],
+                    AVAIL_SELECTED_INDEX:1,
+                    CHAIN_SELECTED_INDEX:0}
+        self.assertEquals(expected, self.viewstub.get_on_remove_trans_data())
+```
+
+###### 3.2.2.4.1.2 Product Code
+1 Validator
+validator.py Validator Class
+```python
+    VRFR_CHAIN_TRANS_NOT_SPECIFIED = 'validating_result_failed_reason_chain_trans_not_specified'
+```
+
+2 Presenter
+
+presenter.py Presenter Class
+```python
+    def remove_trans(self):
+        chain_selected_trans = self.view.collect_remove_trans_data()[CHAIN_SELECTED_TRANS]
+
+        validating_result = self.validate(self.build_param_validating_rules_for_remove(chain_selected_trans))
+
+        self.update_chain_selected_index_for_remove(chain_selected_trans, validating_result.failed_reason)
+        if validating_result.is_succeeded:
+            self.chain_transes.remove(chain_selected_trans)
+        self.update_avail_selected_index_for_remove(chain_selected_trans, validating_result.failed_reason)
+
+        self.view.on_remove_trans({CHAIN_TRANSES:self.chain_transes,
+                                   AVAIL_SELECTED_INDEX:self.avail_selected_index,
+                                   CHAIN_SELECTED_INDEX:self.chain_selected_index})
+
+    def build_param_validating_rules_for_remove(self, chain_selected_trans):
+        return [ParamValidatingRule(chain_selected_trans,
+                                    Presenter.trans_not_specified,
+                                    ValidatingResult.VRFR_CHAIN_TRANS_NOT_SPECIFIED)]
+
+    def update_chain_selected_index_for_remove(self, chain_selected_trans, validating_result_failed_reason):
+        if validating_result_failed_reason == ValidatingResult.VRFR_CHAIN_TRANS_NOT_SPECIFIED:
+            self.chain_selected_index = 0
+            return
+
+        if len(self.chain_transes) == 1:
+            self.chain_selected_index = NONE_SELECTED_INDEX
+            return
+
+        selected_index = self.chain_transes.index(chain_selected_trans)
+        self.chain_selected_index = \
+            0 if Presenter.is_last_index(selected_index, self.chain_transes) else selected_index
+
+    def update_avail_selected_index_for_remove(self, chain_selected_trans, validating_result_failed_reason):
+        if validating_result_failed_reason == ValidatingResult.VRFR_CHAIN_TRANS_NOT_SPECIFIED:
+            return
+
+        self.avail_selected_index = self.avail_transes.index(chain_selected_trans)
+```
+
+##### 3.2.2.4.2 ViewImpl
+view.py ViewImpl Class
+```python
+    VRFR_TIP_MAP = {
+        ...
+
+        ValidatingResult.VRFR_CHAIN_TRANS_NOT_SPECIFIED:
+            'Specify a transformer from the chain, please.'
+    }
+```
+
+#### 3.2.2.5 Abnormal Business Process 2: Remove a transformer when the chain is empty
+转换器链列表为空，无选中项，点击Remove按钮，提示“转换器链为空”。可用转换器列表中的转换器条目不变，选中第一个转换器。
+
+##### 3.2.2.5.1 Presenter
+###### 3.2.2.5.1.1 Test Code
+tests.test_presenter.py TestPresenter Class
+```python
+    def test_remove_trans_when_chain_is_empty(self):
+        self.presenter.remove_trans()
+
+        self.assertEquals(ValidatingResult.VRFR_CHAIN_EMPTY,
+                          self.viewstub.get_on_validating_failed_data())
+        expected = {CHAIN_TRANSES:[],
+                    AVAIL_SELECTED_INDEX:0,
+                    CHAIN_SELECTED_INDEX:NONE_SELECTED_INDEX}
+        self.assertEquals(expected, self.viewstub.get_on_remove_trans_data())
+```
+
+###### 3.2.2.5.1.2 Product Code
+1 ViewStub
+
+tests.test_presenter.py ViewStub Class
+```python
+    def __init__(self):
+        self.remove_trans_data = None
+```
+
+如果remove_trans_data从来没有被赋过值，就直接返回，Python会报如下错误信息。所以在构造函数中先赋一个初值。
+```
+AttributeError: 'ViewStub' object has no attribute 'remove_trans_data'
+```
+
+2 Validator
+
+validator.py Validator Class
+```python
+    VRFR_CHAIN_EMPTY = 'validating_result_failed_reason_chain_empty'
+```
+
+3 Presenter
+
+presenter.py Presenter Class
+```python
+    def remove_trans(self):
+        remove_trans_data = self.view.collect_remove_trans_data()
+        chain_selected_trans = remove_trans_data[CHAIN_SELECTED_TRANS] if remove_trans_data else None
+
+        validating_result = self.validate(self.build_param_validating_rules_for_remove(chain_selected_trans))
+
+        self.update_chain_selected_index_for_remove(chain_selected_trans, validating_result.failed_reason)
+        if validating_result.is_succeeded:
+            self.chain_transes.remove(chain_selected_trans)
+        self.update_avail_selected_index_for_remove(chain_selected_trans, validating_result.failed_reason)
+
+        self.view.on_remove_trans({CHAIN_TRANSES:self.chain_transes,
+                                   AVAIL_SELECTED_INDEX:self.avail_selected_index,
+                                   CHAIN_SELECTED_INDEX:self.chain_selected_index})
+
+    def build_param_validating_rules_for_remove(self, chain_selected_trans):
+        return [ParamValidatingRule(self.chain_transes,
+                                    Presenter.empty_list,
+                                    ValidatingResult.VRFR_CHAIN_EMPTY),
+                ParamValidatingRule(chain_selected_trans,
+                                    Presenter.trans_not_specified,
+                                    ValidatingResult.VRFR_CHAIN_TRANS_NOT_SPECIFIED)]
+
+    def update_chain_selected_index_for_remove(self, chain_selected_trans, validating_result_failed_reason):
+        if validating_result_failed_reason == ValidatingResult.VRFR_CHAIN_EMPTY:
+            self.chain_selected_index = NONE_SELECTED_INDEX
+            return
+
+        if validating_result_failed_reason == ValidatingResult.VRFR_CHAIN_TRANS_NOT_SPECIFIED:
+            self.chain_selected_index = 0
+            return
+
+        if len(self.chain_transes) == 1:
+            self.chain_selected_index = NONE_SELECTED_INDEX
+            return
+
+        selected_index = self.chain_transes.index(chain_selected_trans)
+        self.chain_selected_index = \
+            0 if Presenter.is_last_index(selected_index, self.chain_transes) else selected_index
+
+    def update_avail_selected_index_for_remove(self, chain_selected_trans, validating_result_failed_reason):
+        if validating_result_failed_reason == ValidatingResult.VRFR_CHAIN_EMPTY:
+            self.avail_selected_index = 0
+            return
+
+        if validating_result_failed_reason == ValidatingResult.VRFR_CHAIN_TRANS_NOT_SPECIFIED:
+            return
+
+        self.avail_selected_index = self.avail_transes.index(chain_selected_trans)
+
+    @staticmethod
+    def empty_list(lst):
+        return lst == []
+```
+
+##### 3.2.2.5.2 ViewImpl
+view.py ViewImpl Class
+```python
+    VRFR_TIP_MAP = {
+        ...
+
+        ValidatingResult.VRFR_CHAIN_EMPTY:
+            'Specify the transformer chain, please.'
+    }
+```
+
+### 3.2.3 Remove All Transformers
+#### 3.2.3.1 Normal Business Process 1: Remove all transformers when the chain is not empty
+转换器链列表不为空，无论转换器链列表是否选中转换器，点击Remove All按钮，所有转换器均被移除出转换器链，转换器链列表为空，无选中项。可用转换器列表中的转换器条目不变，选中第一个转换器。
+
+##### 3.2.3.1.1 Presenter
+###### 3.2.3.1.1.1 Test Code
+tests.test_presenter.py TestPresenter Class
+```python
+    def test_remove_all_transes_when_chain_is_not_empty(self):
+        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:UPPER_TRANS})
+        self.presenter.add_trans()
+        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:LOWER_TRANS})
+        self.presenter.add_trans()
+
+        self.presenter.remove_all_transes()
+
+        expected = {CHAIN_TRANSES:[],
+                    AVAIL_SELECTED_INDEX:0,
+                    CHAIN_SELECTED_INDEX:NONE_SELECTED_INDEX}
+        self.assertEquals(expected, self.viewstub.get_on_remove_all_transes_data())
+```
+
+###### 3.2.3.1.1.2 Product Code
+1 ViewStub
+
+tests.test_presenter.py ViewStub Class
+```python
+    def get_on_remove_all_transes_data(self): pass
+```
+
+2 Presenter
+
+presenter.py Presenter Class
+```python
+    def remove_all_transes(self):
+        del self.chain_transes[:]
+        self.update_chain_selected_index_for_remove_all()
+        self.update_avail_selected_index_for_remove_all()
+
+        self.view.on_remove_all_transes({CHAIN_TRANSES:self.chain_transes,
+                                         CHAIN_SELECTED_INDEX:self.chain_selected_index,
+                                         AVAIL_SELECTED_INDEX:self.avail_selected_index})
+
+    def update_chain_selected_index_for_remove_all(self):
+        self.chain_selected_index = NONE_SELECTED_INDEX
+
+    def update_avail_selected_index_for_remove_all(self):
+        self.avail_selected_index = 0
+```
+
+3 View
+
+view.py View (Interface) Class
+```python
+    def on_remove_all_transes(self, data): pass
+```
+
+4 ViewStub
+
+tests.test_presenter.py ViewStub Class
+```python
+    # Override
+    def on_remove_all_transes(self, data):
+        self.on_remove_all_transes_data = data
+
+    def get_on_remove_all_transes_data(self):
+        return self.on_remove_all_transes_data
+```
+
+##### 3.2.3.1.2 ViewImpl
+view.py ViewImpl Class
+```python
+    def remove_all_transformers(self):
+        self.presenter.remove_all_transes()
+
+    # Override
+    def on_remove_all_transes(self, data):
+        ViewImpl.set_list_data(self.lstchain, data[CHAIN_TRANSES])
+        ViewImpl.set_list_selected_index(self.lstchain, data[CHAIN_SELECTED_INDEX])
+        ViewImpl.set_list_selected_index(self.lstavail, data[AVAIL_SELECTED_INDEX])
+```
+
+#### 3.2.3.2 Abnormal Business Process 1: Remove all transformers when the chain is empty
+转换器链列表为空，无选中项，点击Remove All按钮，提示“请指定转换器链”。可用转换器列表中的转换器条目不变，选中之前选中的转换器。
+
+##### 3.2.3.2.1 Presenter
+###### 3.2.3.2.1.1 Test Code
+tests.test_presenter.py TestPresenter Class
+```python
+    def test_remove_all_transes_when_chain_is_empty(self):
+        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:LOWER_TRANS})
+        self.presenter.add_trans()
+        self.viewstub.set_remove_trans_data({CHAIN_SELECTED_TRANS:LOWER_TRANS})
+        self.presenter.remove_trans()
+
+        self.presenter.remove_all_transes()
+
+        self.assertEquals(ValidatingResult.VRFR_CHAIN_EMPTY,
+                          self.viewstub.get_on_validating_failed_data())
+        expected = {CHAIN_TRANSES:[],
+                    AVAIL_SELECTED_INDEX:1,
+                    CHAIN_SELECTED_INDEX:NONE_SELECTED_INDEX}
+        self.assertEquals(expected, self.viewstub.get_on_remove_all_transes_data())
+```
+
+###### 3.2.3.2.1.2 Product Code
+presenter.py Presenter Class
+```python
+    def remove_all_transes(self):
+        validating_result = self.validate(self.build_param_validating_rules_for_remove_all())
+        if validating_result.is_succeeded:
+            del self.chain_transes[:]
+        self.update_chain_selected_index_for_remove_all()
+        self.update_avail_selected_index_for_remove_all(validating_result.failed_reason)
+
+        self.view.on_remove_all_transes({CHAIN_TRANSES:self.chain_transes,
+                                         CHAIN_SELECTED_INDEX:self.chain_selected_index,
+                                         AVAIL_SELECTED_INDEX:self.avail_selected_index})
+
+    def build_param_validating_rules_for_remove_all(self):
+        return [ParamValidatingRule(self.chain_transes,
+                                    Presenter.empty_list,
+                                    ValidatingResult.VRFR_CHAIN_EMPTY)]
+
+    def update_avail_selected_index_for_remove_all(self, validating_result_failed_reason):
+        if validating_result_failed_reason == ValidatingResult.VRFR_CHAIN_EMPTY:
+            return
+
+        self.avail_selected_index = 0
+```
+
+## 3.3 Apply Transformer Chain
+### 3.3.1 Normal Business Process 1: Apply the transformer chain
+输入合法的源字符串，构建好非空的转换器链，点击Apply按钮，将转换器链中的转换器从上到下依次应用到源字符串上，得到最终的结果字符串。
+
+#### 3.3.1.1 Presenter
+##### 3.3.1.1.1 Test Code
+tests.test_presenter.py TestPresenter Class
+```python
+    def test_apply_trans_chain(self):
+        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:UPPER_TRANS})
+        self.presenter.add_trans()
+        self.viewstub.set_apply_trans_chain_data({SOURCE_STR:'Hello, world.'})
+
+        self.presenter.apply_trans_chain()
+
+        self.assertEquals({RESULT_STR:'HELLO, WORLD.'}, self.viewstub.get_on_apply_trans_chain_data())
+```
+
+##### 3.3.1.1.2 Product Code
+1 ViewStub
+
+tests.test_presenter.py ViewStub Class
+```python
+    def set_apply_trans_chain_data(self, data): pass
+
+    def get_on_apply_trans_chain_data(self): pass
+```
+
+2 定义View与Presenter交互用的常量。
+
+interaction.py
+```python
+SOURCE_STR = 'source_str'
+RESULT_STR = 'result_str'
+```
+
+3 Presenter
+
+presenter.py Presenter Class
+```python
+    def __init__(self, view, businesslogic):
+        self.view = view
+        self.businesslogic = businesslogic
+        self.view.set_presenter(self)
+
+        self.avail_selected_index = 0
+        self.chain_selected_index = NONE_SELECTED_INDEX
+        self.avail_transes = None
+        self.chain_transes = []
+        self.result_str = None
+
+    def apply_trans_chain(self):
+        source_str = self.view.collect_apply_trans_chain_data()[SOURCE_STR]
+
+        self.result_str = self.businesslogic.transform(source_str, self.chain_transes)
+
+        self.view.on_apply_trans_chain({RESULT_STR:self.result_str})
+```
+
+4 View
+
+view.py View (Interface) Class
+```python
+    def collect_apply_trans_chain_data(self): pass
+
+    def on_apply_trans_chain(self, data): pass
+```
+
+5 ViewStub
+
+tests.test_presenter.py ViewStub Class
+```python
+    # Override
+    def collect_apply_trans_chain_data(self):
+        return self.apply_trans_chain_data
+
+    def set_apply_trans_chain_data(self, data):
+        self.apply_trans_chain_data = data
+
+    # Override
+    def on_apply_trans_chain(self, data):
+        self.on_apply_trans_chain_data = data
+
+    def get_on_apply_trans_chain_data(self):
+        return self.on_apply_trans_chain_data
+```
+
+6 BusinessLogic
+
+businesslogic.py BusinessLogic (Interface) Class
+```python
+    def transform(self, source_str, transes): pass
+```

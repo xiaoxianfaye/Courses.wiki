@@ -1719,6 +1719,7 @@ tests.test_presenter.py ViewStub Class
 is_chain_trans_not_specified_notified()是ViewStub的测试辅助方法，不是View的方法。
 
 2 Validator
+
 validator.py Validator Class
 ```python
     VRFR_CHAIN_TRANS_NOT_SPECIFIED = 'validating_result_failed_reason_chain_trans_not_specified'
@@ -1845,6 +1846,7 @@ AttributeError: 'ViewStub' object has no attribute 'chain_selected_trans'
 * is_chain_empty_notified()是ViewStub的测试辅助方法，不是View的方法。
 
 2 Validator
+
 validator.py Validator Class
 ```python
     VRFR_CHAIN_EMPTY = 'validating_result_failed_reason_chain_empty'
@@ -2249,6 +2251,7 @@ AttributeError: 'ViewStub' object has no attribute 'result_str'
 * is_source_str_empty_notified()是ViewStub的测试辅助方法，不是View的方法。
 
 2 Validator
+
 validator.py Validator Class
 ```python
     VRFR_SOURCE_STR_EMPTY = 'validating_result_failed_reason_source_str_empty'
