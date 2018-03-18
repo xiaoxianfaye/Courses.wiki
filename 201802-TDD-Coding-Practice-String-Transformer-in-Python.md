@@ -2112,7 +2112,7 @@ presenter.py Presenter Class
         self.view.present_result_str(self.businesslogic.transform(self.view.get_source_str(), self.chain_transes))
 ```
 
-在apply_trans_chain()方法中，从View获取源字符串，跟chain_transids一起传给BusinessLogic进行转换，并将转换后的结果字符串推送给View显示。
+在apply_trans_chain()方法中，从View获取源字符串，跟chain_transes一起传给BusinessLogic进行转换，并将转换后的结果字符串推送给View显示。
 
 3 View
 
@@ -2227,28 +2227,20 @@ tests.test_presenter.py TestPresenter Class
         self.presenter.apply_trans_chain()
 
         self.assertTrue(self.viewstub.is_source_str_empty_notified())
-        self.assertIsNone(self.viewstub.get_result_str())
+        self.assertEquals('', self.viewstub.get_result_str())
 ```
 
-在View这一层先验证View是否收到source_str_empty的通知，再验证View拿到的转换结果字符串是否为None。
+在View这一层先验证View是否收到source_str_empty的通知，再验证View拿到的转换结果字符串是否为''。
 
 ###### 6.4.3.2.1.2 Write the Code
 1 ViewStub
 
 tests.test_presenter.py ViewStub Class
 ```python
-    def __init__(self):
-        ...
-        self.result_str = None
-
     def is_source_str_empty_notified(self): pass
 ```
 
-* 如果result_str从来没有被赋过值，就直接返回，Python会报如下错误信息。所以在构造函数中先赋一个初值。
-```
-AttributeError: 'ViewStub' object has no attribute 'result_str'
-```
-* is_source_str_empty_notified()是ViewStub的测试辅助方法，不是View的方法。
+is_source_str_empty_notified()是ViewStub的测试辅助方法，不是View的方法。
 
 2 Validator
 
@@ -2265,8 +2257,8 @@ presenter.py Presenter Class
         source_str = self.view.get_source_str()
 
         validating_result = self.validate_apply_trans_chain(source_str)
-        if validating_result.is_succeeded:
-            self.view.present_result_str(self.businesslogic.transform(source_str, self.chain_transes))
+        self.result_str = self.businesslogic.transform(source_str, self.chain_transes) \
+            if validating_result.is_succeeded else ''
 
     def validate_apply_trans_chain(self, source_str):
         param_validating_rules = [ParamValidatingRule(source_str,
@@ -2337,7 +2329,7 @@ tests.test_presenter.py TestPresenter Class
         self.presenter.apply_trans_chain()
 
         self.assertTrue(self.viewstub.is_source_str_illegal_notified())
-        self.assertIsNone(self.viewstub.get_result_str())
+        self.assertEquals('', self.viewstub.get_result_str())
 ```
 
 因为测试代码中有中文，需要在tests.test_presenter.py文件的开头加上编码格式的声明，否则Python会报如下错误信息：
@@ -2347,7 +2339,7 @@ SyntaxError: Non-ASCII character '\xe4' in file ...
 
 这样测试运行环境的编码格式也是UTF-8。
 
-在View这一层先验证View是否收到source_str_illegal的通知，再验证View拿到的转换结果字符串是否为None。
+在View这一层先验证View是否收到source_str_illegal的通知，再验证View拿到的转换结果字符串是否为''。
 
 ###### 6.4.3.3.1.2 Write the Code
 1 ViewStub
@@ -2483,11 +2475,11 @@ tests.test_presenter.py TestPresenter Class
         self.presenter.apply_trans_chain()
 
         self.assertTrue(self.viewstub.is_chain_empty_notified())
-        self.assertIsNone(self.viewstub.get_result_str())
+        self.assertEquals('', self.viewstub.get_result_str())
         self.assertEquals(0, self.viewstub.get_avail_selected_index())
 ```
 
-* 在View这一层先验证View是否收到chain_empty的通知，再验证View拿到的转换结果字符串是否为None，以及可用转换器列表选中转换器的索引。
+* 在View这一层先验证View是否收到chain_empty的通知，再验证View拿到的转换结果字符串是否为''，以及可用转换器列表选中转换器的索引。
 * 之所以先add LOWER_TRANS、再remove LOWER_TRANS这样构建空转换器链，是为了让apply_trans_chain()之前的avail_selected_index不为0。这样验证更充分。
 
 ###### 6.4.3.4.1.2 Write the Code
