@@ -1365,7 +1365,7 @@ businesslogic.py BusinessLogic (Interface) Class
     def transform(self, source_str, transes): pass
 ```
 
-7 BusinesssLogicStub
+7 BusinessLogicStub
 
 tests.test_presenter.py BusinessLogicStub Class
 ```python
@@ -1422,7 +1422,7 @@ view.py ViewImpl Class
 构建好非空的转换器链，但未输入源字符串或源字符串为空，点击Apply按钮，提示“请输入源字符串”，焦点定位到源字符串文本框。
 
 #### 3.3.2.1 Presenter
-###### 3.3.2.1.1 Test Code
+##### 3.3.2.1.1 Test Code
 tests.test_presenter.py TestPresenter Class
 ```python
     def test_apply_trans_chain_when_source_str_is_empty(self):
@@ -1437,7 +1437,7 @@ tests.test_presenter.py TestPresenter Class
         self.assertEquals({RESULT_STR:''}, self.viewstub.get_on_apply_trans_chain_data())
 ```
 
-###### 3.3.2.1.2 Product Code
+##### 3.3.2.1.2 Product Code
 1 ViewStub
 
 tests.test_presenter.py ViewStub Class
@@ -1477,6 +1477,7 @@ presenter.py Presenter Class
         return [ParamValidatingRule(source_str,
                                     Presenter.empty_str,
                                     ValidatingResult.VRFR_SOURCE_STR_EMPTY)]
+
     @staticmethod
     def empty_str(s):
         return s == ''
@@ -1597,7 +1598,7 @@ view.py ViewImpl Class
     ACTION_SHOW_INFO = 'show_info'
     ACTION_FOCUS_AND_SELECT_ALL_SOURCE_STR = 'focus_and_select_all_source_str'
 
-    VRFR_ACTION_MAP = {
+    VRFR_ACTIONS_MAP = {
         ValidatingResult.VRFR_AVAIL_TRANS_NOT_SPECIFIED:
             [(ACTION_SHOW_INFO, 'Specify an available transformer, please.')],
         ValidatingResult.VRFR_ADD_ALREADY_EXISTED_IN_CHAIN_TRANS:
@@ -1616,7 +1617,7 @@ view.py ViewImpl Class
 
     # Override
     def on_validating_failed(self, data):
-        actions = ViewImpl.VRFR_ACTION_MAP[data]
+        actions = ViewImpl.VRFR_ACTIONS_MAP[data]
         for (action_type, action_param) in actions:
             if action_type == ViewImpl.ACTION_SHOW_INFO:
                 tkMessageBox.showinfo('Information', action_param)
@@ -1644,7 +1645,8 @@ tests.test_presenter.py TestPresenter Class
 
         self.assertEquals(ValidatingResult.VRFR_CHAIN_EMPTY,
                           self.viewstub.get_on_validating_failed_data())
-        self.assertEquals({AVAIL_SELECTED_INDEX:0, RESULT_STR: ''}, self.viewstub.get_on_apply_trans_chain_data())
+        self.assertEquals({AVAIL_SELECTED_INDEX:0, RESULT_STR: ''},
+                          self.viewstub.get_on_apply_trans_chain_data())
 ```
 
 * 期望值Map Keys的顺序是Map的內建顺序，不是put的顺序。
@@ -1755,8 +1757,8 @@ tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
                                               [UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS]))
 ```
 
-### 3.4.4 Product Code
-businesslogicimpl.py BusinessLogicImpl Class
+### 3.4.3 Product Code
+businesslogic.py BusinessLogicImpl Class
 ```python
     TRANS_FUNC_MAP = {
         UPPER_TRANS:lambda s: BusinessLogicImpl.upper(s),
@@ -1898,7 +1900,6 @@ presenter.py Presenter Class
     def present_view_data_for_apply(self):
         self.view.on_apply_trans_chain({RESULT_STR:self.result_str,
                                         AVAIL_SELECTED_INDEX:self.avail_selected_index})
-
 ```
 
 ### 3.5.5 \_build_present_view_data_for_building_trans_chain
@@ -2014,6 +2015,8 @@ view.py View (Interface) Class
     def on_add_all_transes(self, data): pass
 ```
 
+2 Presenter
+
 presenter.py Presenter Class
 ```python
     def _oper_trans(self, oper_data):
@@ -2082,4 +2085,10 @@ view.py ViewImpl Class
 
     def add_all_transformers(self):
         self.presenter.add_all_transes()
+
+    # Override
+    def on_add_all_transes(self, data):
+        ViewImpl.set_list_data(self.lstchain, data[CHAIN_TRANSES])
+        ViewImpl.set_list_selected_index(self.lstavail, data[AVAIL_SELECTED_INDEX])
+        ViewImpl.set_list_selected_index(self.lstchain, data[CHAIN_SELECTED_INDEX])
 ```
