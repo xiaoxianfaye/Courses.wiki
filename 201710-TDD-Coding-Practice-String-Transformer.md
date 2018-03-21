@@ -5,9 +5,8 @@
 
 目前有3个转换器：Upper(转换为大写)、Lower(转换为小写)和TrimPrefixSpaces(去除前缀空格)。
 
-举个例子，用户输入“    hello, world.  ”，并选择了Upper和TrimPrefixSpaces转换器，点击“Apply(应用)”按钮后的界面可参考下图：
+举个例子，用户输入“    hello, world.  ”，并依次添加了Upper和TrimPrefixSpaces转换器到转换器链中，点击Apply按钮后的界面可参考下图：
 
-[TODO 换图]
 ![string transformer](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/string_transformer.jpg)
 
 # 2 Showcase & Discuss
@@ -96,19 +95,82 @@ Robert C. Martin也是《Clean Code》、《Agile Software Development, Principl
 # 4 Analysis
 **分析**：定义清楚问题是什么。
 
-Problem Domain：String Transformer based on UI
+## 4.1 Problem Domain
+String Transformer based on UI (基于UI的字符串转换器)
 
-* 字符串转换器：String Transformer
-* 源字符串：Source String
-* 结果字符串：Result String
-* 可用转换器：Available Transformers，Upper|Lower|TrimPrefixSpaces，单选
-* 转换器链：Transformer Chain，从上到下的顺序，单选
-* 构造转换器链：  
-    * Add：在可用转换器中选择一个转换器，点击Add按钮，转换器链增加选中的转换器到列表末尾，可用转换器保持不变。如果添加了转换器链中已存在的转换器，不做任何反应。
-    * Remove：在转换器链中选择一个转换器，点击Remove按钮，转换器链中去除选中的转换器，可用转换器保持不变。
-    * Remove All：直接从转换器链中去除所有转换器，可用转换器保持不变。
-    * 以上操作方式只是当前的选择，可以根据项目统一界面风格或规范做出别的选择，保证用户操作友好和逻辑严密即可。
-* 应用转换器链：Apply，当源字符串不为空且转换器链不为空时，点击Apply按钮，按照转换器链中从上到下的顺序依次应用转换器到源字符串上，得到最终的结果字符串。
+## 4.2 UI Elements
+界面要素包括：
+
+* Source String：源字符串，单行文本框、可编辑
+* Result String：结果字符串，单行文本框、不可编辑、可拷贝选中文本
+* Available Transformers：可用转换器，Upper|Lower|TrimPrefixSpaces，列表、单选
+* Transformer Chain：转换器链，列表、单选
+* Add >>：添加转换器到转换器链，按钮
+* Remove <<：从转换器链移除转换器，按钮
+* Remove All：从转换器链移除所有转换器，按钮
+* Apply：将转换器链应用到源字符串，按钮
+* Exit：退出，按钮
+
+## 4.3 Business Processes
+业务流程包括：初始化、构建转换器链、将转换器链应用到源字符串。
+
+### 4.3.1 Init
+初始化完成后：
+
+* 在可用转换器列表中依次呈现Upper、Lower和TrimPrefixSpaces三个条目，并选中第一个转换器。
+* 转换器链列表、源字符串文本框、结果字符串文本框均为空。
+
+### 4.3.2 Build Transformer Chain
+构建转换器链包括：添加转换器、移除转换器和移除所有转换器。
+
+#### 4.3.2.1 Add a Transformer
+##### 4.3.2.1.1 Normal Business Process 1: Add the transformer which is not the last
+在可用转换器列表中选中不是最后的一个转换器，点击Add按钮，选中的转换器被添加到转换器链列表末尾，转换器链列表选中新添加的转换器。可用转换器列表中的转换器条目不变，选中之前选中的转换器的下一个转换器。
+
+##### 4.3.2.1.2 Normal Business Process 2: Add the transformer which is the last
+在可用转换器列表中选中最后一个转换器，点击Add按钮，选中的转换器被添加到转换器链列表末尾，转换器链列表选中新添加的转换器。可用转换器列表中的转换器条目不变，选中第一个转换器。
+
+##### 4.3.2.1.3 Abnormal Business Process 1: Add a transformer which has been already existed in the chain
+在可用转换器列表中选中一个在转换器链列表中已存在的转换器，点击Add按钮，提示“待添加的转换器在转换器链中已存在”。转换器链列表中的转换器条目不变，选中已存在的转换器。可用转换器列表中的转换器条目不变，选中之前选中的转换器。
+
+##### 4.3.2.1.4 Abnormal Business Process 2: Add a transformer but none of the available transformers is specified
+在可用转换器列表中未选中任何转换器，点击Add按钮，提示“请在可用转换器中指定一个转换器”。转换器链列表中的转换器条目不变，选中之前已经选中的转换器。可用转换器列表中的转换器条目不变，选中第一个转换器。
+
+#### 4.3.2.2 Remove a Transformer
+##### 4.3.2.2.1 Normal Business Process 1: Remove the transformer which is not the last when the chain has more than one transformers
+当转换器链列表包含多于一个的转换器时，在转换器链列表中选中不是最后的一个转换器，点击Remove按钮，选中的转换器被移除出转换器链。可用转换器列表中的转换器条目不变，选中被移除的转换器。转换器链列表选中之前选中的转换器的下一个转换器。
+
+##### 4.3.2.2.2 Normal Business Process 2: Remove the transformer which is the last when the chain has more than one transformers
+当转换器链列表包含多于一个的转换器时，在转换器链列表中选中最后一个转换器，点击Remove按钮，选中的转换器被移除出转换器链。可用转换器列表中的转换器条目不变，选中被移除的转换器。转换器链列表选中第一个转换器。
+
+##### 4.3.2.2.3 Normal Business Process 3: Remove the transformer when the chain has only one transformer
+当转换器链列表仅包含一个转换器时，在转换器链列表中选中这个转换器，点击Remove按钮，选中的转换器被移除出转换器链，转换器链列表为空，无选中项。可用转换器列表中的转换器条目不变，选中被移除的转换器。
+
+##### 4.3.2.2.4 Abnormal Business Process 1: Remove a transformer when the chain is not empty but none of the transformers in the chain is specified
+转换器链列表不为空，但在转换器链列表中未选中任何转换器，点击Remove按钮，提示“请在转换器链中指定一个转换器”。可用转换器列表中的转换器条目不变，选中之前已经选中的转换器。转换器链列表中的转换器条目不变，选中第一个转换器。
+
+##### 4.3.2.2.5 Abnormal Business Process 2: Remove a transformer when the chain is empty
+转换器链列表为空，无选中项，点击Remove按钮，提示“转换器链为空”。可用转换器列表中的转换器条目不变，选中第一个转换器。
+
+#### 4.3.2.3 Remove All Transformers
+##### 4.3.2.3.1 Normal Business Process 1: Remove all transformers when the chain is not empty
+转换器链列表不为空，无论转换器链列表是否选中转换器，点击Remove All按钮，所有转换器均被移除出转换器链，转换器链列表为空，无选中项。可用转换器列表中的转换器条目不变，选中第一个转换器。
+
+##### 4.3.2.3.2 Abnormal Business Process 1: Remove all transformers when the chain is empty
+转换器链列表为空，无选中项，点击Remove All按钮，提示“请指定转换器链”。可用转换器列表中的转换器条目不变，选中之前选中的转换器。
+
+### 4.3.3 Apply Transformer Chain
+##### 4.3.3.1 Normal Business Process 1: Apply the transformer chain
+输入合法的源字符串，构建好非空的转换器链，点击Apply按钮，将转换器链中的转换器从上到下依次应用到源字符串上，得到最终的结果字符串。
+
+##### 4.3.3.2 Abnormal Business Process 1: Apply the transformer chain but the source string is empty
+构建好非空的转换器链，但未输入源字符串或源字符串为空，点击Apply按钮，提示“请输入源字符串”，焦点定位到源字符串文本框。
+
+##### 4.3.3.3 Abnormal Business Process 2: Apply the transformer chain but the source string is illegal
+构建好非空的转换器链，但输入了非法的源字符串，例如包含中文字符等，点击Apply按钮，提示“请输入合法的源字符串”，焦点定位到源字符串文本框，并全选高亮当前文本。
+
+##### 4.3.3.4 Abnormal Business Process 3: Apply the transformer chain but the transformer chain is empty
+输入合法的源字符串，但转换器链为空，点击Apply按钮，提示“请指定转换器链”。可用转换器列表中的转换器条目不变，选中第一个转换器。
 
 # 5 Design
 **设计**：问题分析清楚以后，提出解决问题的逻辑框架。
@@ -141,7 +203,7 @@ Problem Domain：String Transformer based on UI
 1. TDD三步军规、小步。
 2. 测试：  
     * 始终选择当前最有价值的测试用例；  
-    * 测试三段式：Assign、Act、Assert；   
+    * 测试三段式：Arrange、Act、Assert；   
     * 不要忘了测试代码也需要重构；  
     * 合理使用TestSuite。
 3. 规范：  
@@ -154,34 +216,64 @@ Problem Domain：String Transformer based on UI
     * 安全可靠：状态、时序管理得当；具有必要的测试安全网络。
 6. 开始写一个测试用例前，先让学员思考如何写测试、如何验证。
 
-## 6.2 Presenter
-### 6.2.1 Test Cases
-[TODO 增加测试用例]
+## 6.2 Business Processes Summary
+从交付角度，以一个业务流程为单位，将所有业务流程按端到端(View-Presenter-BusinessLogic)逐一实现。
+
+业务流程汇总如下：
 ```
-1.  test_init
-2.  test_add_a_transformer 
-3.  test_remove_a_transformer
-4.  test_apply_transformer_chain
-5.  test_remove_all_transformers 
-6.  test_add_two_same_transformers
-7.  test_apply_transformer_chain_when_source_string_is_empty
-8.  test_apply_transformer_chain_when_chain_is_empty
-9.  test_add_a_transformer_when_available_transId_not_specified
-10. test_remove_a_transformer_when_chain_is_empty
-11. test_remove_a_transformer_when_chain_transId_not_specified
+1 Init
+
+2 Build Transformer Chain
+  2.1 Add a Transformer
+      2.1.1 Normal Business Process 1: Add the transformer which is not the last
+      2.1.2 Normal Business Process 2: Add the transformer which is the last
+      2.1.3 Abnormal Business Process 1: Add a transformer which has been already existed in the chain
+      2.1.4 Abnormal Business Process 2: Add a transformer but none of the available transformers is specified
+  2.2 Remove a Transformer
+      2.2.1 Normal Business Process 1: Remove the transformer which is not the last when the chain has more than one transformers
+      2.2.2 Normal Business Process 2: Remove the transformer which is the last when the chain has more than one transformers
+      2.2.3 Normal Business Process 3: Remove the transformer when the chain has only one transformer
+      2.2.4 Abnormal Business Process 1: Remove a transformer when the chain is not empty but none of the transformers in the chain is specified
+      2.2.5 Abnormal Business Process 2: Remove a transformer when the chain is empty
+  2.3 Remove All Transformers
+      2.3.1 Normal Business Process 1: Remove all transformers when the chain is not empty
+      2.3.2 Abnormal Business Process 1: Remove all transformers when the chain is empty
+
+3 Apply Transformer Chain
+  3.1 Normal Business Process 1: Apply the transformer chain
+  3.2 Abnormal Business Process 1: Apply the transformer chain but the source string is empty
+  3.3 Abnormal Business Process 2: Apply the transformer chain but the source string is illegal
+  3.4 Abnormal Business Process 3: Apply the transformer chain but the transformer chain is empty
 ```
 
-### 6.2.2 Coding
-#### 6.2.2.1 Test Case 1：test_init
-由BusinessLogic提供的AllTransIds经由Presenter推送给View显示，“Available Transformers”列表选中第0项，“Transformer Chain”为空，无选中项。
+## 6.3 ViewImpl in Which Business Processes not Included
+包括界面控件和布局但不包括业务流程的ViewImpl类。使用Java Swing库实现界面控件和布局。
 
-在View这一层验证：View拿到的availableTransIds是否和BusinessLogic提供的AllTransIds一样，以及View拿到的selectedAvailableTransIdIndex是否是0。
+代码详见[ViewImpl(Only Layout, Modify Package).java](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Reference/ViewImpl(Only%20Layout%2C%20Modify%20Package).java)。注意可能需要修改包路径。
 
-##### 6.2.2.1.1 Add a Test
-1. 根据之前的设计，在测试场景下，用viewStub和businessLogicStub构造Presenter。
-2. 要在View这一层验证availableTransIds和selectedAvailableTransIdIndex是否正确，如果只在Presenter这一层判断，无法验证Presenter和View是否正确地进行了交互。
+运行起来，如下图所示：
 
+![viewimpl only layout](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/viewimpl_only_layout.jpg)
+
+## 6.4 Business Processes
+代码包路径：fayelab.tdd.stringtransformer.dummy.original
+
+### 6.4.1 Init
+初始化完成后：
+
+* 在可用转换器列表中依次呈现Upper、Lower和TrimPrefixSpaces三个条目，并选中第一个转换器。
+* 转换器链列表、源字符串文本框、结果字符串文本框均为空。
+
+#### 6.4.1.1 Presenter
+由BusinessLogic提供的所有转换器经由Presenter推送给View显示，可用转换器列表选中索引为0的转换器。
+
+##### 6.4.1.1.1 Add a Test
+PresenterTest.java
 ```java
+import junit.framework.TestCase;
+
+import static java.util.Arrays.asList;
+
 public class PresenterTest extends TestCase
 {
     public void test_init()
@@ -189,85 +281,78 @@ public class PresenterTest extends TestCase
         ViewStub viewStub = new ViewStub();
         BusinessLogicStub businessLogicStub = new BusinessLogicStub();
         Presenter presenter = new Presenter(viewStub, businessLogicStub);
-        
+
         presenter.init();
-        
-        assertEquals(asList("Upper", "Lower", "TrimPrefixSpaces"), viewStub.getAvailableTransIds());
-        assertEquals(0, viewStub.getSelectedAvailableTransIdIndex());
+
+        assertEquals(asList("Upper", "Lower", "TrimPrefixSpaces"), viewStub.getAvailTranses());
+        assertEquals(0, viewStub.getAvailSelectedIndex());
     }
 }
 ```
 
-##### 6.2.2.1.2 Write the Code
-首先，让代码编译通过。
+在View这一层验证View拿到的可用转换器列表和可用转换器列表选中转换器的索引。强调一下，必须在View这一层验证。如果只在Presenter这一层验证，无法验证Presenter和View是否正确地进行了交互。
 
-1. 增加ViewStub、BusinessLogicStub测试桩类。
-2. 增加Presenter类。
-3. 增加Presenter类的构造方法，注意构造参数应该是“View view”和“BusinessLogic businessLogic”，而不是“ViewStub viewStub”和“BusinessLogicStub businessLogicStub”。可以从两个方面来思考这个问题。一方面，Presenter其实是不知道自己身处测试场景还是产品场景，它看到的只是View和BusinessLogic；另一方面，Presenter是产品代码，不能引用测试代码。
-4. 增加View和BusinessLogic接口类。
-5. 让ViewStub测试桩类实现View接口，让BusinessLogicStub测试桩类实现BusinessLogic接口。
-6. 在Presenter类中增加init()方法。
-7. getAvailableTransIds()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。可以这样思考，假设viewStub.getAvailableTransIds()是View接口方法，View接口是给Presenter使用的，那么站在Presenter的角度是否需要使用View接口的这个方法呢？Presenter需要从View获取availableTransIds吗？不需要。同理，getSelectedAvailableTransIdIndex()也是ViewStub测试桩类中的测试辅助方法。
+##### 6.4.1.1.2 Write the Code
+1 新增ViewStub类。
 
-ViewStub测试桩类：
+ViewStub.java
 ```java
+import java.util.List;
+
 public class ViewStub implements View
 {
-    public List<String> getAvailableTransIds()
+    public List<String> getAvailTranses()
     {
         return null;
     }
 
-    public int getSelectedAvailableTransIdIndex()
+    public int getAvailSelectedIndex()
     {
         return -1;
     }
 }
 ```
 
-BusinessLogicStub测试桩类：
-```java
-public class BusinessLogicStub implements BusinessLogic
-{
-}
-```
+2 ViewStub实现View接口，新增View接口类。
 
-Presenter类：
-```java
-public class Presenter
-{
-    public Presenter(View view, BusinessLogic businessLogic)
-    {
-    }
-
-    public void init()
-    {
-    }
-}
-```
-
-View接口：
+View.java
 ```java
 public interface View
 {
 }
 ```
 
-BusinessLogic接口：
+Q：ViewStub实现View，那么viewStub.getAvailTranses()是View的方法，还是ViewStub的方法？  
+viewStub.getAvailTranses()是ViewStub的测试辅助方法，不是View的方法。假设viewStub.getAvailTranses()是View的方法，View的方法都是给Presenter使用的，那么站在Presenter的角度是否需要使用View的这个方法？换个问法，Presenter需要从View获取可用转换器列表吗？不需要。同理，viewStub.getAvailSelectedIndex()也是ViewStub的测试辅助方法。
+
+3 新增BusinessLogicStub类。
+
+BusinessLogicStub.java
+```java
+public class BusinessLogicStub implements BusinessLogic
+{
+}
+```
+
+4 BusinessLogicStub实现BusinessLogic接口，新增BusinessLogic接口类。
+
+BusinessLogic.java
 ```java
 public interface BusinessLogic
 {
 }
 ```
 
-再让测试快速通过。
+5 新增Presenter类。
 
-Presenter类，由BusinessLogic提供的AllTransIds经由Presenter推送给View显示。Presenter告诉View选中“Available Transformers”列表的第0项。
+Presenter.java
 ```java
 public class Presenter
 {
     private View view;
     private BusinessLogic businessLogic;
+
+    private int availSelectedIndex = 0;
 
     public Presenter(View view, BusinessLogic businessLogic)
     {
@@ -277,152 +362,404 @@ public class Presenter
 
     public void init()
     {
-        view.presentAvailableTransIds(businessLogic.getAllTransIds(), 0);
+        view.presentAvailTranses(businessLogic.getAllTranses());
+        view.setAvailSelectedIndex(availSelectedIndex);
     }
 }
 ```
 
-View接口增加presentAvailableTransIds()方法。
+* Presenter类的构造参数应该是“View view”和“BusinessLogic businessLogic”，而不是“ViewStub viewStub”和“BusinessLogicStub businessLogicStub”。Presenter是产品代码，不能引用测试代码，它只会看到View和BusinessLogic，看不到ViewStub和BusinessLogicStub。
+* 根据之前的业务流程分析可知，在某些流程中，新选中的转换器的索引依赖于之前选中的转换器的索引，因此Presenter中需要维护选中转换器的索引。这里先新增availSelectedIndex成员变量，用于保存可用转换器列表选中的转换器的索引，并初始化为0。
+* 在Presenter.init()方法中，从businesslogic获得所有转换器，推送给View显示为可用转换器列表，并告诉View可用转换器列表选中转换器的索引。
+
+6 View接口新增presentAvailTranses()和setAvailSelectedIndex()方法。
+
+View.java
 ```java
-public interface View
-{
-    void presentAvailableTransIds(List<String> transIds, int selectedTransIdIndex);
-}
+import java.util.List;
+
+    void presentAvailTranses(List<String> transes);
+
+    void setAvailSelectedIndex(int index);
 ```
 
-ViewStub测试桩类需要实现View接口的新方法presentAvailableTransIds()，把该方法传入的transIds和selectedTransIdIndex分别保存到availableTransIds和selectedAvailableTransIdIndex，并在getAvailableTransIds()方法中直接返回availableTransIds，在getSelectedAvailableTransIdIndex()方法中直接返回selectedAvailableTransIdIndex。这是一种打桩的方法，证明presentAvailableTransIds()方法确实被Presenter产品代码调用过。
+7 ViewStub类实现View新增方法。
+
+ViewStub.java
 ```java
-public class ViewStub implements View
-{
-    private List<String> availableTransIds;
-    private int selectedAvailableTransIdIndex;
+    private List<String> availTranses;
+    private int availSelectedIndex;
 
     @Override
-    public void presentAvailableTransIds(List<String> transIds, int selectedTransIdIndex)
+    public void presentAvailTranses(List<String> transes)
     {
-        this.availableTransIds = transIds;
-        this.selectedAvailableTransIdIndex = selectedTransIdIndex;
-    }
-    
-    public List<String> getAvailableTransIds()
-    {
-        return availableTransIds;
+        availTranses = transes;
     }
 
-    public int getSelectedAvailableTransIdIndex()
+    public List<String> getAvailTranses()
     {
-        return selectedAvailableTransIdIndex;
+        return availTranses;
     }
-}
-```
 
-BusinessLogic接口增加getAllTransIds()方法。
-```java
-public interface BusinessLogic
-{
-    List<String> getAllTransIds();
-}
-```
-
-BusinessLogicStub测试桩类需要实现BusinessLogic接口的新方法getAllTransIds()。看上去BusinessLogicStub.getAllTransIds()似乎做了产品代码要做的事情。但这里其实还是打桩。因为allTransIds有可能来自于分布式的服务端、数据库或者文件。在TDD开发时，这些耦合都要解除，否则无法测试。
-```java
-public class BusinessLogicStub implements BusinessLogic
-{
     @Override
-    public List<String> getAllTransIds()
+    public void setAvailSelectedIndex(int index)
+    {
+        availSelectedIndex = index;
+    }
+
+    public int getAvailSelectedIndex()
+    {
+        return availSelectedIndex;
+    }
+```
+
+在ViewStub.presentAvailTranses()方法中，把传入的transes保存到availTranses，并在getAvailTranses()方法中返回availTranses。这是一种打桩的方法，证明View.presentAvailTranses()方法确实被Presenter调用过，以此验证Presenter和View之间的交互是否正确。
+
+同理，在ViewStub.setAvailSelectedIndex()方法中，把传入的index保存到availSelectedIndex，并在getAvailSelectedIndex()方法中返回availSelectedIndex，证明View.setAvailSelectedIndex()方法确实被Presenter调用过，以此验证Presenter和View之间的交互是否正确。
+
+8 BusinessLogic接口新增getAllTranses()方法。
+
+BusinessLogic.java
+```java
+import java.util.List;
+
+    List<String> getAllTranses();
+```
+
+9 BusinessLogicStub类实现BusinessLogic新增方法。
+
+BusinessLogicStub.java
+```java
+import java.util.List;
+
+import static java.util.Arrays.asList;
+
+    @Override
+    public List<String> getAllTranses()
     {
         return asList("Upper", "Lower", "TrimPrefixSpaces");
     }
+```
+
+看上去BusinessLogicStub.get_all_transes()似乎做了产品代码要做的事情，但这里其实还是打桩。因为在产品场景中，all_transes有可能来自于分布式的服务端、数据库或者文件。在TDD开发时，这些耦合都要解除，否则无法测试。
+
+##### 6.4.1.1.3 Refactor the Code
+将"Upper"、"Lower"和"TrimPrefixSpaces"字符串单独定义到一个常量文件中。
+
+Trans.java
+```java
+public class Trans
+{
+    static final String UPPER_TRANS = "Upper";
+    static final String LOWER_TRANS = "Lower";
+    static final String TRIM_PREFIX_SPACES_TRANS = "TrimPrefixSpacesTrans";
 }
 ```
 
-##### 6.2.2.1.3 Refactor the Code
+PresenterTest.java
+```java
+import static fayelab.tdd.stringtransformer.dummy.original.Trans.*;
+
+    public void test_init()
+    {
+        ViewStub viewStub = new ViewStub();
+        BusinessLogicStub businessLogicStub = new BusinessLogicStub();
+        Presenter presenter = new Presenter(viewStub, businessLogicStub);
+
+        presenter.init();
+
+        assertEquals(asList(UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS), viewStub.getAvailTranses());
+        assertEquals(0, viewStub.getAvailSelectedIndex());
+    }
+```
+
+BusinessLogicStub.java
+```java
+    @Override
+    public List<String> getAllTranses()
+    {
+        return asList(UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS);
+    }
+```
+
+#### 6.4.1.2 BusinessLogicImpl
+BusinessLogicImpl提供所有的转换器。
+
+##### 6.4.1.2.1 Add a Test
+BusinessLogicImplTest.java
+```java
+import junit.framework.TestCase;
+
+import static java.util.Arrays.asList;
+import static fayelab.tdd.stringtransformer.dummy.original.Trans.*;
+
+public class BusinessLogicImplTest extends TestCase
+{
+    public void test_get_all_transes()
+    {
+        BusinessLogicImpl impl = new BusinessLogicImpl();
+        assertEquals(asList(UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS), impl.getAllTranses());
+    }
+}
+```
+
+##### 6.4.1.2.2 Write the Code
+新增BusinessLogicImpl类，实现BusinessLogic接口，实现BusinessLogic新增方法。
+
+BusinessLogicImpl.java
+```java
+import java.util.List;
+
+import static java.util.Arrays.asList;
+import static fayelab.tdd.stringtransformer.dummy.original.Trans.*;
+
+public class BusinessLogicImpl implements BusinessLogic
+{
+    @Override
+    public List<String> getAllTranses()
+    {
+        return asList(UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS);
+    }
+}
+```
+
+##### 6.4.1.2.3 Refactor the Code
 无。
 
-#### 6.2.2.2 Test Case 2：test_add_a_transformer
-模拟用户在“Available Transformers”中选中了一个条目，并点击“Add>>”按钮，在“Transformer Chain”中应出现该条目并被选中，同时清除“Available Transformers”列表中的选择。
-
-##### 6.2.2.2.1 Add a Test
+#### 6.4.1.3 Test Suite
 ```java
-    public void test_add_a_transformer()
+import junit.framework.Test;
+import junit.framework.TestSuite;
+
+public class AllTests
+{
+    public static Test suite()
+    {
+        TestSuite suite = new TestSuite(AllTests.class.getName());
+        //$JUnit-BEGIN$
+        suite.addTestSuite(BusinessLogicImplTest.class);
+        suite.addTestSuite(PresenterTest.class);
+        //$JUnit-END$
+        return suite;
+    }
+}
+```
+
+#### 6.4.1.4 ViewImpl
+ViewImpl实现View接口，实现View新增方法。
+
+ViewImpl.java
+```java
+import java.util.List;
+
+public class ViewImpl extends JFrame implements View
+{
+    ...
+
+    @Override
+    public void presentAvailTranses(List<String> transes)
+    {
+        lstAvail.setListData(transes.toArray(new String[] {}));
+    }
+
+    @Override
+    public void setAvailSelectedIndex(int index)
+    {
+        lstAvail.setSelectedIndex(index);
+    }
+
+    ...
+}
+```
+
+#### 6.4.1.5 main
+在PresenterTest的test_init()方法中，viewStub、businessLogicStub作为构造参数构造出测试环境中的presenter，并调用presenter.init()方法完成初始化。那么，如何构造产品环境中的presenter，并调用presenter.init()方法完成初始化呢？
+
+ViewImpl.main()是整个程序的运行总入口，在这里完成上述过程是合适的。
+
+ViewImpl.java
+```java
+    public static void main(String[] args)
+    {
+        ViewImpl viewImpl = new ViewImpl();
+        BusinessLogic businessLogicImpl = new BusinessLogicImpl();
+        Presenter presenter = new Presenter(viewImpl, businessLogicImpl);
+        presenter.init();
+
+        centerShow(viewImpl);
+    }
+```
+
+#### 6.4.1.6 Running Result
+运行起来，如下图所示：
+
+![viewimpl init](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/viewimpl_init.jpg)
+
+### 6.4.2 Build Transformer Chain
+构建转换器链包括：添加转换器、移除转换器和移除所有转换器。
+
+构建转换器链的代码主要集中在Presenter和View。
+
+#### 6.4.2.1 Add a Transformer
+##### 6.4.2.1.1 Normal Business Process 1: Add the transformer which is not the last
+在可用转换器列表中选中不是最后的一个转换器，点击Add按钮，选中的转换器被添加到转换器链列表末尾，转换器链列表选中新添加的转换器。可用转换器列表中的转换器条目不变，选中之前选中的转换器的下一个转换器。
+
+###### 6.4.2.1.1.1 Presenter
+####### 6.4.2.1.1.1.1 Add a Test
+Presenter.java
+```java
+    public void test_add_not_the_last_trans()
     {
         ViewStub viewStub = new ViewStub();
         BusinessLogicStub businessLogicStub = new BusinessLogicStub();
         Presenter presenter = new Presenter(viewStub, businessLogicStub);
         presenter.init();
-        
-        viewStub.setSelectedAvailableTransId("Upper");
+        viewStub.setAvailSelectedTrans(UPPER_TRANS);
 
-        presenter.addTransformer();
-        
-        assertEquals(asList("Upper"), viewStub.getChainTransIds());
-        assertEquals(0, viewStub.getSelectedChainTransIdIndex());
-        assertEquals(-1, viewStub.getSelectedAvailableTransIdIndex());
+        presenter.addTrans();
+
+        assertEquals(asList(UPPER_TRANS), viewStub.getChainTranses());
+        assertEquals(0, viewStub.getChainSelectedIndex());
+        assertEquals(1, viewStub.getAvailSelectedIndex());
     }
 ```
 
-setSelectedAvailableTransId()、getChainTransIds()、getSelectedChainTransIdIndex()和getSelectedAvailableTransIdIndex()和都是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
+在View这一层验证View拿到的转换器链列表、转换器链列表选中转换器的索引和可用转换器列表选中转换器的索引。
 
-##### 6.2.2.2.2 Write the Code
-Presenter类增加addTransformer()方法，增加chainTransIds成员变量，将选中的availableTransId加入其中，并将chainTransIds推送给View显示，并选中“Transformer Chain”列表的相应项，同时清除“Available Transformers”列表中的选择，即选中“Available Transformers”列表的第-1项。
+####### 6.4.2.1.1.1.2 Write the Code
+1 ViewStub
+
+ViewStub.java
 ```java
-    private List<String> chainTransIds = new ArrayList<>();
-
-    public void addTransformer()
+    public void setAvailSelectedTrans(String trans)
     {
-        String selectedAvailableTransId = view.getSelectedAvailableTransId();
-        chainTransIds.add(selectedAvailableTransId);
-        view.presentChainTransIds(chainTransIds, chainTransIds.indexOf(selectedAvailableTransId), -1);
+    }
+
+    public List<String> getChainTranses()
+    {
+        return null;
+    }
+
+    public int getChainSelectedIndex()
+    {
+        return -1;
     }
 ```
 
-View接口增加getSelectedAvailableTransId()和presentChainTransIds()方法。
-```java
-    String getSelectedAvailableTransId();
+setAvailSelectedTrans()、getChainTranses()和getChainSelectedIndex()都是ViewStub的测试辅助方法，不是View的方法。
 
-    void presentChainTransIds(List<String> transIds, 
-        int selectedChainTransIdIndex, int selectedAvailableTransIdIndex);
+2 Presenter
+
+Presenter.java
+```java
+import java.util.ArrayList;
+import java.util.List;
+
+import static fayelab.tdd.stringtransformer.dummy.original.Trans.NONE_SELECTED_INDEX;
+
+    private int chainSelectedIndex = NONE_SELECTED_INDEX;
+    private List<String> availTranses;
+    private List<String> chainTranses = new ArrayList<>();
+
+    public void init()
+    {
+        availTranses = businessLogic.getAllTranses();
+        view.presentAvailTranses(availTranses);
+        view.setAvailSelectedIndex(availSelectedIndex);
+    }
+
+    public void addTrans()
+    {
+        String availSelectedTrans = view.getAvailSelectedTrans();
+
+        chainTranses.add(availSelectedTrans);
+        chainSelectedIndex = chainTranses.indexOf(availSelectedTrans);
+        availSelectedIndex = availTranses.indexOf(availSelectedTrans) + 1;
+
+        view.presentChainTranses(chainTranses);
+        view.setChainSelectedIndex(chainSelectedIndex);
+        view.setAvailSelectedIndex(availSelectedIndex);
+    }
 ```
 
-ViewStub测试桩类需要实现View接口的新方法getSelectedAvailableTransId()和presentChainTransIds()。在getSelectedAvailableTransId()方法中返回在setSelectedAvailableTransId()方法中保存下来的selectedAvailableTransId成员变量。把presentChainTransIds()方法中传入的transIds、selectedChainTransIdIndex和selectedAvailableTransIdIndex分别保存到chainTransIds、selectedChainTransIdIndex和selectedAvailableTransIdIndex，并在getChainTransIds()中直接返回chainTransIds，在getSelectedChainTransIdIndex()中直接返回selectedChainTransIdIndex，在getSelectedAvailableTransIdIndex()中直接返回selectedAvailableTransIdIndex。这还是一种打桩的方法，证明getSelectedAvailableTransId()方法和presentChainTransIds()方法确实被Presenter产品代码调用过。
+其中，NONE_SELECTED_INDEX定义在Trans类中，值为-1，表示无选中索引。
+
+Trans.java
 ```java
-    private String selectedAvailableTransId;
-    private List<String> chainTransIds;
-    private int selectedChainTransIdIndex;
+    static final int NONE_SELECTED_INDEX = -1;
+```
+
+* 除了已有的availSelectedIndex，Presenter类新增chainSelectedIndex、availTranses和chainTranses成员变量，它们全部都是Presenter需要维护的状态，含义如下：
+    - availSelectedIndex: 可用转换器列表选中的转换器的索引，初始化为0。
+    - chainSelectedIndex: 转换器链列表选中的转换器的索引，初始化为NONE_SELECTED_INDEX (-1)。
+    - availTranses: 可用转换器列表，初始化为None。
+    - chainTranses: 转换器链列表，初始化为\[\]。
+* 在init()方法中，从businessLogic获得的所有转换器保存到availTranses中，并将availTranses推送给View显示为可用转换器列表，并告诉View可用转换器列表选中转换器的索引。
+* 在addTrans()方法中，从View获取选中的可用转换器，添加到chainTranses末尾。计算转换器链列表选中转换器的索引并更新chainSelectedIndex。计算可用转换器列表选中转换器的索引并更新availSelectedIndex。将chainTranses推送给View显示为转换器链列表，并告诉View转换器链列表选中转换器的索引和可用转换器列表选中转换器的索引。
+
+3 View
+
+View.java
+```java
+    String getAvailSelectedTrans();
+
+    void presentChainTranses(List<String> transes);
+
+    void setChainSelectedIndex(int index);
+```
+
+4 ViewStub
+
+ViewStub.java
+```java
+    private String availSelectedTrans;
+    private List<String> chainTranses;
+    private int chainSelectedIndex;
 
     @Override
-    public String getSelectedAvailableTransId()
+    public String getAvailSelectedTrans()
     {
-        return selectedAvailableTransId;
+        return availSelectedTrans;
     }
 
-    public void setSelectedAvailableTransId(String transId)
+    public void setAvailSelectedTrans(String trans)
     {
-        this.selectedAvailableTransId = transId;
+        availSelectedTrans = trans;
     }
 
     @Override
-    public void presentChainTransIds(List<String> transIds, 
-            int selectedChainTransIdIndex, int selectedAvailableTransIdIndex)
+    public void presentChainTranses(List<String> transes)
     {
-        this.chainTransIds = transIds;
-        this.selectedChainTransIdIndex = selectedChainTransIdIndex;
-        this.selectedAvailableTransIdIndex = selectedAvailableTransIdIndex;
+        chainTranses = transes;
     }
 
-    public List<String> getChainTransIds()
+    public List<String> getChainTranses()
     {
-        return chainTransIds;
+        return chainTranses;
     }
 
-    public int getSelectedChainTransIdIndex()
+    @Override
+    public void setChainSelectedIndex(int index)
     {
-        return selectedChainTransIdIndex;
+        chainSelectedIndex = index;
+    }
+
+    public int getChainSelectedIndex()
+    {
+        return chainSelectedIndex;
     }
 ```
 
-##### 6.2.2.2.3 Refactor the Code
-重构测试代码。PresenterTest类抽取setUp()方法。
+* 在getAvailSelectedTrans()方法中返回在setAvailSelectedTrans()方法中保存下来的availSelectedTrans。
+* 在getChainTranses()方法中返回在presentChainTranses()方法中保存下来的chainTranses。
+* 在getChainSelectedIndex()方法中返回在setChainSelectedIndex()方法中保存下来的chainSelectedIndex。
+
+这些都是打桩的方法，证明View.getAvailSelectedTrans()、View.presentChainTranses()、View.setChainSelectedIndex()以及View.setAvailSelectedIndex()这些方法确实被Presenter调用过，以此验证Presenter和View之间的交互是否正确。
+
+####### 6.4.2.1.1.1.3 Refactor the Code
+1 重构测试代码。PresenterTest类抽取setUp()方法。
+
+PresenterTest.java
 ```java
 public class PresenterTest extends TestCase
 {
@@ -439,25 +776,855 @@ public class PresenterTest extends TestCase
 
         presenter.init();
     }
-    
-    public void test_init()
-    {        
-        assertEquals(asList("Upper", "Lower", "TrimPrefixSpaces"), viewStub.getAvailableTransIds());
-        assertEquals(0, viewStub.getSelectedAvailableTransIdIndex());
-    }
-    
-    public void test_add_a_transformer()
-    {
-        viewStub.setSelectedAvailableTransId("Upper");
 
-        presenter.addTransformer();
-        
-        assertEquals(asList("Upper"), viewStub.getChainTransIds());
-        assertEquals(0, viewStub.getSelectedChainTransIdIndex());
-        assertEquals(-1, viewStub.getSelectedAvailableTransIdIndex());
+    public void test_init()
+    {
+        assertEquals(asList(UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS), viewStub.getAvailTranses());
+        assertEquals(0, viewStub.getAvailSelectedIndex());
+    }
+
+    public void test_add_not_the_last_trans()
+    {
+        viewStub.setAvailSelectedTrans(UPPER_TRANS);
+
+        presenter.addTrans();
+
+        assertEquals(asList(UPPER_TRANS), viewStub.getChainTranses());
+        assertEquals(0, viewStub.getChainSelectedIndex());
+        assertEquals(1, viewStub.getAvailSelectedIndex());
     }
 }
 ```
+
+2 重构产品代码。Presenter类抽取updateChainSelectedIndex()和updateAvailSelectedIndex()方法。
+
+Presenter.java
+```java
+    public void addTrans()
+    {
+        String availSelectedTrans = view.getAvailSelectedTrans();
+
+        chainTranses.add(availSelectedTrans);
+        updateChainSelectedIndex(availSelectedTrans);
+        updateAvailSelectedIndex(availSelectedTrans);
+
+        view.presentChainTranses(chainTranses);
+        view.setChainSelectedIndex(chainSelectedIndex);
+        view.setAvailSelectedIndex(availSelectedIndex);
+    }
+
+    private void updateChainSelectedIndex(String availSelectedTrans)
+    {
+        chainSelectedIndex = chainTranses.indexOf(availSelectedTrans);
+    }
+
+    private void updateAvailSelectedIndex(String availSelectedTrans)
+    {
+        availSelectedIndex = availTranses.indexOf(availSelectedTrans) + 1;
+    }
+```
+
+###### 6.4.2.1.1.2 ViewImpl
+ViewImpl.java
+```java
+    @Override
+    public String getAvailSelectedTrans()
+    {
+        return lstAvail.getSelectedValue();
+    }
+
+    @Override
+    public void presentChainTranses(List<String> transes)
+    {
+        lstChain.setListData(transes.toArray(new String[] {}));
+    }
+
+    @Override
+    public void setChainSelectedIndex(int index)
+    {
+        lstChain.setSelectedIndex(index);
+    }
+```
+
+###### 6.4.2.1.1.3 Assembly
+ViewImpl的各个事件响应方法的实现都是简单委托Presenter来做，不包含任何其他逻辑。在Add按钮的事件响应方法中调用Presenter.addTrans()方法。但是，ViewImpl中还没有Presenter的对象实例。
+
+可以通过set方式将Presenter对象实例注入到ViewImpl中。之所以不直接在ViewImpl的构造方法中创建Presenter对象实例，是因为创建Presenter对象实例需要有View和BusinessLogic接口类对象的实例。如果直接在ViewImpl类的构造方法中创建Presenter对象实例，View就要知道BusinessLogic，而View本来是不需要知道BusinessLogic的。
+
+在Presenter类的构造方法中调用View.setPresenter()方法，真正建立Presenter和View之间的双向联系。而Presenter只知道View接口类，因此setPresenter()是View接口类的方法。ViewImpl实现View.setPresenter()方法，将注入的Presenter对象实例保存成ViewImpl的成员变量。ViewStub也需要实现View.setPresenter()方法，只不过是空实现而已。
+
+View.java
+```java
+    void setPresenter(Presenter presenter);
+```
+
+ViewImpl.java
+```java
+    private Presenter presenter;
+
+    @Override
+    public void setPresenter(Presenter presenter)
+    {
+        this.presenter = presenter;
+    }
+
+    private void btnAdd_actionPerformed(ActionEvent e)
+    {
+        presenter.addTrans();
+    }
+```
+
+ViewStub.java
+```java
+    @Override
+    public void setPresenter(Presenter presenter)
+    {
+    }
+```
+
+Presenter.java
+```java
+    public Presenter(View view, BusinessLogic businessLogic)
+    {
+        this.view = view;
+        this.businessLogic = businessLogic;
+        this.view.setPresenter(this);
+    }
+```
+
+###### 6.4.2.1.1.4 Running Result
+运行起来，如下图所示：
+
+![viewimpl add transformer](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/viewimpl_add_transformer.jpg)
+
+##### 6.4.2.1.2 Normal Business Process 2: Add the transformer which is the last
+在可用转换器列表中选中最后一个转换器，点击Add按钮，选中的转换器被添加到转换器链列表末尾，转换器链列表选中新添加的转换器。可用转换器列表中的转换器条目不变，选中第一个转换器。
+
+###### 6.4.2.1.2.1 Presenter
+####### 6.4.2.1.2.1.1 Add a Test
+PresenterTest.java
+```java
+    public void test_add_the_last_trans()
+    {
+        viewStub.setAvailSelectedTrans(TRIM_PREFIX_SPACES_TRANS);
+
+        presenter.addTrans();
+
+        assertEquals(asList(TRIM_PREFIX_SPACES_TRANS), viewStub.getChainTranses());
+        assertEquals(0, viewStub.getChainSelectedIndex());
+        assertEquals(0, viewStub.getAvailSelectedIndex());
+    }
+```
+
+在View这一层验证View拿到的转换器链列表、转换器链列表选中转换器的索引和可用转换器列表选中转换器的索引。
+
+####### 6.4.2.1.2.1.2 Write the Code
+Presenter.java
+```java
+    private void updateAvailSelectedIndex(String availSelectedTrans)
+    {
+        int selectedIndex = availTranses.indexOf(availSelectedTrans);
+        availSelectedIndex = selectedIndex == availTranses.size() - 1 ? 0 : selectedIndex + 1;
+    }
+```
+
+####### 6.4.2.1.2.1.3 Refactor the Code
+Presenter类抽取isLastIndex()静态方法。
+
+Presenter.java
+```java
+    private void updateAvailSelectedIndex(String availSelectedTrans)
+    {
+        int selectedIndex = availTranses.indexOf(availSelectedTrans);
+        availSelectedIndex = isLastIndex(selectedIndex, availTranses) ? 0 : selectedIndex + 1;
+    }
+
+    private static boolean isLastIndex(int index, List<?> list)
+    {
+        return index == list.size() - 1;
+    }
+```
+
+##### 6.4.2.1.3 Abnormal Business Process 1: Add a transformer which has been already existed in the chain
+在可用转换器列表中选中一个在转换器链列表中已存在的转换器，点击Add按钮，提示“待添加的转换器在转换器链中已存在”。转换器链列表中的转换器条目不变，选中已存在的转换器。可用转换器列表中的转换器条目不变，选中之前选中的转换器。
+
+###### 6.4.2.1.3.1 Presenter
+####### 6.4.2.1.3.1.1 Add a Test
+PresenterTest.java
+```java
+    public void test_add_already_existed_in_chain_trans()
+    {
+        viewStub.setAvailSelectedTrans(UPPER_TRANS);
+        presenter.addTrans();
+        viewStub.setAvailSelectedTrans(LOWER_TRANS);
+        presenter.addTrans();
+        viewStub.setAvailSelectedTrans(LOWER_TRANS);
+
+        presenter.addTrans();
+
+        assertTrue(viewStub.isAddAlreadyExistedInChainTransNotified());
+        assertEquals(asList(UPPER_TRANS, LOWER_TRANS), viewStub.getChainTranses());
+        assertEquals(1, viewStub.getChainSelectedIndex());
+        assertEquals(1, viewStub.getAvailSelectedIndex());
+    }
+```
+
+在验证View拿到的转换器链列表、转换器链列表选中转换器的索引和可用转换器列表选中转换器的索引之前，先验证View是否收到addAlreadyExistedInChainTrans的通知。
+
+####### 6.4.2.1.3.1.2 Write the Code
+1 ViewStub
+
+ViewStub.java
+```java
+    public boolean isAddAlreadyExistedInChainTransNotified()
+    {
+        return false;
+    }
+```
+
+isAddAlreadyExistedInChainTransNotified()是ViewStub的测试辅助方法，不是View的方法。
+
+2 Presenter
+
+Presenter.java
+```java
+    public void addTrans()
+    {
+        String availSelectedTrans = view.getAvailSelectedTrans();
+
+        boolean isAddAlreadyExistedInChainTrans = false;
+        if(chainTranses.contains(availSelectedTrans))
+        {
+            isAddAlreadyExistedInChainTrans = true;
+            view.notifyAddAlreadyExistedInChainTrans();
+        }
+        else
+        {
+            chainTranses.add(availSelectedTrans);
+        }
+        updateChainSelectedIndex(availSelectedTrans);
+        updateAvailSelectedIndex(availSelectedTrans, isAddAlreadyExistedInChainTrans);
+
+        view.presentChainTranses(chainTranses);
+        view.setChainSelectedIndex(chainSelectedIndex);
+        view.setAvailSelectedIndex(availSelectedIndex);
+    }
+
+    private void updateAvailSelectedIndex(String availSelectedTrans, boolean isAddAlreadyExistedInChainTrans)
+    {
+        int selectedIndex = availTranses.indexOf(availSelectedTrans);
+        if(isAddAlreadyExistedInChainTrans)
+        {
+            availSelectedIndex = selectedIndex;
+        }
+        else
+        {
+            availSelectedIndex = isLastIndex(selectedIndex, availTranses) ? 0 : selectedIndex + 1;
+        }
+    }
+```
+
+3 View
+
+View.java
+```java
+    void notifyAddAlreadyExistedInChainTrans();
+```
+
+4 ViewStub
+
+ViewStub.java
+```java
+    private boolean addAlreadyExistedInChainTransNotified;
+
+    @Override
+    public void notifyAddAlreadyExistedInChainTrans()
+    {
+        addAlreadyExistedInChainTransNotified = true;
+    }
+
+    public boolean isAddAlreadyExistedInChainTransNotified()
+    {
+        return addAlreadyExistedInChainTransNotified;
+    }
+```
+
+在isAddAlreadyExistedInChainTransNotified()方法中返回在notifyAddAlreadyExistedInChainTrans()方法中保存下来的addAlreadyExistedInChainTransNotified。
+
+这还是打桩的方法，证明View.notifyAddAlreadyExistedInChainTrans()方法确实被Presenter调用过，以此验证Presenter和View之间的交互是否正确。
+
+####### 6.4.2.1.3.1.3 Refactor the Code
+Presenter类抽取alreadyExistedInChain()方法。
+
+Presenter.java
+```java
+    public void addTrans()
+    {
+        String availSelectedTrans = view.getAvailSelectedTrans();
+
+        boolean isAddAlreadyExistedInChainTrans = false;
+        if(alreadyExistedInChain(availSelectedTrans))
+        {
+            isAddAlreadyExistedInChainTrans = true;
+            view.notifyAddAlreadyExistedInChainTrans();
+        }
+        else
+        {
+            chainTranses.add(availSelectedTrans);
+        }
+        updateChainSelectedIndex(availSelectedTrans);
+        updateAvailSelectedIndex(availSelectedTrans, isAddAlreadyExistedInChainTrans);
+
+        view.presentChainTranses(chainTranses);
+        view.setChainSelectedIndex(chainSelectedIndex);
+        view.setAvailSelectedIndex(availSelectedIndex);
+    }
+
+    private boolean alreadyExistedInChain(String trans)
+    {
+        return chainTranses.contains(trans);
+    }
+```
+
+###### 6.4.2.1.3.2 ViewImpl
+ViewImpl.java
+```java
+import javax.swing.JOptionPane;
+
+    @Override
+    public void notifyAddAlreadyExistedInChainTrans()
+    {
+        JOptionPane.showMessageDialog(this, "The transformer to be added has been already existed in the chain.");
+    }
+```
+
+###### 6.4.2.1.3.3 Running Result
+运行起来，如下图所示：
+
+![viewimpl add already existed in chain transformer](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/viewimpl_add_already_existed_in_chain_transformer.jpg)
+
+##### 6.4.2.1.4 Abnormal Business Process 2: Add a transformer but none of the available transformers is specified
+在可用转换器列表中未选中任何转换器，点击Add按钮，提示“请在可用转换器中指定一个转换器”。转换器链列表中的转换器条目不变，选中之前已经选中的转换器。可用转换器列表中的转换器条目不变，选中第一个转换器。
+
+###### 6.4.2.1.4.1 Presenter
+####### 6.4.2.1.4.1.1 Add a Test
+PresenterTest.java
+```java
+    public void test_add_trans_but_avail_trans_not_specified()
+    {
+        viewStub.setAvailSelectedTrans(UPPER_TRANS);
+        presenter.addTrans();
+        viewStub.setAvailSelectedTrans(LOWER_TRANS);
+        presenter.addTrans();
+        viewStub.setAvailSelectedTrans(NONE_SELECTED_TRANS);
+
+        presenter.addTrans();
+
+        assertTrue(viewStub.isAvailTransNotSpecifiedNotified());
+        assertEquals(asList(UPPER_TRANS, LOWER_TRANS), viewStub.getChainTranses());
+        assertEquals(1, viewStub.getChainSelectedIndex());
+        assertEquals(0, viewStub.getAvailSelectedIndex());
+    }
+```
+
+在验证View拿到的转换器链列表、转换器链列表选中转换器的索引和可用转换器列表选中转换器的索引之前，先验证View是否收到availTransNotSpecified的通知。
+
+####### 6.4.2.1.4.1.2 Write the Code
+1 Trans
+
+Trans.java
+```java
+    static final String NONE_SELECTED_TRANS = null;
+```
+
+NONE_SELECTED_TRANS的值为null，表示无选中转换器。
+
+2 ViewStub
+
+ViewStub.java
+```java
+    public boolean isAvailTransNotSpecifiedNotified()
+    {
+        return false;
+    }
+```
+
+isAvailTransNotSpecifiedNotified()是ViewStub的测试辅助方法，不是View的方法。
+
+3 Presenter
+
+Presenter.java
+```java
+import static fayelab.tdd.stringtransformer.dummy.original.Trans.NONE_SELECTED_TRANS;
+
+    public void addTrans()
+    {
+        String availSelectedTrans = view.getAvailSelectedTrans();
+
+        boolean isAvailTransNotSpecified = false;
+        boolean isAddAlreadyExistedInChainTrans = false;
+        if(availSelectedTrans == NONE_SELECTED_TRANS)
+        {
+            isAvailTransNotSpecified = true;
+            view.notifyAvailTransNotSpecified();
+        }
+        else if(alreadyExistedInChain(availSelectedTrans))
+        {
+            isAddAlreadyExistedInChainTrans = true;
+            view.notifyAddAlreadyExistedInChainTrans();
+        }
+        else
+        {
+            chainTranses.add(availSelectedTrans);
+        }
+        updateChainSelectedIndex(availSelectedTrans, isAvailTransNotSpecified);
+        updateAvailSelectedIndex(availSelectedTrans, isAvailTransNotSpecified, isAddAlreadyExistedInChainTrans);
+
+        view.presentChainTranses(chainTranses);
+        view.setChainSelectedIndex(chainSelectedIndex);
+        view.setAvailSelectedIndex(availSelectedIndex);
+    }
+
+    private void updateChainSelectedIndex(String availSelectedTrans, boolean isAvailTransNotSpecified)
+    {
+        if(isAvailTransNotSpecified)
+        {
+            return;
+        }
+
+        chainSelectedIndex = chainTranses.indexOf(availSelectedTrans);
+    }
+
+    private void updateAvailSelectedIndex(String availSelectedTrans, 
+            boolean isAvailTransNotSpecified, boolean isAddAlreadyExistedInChainTrans)
+    {
+        if(isAvailTransNotSpecified)
+        {
+            availSelectedIndex = 0;
+            return;
+        }
+
+        int selectedIndex = availTranses.indexOf(availSelectedTrans);
+        if(isAddAlreadyExistedInChainTrans)
+        {
+            availSelectedIndex = selectedIndex;
+        }
+        else
+        {
+            availSelectedIndex = isLastIndex(selectedIndex, availTranses) ? 0 : selectedIndex + 1;
+        }
+    }
+```
+
+4 View
+
+View.java
+```java
+    void notifyAvailTransNotSpecified();
+```
+
+5 ViewStub
+
+ViewStub.java
+```java
+    private boolean availTransNotSpecifiedNotified;
+
+    @Override
+    public void notifyAvailTransNotSpecified()
+    {
+        availTransNotSpecifiedNotified = true;
+    }
+
+    public boolean isAvailTransNotSpecifiedNotified()
+    {
+        return availTransNotSpecifiedNotified;
+    }
+```
+
+在isAvailTransNotSpecifiedNotified()方法中返回在notifyAvailTransNotSpecified()方法中保存下来的availTransNotSpecifiedNotified。
+
+这还是打桩的方法，证明View.notifyAvailTransNotSpecified()方法确实被Presenter调用过，以此验证Presenter和View之间的交互是否正确。
+
+####### 6.4.2.1.4.1.3 Refactor the Code
+Presenter类抽取transNotSpecified()静态方法。
+
+Presenter.java
+```java
+    public void addTrans()
+    {
+        String availSelectedTrans = view.getAvailSelectedTrans();
+
+        boolean isAvailTransNotSpecified = false;
+        boolean isAddAlreadyExistedInChainTrans = false;
+        if(transNotSpecified(availSelectedTrans))
+        {
+            isAvailTransNotSpecified = true;
+            view.notifyAvailTransNotSpecified();
+        }
+        else if(alreadyExistedInChain(availSelectedTrans))
+        {
+            isAddAlreadyExistedInChainTrans = true;
+            view.notifyAddAlreadyExistedInChainTrans();
+        }
+        else
+        {
+            chainTranses.add(availSelectedTrans);
+        }
+        updateChainSelectedIndex(availSelectedTrans, isAvailTransNotSpecified);
+        updateAvailSelectedIndex(availSelectedTrans, isAvailTransNotSpecified, isAddAlreadyExistedInChainTrans);
+
+        view.presentChainTranses(chainTranses);
+        view.setChainSelectedIndex(chainSelectedIndex);
+        view.setAvailSelectedIndex(availSelectedIndex);
+    }
+
+    private static boolean transNotSpecified(String trans)
+    {
+        return trans == NONE_SELECTED_TRANS;
+    }
+```
+
+仔细观察addTrans()方法的代码，中间的一大段代码其实是在进行参数校验。围绕availSelectedTrans校验是否指定了可用转换器以及选中的可用转换器是否已存在于转换器链列表。
+
+Wishful Thinking，希望这段代码长成下面的样子：
+```java
+    validatingResult = validateAddTrans(availSelectedTrans);
+```
+其中，validatingResult包括校验是否成功以及校验失败原因这两部分内容。校验失败原因需要传递给updateChainSelectedIndex()和updateAvailSelectedIndex()这两个更新索引的方法。
+
+在Validator.java中定义ValidatingResult类。
+
+Validator.java ValidatingResult Class
+```java
+public class Validator
+{
+}
+
+class ValidatingResult
+{
+    enum FailedReason
+    {
+        NONE,
+        AVAIL_TRANS_NOT_SPECIFIED,
+        ADD_ALREADY_EXISTED_IN_CHAIN_TRANS
+    };
+
+    private boolean succeeded;
+    private FailedReason failedReason;
+
+    private ValidatingResult(boolean succeeded, FailedReason failedReason)
+    {
+        this.succeeded = succeeded;
+        this.failedReason = failedReason;
+    }
+
+    public boolean isSucceeded()
+    {
+        return succeeded;
+    }
+
+    public FailedReason getFailedReason()
+    {
+        return failedReason;
+    }
+
+    public static ValidatingResult succeededResult()
+    {
+        return new ValidatingResult(true, FailedReason.NONE);
+    }
+
+    public static ValidatingResult failedResult(FailedReason failedReason)
+    {
+        return new ValidatingResult(false, failedReason);
+    }
+}
+```
+
+Presenter.java
+```java
+import fayelab.tdd.stringtransformer.dummy.original.ValidatingResult.FailedReason;
+
+    public void addTrans()
+    {
+        String availSelectedTrans = view.getAvailSelectedTrans();
+
+        ValidatingResult validatingResult = validateAddTrans(availSelectedTrans);
+        if(validatingResult.isSucceeded())
+        {
+            chainTranses.add(availSelectedTrans);
+        }
+
+        updateChainSelectedIndex(availSelectedTrans, validatingResult.getFailedReason());
+        updateAvailSelectedIndex(availSelectedTrans, validatingResult.getFailedReason());
+
+        view.presentChainTranses(chainTranses);
+        view.setChainSelectedIndex(chainSelectedIndex);
+        view.setAvailSelectedIndex(availSelectedIndex);
+    }
+
+    private ValidatingResult validateAddTrans(String availSelectedTrans)
+    {
+        if(transNotSpecified(availSelectedTrans))
+        {
+            view.notifyAvailTransNotSpecified();
+            return ValidatingResult.failedResult(FailedReason.AVAIL_TRANS_NOT_SPECIFIED);
+        }
+
+        if(alreadyExistedInChain(availSelectedTrans))
+        {
+            view.notifyAddAlreadyExistedInChainTrans();
+            return ValidatingResult.failedResult(FailedReason.ADD_ALREADY_EXISTED_IN_CHAIN_TRANS);
+        }
+
+        return ValidatingResult.succeededResult();
+    }
+
+    private void updateChainSelectedIndex(String availSelectedTrans, FailedReason failedReason)
+    {
+        if(failedReason == FailedReason.AVAIL_TRANS_NOT_SPECIFIED)
+        {
+            return;
+        }
+
+        chainSelectedIndex = chainTranses.indexOf(availSelectedTrans);
+    }
+
+    private void updateAvailSelectedIndex(String availSelectedTrans, FailedReason failedReason)
+    {
+        if(failedReason == FailedReason.AVAIL_TRANS_NOT_SPECIFIED)
+        {
+            availSelectedIndex = 0;
+            return;
+        }
+
+        int selectedIndex = availTranses.indexOf(availSelectedTrans);
+        if(failedReason == FailedReason.ADD_ALREADY_EXISTED_IN_CHAIN_TRANS)
+        {
+            availSelectedIndex = selectedIndex;
+        }
+        else
+        {
+            availSelectedIndex = isLastIndex(selectedIndex, availTranses) ? 0 : selectedIndex + 1;
+        }
+    }
+```
+
+继续观察validateAddTrans()方法，围绕availSelectedTrans，校验是否指定了可用转换器跟校验选中的可用转换器是否已存在于转换器链列表的代码存在重复。这两段代码都遵循同一种模式，模式用伪码描述如下：
+```java
+    if(failedPredication(param))
+    {
+        failedAction();
+        return ValidatingResult.failedResult(failedReason)
+    }
+
+    return ValidatingResult.succeededResult();
+```
+
+用函数式编程重构这部分代码。在Validator.java的Validator类中定义validateParam()静态方法。
+
+Validator.java Validator Class
+```java
+import java.util.function.Predicate;
+
+import fayelab.tdd.stringtransformer.dummy.original.ValidatingResult.FailedReason;
+
+public class Validator
+{
+    public static <T> ValidatingResult validateParam(T param, 
+            Predicate<T> paramFailedPred, Runnable paramFailedAction, FailedReason paramFailedReason)
+    {
+        if(paramFailedPred.test(param))
+        {
+            paramFailedAction.run();
+            return ValidatingResult.failedResult(paramFailedReason);
+        }
+
+        return ValidatingResult.succeededResult();
+    }
+}
+```
+
+Presenter.java
+```java
+    private ValidatingResult validateAddTrans(String availSelectedTrans)
+    {
+        ValidatingResult validatingResult = Validator.validateParam(availSelectedTrans, Presenter::transNotSpecified, 
+                () -> view.notifyAvailTransNotSpecified(), FailedReason.AVAIL_TRANS_NOT_SPECIFIED);
+        if(!validatingResult.isSucceeded())
+        {
+            return validatingResult;
+        }
+
+        validatingResult = Validator.validateParam(availSelectedTrans,  this::alreadyExistedInChain, 
+                () -> view.notifyAddAlreadyExistedInChainTrans(), FailedReason.ADD_ALREADY_EXISTED_IN_CHAIN_TRANS);
+        if(!validatingResult.isSucceeded())
+        {
+            return validatingResult;
+        }       
+
+        return ValidatingResult.succeededResult();
+    }
+```
+
+看上去代码量似乎并没有减少多少，但层次已经提升了。但两段validateParam代码依然存在重复，继续重构，让代码更简单。
+
+* 将param、paramFailedPred、paramFailedAction和paramFailedReason封装为参数校验规则(ParamValidatingRule)。
+* 多个参数的校验规则可以定义为一个列表，列表的每个元素都是一个ParamValidatingRule。
+* 为了不影响已有代码，先将已有的Validator.validateParam()静态方法重命名为validateParam2。新增validateParam()静态方法，输入参数为ParamValidatingRule。
+* 在Validator类中再提供一个validate(List<ParamValidatingRule> rules)方法，顺序按照列表中的每一条规则校验参数。在这个过程中，有校验失败的就返回这个校验失败结果，整个过程都没有校验失败的就返回校验成功的结果。
+* 在Presenter.validateAddTrans()方法中，只需要定义规则列表，直接返回Validator.validate(List<ParamValidatingRule> rules)方法的执行结果即可。
+* 删除不再有引用的Validator.validateParam2()方法。
+
+Validator.java ParamValidatingRule Class
+```java
+class ParamValidatingRule<T>
+{
+    private T param;
+    private Predicate<T> failedPred;
+    private Runnable failedAction;
+    private FailedReason failedReason;
+
+    public ParamValidatingRule(T param, Predicate<T> failedPred, Runnable failedAction, FailedReason failedReason)
+    {
+        this.param = param;
+        this.failedPred = failedPred;
+        this.failedAction = failedAction;
+        this.failedReason = failedReason;
+    }
+
+    public T getParam()
+    {
+        return param;
+    }
+
+    public Predicate<T> getFailedPred()
+    {
+        return failedPred;
+    }
+
+    public Runnable getFailedAction()
+    {
+        return failedAction;
+    }
+
+    public FailedReason getFailedReason()
+    {
+        return failedReason;
+    }
+}
+```
+
+Validator.java Validator Class
+```java
+import java.util.List;
+
+public class Validator
+{
+    public static ValidatingResult validate(List<ParamValidatingRule<?>> rules)
+    {
+        for(ParamValidatingRule<?> rule : rules)
+        {
+            ValidatingResult validatingResult = validateParam(rule);
+            if(!validatingResult.isSucceeded())
+            {
+                return validatingResult;
+            }
+        }
+
+        return ValidatingResult.succeededResult();
+    }
+
+    private static <T> ValidatingResult validateParam(ParamValidatingRule<T> rule)
+    {
+        if(rule.getFailedPred().test(rule.getParam()))
+        {
+            rule.getFailedAction().run();
+            return ValidatingResult.failedResult(rule.getFailedReason());
+        }
+
+        return ValidatingResult.succeededResult();
+    }
+}
+```
+
+Presenter.java
+```java
+import static java.util.Arrays.asList;
+
+    private ValidatingResult validateAddTrans(String availSelectedTrans)
+    {
+        List<ParamValidatingRule<?>> rules = asList(
+                new ParamValidatingRule<>(availSelectedTrans, Presenter::transNotSpecified, 
+                        () -> view.notifyAvailTransNotSpecified(), FailedReason.AVAIL_TRANS_NOT_SPECIFIED),
+                new ParamValidatingRule<>(availSelectedTrans, this::alreadyExistedInChain, 
+                        () -> view.notifyAddAlreadyExistedInChainTrans(), FailedReason.ADD_ALREADY_EXISTED_IN_CHAIN_TRANS));
+
+        return Validator.validate(rules);
+    }
+```
+
+现在Presenter.validateAddTrans()方法中的代码真的很简单了。
+
+这里运用了“计算描述与执行分离”的设计思想。定义“List<ParamValidatingRule> rules”就是在描述计算，而“Validator.validate(rules)”就是在执行计算，是一个解释器。这种设计思想非常强大。它带来的好处是：一方面在描述层面可以很自由，可以任意组装，不受限于执行层面；另一方面在执行层面可以做很多优化，比如并发，或者解释成其他的结果，比如把“List<ParamValidatingRule> rules”中的所有参数校验规则打印出来，只要再写一个解释器即可。需求变化的复杂性和代码修改的复杂性是线性关系，重要的是还不影响描述层面。
+
+定义“List<ParamValidatingRule> rules”的过程就是在用自定义的领域特定语言(DSL: Domain-Specific Language)定义一份规格说明(Specification)。这份规格说明是一个纯数据，是声明性的、抽象的。只要把这份规格说明传给解释器Validator解释执行，结果就出来了。这个领域特定语言最主要的语素是ParamValidatingRule(param, failedPred, failedAction, failedReason)，当然还有List。它们是针对“字符串转换器的参数校验”这个特定问题领域抽象出来的计算模型。这是最本质的抽象，跟OO或函数式编程没有关系，因为它们都是实现层面的，不是设计层面的。事实上，我们现在使用函数式编程实现的，也可以改为用OO实现，但“List<ParamValidatingRule> rules”描述不变。
+
+我们可以使用实现语言(Python/Java/C等)内置的语言特性实现DSL，例如这里的ParamValidatingRule类和List，也可以自定义一套跟实现语言无关的小语言实现。
+
+用DSL编写规格说明(Specification)也是在“编程”，只不过是在我们自己抽象出的针对“字符串转换器的参数校验”这个特定问题领域的计算模型上用DSL表达计算，即“编程”，跟我们用Java编程并没有本质区别。用Python编程不过是在Java语言提供的计算模型上用Java语言提供的DSL表达计算，即“编程”。
+
+事实上马上就会看到并感受到，编写其他操作(例如Remove、Apply)的参数校验代码就是在这里抽象出来的计算模型上用DSL(ParamValidatingRule Class + List)在编程，编写Remove或Apply操作参数校验的规格说明(Specification)。
+
+###### 6.4.2.1.4.2 ViewImpl
+ViewImpl.java
+```java
+    @Override
+    public void notifyAvailTransNotSpecified()
+    {
+        JOptionPane.showMessageDialog(this, "Specify an available transformer, please.");
+    }
+```
+
+“JOptionPane.showMessageDialog”存在重复，抽取showInfo()方法。
+ViewImpl.java
+```java
+    @Override
+    public void notifyAddAlreadyExistedInChainTrans()
+    {
+        showInfo("The transformer to be added has been already existed in the chain.");
+    }
+
+    @Override
+    public void notifyAvailTransNotSpecified()
+    {
+        showInfo("Specify an available transformer, please.");
+    }
+
+    private void showInfo(String info)
+    {
+        JOptionPane.showMessageDialog(this, info);
+    }
+```
+
+###### 6.4.2.1.4.3 Running Result
+如果使用Java Swing库实现界面控件和布局，这个异常业务流程永远不会出现。因为按目前已有的程序控制，可用转换器列表和转换器链列表在程序运行期间永远不会处于未选中任何转换器的状态。
+
+但需要注意的是，这是由于选择使用Java Swing库实现界面控件，如果选择使用其他的库实现界面控件则未必如此。
+
+#### 6.4.2.2 Remove a Transformer
+##### 6.4.2.2.1 Normal Business Process 1: Remove the transformer which is not the last when the chain has more than one transformers
+当转换器链列表包含多于一个的转换器时，在转换器链列表中选中不是最后的一个转换器，点击Remove按钮，选中的转换器被移除出转换器链。可用转换器列表中的转换器条目不变，选中被移除的转换器。转换器链列表选中之前选中的转换器的下一个转换器。
+
+###### 6.4.2.2.1.1 Presenter
+####### 6.4.2.2.1.1.1 Add a Test
+PresenterTest.java
+```java
+
+```
+
+
+
+
 
 #### 6.2.2.3 Test Case 3：test_remove_a_transformer
 首先要Add一个Transformer到“Transformer Chain”中，然后模拟用户在“Transformer Chain”中选中了一个条目，并点击“Remove<<”按钮，“Transformer Chain”中应不再有该条目，且无选中项，同时选中“Available Transformers”列表中的该条目。

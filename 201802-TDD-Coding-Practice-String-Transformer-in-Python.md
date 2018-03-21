@@ -1363,7 +1363,7 @@ from validator import ValidatingResult, Validator
 
 看上去代码量似乎并没有减少多少，但层次已经提升了。但两段validate_param代码依然存在重复，继续重构，让代码更简单。
 
-* 将param、param_failed_pred、param_failed_action和param_failed_reason封装为参数校验规则(ParamValidatingRule)
+* 将param、param_failed_pred、param_failed_action和param_failed_reason封装为参数校验规则(ParamValidatingRule)。
 * 多个参数的校验规则可以定义为一个列表，列表的每个元素都是一个ParamValidatingRule。
 * 为了不影响已有代码，先将已有的Validator.validate_param()静态方法重命名为validate_param2。新增validate_param()静态方法，输入参数为param_validating_rule。
 * 在Validator类中再提供一个validate(param_validating_rules)方法，顺序按照列表中的每一条规则校验参数。在这个过程中，有校验失败的就返回这个校验失败结果，整个过程都没有校验失败的就返回校验成功的结果。
@@ -1414,7 +1414,7 @@ from validator import ValidatingResult, ParamValidatingRule, Validator
         return Validator.validate(param_validating_rules)
 ```
 
-现在Presenter.validate_add_trans()方法中的代码真地很简单了。
+现在Presenter.validate_add_trans()方法中的代码真的很简单了。
 
 这里运用了“计算描述与执行分离”的设计思想。定义param_validating_rules就是在描述计算，而Validator.validate()就是在执行计算，是一个解释器。这种设计思想非常强大。它带来的好处是：一方面在描述层面可以很自由，可以任意组装，不受限于执行层面；另一方面在执行层面可以做很多优化，比如并发，或者解释成其他的结果，比如把param_validating_rules中的所有参数校验规则打印出来，只要再写一个解释器即可。需求变化的复杂性和代码修改的复杂性是线性关系，重要的是还不影响描述层面。
 
