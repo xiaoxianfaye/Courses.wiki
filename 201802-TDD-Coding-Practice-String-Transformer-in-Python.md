@@ -1557,7 +1557,7 @@ presenter.py Presenter Class
         self.avail_selected_index = self.avail_transes.index(chain_selected_trans)
 ```
 
-原来为Add操作服务的update_chain_selected_index()和update_avail_selected_index()方法的方法名都增加“\_for\_add”的前缀。
+原来为Add操作服务的update_chain_selected_index()和update_avail_selected_index()方法的方法名都增加“\_for\_add”的后缀。
 
 presenter.py Presenter Class
 ```python
@@ -1591,7 +1591,7 @@ presenter.py Presenter Class
             self.avail_selected_index = selected_index
         else:
             self.avail_selected_index = \
-                0 if Presenter.is_last_index(selected_index, self.avail_transes) else selected_index + 1    
+                0 if Presenter.is_last_index(selected_index, self.avail_transes) else selected_index + 1
 ```
 
 ###### 6.4.2.2.1.2 ViewImpl
@@ -2257,8 +2257,10 @@ presenter.py Presenter Class
         source_str = self.view.get_source_str()
 
         validating_result = self.validate_apply_trans_chain(source_str)
-        self.result_str = self.businesslogic.transform(source_str, self.chain_transes) \
+        result_str = self.businesslogic.transform(source_str, self.chain_transes) \
             if validating_result.is_succeeded else ''
+
+        self.view.present_result_str(result_str)
 
     def validate_apply_trans_chain(self, source_str):
         param_validating_rules = [ParamValidatingRule(source_str,
@@ -2489,10 +2491,11 @@ presenter.py Presenter Class
         source_str = self.view.get_source_str()
 
         validating_result = self.validate_apply_trans_chain(source_str)
-        if validating_result.is_succeeded:
-            self.view.present_result_str(self.businesslogic.transform(source_str, self.chain_transes))
+        result_str = self.businesslogic.transform(source_str, self.chain_transes) \
+            if validating_result.is_succeeded else ''
         self.update_avail_selected_index_for_apply(validating_result.failed_reason)
 
+        self.view.present_result_str(result_str)
         self.view.set_avail_selected_index(self.avail_selected_index)
 
     def validate_apply_trans_chain(self, source_str):
@@ -2781,10 +2784,12 @@ presenter.py Presenter Class
         source_str = self.view.get_source_str()
 
         validating_result = Presenter.validate(self.build_param_validating_rules_for_apply(source_str))
-        if validating_result.is_succeeded:
-            self.view.present_result_str(self.businesslogic.transform(source_str, self.chain_transes))
+        result_str = self.businesslogic.transform(source_str, self.chain_transes) \
+            if validating_result.is_succeeded else ''
+
         self.update_avail_selected_index_for_apply(validating_result.failed_reason)
 
+        self.view.present_result_str(result_str)
         self.view.set_avail_selected_index(self.avail_selected_index)
 
     def build_param_validating_rules_for_apply(self, source_str):
@@ -2981,8 +2986,8 @@ presenter.py Presenter Class
                                     ValidatingResult.VRFR_CHAIN_EMPTY)]
 
     def update_presenter_data_for_apply(self, source_str, validating_result):
-        if validating_result.is_succeeded:
-            self.result_str = self.businesslogic.transform(source_str, self.chain_transes)
+        self.result_str = self.businesslogic.transform(source_str, self.chain_transes) \
+            if validating_result.is_succeeded else ''
 
         self.update_avail_selected_index_for_apply(validating_result.failed_reason)
 
