@@ -2737,6 +2737,7 @@ presenter.py Presenter Class
 ```
 
 同理，validate_remove_trans()、validate_remove_all_transes()和validate_apply_trans_chain()做类似重构。
+
 presenter.py Presenter Class
 ```python
     def remove_trans(self):

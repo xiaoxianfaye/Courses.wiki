@@ -452,7 +452,7 @@ public class Trans
 {
     static final String UPPER_TRANS = "Upper";
     static final String LOWER_TRANS = "Lower";
-    static final String TRIM_PREFIX_SPACES_TRANS = "TrimPrefixSpacesTrans";
+    static final String TRIM_PREFIX_SPACES_TRANS = "TrimPrefixSpaces";
 }
 ```
 
@@ -1307,7 +1307,7 @@ class ValidatingResult
         NONE,
         AVAIL_TRANS_NOT_SPECIFIED,
         ADD_ALREADY_EXISTED_IN_CHAIN_TRANS
-    };
+    }
 
     private boolean succeeded;
     private FailedReason failedReason;
@@ -1414,7 +1414,7 @@ import fayelab.tdd.stringtransformer.dummy.original.ValidatingResult.FailedReaso
     if(failedPredication(param))
     {
         failedAction();
-        return ValidatingResult.failedResult(failedReason)
+        return ValidatingResult.failedResult(failedReason);
     }
 
     return ValidatingResult.succeededResult();
@@ -1455,12 +1455,12 @@ Presenter.java
             return validatingResult;
         }
 
-        validatingResult = Validator.validateParam(availSelectedTrans,  this::alreadyExistedInChain, 
+        validatingResult = Validator.validateParam(availSelectedTrans, this::alreadyExistedInChain, 
                 () -> view.notifyAddAlreadyExistedInChainTrans(), FailedReason.ADD_ALREADY_EXISTED_IN_CHAIN_TRANS);
         if(!validatingResult.isSucceeded())
         {
             return validatingResult;
-        }       
+        }
 
         return ValidatingResult.succeededResult();
     }
@@ -1470,7 +1470,7 @@ Presenter.java
 
 * 将param、paramFailedPred、paramFailedAction和paramFailedReason封装为参数校验规则(ParamValidatingRule)。
 * 多个参数的校验规则可以定义为一个列表，列表的每个元素都是一个ParamValidatingRule。
-* 为了不影响已有代码，先将已有的Validator.validateParam()静态方法重命名为validateParam2。新增validateParam()静态方法，输入参数为ParamValidatingRule。
+* 为了不影响已有代码，先将已有的Validator.validateParam()静态方法重命名为validateParam2。新增validateParam()静态方法，输入参数类型为ParamValidatingRule。
 * 在Validator类中再提供一个validate(List<ParamValidatingRule> rules)方法，顺序按照列表中的每一条规则校验参数。在这个过程中，有校验失败的就返回这个校验失败结果，整个过程都没有校验失败的就返回校验成功的结果。
 * 在Presenter.validateAddTrans()方法中，只需要定义规则列表，直接返回Validator.validate(List<ParamValidatingRule> rules)方法的执行结果即可。
 * 删除不再有引用的Validator.validateParam2()方法。
@@ -1571,7 +1571,7 @@ import static java.util.Arrays.asList;
 
 我们可以使用实现语言(Python/Java/C等)内置的语言特性实现DSL，例如这里的ParamValidatingRule类和List，也可以自定义一套跟实现语言无关的小语言实现。
 
-用DSL编写规格说明(Specification)也是在“编程”，只不过是在我们自己抽象出的针对“字符串转换器的参数校验”这个特定问题领域的计算模型上用DSL表达计算，即“编程”，跟我们用Java编程并没有本质区别。用Python编程不过是在Java语言提供的计算模型上用Java语言提供的DSL表达计算，即“编程”。
+用DSL编写规格说明(Specification)也是在“编程”，只不过是在我们自己抽象出的针对“字符串转换器的参数校验”这个特定问题领域的计算模型上用DSL表达计算，即“编程”，跟我们用Java编程并没有本质区别。用Java编程不过是在Java语言提供的计算模型上用Java语言提供的DSL表达计算，即“编程”。
 
 事实上马上就会看到并感受到，编写其他操作(例如Remove、Apply)的参数校验代码就是在这里抽象出来的计算模型上用DSL(ParamValidatingRule Class + List)在编程，编写Remove或Apply操作参数校验的规格说明(Specification)。
 
@@ -1586,6 +1586,7 @@ ViewImpl.java
 ```
 
 “JOptionPane.showMessageDialog”存在重复，抽取showInfo()方法。
+
 ViewImpl.java
 ```java
     @Override
