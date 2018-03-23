@@ -1808,8 +1808,6 @@ view.py ViewImpl Class
 
 ![python viewimpl remove not specified transformer](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_remove_not_specified_transformer.jpg)
 
-应该会注意到，虽然代码先设置了可用转换器列表的选中，后设置了转换器链列表的选中，但这次是可用转换器列表高亮显示选中的转换器。这是因为设置转换器链列表选中的转换器的索引是-1，也就是不选中，Tkinter没有设置转换器链列表的焦点，因此最终显示了可用转换器列表的高亮选中状态。
-
 ##### 6.4.2.2.5 Abnormal Business Process 2: Remove a transformer when the chain is empty
 转换器链列表为空，无选中项，点击Remove按钮，提示“转换器链为空”。可用转换器列表中的转换器条目不变，选中第一个转换器。
 
@@ -1939,6 +1937,8 @@ view.py ViewImpl Class
 运行起来，如下图所示：
 
 ![python viewimpl remove transformer from empty chain](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_viewimpl_remove_transformer_from_empty_chain.jpg)
+
+应该会注意到，虽然代码先设置了可用转换器列表的选中，后设置了转换器链列表的选中，但这次是可用转换器列表高亮显示选中的转换器。这是因为设置转换器链列表选中的转换器的索引是-1，也就是不选中，Tkinter没有设置转换器链列表的焦点，因此最终显示了可用转换器列表的高亮选中状态。
 
 #### 6.4.2.3 Remove All Transformers
 ##### 6.4.2.3.1 Normal Business Process 1: Remove all transformers when the chain is not empty
