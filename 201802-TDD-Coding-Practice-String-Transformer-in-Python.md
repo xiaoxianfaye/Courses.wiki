@@ -3013,7 +3013,7 @@ presenter.py Presenter Class
 1. TDD三步军规、小步。
 2. 测试：  
     * 始终选择当前最有价值的测试用例；  
-    * 测试三段式：Assign、Act、Assert；   
+    * 测试三段式：Arrange、Act、Assert；   
     * 不要忘了测试代码也需要重构。
 3. 每次修改代码，都运行一下测试用例，注意**红绿绿**的节奏。
 4. 写代码应做到：  

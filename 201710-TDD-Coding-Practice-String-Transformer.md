@@ -1449,14 +1449,14 @@ Presenter.java
     private ValidatingResult validateAddTrans(String availSelectedTrans)
     {
         ValidatingResult validatingResult = Validator.validateParam(availSelectedTrans, Presenter::transNotSpecified, 
-                () -> view.notifyAvailTransNotSpecified(), FailedReason.AVAIL_TRANS_NOT_SPECIFIED);
+                view::notifyAvailTransNotSpecified, FailedReason.AVAIL_TRANS_NOT_SPECIFIED);
         if(!validatingResult.isSucceeded())
         {
             return validatingResult;
         }
 
         validatingResult = Validator.validateParam(availSelectedTrans, this::alreadyExistedInChain, 
-                () -> view.notifyAddAlreadyExistedInChainTrans(), FailedReason.ADD_ALREADY_EXISTED_IN_CHAIN_TRANS);
+                view::notifyAddAlreadyExistedInChainTrans, FailedReason.ADD_ALREADY_EXISTED_IN_CHAIN_TRANS);
         if(!validatingResult.isSucceeded())
         {
             return validatingResult;
@@ -1555,9 +1555,9 @@ import static java.util.Arrays.asList;
     {
         List<ParamValidatingRule<?>> rules = asList(
                 new ParamValidatingRule<>(availSelectedTrans, Presenter::transNotSpecified, 
-                        () -> view.notifyAvailTransNotSpecified(), FailedReason.AVAIL_TRANS_NOT_SPECIFIED),
+                        view::notifyAvailTransNotSpecified, FailedReason.AVAIL_TRANS_NOT_SPECIFIED),
                 new ParamValidatingRule<>(availSelectedTrans, this::alreadyExistedInChain, 
-                        () -> view.notifyAddAlreadyExistedInChainTrans(), FailedReason.ADD_ALREADY_EXISTED_IN_CHAIN_TRANS));
+                        view::notifyAddAlreadyExistedInChainTrans, FailedReason.ADD_ALREADY_EXISTED_IN_CHAIN_TRANS));
 
         return Validator.validate(rules);
     }
@@ -1620,114 +1620,799 @@ ViewImpl.java
 ####### 6.4.2.2.1.1.1 Add a Test
 PresenterTest.java
 ```java
-
-```
-
-
-
-
-
-#### 6.2.2.3 Test Case 3：test_remove_a_transformer
-首先要Add一个Transformer到“Transformer Chain”中，然后模拟用户在“Transformer Chain”中选中了一个条目，并点击“Remove<<”按钮，“Transformer Chain”中应不再有该条目，且无选中项，同时选中“Available Transformers”列表中的该条目。
-
-##### 6.2.2.3.1 Add a Test
-```java
-    public void test_remove_a_transformer()
+    public void test_remove_not_the_last_trans_when_chain_has_more_than_one_transes()
     {
-        viewStub.setSelectedAvailableTransId("Upper");
-        presenter.addTransformer();
-        
-        viewStub.setSelectedChainTransId("Upper");
-        
-        presenter.removeTransformer();
-        
-        assertEquals(asList(), viewStub.getChainTransIds());
-        assertEquals(-1, viewStub.getSelectedChainTransIdIndex());
-        assertEquals(0, viewStub.getSelectedAvailableTransIdIndex());
-    } 
-```
+        viewStub.setAvailSelectedTrans(UPPER_TRANS);
+        presenter.addTrans();
+        viewStub.setAvailSelectedTrans(LOWER_TRANS);
+        presenter.addTrans();
+        viewStub.setAvailSelectedTrans(TRIM_PREFIX_SPACES_TRANS);
+        presenter.addTrans();
+        viewStub.setChainSelectedTrans(LOWER_TRANS);
 
-setSelectedChainTransId()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
+        presenter.removeTrans();
 
-##### 6.2.2.3.2 Write the Code
-Presenter类增加removeTransformer()方法，从chainTransIds中去除选中的chainTransId，再将chainTransIds推送给View显示。清除“Transformer Chain”列表中的选择，即选中“Transformer Chain”列表的第-1项，同时选中“Available Transformers”列表的相应选项。
-```java
-    private List<String> availableTransIds = null;
-
-    public void init()
-    {
-        availableTransIds = businessLogic.getAllTransIds();
-        view.presentAvailableTransIds(availableTransIds, 0);
-    }
-
-    public void removeTransformer()
-    {
-        String selectedChainTransId = view.getSelectedChainTransId();
-        chainTransIds.remove(selectedChainTransId);
-        view.presentChainTransIds(chainTransIds, -1, availableTransIds.indexOf(selectedChainTransId));
+        assertEquals(asList(UPPER_TRANS, TRIM_PREFIX_SPACES_TRANS), viewStub.getChainTranses());
+        assertEquals(1, viewStub.getAvailSelectedIndex());
+        assertEquals(1, viewStub.getChainSelectedIndex());
     }
 ```
 
-View接口增加getSelectedChainTransId()方法。
+在View这一层验证View拿到的转换器链列表、可用转换器列表选中转换器的索引和转换器链列表选中转换器的索引。
+
+####### 6.4.2.2.1.1.2 Write the Code
+1 ViewStub
+
+ViewStub.java
 ```java
-    String getSelectedChainTransId();
+    public void setChainSelectedTrans(String trans)
+    {
+    }
 ```
 
-ViewStub测试桩类需要实现View接口的新方法getSelectedChainTransId()。在getSelectedChainTransId()方法中返回在setSelectedChainTransId()方法中保存下来的selectedChainTransId成员变量，证明getSelectedChainTransId()方法和presentChainTransIds()方法确实被Presenter产品代码调用过。
+setChainSelectedTrans()是ViewStub的测试辅助方法，不是View的方法。
+
+2 Presenter
+
+Presenter.java
 ```java
-    private String selectedChainTransId;
+    public void removeTrans()
+    {
+        String chainSelectedTrans = view.getChainSelectedTrans();
+        int tempChainSelectedIndex = chainTranses.indexOf(chainSelectedTrans);
+
+        chainTranses.remove(chainSelectedTrans);
+        availSelectedIndex = availTranses.indexOf(chainSelectedTrans);
+        chainSelectedIndex = tempChainSelectedIndex;
+    
+        view.presentChainTranses(chainTranses);
+        view.setAvailSelectedIndex(availSelectedIndex);
+        view.setChainSelectedIndex(chainSelectedIndex);
+    }
+```
+
+从View获取转换器链列表中选中的转换器。因为chainTranses是可变的，所以先计算这个转换器在转换器链列表中对应的索引，再从chainTranses中移除这个转换器。计算可用转换器列表选中转换器的索引并更新availSelectedIndex。计算转换器链列表选中转换器的索引并更新chainSelectedIndex。将chainTranses推送给View显示为转换器链列表。告诉View可用转换器列表选中转换器的索引和转换器链列表选中转换器的索引。
+
+3 View
+
+View.java
+```java
+    String getChainSelectedTrans();
+```
+
+4 ViewStub
+
+ViewStub.java
+```java
+    private String chainSelectedTrans;
 
     @Override
-    public String getSelectedChainTransId()
+    public String getChainSelectedTrans()
     {
-        return selectedChainTransId;
+        return chainSelectedTrans;
     }
 
-    public void setSelectedChainTransId(String transId)
+    public void setChainSelectedTrans(String trans)
     {
-        selectedChainTransId = transId;
+        chainSelectedTrans = trans;
     }
 ```
 
-##### 6.2.2.3.3 Refactor the Code
+在getChainSelectedTrans()方法中返回在setChainSelectedTrans()方法中保存下来的chainSelectedTrans。
+
+这还是打桩的方法，证明View.getChainSelectedTrans()方法确实被Presenter调用过，以此验证Presenter和View之间的交互是否正确。
+
+####### 6.4.2.2.1.1.3 Refactor the Code
+Presenter类抽取updateChainSelectedIndexForRemove()和updateAvailSelectedIndexForRemove()方法。
+
+Presenter.java
+```java
+    public void removeTrans()
+    {
+        String chainSelectedTrans = view.getChainSelectedTrans();
+
+        updateChainSelectedIndexForRemove(chainSelectedTrans);
+        chainTranses.remove(chainSelectedTrans);
+        updateAvailSelectedIndexForRemove(chainSelectedTrans);
+
+        view.presentChainTranses(chainTranses);
+        view.setAvailSelectedIndex(availSelectedIndex);
+        view.setChainSelectedIndex(chainSelectedIndex);
+    }
+
+    private void updateChainSelectedIndexForRemove(String chainSelectedTrans)
+    {
+        chainSelectedIndex = chainTranses.indexOf(chainSelectedTrans);
+    }
+
+    private void updateAvailSelectedIndexForRemove(String chainSelectedTrans)
+    {
+        availSelectedIndex = availTranses.indexOf(chainSelectedTrans);
+    }
+```
+
+原来为Add操作服务的update_chain_selected_index()和update_avail_selected_index()方法的方法名都增加“ForAdd”的后缀。
+
+Presenter.java
+```java
+    public void addTrans()
+    {
+        String availSelectedTrans = view.getAvailSelectedTrans();
+
+        ValidatingResult validatingResult = validateAddTrans(availSelectedTrans);
+        if(validatingResult.isSucceeded())
+        {
+            chainTranses.add(availSelectedTrans);
+        }
+
+        updateChainSelectedIndexForAdd(availSelectedTrans, validatingResult.getFailedReason());
+        updateAvailSelectedIndexForAdd(availSelectedTrans, validatingResult.getFailedReason());
+
+        view.presentChainTranses(chainTranses);
+        view.setChainSelectedIndex(chainSelectedIndex);
+        view.setAvailSelectedIndex(availSelectedIndex);
+    }
+
+    private void updateChainSelectedIndexForAdd(String availSelectedTrans, FailedReason failedReason)
+    {
+        if(failedReason == FailedReason.AVAIL_TRANS_NOT_SPECIFIED)
+        {
+            return;
+        }
+
+        chainSelectedIndex = chainTranses.indexOf(availSelectedTrans);
+    }
+
+    private void updateAvailSelectedIndexForAdd(String availSelectedTrans, FailedReason failedReason)
+    {
+        if(failedReason == FailedReason.AVAIL_TRANS_NOT_SPECIFIED)
+        {
+            availSelectedIndex = 0;
+            return;
+        }
+
+        int selectedIndex = availTranses.indexOf(availSelectedTrans);
+        if(failedReason == FailedReason.ADD_ALREADY_EXISTED_IN_CHAIN_TRANS)
+        {
+            availSelectedIndex = selectedIndex;
+        }
+        else
+        {
+            availSelectedIndex = isLastIndex(selectedIndex, availTranses) ? 0 : selectedIndex + 1;
+        }
+    }
+```
+
+###### 6.4.2.2.1.2 ViewImpl
+ViewImpl.java
+```java
+    @Override
+    public String getChainSelectedTrans()
+    {
+        return lstChain.getSelectedValue();
+    }
+
+    private void btnRemove_actionPerformed(ActionEvent e)
+    {
+        presenter.removeTrans();
+    }
+```
+
+###### 6.4.2.2.1.3 Running Result
+运行起来，如下图所示：
+
+![viewimpl remove transformer](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/viewimpl_remove_transformer.jpg)
+
+##### 6.4.2.2.2 Normal Business Process 2: Remove the transformer which is the last when the chain has more than one transformers
+当转换器链列表包含多于一个的转换器时，在转换器链列表中选中最后一个转换器，点击Remove按钮，选中的转换器被移除出转换器链。可用转换器列表中的转换器条目不变，选中被移除的转换器。转换器链列表选中第一个转换器。
+
+###### 6.4.2.2.2.1 Presenter
+####### 6.4.2.2.2.1.1 Add a Test
+PresenterTest.java
+```java
+    public void test_remove_the_last_trans_when_chain_has_more_than_one_transes()
+    {
+        viewStub.setAvailSelectedTrans(UPPER_TRANS);
+        presenter.addTrans();
+        viewStub.setAvailSelectedTrans(LOWER_TRANS);
+        presenter.addTrans();
+        viewStub.setAvailSelectedTrans(TRIM_PREFIX_SPACES_TRANS);
+        presenter.addTrans();
+        viewStub.setChainSelectedTrans(TRIM_PREFIX_SPACES_TRANS);
+
+        presenter.removeTrans();
+
+        assertEquals(asList(UPPER_TRANS, LOWER_TRANS), viewStub.getChainTranses());
+        assertEquals(2, viewStub.getAvailSelectedIndex());
+        assertEquals(0, viewStub.getChainSelectedIndex());
+    }
+```
+
+在View这一层验证View拿到的转换器链列表、可用转换器列表选中转换器的索引和转换器链列表选中转换器的索引。
+
+####### 6.4.2.2.2.1.2 Write the Code
+Presenter.java
+```java
+    private void updateChainSelectedIndexForRemove(String chainSelectedTrans)
+    {
+        int selectedIndex = chainTranses.indexOf(chainSelectedTrans);
+        chainSelectedIndex = isLastIndex(selectedIndex, chainTranses) ? 0 : selectedIndex;
+    }
+```
+
+####### 6.4.2.2.2.1.3 Refactor the Code
 无。
 
-#### 6.2.2.4 Test Case 4：test_apply_transformer_chain
-首先要Add一个Transformer到“Transformer Chain”中，然后模拟用户输入源字符串，并点击“Apply”按钮，View中应该可以看到转换后的结果字符串。
+##### 6.4.2.2.3 Normal Business Process 3: Remove the transformer when the chain has only one transformer
+当转换器链列表仅包含一个转换器时，在转换器链列表中选中这个转换器，点击Remove按钮，选中的转换器被移除出转换器链，转换器链列表为空，无选中项。可用转换器列表中的转换器条目不变，选中被移除的转换器。
 
-##### 6.2.2.4.1 Add a Test
+###### 6.4.2.2.3.1 Presenter
+####### 6.4.2.2.3.1.1 Add a Test
+PresenterTest.java
 ```java
-    public void test_apply_transformer_chain()
+    public void test_remove_a_trans_when_chain_has_only_one_transes()
     {
-        viewStub.setSelectedAvailableTransId("Upper");
-        presenter.addTransformer();
-        viewStub.setSourceStr("Hello, world!");
-        
-        presenter.applyTransformerChain();
-        
-        assertEquals("HELLO, WORLD!", viewStub.getResultStr());
+        viewStub.setAvailSelectedTrans(UPPER_TRANS);
+        presenter.addTrans();
+        viewStub.setChainSelectedTrans(UPPER_TRANS);
+
+        presenter.removeTrans();
+
+        assertEquals(asList(), viewStub.getChainTranses());
+        assertEquals(0, viewStub.getAvailSelectedIndex());
+        assertEquals(NONE_SELECTED_INDEX, viewStub.getChainSelectedIndex());
     }
 ```
 
-setSourceStr()和getResultStr()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
+在View这一层验证View拿到的转换器链列表、可用转换器列表选中转换器的索引和转换器链列表选中转换器的索引。
 
-##### 6.2.2.4.2 Write the Code
-Presenter类增加applyTransformerChain()方法，从View获取源字符串，跟chainTransIds一起传给BusinessLogic进行转换，并将转换后的结果字符串推送给View显示。
+####### 6.4.2.2.3.1.2 Write the Code
+Presenter.java
 ```java
-    public void applyTransformerChain()
+    private void updateChainSelectedIndexForRemove(String chainSelectedTrans)
     {
-        view.presentResultStr(businessLogic.transform(view.getSourceStr(), chainTransIds));
+        if(chainTranses.size() == 1)
+        {
+            chainSelectedIndex = NONE_SELECTED_INDEX;
+            return;
+        }
+
+        int selectedIndex = chainTranses.indexOf(chainSelectedTrans);
+        chainSelectedIndex = isLastIndex(selectedIndex, chainTranses) ? 0 : selectedIndex;
     }
 ```
 
-View接口增加getSourceStr()和presentResultStr()方法。
+####### 6.4.2.2.3.1.3 Refactor the Code
+无。
+
+##### 6.4.2.2.4 Abnormal Business Process 1: Remove a transformer when the chain is not empty but none of the transformers in the chain is specified
+转换器链列表不为空，但在转换器链列表中未选中任何转换器，点击Remove按钮，提示“请在转换器链中指定一个转换器”。可用转换器列表中的转换器条目不变，选中之前已经选中的转换器。转换器链列表中的转换器条目不变，选中第一个转换器。
+
+###### 6.4.2.2.4.1 Presenter
+####### 6.4.2.2.4.1.1 Add a Test
+PresenterTest.java
+```java
+    public void test_remove_trans_when_chain_is_not_empty_but_chain_trans_not_specified()
+    {
+        viewStub.setAvailSelectedTrans(UPPER_TRANS);
+        presenter.addTrans();
+        viewStub.setChainSelectedTrans(NONE_SELECTED_TRANS);
+
+        presenter.removeTrans();
+
+        assertTrue(viewStub.isChainTransNotSpecifiedNotified());
+        assertEquals(asList(UPPER_TRANS), viewStub.getChainTranses());
+        assertEquals(1, viewStub.getAvailSelectedIndex());
+        assertEquals(0, viewStub.getChainSelectedIndex());
+    }
+```
+
+在验证View拿到的转换器链列表、可用转换器列表选中转换器的索引和转换器链列表选中转换器的索引之前，先验证View是否收到chainTransNotSpecified的通知。
+
+####### 6.4.2.2.4.1.2 Write the Code
+1 ViewStub
+
+ViewStub.java
+```java
+    public boolean isChainTransNotSpecifiedNotified()
+    {
+        return false;
+    }
+```
+
+isChainTransNotSpecifiedNotified()是ViewStub的测试辅助方法，不是View的方法。
+
+2 Validator
+
+Validator.java ValidatingResult Class
+```java
+    enum FailedReason
+    {
+        ...
+
+        CHAIN_TRANS_NOT_SPECIFIED
+    }
+```
+
+3 Presenter
+
+Presenter.java
+```java
+    public void removeTrans()
+    {
+        String chainSelectedTrans = view.getChainSelectedTrans();
+
+        ValidatingResult validatingResult = validateRemoveTrans(chainSelectedTrans);
+        updateChainSelectedIndexForRemove(chainSelectedTrans, validatingResult.getFailedReason());
+        if(validatingResult.isSucceeded())
+        {
+            chainTranses.remove(chainSelectedTrans);
+        }
+        updateAvailSelectedIndexForRemove(chainSelectedTrans, validatingResult.getFailedReason());
+
+        view.presentChainTranses(chainTranses);
+        view.setAvailSelectedIndex(availSelectedIndex);
+        view.setChainSelectedIndex(chainSelectedIndex);
+    }
+
+    private ValidatingResult validateRemoveTrans(String chainSelectedTrans)
+    {
+        List<ParamValidatingRule<?>> rules = asList(
+                new ParamValidatingRule<>(chainSelectedTrans, Presenter::transNotSpecified, 
+                        view::notifyChainTransNotSpecified, FailedReason.CHAIN_TRANS_NOT_SPECIFIED));
+
+        return Validator.validate(rules);
+    }
+
+    private void updateChainSelectedIndexForRemove(String chainSelectedTrans, FailedReason failedReason)
+    {
+        if(failedReason == FailedReason.CHAIN_TRANS_NOT_SPECIFIED)
+        {
+            chainSelectedIndex = 0;
+            return;
+        }
+
+        if(chainTranses.size() == 1)
+        {
+            chainSelectedIndex = NONE_SELECTED_INDEX;
+            return;
+        }
+
+        int selectedIndex = chainTranses.indexOf(chainSelectedTrans);
+        chainSelectedIndex = isLastIndex(selectedIndex, chainTranses) ? 0 : selectedIndex;
+    }
+
+    private void updateAvailSelectedIndexForRemove(String chainSelectedTrans, FailedReason failedReason)
+    {
+        if(failedReason == FailedReason.CHAIN_TRANS_NOT_SPECIFIED)
+        {
+            return;
+        }
+
+        availSelectedIndex = availTranses.indexOf(chainSelectedTrans);
+    }
+```
+
+4 View
+
+View.java
+```java
+    void notifyChainTransNotSpecified();
+```
+
+5 ViewStub
+
+ViewStub.java
+```java
+    private boolean chainTransNotSpecifiedNotified;
+
+    @Override
+    public void notifyChainTransNotSpecified()
+    {
+        chainTransNotSpecifiedNotified = true;
+    }
+
+    public boolean isChainTransNotSpecifiedNotified()
+    {
+        return chainTransNotSpecifiedNotified;
+    }
+```
+
+在isChainTransNotSpecifiedNotified()方法中返回在notifyChainTransNotSpecified()方法中保存下来的chainTransNotSpecifiedNotified。
+
+这还是打桩的方法，证明View.notifyChainTransNotSpecified()方法确实被Presenter调用过，以此验证Presenter和View之间的交互是否正确。
+
+####### 6.4.2.2.4.1.3 Refactor the Code
+无。
+
+###### 6.4.2.2.4.2 ViewImpl
+ViewImpl.java
+```java
+    @Override
+    public void notifyChainTransNotSpecified()
+    {
+        showInfo("Specify a transformer from the chain, please.");
+    }
+```
+
+###### 6.4.2.2.4.3 Running Result
+如果使用Java Swing库实现界面控件和布局，这个异常业务流程永远不会出现。因为按目前已有的程序控制，可用转换器列表和转换器链列表在程序运行期间永远不会处于未选中任何转换器的状态。
+
+但需要注意的是，这是由于选择使用Java Swing库实现界面控件，如果选择使用其他的库实现界面控件则未必如此。
+
+##### 6.4.2.2.5 Abnormal Business Process 2: Remove a transformer when the chain is empty
+转换器链列表为空，无选中项，点击Remove按钮，提示“转换器链为空”。可用转换器列表中的转换器条目不变，选中第一个转换器。
+
+###### 6.4.2.2.5.1 Presenter
+####### 6.4.2.2.5.1.1 Add a Test
+PresenterTest.java
+```java
+    public void test_remove_trans_when_chain_is_empty()
+    {
+        presenter.removeTrans();
+
+        assertTrue(viewStub.isChainEmptyNotified());
+        assertEquals(asList(), viewStub.getChainTranses());
+        assertEquals(0, viewStub.getAvailSelectedIndex());
+        assertEquals(NONE_SELECTED_INDEX, viewStub.getChainSelectedIndex());
+    }
+```
+
+在验证View拿到的转换器链列表、可用转换器列表选中转换器的索引和转换器链列表选中转换器的索引之前，先验证View是否收到chainEmpty的通知。
+
+####### 6.4.2.2.5.1.2 Write the Code
+1 ViewStub
+
+ViewStub.java
+```java
+    public boolean isChainEmptyNotified()
+    {
+        return false;
+    }
+```
+
+isChainEmptyNotified()是ViewStub的测试辅助方法，不是View的方法。
+
+2 Validator
+
+Validator.java ValidatingResult Class
+```python
+    enum FailedReason
+    {
+        ...
+
+        CHAIN_EMPTY
+    }
+```
+
+3 Presenter
+
+Presenter.java
+```java
+    private ValidatingResult validateRemoveTrans(String chainSelectedTrans)
+    {
+        List<ParamValidatingRule<?>> rules = asList(
+                new ParamValidatingRule<>(chainTranses, Presenter::emptyList, 
+                        view::notifyChainEmpty, FailedReason.CHAIN_EMPTY),
+                new ParamValidatingRule<>(chainSelectedTrans, Presenter::transNotSpecified, 
+                        view::notifyChainTransNotSpecified, FailedReason.CHAIN_TRANS_NOT_SPECIFIED));
+
+        return Validator.validate(rules);
+    }
+
+    private void updateChainSelectedIndexForRemove(String chainSelectedTrans, FailedReason failedReason)
+    {
+        if(failedReason == FailedReason.CHAIN_EMPTY)
+        {
+            chainSelectedIndex = NONE_SELECTED_INDEX;
+            return;
+        }
+
+        if(failedReason == FailedReason.CHAIN_TRANS_NOT_SPECIFIED)
+        {
+            chainSelectedIndex = 0;
+            return;
+        }
+
+        if(chainTranses.size() == 1)
+        {
+            chainSelectedIndex = NONE_SELECTED_INDEX;
+            return;
+        }
+
+        int selectedIndex = chainTranses.indexOf(chainSelectedTrans);
+        chainSelectedIndex = isLastIndex(selectedIndex, chainTranses) ? 0 : selectedIndex;
+    }
+
+    private void updateAvailSelectedIndexForRemove(String chainSelectedTrans, FailedReason failedReason)
+    {
+        if(failedReason == FailedReason.CHAIN_EMPTY)
+        {
+            availSelectedIndex = 0;
+            return;
+        }
+
+        if(failedReason == FailedReason.CHAIN_TRANS_NOT_SPECIFIED)
+        {
+            return;
+        }
+
+        availSelectedIndex = availTranses.indexOf(chainSelectedTrans);
+    }
+
+    private static boolean emptyList(List<?> list)
+    {
+        return list.isEmpty();
+    }
+```
+
+可以看到，removeTrans()方法不用修改，只需要修改validateRemoveTrans()方法中的“List<ParamValidatingRule> rules”即可，但是要注意规则的顺序。在这里，校验转换器链是否为空要放在校验转换器链列表是否选中了转换器之前。updateChainSelectedIndexForRemove()和updateAvailSelectedIndexForRemove()增加CHAIN_EMPTY校验失败原因的处理分支即可。另外，新增empty_list()静态方法。
+
+4 View
+
+View.java
+```java
+    void notifyChainEmpty();
+```
+
+5 ViewStub
+
+ViewStub.java
+```java
+    private boolean chainEmptyNotified;
+
+    @Override
+    public void notifyChainEmpty()
+    {
+        chainEmptyNotified = true;
+    }
+
+    public boolean isChainEmptyNotified()
+    {
+        return chainEmptyNotified;
+    }
+```
+
+在isChainEmptyNotified()方法中返回在notifyChainEmpty()方法中保存下来的chainEmptyNotified。
+
+这还是打桩的方法，证明View.notifyChainEmpty()方法确实被Presenter调用过，以此验证Presenter和View之间的交互是否正确。
+
+####### 6.4.2.2.5.1.3 Refactor the Code
+无。
+
+###### 6.4.2.2.5.2 ViewImpl
+ViewImpl.java
+```java
+    @Override
+    public void notifyChainEmpty()
+    {
+        showInfo("Specify the transformer chain, please.");
+    }
+```
+
+###### 6.4.2.2.5.3 Running Result
+运行起来，如下图所示：
+
+![viewimpl remove transformer from empty chain](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/viewimpl_remove_transformer_from_empty_chain.jpg)
+
+#### 6.4.2.3 Remove All Transformers
+##### 6.4.2.3.1 Normal Business Process 1: Remove all transformers when the chain is not empty
+转换器链列表不为空，无论转换器链列表是否选中转换器，点击Remove All按钮，所有转换器均被移除出转换器链，转换器链列表为空，无选中项。可用转换器列表中的转换器条目不变，选中第一个转换器。
+
+###### 6.4.2.3.1.1 Presenter
+####### 6.4.2.3.1.1.1 Add a Test
+PresenterTest.java
+```java
+    public void test_remove_all_transes_when_chain_is_not_empty()
+    {
+        viewStub.setAvailSelectedTrans(UPPER_TRANS);
+        presenter.addTrans();
+        viewStub.setAvailSelectedTrans(LOWER_TRANS);
+        presenter.addTrans();
+
+        presenter.removeAllTranses();
+
+        assertEquals(asList(), viewStub.getChainTranses());
+        assertEquals(0, viewStub.getAvailSelectedIndex());
+        assertEquals(NONE_SELECTED_INDEX, viewStub.getChainSelectedIndex());
+    }
+```
+
+在View这一层验证View拿到的转换器链列表、转换器链列表选中转换器的索引和可用转换器列表选中转换器的索引。
+
+####### 6.4.2.3.1.1.2 Write the Code
+Presenter.java
+```java
+    public void removeAllTranses()
+    {
+        chainTranses.clear();
+        chainSelectedIndex = NONE_SELECTED_INDEX;
+        availSelectedIndex = 0;
+
+        view.presentChainTranses(chainTranses);
+        view.setChainSelectedIndex(chainSelectedIndex);
+        view.setAvailSelectedIndex(availSelectedIndex);
+    }
+```
+
+清空chainTranses。更新转换器链列表选中转换器的索引chainSelectedIndex为NONE_SELECTED_INDEX。更新可用转换器列表选中转换器的索引availSelectedIndex为0。将chainTranses推送给View显示为转换器链列表。告诉View转换器链列表选中转换器的索引和可用转换器列表选中转换器的索引。
+
+####### 6.4.2.3.1.1.3 Refactor the Code
+Presenter类抽取updateChainSelectedIndexForRemoveAll()和updateAvailSelectedIndexForRemoveAll()方法。
+
+Presenter.java
+```java
+    public void removeAllTranses()
+    {
+        chainTranses.clear();
+        updateChainSelectedIndexForRemoveAll();
+        updateAvailSelectedIndexForRemoveAll();
+
+        view.presentChainTranses(chainTranses);
+        view.setChainSelectedIndex(chainSelectedIndex);
+        view.setAvailSelectedIndex(availSelectedIndex);
+    }
+
+    private void updateChainSelectedIndexForRemoveAll()
+    {
+        chainSelectedIndex = NONE_SELECTED_INDEX;
+    }
+
+    private void updateAvailSelectedIndexForRemoveAll()
+    {
+        availSelectedIndex = 0;
+    }
+```
+
+###### 6.4.2.3.1.2 ViewImpl
+ViewImpl.java
+```java
+    private void btnRemoveAll_actionPerformed(ActionEvent e)
+    {
+        presenter.removeAllTranses();
+    }
+```
+
+###### 6.4.2.3.1.3 Running Result
+运行起来，如下图所示：
+
+![viewimpl remove all transformers](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/viewimpl_remove_all_transformers.jpg)
+
+##### 6.4.2.3.2 Abnormal Business Process 1: Remove all transformers when the chain is empty
+转换器链列表为空，无选中项，点击Remove All按钮，提示“请指定转换器链”。可用转换器列表中的转换器条目不变，选中之前选中的转换器。
+
+###### 6.4.2.3.2.1 Presenter
+####### 6.4.2.3.2.1.1 Add a Test
+PresenterTest.java
+```java
+    public void test_remove_all_transes_when_chain_is_empty()
+    {
+        viewStub.setAvailSelectedTrans(LOWER_TRANS);
+        presenter.addTrans();
+        viewStub.setChainSelectedTrans(LOWER_TRANS);
+        presenter.removeTrans();
+
+        presenter.removeAllTranses();
+
+        assertTrue(viewStub.isChainEmptyNotified());
+        assertEquals(asList(), viewStub.getChainTranses());
+        assertEquals(1, viewStub.getAvailSelectedIndex());
+        assertEquals(NONE_SELECTED_INDEX, viewStub.getChainSelectedIndex());
+    }
+```
+
+* 在验证View拿到的转换器链列表、可用转换器列表选中转换器的索引和转换器链列表选中转换器的索引之前，先验证View是否收到chainEmpty的通知。
+* 之所以先add LOWER_TRANS、再remove LOWER_TRANS这样构建空转换器链，是为了让availSelectedIndex不为0。上一个测试用例驱动出来的availSelectedIndex为0。这样验证更充分。
+
+####### 6.4.2.3.2.1.2 Write the Code
+Presenter.java
+```java
+    public void removeAllTranses()
+    {
+        ValidatingResult validatingResult = validateRemoveAllTranses();
+        if(validatingResult.isSucceeded())
+        {
+            chainTranses.clear();
+        }
+        updateChainSelectedIndexForRemoveAll();
+        updateAvailSelectedIndexForRemoveAll(validatingResult.getFailedReason());
+
+        view.presentChainTranses(chainTranses);
+        view.setChainSelectedIndex(chainSelectedIndex);
+        view.setAvailSelectedIndex(availSelectedIndex);
+    }
+
+    private ValidatingResult validateRemoveAllTranses()
+    {
+        List<ParamValidatingRule<?>> rules = asList(
+                new ParamValidatingRule<>(chainTranses, Presenter::emptyList, 
+                        view::notifyChainEmpty, FailedReason.CHAIN_EMPTY));
+
+        return Validator.validate(rules);
+    }
+
+    private void updateAvailSelectedIndexForRemoveAll(FailedReason failedReason)
+    {
+        if(failedReason == FailedReason.CHAIN_EMPTY)
+        {
+            return;
+        }
+
+        availSelectedIndex = 0;
+    }
+```
+
+####### 6.4.2.3.2.1.3 Refactor the Code
+无。
+
+###### 6.4.2.3.2.2 Running Result
+运行起来，如下图所示：
+
+![viewimpl remove all transformers from empty chain](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/viewimpl_remove_all_transformers_from_empty_chain.jpg)
+
+### 6.4.3 Apply Transformer Chain
+#### 6.4.3.1 Normal Business Process 1: Apply the transformer chain
+输入合法的源字符串，构建好非空的转换器链，点击Apply按钮，将转换器链中的转换器从上到下依次应用到源字符串上，得到最终的结果字符串。
+
+##### 6.4.3.1.1 Presenter
+###### 6.4.3.1.1.1 Add a Test
+PresenterTest.java
+```java
+    public void test_apply_trans_chain()
+    {
+        viewStub.setAvailSelectedTrans(UPPER_TRANS);
+        presenter.addTrans();
+        viewStub.setSourceStr("Hello, world.");
+
+        presenter.applyTransChain();
+
+        assertEquals("HELLO, WORLD.", viewStub.getResultStr());
+    }
+```
+
+在View这一层验证View拿到的转换结果字符串。
+
+###### 6.4.3.1.1.2 Write the Code
+1 ViewStub
+
+ViewStub.java
+```java
+    public void setSourceStr(String str)
+    {
+    }
+
+    public String getResultStr()
+    {
+        return null;
+    }
+```
+
+setSourceStr()和getResultStr()都是ViewStub的测试辅助方法，不是View的方法。
+
+2 Presenter
+
+Presenter.java
+```java
+    public void applyTransChain()
+    {
+        view.presentResultStr(businessLogic.transform(view.getSourceStr(), chainTranses));
+    }
+```
+
+在applyTransChain()方法中，从View获取源字符串，跟chainTranses一起传给BusinessLogic进行转换，并将转换后的结果字符串推送给View显示。
+
+3 View
+
+View.java
 ```java
     String getSourceStr();
 
     void presentResultStr(String str);
 ```
 
-ViewStub测试桩需要实现View接口的新方法getSourceStr()和presentResultStr()。在getSourceStr()方法中返回在setSourceStr()方法中保存下来的sourceStr成员变量。在getResultStr()方法中返回在presentResultStr()方法中保存下来的resultStr成员变量。证明getSourceStr()方法和presentResultStr()方法确实被Presenter产品代码调用过。
+4 ViewStub
+
+ViewStub.java
 ```java
     private String sourceStr;
     private String resultStr;
@@ -1737,10 +2422,15 @@ ViewStub测试桩需要实现View接口的新方法getSourceStr()和presentResul
     {
         return sourceStr;
     }
-    
+
     public void setSourceStr(String str)
     {
         sourceStr = str;
+    }
+
+    public String getResultStr()
+    {
+        return resultStr;
     }
 
     @Override
@@ -1748,524 +2438,893 @@ ViewStub测试桩需要实现View接口的新方法getSourceStr()和presentResul
     {
         resultStr = str;
     }
+```
 
-    public String getResultStr()
+* 在getSourceStr()方法中返回在setSourceStr()方法中保存下来的sourceStr。
+* 在getResultStr()方法中返回在presentResultStr()方法中保存下来的resultStr。
+
+这些都是打桩的方法，证明View.getSourceStr()和View.presentResultStr()这些方法确实被Presenter调用过，以此验证Presenter和View之间的交互是否正确。
+
+5 BusinessLogic
+
+BusinessLogic.java
+```java
+    String transform(String sourceStr, List<String> transes);
+```
+
+6 BusinessLogicStub
+
+BusinessLogicStub.java
+```java
+    @Override
+    public String transform(String sourceStr, List<String> transes)
     {
+        return "HELLO, WORLD.";
+    }
+```
+
+这里容易出现两类问题：  
+
+* 把转换逻辑写在了Presenter中。这是不对的。因为根据前面的设计，真正的转换逻辑应该在BusinessLogicImpl中实现。但此时也不应该在BusinessLogicImpl中写转换逻辑，因为现在是在测试驱动开发Presenter，所以只需要在BusinessLogicStub中打桩就可以了，不需要实现真正的转换逻辑。而且转换逻辑有可能在分布式的服务端实现。在TDD开发时，这些耦合都要解除，否则无法测试。
+* 把转换逻辑写在了BusinessLogicStub中。这也是不对的。因为真正的转换逻辑是产品代码，不应该写在测试代码中。
+
+###### 6.4.3.1.1.2 Refactor the Code
+无。
+
+##### 6.4.3.1.2 BusinessLogicImpl
+BusinessLogicImpl提供UPPER_TRANS转换器的转换逻辑。
+
+###### 6.4.3.1.2.1 Add a Test
+BusinessLogicImplTest.java
+```java
+    public void test_transform_upper()
+    {
+        BusinessLogicImpl impl = new BusinessLogicImpl();
+        assertEquals("HELLO, WORLD.", impl.transform("Hello, world.", asList(UPPER_TRANS)));
+    }
+```
+
+###### 6.4.3.1.2.2 Write the Code
+BusinessLogicImpl.java
+```java
+    @Override
+    public String transform(String sourceStr, List<String> transes)
+    {
+        return sourceStr.toUpperCase();
+    }
+```
+
+###### 6.4.3.1.2.3 Refactor the Code
+重构测试代码。BusinessLogicImplTest类抽取setUp()方法。
+
+```java
+    private BusinessLogicImpl impl;
+
+    @Override
+    protected void setUp()
+    {
+        impl = new BusinessLogicImpl();
+    }
+
+    public void test_get_all_transes()
+    {
+        assertEquals(asList(UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS), impl.getAllTranses());
+    }
+
+    public void test_transform_upper()
+    {
+        assertEquals("HELLO, WORLD.", impl.transform("Hello, world.", asList(UPPER_TRANS)));
+    }
+```
+
+###### 6.4.3.1.2.3 Refactor the Code
+无。
+
+##### 6.4.3.1.3 ViewImpl
+ViewImpl.java
+```java
+    @Override
+    public String getSourceStr()
+    {
+        return txtSourceStr.getText();
+    }
+
+    @Override
+    public void presentResultStr(String str)
+    {
+        txtResultStr.setText(str);
+    }
+
+    private void btnApply_actionPerformed(ActionEvent e)
+    {
+        presenter.applyTransChain();
+    }
+```
+
+##### 6.4.3.1.4 Running Result
+运行起来，如下图所示：
+
+![viewimpl apply transformer chain](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/viewimpl_apply_transformer_chain.jpg)
+
+#### 6.4.3.2 Abnormal Business Process 1: Apply the transformer chain but the source string is empty
+构建好非空的转换器链，但未输入源字符串或源字符串为空，点击Apply按钮，提示“请输入源字符串”，焦点定位到源字符串文本框。
+
+##### 6.4.3.2.1 Presenter
+###### 6.4.3.2.1.1 Add a Test
+PresenterTest
+```java
+    public void test_apply_trans_chain_when_source_str_is_empty()
+    {
+        viewStub.setAvailSelectedTrans(UPPER_TRANS);
+        presenter.addTrans();
+        viewStub.setSourceStr("");
+
+        presenter.applyTransChain();
+
+        assertTrue(viewStub.isSourceStrEmptyNotified());
+        assertEquals("", viewStub.getResultStr());
+    }
+```
+
+在View这一层先验证View是否收到sourceStrEmpty的通知，再验证View拿到的转换结果字符串是否为""。
+
+###### 6.4.3.2.1.2 Write the Code
+1 ViewStub
+
+ViewStub.java
+```java
+    public boolean isSourceStrEmptyNotified()
+    {
+        return false;
+    }
+```
+
+isSourceStrEmptyNotified()是ViewStub的测试辅助方法，不是View的方法。
+
+2 Validator
+
+Validator.java ValidatingResult Class
+```java
+    enum FailedReason
+    {
+        ...
+
+        SOURCE_STR_EMPTY
+    }
+```
+
+3 Presenter
+
+Presenter.java
+```java
+    public void applyTransChain()
+    {
+        String sourceStr = view.getSourceStr();
+
+        ValidatingResult validatingResult = validateApplyTransChain(sourceStr);
+        String resultStr = validatingResult.isSucceeded() ? 
+                businessLogic.transform(sourceStr, chainTranses) : "";
+
+        view.presentResultStr(resultStr);
+    }
+
+    private ValidatingResult validateApplyTransChain(String sourceStr)
+    {
+        List<ParamValidatingRule<?>> rules = asList(
+                new ParamValidatingRule<>(sourceStr, Presenter::emptyStr, 
+                        view::notifySourceStrEmpty, FailedReason.SOURCE_STR_EMPTY));
+
+        return Validator.validate(rules);
+    }
+
+    private static boolean emptyStr(String str)
+    {
+        return str.isEmpty();
+    }
+```
+
+4 View
+
+View.java
+```java
+    void notifySourceStrEmpty();
+```
+
+5 ViewStub
+
+ViewStub.java
+```java
+    private boolean sourceStrEmptyNotified;
+
+    @Override
+    public void notifySourceStrEmpty()
+    {
+        sourceStrEmptyNotified = true;
+    }
+
+    public boolean isSourceStrEmptyNotified()
+    {
+        return sourceStrEmptyNotified;
+    }
+```
+
+在isSourceStrEmptyNotified()方法中返回在notifySourceStrEmpty()方法中保存下来的sourceStrEmptyNotified。
+
+这还是打桩的方法，证明View.notifySourceStrEmpty()方法确实被Presenter调用过，以此验证Presenter和View之间的交互是否正确。
+
+###### 6.4.3.2.1.3 Refactor the Code
+无。
+
+##### 6.4.3.2.2 ViewImpl
+ViewImpl.java
+```java
+    @Override
+    public void notifySourceStrEmpty()
+    {
+        showInfo("Specify the source string, please.");
+        txtSourceStr.requestFocus();
+    }
+```
+
+##### 6.4.3.2.3 Running Result
+运行起来，如下图所示：
+
+![viewimpl apply transformer chain for empty source string](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/viewimpl_apply_transformer_chain_for_empty_source_string.jpg)
+
+#### 6.4.3.3 Abnormal Business Process 2: Apply the transformer chain but the source string is illegal
+构建好非空的转换器链，但输入了非法的源字符串，例如包含中文字符等，点击Apply按钮，提示“请输入合法的源字符串”，焦点定位到源字符串文本框，并全选高亮当前文本。
+
+##### 6.4.3.3.1 Presenter
+###### 6.4.3.3.1.1 Add a Test
+PresenterTest.java
+```java
+    public void test_apply_trans_chain_when_source_str_is_illegal()
+    {
+        viewStub.setAvailSelectedTrans(UPPER_TRANS);
+        presenter.addTrans();
+        viewStub.setSourceStr("a中文b");
+
+        presenter.applyTransChain();
+
+        assertTrue(viewStub.isSourceStrIllegalNotified());
+        assertEquals("", viewStub.getResultStr());
+    }
+```
+
+在View这一层先验证View是否收到sourceStrIllegal的通知，再验证View拿到的转换结果字符串是否为""。
+
+###### 6.4.3.3.1.2 Write the Code
+1 ViewStub
+
+ViewStub.java
+```java
+    public boolean isSourceStrIllegalNotified()
+    {
+        return false;
+    }
+```
+
+isSourceStrIllegalNotified()是ViewStub的测试辅助方法，不是View的方法。
+
+2 Validator
+
+Validator.java ValidatingResult Class
+```java
+    enum FailedReason
+    {
+        ...
+
+        SOURCE_STR_ILLEGAL
+    }
+```
+
+3 Presenter
+
+Presenter.java
+```java
+    private ValidatingResult validateApplyTransChain(String sourceStr)
+    {
+        List<ParamValidatingRule<?>> rules = asList(
+                new ParamValidatingRule<>(sourceStr, Presenter::emptyStr, 
+                        view::notifySourceStrEmpty, FailedReason.SOURCE_STR_EMPTY),
+                new ParamValidatingRule<>(sourceStr, Presenter::illegalSourceStr, 
+                        view::notifySourceStrIllegal, FailedReason.SOURCE_STR_EMPTY));
+
+        return Validator.validate(rules);
+    }
+
+    private static boolean illegalSourceStr(String str)
+    {
+        return str.matches(".*[\u4e00-\u9fa5]+.*");
+    }
+```
+
+4 View
+
+View.java
+```java
+    void notifySourceStrIllegal();
+```
+
+5 ViewStub
+
+ViewStub.java
+```java
+    private boolean sourceStrIllegalNotified;
+
+    @Override
+    public void notifySourceStrIllegal()
+    {
+        sourceStrIllegalNotified = true;
+    }
+
+    public boolean isSourceStrIllegalNotified()
+    {
+        return sourceStrIllegalNotified;
+    }
+```
+
+在isSourceStrIllegalNotified()方法中返回在notifySourceStrIllegal()方法中保存下来的sourceStrIllegalNotified。
+
+这还是打桩的方法，证明View.notifySourceStrIllegal()方法确实被Presenter调用过，以此验证Presenter和View之间的交互是否正确。
+
+###### 6.4.3.3.1.3 Refactor the Code
+无。
+
+##### 6.4.3.3.2 ViewImpl
+ViewImpl.java
+```java
+    @Override
+    public void notifySourceStrIllegal()
+    {
+        showInfo("Specify the legal source string, please.");
+        txtSourceStr.requestFocus();
+        txtSourceStr.selectAll();
+    }
+```
+
+##### 6.4.3.3.3 Running Result
+运行起来，如下图所示：
+
+![viewimpl apply transformer chain for illegal source string](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/viewimpl_apply_transformer_chain_for_illegal_source_string.jpg)
+
+#### 6.4.3.4 Abnormal Business Process 3: Apply the transformer chain but the transformer chain is empty
+输入合法的源字符串，但转换器链为空，点击Apply按钮，提示“请指定转换器链”。可用转换器列表中的转换器条目不变，选中第一个转换器。
+
+##### 6.4.3.4.1 Presenter
+###### 6.4.3.4.1.1 Add a Test
+Presenter.java
+```java
+    public void test_apply_trans_chain_when_chain_is_empty()
+    {
+        viewStub.setAvailSelectedTrans(LOWER_TRANS);
+        presenter.addTrans();
+        viewStub.setChainSelectedTrans(LOWER_TRANS);
+        presenter.removeTrans();
+        viewStub.setSourceStr("Hello, world.");
+
+        presenter.applyTransChain();
+
+        assertTrue(viewStub.isChainEmptyNotified());
+        assertEquals("", viewStub.getResultStr());
+        assertEquals(0, viewStub.getAvailSelectedIndex());
+    }
+```
+
+* 在View这一层先验证View是否收到chainEmpty的通知，再验证View拿到的转换结果字符串是否为""，以及可用转换器列表选中转换器的索引。
+* 之所以先add LOWER_TRANS、再remove LOWER_TRANS这样构建空转换器链，是为了让applyTransChain()之前的availSelectedIndex不为0。这样验证更充分。
+
+###### 6.4.3.4.1.2 Write the Code
+Presenter.java
+```java
+    public void applyTransChain()
+    {
+        String sourceStr = view.getSourceStr();
+
+        ValidatingResult validatingResult = validateApplyTransChain(sourceStr);
+        String resultStr = validatingResult.isSucceeded() ? 
+                businessLogic.transform(sourceStr, chainTranses) : "";
+        updateAvailSelectedIndexForApply(validatingResult.getFailedReason());
+
+        view.presentResultStr(resultStr);
+        view.setAvailSelectedIndex(availSelectedIndex);
+    }
+
+    private ValidatingResult validateApplyTransChain(String sourceStr)
+    {
+        List<ParamValidatingRule<?>> rules = asList(
+                new ParamValidatingRule<>(sourceStr, Presenter::emptyStr, 
+                        view::notifySourceStrEmpty, FailedReason.SOURCE_STR_EMPTY),
+                new ParamValidatingRule<>(sourceStr, Presenter::illegalSourceStr, 
+                        view::notifySourceStrIllegal, FailedReason.SOURCE_STR_EMPTY),
+                new ParamValidatingRule<>(chainTranses, Presenter::emptyList, 
+                        view::notifyChainEmpty, FailedReason.CHAIN_EMPTY));
+
+        return Validator.validate(rules);
+    }
+
+    private void updateAvailSelectedIndexForApply(FailedReason failedReason)
+    {
+        if(failedReason == FailedReason.CHAIN_EMPTY)
+        {
+            availSelectedIndex = 0;
+        }
+    }
+```
+
+###### 6.4.3.4.1.3 Refactor the Code
+无。
+
+##### 6.4.3.4.2 Running Result
+运行起来，如下图所示：
+
+![viewimpl apply transformer chain for empty chain](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/viewimpl_apply_transformer_chain_for_empty_chain.jpg)
+
+## 6.5 BusinessLogicImpl (In Addition to Upper, Other Transformers and Transformer Chain)
+
+### 6.5.1 Test Cases
+```
+1. test_get_all_transes (Done)
+2. test_transform_upper (Done)
+3. test_transform_lower
+4. test_transform_trimprefixspaces
+5. test_transform
+```
+
+### 6.5.2 Coding
+#### 6.5.2.1 Test Case 3: test_transform_lower
+字符串转小写。
+
+##### 6.5.2.1.1 Add a Test
+BusinessLogicImplTest.java
+```java
+    public void test_transform_lower()
+    {
+        assertEquals("hello, world.", impl.transform("Hello, world.", asList(LOWER_TRANS)));
+    }
+```
+
+##### 6.5.2.1.2 Write the Code
+BusinessLogicImpl.java
+```java
+    @Override
+    public String transform(String sourceStr, List<String> transes)
+    {
+        String resultStr = sourceStr;
+
+        String trans = transes.get(0);
+        if(UPPER_TRANS.equals(trans))
+        {
+            resultStr = sourceStr.toUpperCase();
+        }
+        else if(LOWER_TRANS.equals(trans))
+        {
+            resultStr = sourceStr.toLowerCase();
+        }
+
         return resultStr;
     }
 ```
 
-BusinessLogic接口增加transform()方法。
+#### 6.5.2.2 Test Case 4: test_transform_trimprefixspaces
+字符串去除前缀空格。
+
+##### 6.5.2.2.1 Add a Test
+BusinessLogicImplTest.java
 ```java
-    String transform(String sourceStr, List<String> chainTransIds);
+    public void test_transform_trimPrefixSpaces()
+    {
+        List<String> transes = asList(TRIM_PREFIX_SPACES_TRANS);
+
+        assertEquals("Hello, world.  ", impl.transform("  Hello, world.  ", transes));
+        assertEquals("", impl.transform("  ", transes));
+        assertEquals("Hello, world.  ", impl.transform("Hello, world.  ", transes));
+    }
 ```
 
-BusinessLogicStub测试桩类需要实现BusinessLogic接口的新方法transform()。这里容易出现两类问题：  
-第一类：把转换逻辑写在了Presenter中。这是不对的，因为根据前面的设计，真正的转换逻辑应该在BusinessLogicImpl中实现。但此时也不应该在BusinessLogicImpl中写转换逻辑，因为现在是在测试驱动开发Presenter，所以只需要在BusinessLogicStub中打桩就可以了，不需要实现真正的转换逻辑。而且转换逻辑有可能在分布式的服务端实现。在TDD开发时，这些耦合都要解除，否则无法测试。  
-第二类：把转换逻辑写在了BusinessLogicStub中。这也是不对的。因为真正的转换逻辑是产品代码，不应该写在测试代码中。
+##### 6.5.2.2.2 Write the Code
+BusinessLogicImpl.java
 ```java
     @Override
-    public String transform(String sourceStr, List<String> chainTransIds)
+    public String transform(String sourceStr, List<String> transes)
     {
-        return "HELLO, WORLD!";
-    }
-```
+        String resultStr = sourceStr;
 
-##### 6.2.2.4.3 Refactor the Code
-无。
-
-#### 6.2.2.5 Test Case 5：test_remove_all_transformers
-首先要Add一个或多个Transformer到“Transformer Chain中”，然后模拟用户点击“Remove All”按钮，“Transformer Chain”应为空，且无选中项，同时选中“Available Transformers”列表的第0项。
-
-##### 6.2.2.5.1 Add a Test
-```java
-    public void test_remove_all_transformers()
-    {
-        viewStub.setSelectedAvailableTransId("Upper");
-        presenter.addTransformer();
-        viewStub.setSelectedAvailableTransId("Lower");
-        presenter.addTransformer();
-        
-        presenter.removeAllTransformers();
-        
-        assertEquals(asList(), viewStub.getChainTransIds());
-        assertEquals(-1, viewStub.getSelectedChainTransIdIndex());
-        assertEquals(0, viewStub.getSelectedAvailableTransIdIndex());
-    }
-```
-
-##### 6.2.2.5.2 Write the Code
-Presenter类增加removeAllTransformers()方法，清空chainTransIds，再将chainTransIds推送给View显示。清除“Transformer Chain”列表中的选择，即选中“Transformer Chain”列表的第-1项，同时选中“Available Transformers”列表的第0项。
-```java
-    public void removeAllTransformers()
-    {
-        chainTransIds.clear();
-        view.presentChainTransIds(chainTransIds, -1, 0);
-    }
-```
-
-##### 6.2.2.5.3 Refactor the Code
-无。
-
-到这里，Presenter的主要、正常逻辑已完成。下面来看一些异常处理逻辑。
-
-#### 6.2.2.6 Test Case 6：test_add_two_same_transformers
-先Add一个Transformer到“Transformer Chain”中，再Add一个同样的Transformer到“Transformer Chain”中，“Transformer Chain”中的条目和选中项均应保持不变，同时清除“Available Transformers”列表中的选择。
-
-##### 6.2.2.6.1 Add a Test
-```java
-    public void test_add_two_same_transformers()
-    {
-        viewStub.setSelectedAvailableTransId("Upper");
-        presenter.addTransformer();
-        viewStub.setSelectedAvailableTransId("Upper");
-        
-        presenter.addTransformer();
-        
-        assertEquals(asList("Upper"), viewStub.getChainTransIds());
-        assertEquals(0, viewStub.getSelectedChainTransIdIndex());
-        assertEquals(-1, viewStub.getSelectedAvailableTransIdIndex());
-    }
-```
-
-##### 6.2.2.6.2 Write the Code
-```java
-    public void addTransformer()
-    {
-        String selectedAvailableTransId = view.getSelectedAvailableTransId();
-        if(!chainTransIds.contains(selectedAvailableTransId))
+        String trans = transes.get(0);
+        if(UPPER_TRANS.equals(trans))
         {
-            chainTransIds.add(selectedAvailableTransId);
+            resultStr = sourceStr.toUpperCase();
         }
-        view.presentChainTransIds(chainTransIds, chainTransIds.indexOf(selectedAvailableTransId), -1);
-    }
-```
-
-##### 6.2.2.6.3 Refactor the Code
-提取notExistedInChain()方法。
-```java
-    public void addTransformer()
-    {
-        String selectedAvailableTransId = view.getSelectedAvailableTransId();
-        if(notExistedInChain(selectedAvailableTransId))
+        else if(LOWER_TRANS.equals(trans))
         {
-            chainTransIds.add(selectedAvailableTransId);
+            resultStr = sourceStr.toLowerCase();
         }
-        view.presentChainTransIds(chainTransIds, chainTransIds.indexOf(selectedAvailableTransId), -1);
-    }
-
-    private boolean notExistedInChain(String selectedAvailableTransId)
-    {
-        return !chainTransIds.contains(selectedAvailableTransId);
-    }
-```
-
-#### 6.2.2.7 Test Case 7：test_apply_transformer_chain_when_source_string_is_empty
-模拟用户未输入源字符串，点击“Apply”按钮，View中应该收到源字符串为空的通知消息，结果字符串为空。
-
-##### 6.2.2.7.1 Add a Test
-```java
-    public void test_apply_transformer_chain_when_source_string_is_empty()
-    {
-        viewStub.setSelectedAvailableTransId("Upper");
-        presenter.addTransformer();
-        viewStub.setSourceStr("");
-        
-        presenter.applyTransformerChain();
-        
-        assertTrue(viewStub.isEmptySourceStrInputNotified());
-        assertNull(viewStub.getResultStr());
-    }
-```
-
-isEmptySourceStrInputNotified()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
-
-##### 6.2.2.7.2 Write the Code
-Presenter类，如果源字符串为空，调用View的onEmptySourceStrInput()方法通知View。
-```java
-    public void applyTransformerChain()
-    {
-        String sourceStr = view.getSourceStr();
-        if(sourceStr.isEmpty())
+        else if(TRIM_PREFIX_SPACES_TRANS.equals(trans))
         {
-            view.onEmptySourceStrInput();
-            return;
-        }
-        
-        view.presentResultStr(businessLogic.transform(sourceStr, chainTransIds));
-    }
-```
-
-View接口增加onEmptySourceStrInput()方法。
-```java
-    void onEmptySourceStrInput();
-```
-
-ViewStub测试桩类需要实现View接口的新方法onEmptySourceStrInput()。如果Presenter产品代码调用过view.onEmptySourceStrInput()方法，isEmptySourceStrNotified会被设置为true，否则就是false。
-```java
-    private boolean isEmptySourceStrInputNotified;
-
-    @Override
-    public void onEmptySourceStrInput()
-    {
-        isEmptySourceStrInputNotified = true;
-    }
-
-    public boolean isEmptySourceStrInputNotified()
-    {
-        return isEmptySourceStrInputNotified;
-    }
-```
-
-##### 6.2.2.7.3 Refactor the Code
-无。
-
-#### 6.2.2.8 Test Case 8：test_apply_transformer_chain_when_chain_is_empty
-“Transformer Chain”为空，模拟用户输入源字符串，点击“Apply”按钮，View中应该收到转换器链为空的通知消息，结果字符串为空。
-
-##### 6.2.2.8.1 Add a Test
-```java
-    public void test_apply_transformer_chain_when_chain_is_empty()
-    {
-        viewStub.setSourceStr("Hello, world!");
-        
-        presenter.applyTransformerChain();
-        
-        assertTrue(viewStub.isEmptyChainInputNotified());
-        assertNull(viewStub.getResultStr());
-    }
-```
-
-isEmptyChainInputNotified()是ViewStub测试桩类中的测试辅助方法，不是View接口方法。
-
-##### 6.2.2.8.2 Write the Code
-Presenter类，如果转换器链为空，调用View的onEmptyChainInput()方法通知View。
-```java
-    public void applyTransformerChain()
-    {
-        String sourceStr = view.getSourceStr();
-        if(sourceStr.isEmpty())
-        {
-            view.onEmptySourceStrInput();
-            return;
-        }
-        
-        if(chainTransIds.isEmpty())
-        {
-            view.onEmptyChainInput();
-            return;
-        }
-        
-        view.presentResultStr(businessLogic.transform(sourceStr, chainTransIds));
-    }
-```
-
-View接口增加onEmptyChainInput()方法。
-```java
-    void onEmptyChainInput();
-```
-
-ViewStub测试桩类需要实现View接口的新方法onEmptyChainInput()。如果Presenter产品代码调用过view.onEmptyChainInput()方法，isEmptyChainInputNotified会被设置为true，否则就是false。
-```java
-    private boolean isEmptyChainInputNotified;
-
-    @Override
-    public void onEmptyChainInput()
-    {
-        isEmptyChainInputNotified = true;
-    }
-
-    public boolean isEmptyChainInputNotified()
-    {
-        return isEmptyChainInputNotified;
-    }
-```
-
-##### 6.2.2.8.3 Refactor the Code
-重构Presenter类的applyTransformerChain()方法，抽取checkInput()方法。
-```java
-    public void applyTransformerChain()
-    {
-        String sourceStr = view.getSourceStr();
-
-        if(!checkInput(sourceStr, chainTransIds))
-        {
-            return;
-        }
-        
-        view.presentResultStr(businessLogic.transform(sourceStr, chainTransIds));
-    }
-
-    private boolean checkInput(String sourceStr, List<String> chain)
-    {
-        return checkSourceStr(sourceStr) && checkChain(chain);
-    }
-
-    private boolean checkSourceStr(String str)
-    {
-        if(str.isEmpty())
-        {
-            view.onEmptySourceStrInput();
-            return false;
-        }
-        
-        return true;
-    }
-
-    private boolean checkChain(List<String> chain)
-    {
-        if(chain.isEmpty())
-        {
-            view.onEmptyChainInput();
-            return false;
-        }
-        
-        return true;
-    }
-```
-
-进一步用Java8的函数式编程特性重构checkInput代码。
-```java
-    @SuppressWarnings("rawtypes")
-    private boolean checkInput(String sourceStr, List<String> chain)
-    {
-        List<ParamCheckRule> paramCheckRules = asList(
-                new ParamCheckRule<String>(sourceStr, str -> str.isEmpty(), () -> view.onEmptySourceStrInput()),
-                new ParamCheckRule<List<String>>(chain, list -> list.isEmpty(), () -> view.onEmptyChainInput()));
-                
-        for(ParamCheckRule paramCheckRule : paramCheckRules)
-        {
-            if(!paramCheckRule.check())
+            int firstNonSpaceCharIndex = -1;
+            for(int i = 0; i < sourceStr.length(); i++)
             {
-                return false;
+                if(sourceStr.charAt(i) != ' ')
+                {
+                    firstNonSpaceCharIndex = i;
+                    break;
+                }
             }
-        } 
-        
-        return true;
+
+            resultStr = firstNonSpaceCharIndex == -1 ? "" : sourceStr.substring(firstNonSpaceCharIndex);
+        }
+
+        return resultStr;
+    }
+```
+
+##### 6.5.2.2.3 Refactor the Code
+1 抽取upper()、lower()和trimPrefixSpaces()三个转换静态方法，以及findFirstNonSpaceCharIndex()静态方法。
+
+BusinessLogicImpl.java
+```java
+    private static String upper(String str)
+    {
+        return str.toUpperCase();
+    }
+
+    private static String lower(String str)
+    {
+        return str.toLowerCase();
+    }
+
+    private static String trimPrefixSpaces(String str)
+    {
+        int firstNonSpaceCharIndex = findFirstNonSpaceCharIndex(str);
+        return firstNonSpaceCharIndex == -1 ? "" : str.substring(firstNonSpaceCharIndex);
+    }
+
+    private static int findFirstNonSpaceCharIndex(String str)
+    {
+        int firstNonSpaceCharIndex = -1;
+        for(int i = 0; i < str.length(); i++)
+        {
+            if(str.charAt(i) != ' ')
+            {
+                firstNonSpaceCharIndex = i;
+                break;
+            }
+        }
+        return firstNonSpaceCharIndex;
+    }
+```
+
+2 定义一个trans和转换方法的映射。
+
+BusinessLogicImpl.java
+```java
+import java.util.Map;
+import java.util.LinkedHashMap;
+import java.util.function.Function;
+
+    private static Map<String, Function<String, String>> TRANS_FUNC_MAP = null;
+
+    static
+    {
+        TRANS_FUNC_MAP = new LinkedHashMap<>();
+        TRANS_FUNC_MAP.put(UPPER_TRANS, BusinessLogicImpl::upper);
+        TRANS_FUNC_MAP.put(LOWER_TRANS, BusinessLogicImpl::lower);
+        TRANS_FUNC_MAP.put(TRIM_PREFIX_SPACES_TRANS, BusinessLogicImpl::trimPrefixSpaces);
+    }
+
+    @Override
+    public String transform(String sourceStr, List<String> transes)
+    {
+        return TRANS_FUNC_MAP.get(transes.get(0)).apply(sourceStr);
+    }
+```
+
+3 getAllTranses()方法中返回映射的keys。
+
+BusinessLogicImpl.java
+```java
+    @Override
+    public List<String> getAllTranses()
+    {
+        return asList(TRANS_FUNC_MAP.keySet().toArray(new String[] {}));
+    }
+```
+
+4 用Stream重构findFirstNonSpaceCharIndex()方法。
+
+BusinessLogicImpl.java
+```java
+    private static int findFirstNonSpaceCharIndex(String str)
+    {
+        return str.chars()
+                  .mapToObj(c -> asList(str.indexOf(c), c))
+                  .filter(indexAndChar -> indexAndChar.get(1) != ' ')
+                  .mapToInt(indexAndChar -> indexAndChar.get(0))
+                  .findFirst()
+                  .orElse(-1);
+    }
+```
+
+#### 6.5.2.3 Test Case 5: test_transform
+根据转换器链进行转换。
+
+##### 6.5.2.3.1 Add a Test
+BusinessLogicImplTest.java
+```java
+    public void test_transform()
+    {
+        assertEquals("hello, world.  ", 
+                     impl.transform("  Hello, world.  ", asList(UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS)));
+    }
+```
+
+##### 6.5.2.3.2 Write the Code
+BusinessLogicImpl.java
+```java
+    @Override
+    public String transform(String sourceStr, List<String> transes)
+    {
+        String resultStr = sourceStr;
+
+        for(String trans : transes)
+        {
+            resultStr = TRANS_FUNC_MAP.get(trans).apply(resultStr);
+        }
+
+        return resultStr;
+    }
+```
+
+##### 6.5.2.3.3 Refactor the Code
+用Stream重构transform()方法。
+
+BusinessLogicImpl.java
+```java
+    @Override
+    public String transform(String sourceStr, List<String> transes)
+    {
+        return transes.stream()
+                      .reduce(sourceStr, (resultStr, trans) -> TRANS_FUNC_MAP.get(trans).apply(resultStr));
+    }
+```
+
+## 6.6 Review and Refactor the Code
+从全局、整体上审视并重构代码。这一点很重要，站在全局整体的视角，而不再陷入局部细节。
+
+重构主要集中在Presenter。
+
+### 6.6.1 Validate
+仔细观察，validateAddTrans()、validateRemoveTrans()、validateRemoveAllTranses()和validateApplyTransChain()方法中的最后一行代码都是相同的，不同的是构建“List<ParamValidatingRule> rules”的代码。
+
+以validateAddTrans()为例。新增buildParamValidatingRulesForAdd()方法，删除validateAddTrans()方法，addTrans改为调用Validator.validate()方法。
+
+Presenter.java
+```java
+    public void addTrans()
+    {
+        String availSelectedTrans = view.getAvailSelectedTrans();
+
+        ValidatingResult validatingResult = Validator.validate(buildParamValidatingRulesForAdd(availSelectedTrans));
+        if(validatingResult.isSucceeded())
+        {
+            chainTranses.add(availSelectedTrans);
+        }
+
+        updateChainSelectedIndexForAdd(availSelectedTrans, validatingResult.getFailedReason());
+        updateAvailSelectedIndexForAdd(availSelectedTrans, validatingResult.getFailedReason());
+
+        view.presentChainTranses(chainTranses);
+        view.setChainSelectedIndex(chainSelectedIndex);
+        view.setAvailSelectedIndex(availSelectedIndex);
+    }
+
+    private List<ParamValidatingRule<?>> buildParamValidatingRulesForAdd(String availSelectedTrans)
+    {
+        return asList(
+                new ParamValidatingRule<>(availSelectedTrans, Presenter::transNotSpecified, 
+                        view::notifyAvailTransNotSpecified, FailedReason.AVAIL_TRANS_NOT_SPECIFIED),
+                new ParamValidatingRule<>(availSelectedTrans, this::alreadyExistedInChain, 
+                        view::notifyAddAlreadyExistedInChainTrans, FailedReason.ADD_ALREADY_EXISTED_IN_CHAIN_TRANS));
+    }
+```
+
+同理，validateRemoveTrans()、validateRemoveAllTranses()和validateApplyTransChain()做类似重构。
+
+Presenter.java
+```java
+    public void removeTrans()
+    {
+        String chainSelectedTrans = view.getChainSelectedTrans();
+
+        ValidatingResult validatingResult = Validator.validate(buildParamValidatingRulesForRemove(chainSelectedTrans));
+        updateChainSelectedIndexForRemove(chainSelectedTrans, validatingResult.getFailedReason());
+        if(validatingResult.isSucceeded())
+        {
+            chainTranses.remove(chainSelectedTrans);
+        }
+        updateAvailSelectedIndexForRemove(chainSelectedTrans, validatingResult.getFailedReason());
+
+        view.presentChainTranses(chainTranses);
+        view.setAvailSelectedIndex(availSelectedIndex);
+        view.setChainSelectedIndex(chainSelectedIndex);
+    }
+
+    private List<ParamValidatingRule<?>> buildParamValidatingRulesForRemove(String chainSelectedTrans)
+    {
+        return asList(
+                new ParamValidatingRule<>(chainTranses, Presenter::emptyList, 
+                        view::notifyChainEmpty, FailedReason.CHAIN_EMPTY),
+                new ParamValidatingRule<>(chainSelectedTrans, Presenter::transNotSpecified, 
+                        view::notifyChainTransNotSpecified, FailedReason.CHAIN_TRANS_NOT_SPECIFIED));
+    }
+
+    public void removeAllTranses()
+    {
+        ValidatingResult validatingResult = Validator.validate(buildParamValidatingRulesForRemoveAll());
+        if(validatingResult.isSucceeded())
+        {
+            chainTranses.clear();
+        }
+        updateChainSelectedIndexForRemoveAll();
+        updateAvailSelectedIndexForRemoveAll(validatingResult.getFailedReason());
+
+        view.presentChainTranses(chainTranses);
+        view.setChainSelectedIndex(chainSelectedIndex);
+        view.setAvailSelectedIndex(availSelectedIndex);
+    }
+
+    private List<ParamValidatingRule<?>> buildParamValidatingRulesForRemoveAll()
+    {
+        return asList(
+                new ParamValidatingRule<>(chainTranses, Presenter::emptyList, 
+                        view::notifyChainEmpty, FailedReason.CHAIN_EMPTY));
+    }
+
+    public void applyTransChain()
+    {
+        String sourceStr = view.getSourceStr();
+
+        ValidatingResult validatingResult = Validator.validate(buildParamValidatingRulesForApply(sourceStr));
+        String resultStr = validatingResult.isSucceeded() ? 
+                businessLogic.transform(sourceStr, chainTranses) : "";
+        updateAvailSelectedIndexForApply(validatingResult.getFailedReason());
+
+        view.presentResultStr(resultStr);
+        view.setAvailSelectedIndex(availSelectedIndex);
+    }
+
+    private List<ParamValidatingRule<?>> buildParamValidatingRulesForApply(String sourceStr)
+    {
+        return asList(
+                new ParamValidatingRule<>(sourceStr, Presenter::emptyStr, 
+                        view::notifySourceStrEmpty, FailedReason.SOURCE_STR_EMPTY),
+                new ParamValidatingRule<>(sourceStr, Presenter::illegalSourceStr, 
+                        view::notifySourceStrIllegal, FailedReason.SOURCE_STR_EMPTY),
+                new ParamValidatingRule<>(chainTranses, Presenter::emptyList, 
+                        view::notifyChainEmpty, FailedReason.CHAIN_EMPTY));
+    }
+```
+
+### 6.6.2 operTrans
+仔细观察，addTrans()、removeTrans()、removeAllTranses()和applyTransChain()方法中的代码都遵循同一种模式，模式用伪码描述如下：
+```java
+    viewData = collectViewData();
+    validatingResult = Validator.validate(buildParamValidatingRules(viewData));
+    updatePresenterData(viewData, validatingResult);
+    presentViewData()
+```
+
+用函数式编程重构这部分代码。在Presenter.java中新增OperData类，并新增operTrans()方法。
+
+Presenter.java OperData Class
+```java
+import java.util.Optional;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
+
+class OperData<T>
+{
+    private Optional<Supplier<Optional<T>>> collectViewDataFunc;
+    private Function<Optional<T>, List<ParamValidatingRule<?>>> buildParamValidatingRulesFunc;
+    private BiConsumer<Optional<T>, ValidatingResult> updatePresenterDataFunc;
+    private Runnable presentViewDataFunc;
+
+    public OperData(Optional<Supplier<Optional<T>>> collectViewDataFunc, 
+                    Function<Optional<T>, List<ParamValidatingRule<?>>> buildParamValidatingRulesFunc, 
+                    BiConsumer<Optional<T>, ValidatingResult> updatePresenterDataFunc, 
+                    Runnable presentViewDataFunc)
+    {
+        this.collectViewDataFunc = collectViewDataFunc;
+        this.buildParamValidatingRulesFunc = buildParamValidatingRulesFunc;
+        this.updatePresenterDataFunc = updatePresenterDataFunc;
+        this.presentViewDataFunc = presentViewDataFunc;
     }
     
-    class ParamCheckRule<T>
+    public Optional<Supplier<Optional<T>>> getCollectViewDataFunc()
     {
-        private T param;
-        private Predicate<T> predication;
-        private Runnable action;
-        
-        public ParamCheckRule(T param, Predicate<T> predication, Runnable action)
-        {
-            this.param = param;
-            this.predication = predication;
-            this.action = action;
-        }
-        
-        public boolean check()
-        {
-            if(predication.test(param))
-            {
-                action.run();
-                return false;
-            }
-            
-            return true;
-        }
-
-        public T getParam()
-        {
-            return param;
-        }
-
-        public Predicate<T> getPredication()
-        {
-            return predication;
-        }
-
-        public Runnable getAction()
-        {
-            return action;
-        }
+        return collectViewDataFunc;
     }
+    public Function<Optional<T>, List<ParamValidatingRule<?>>> getBuildParamValidatingRulesFunc()
+    {
+        return buildParamValidatingRulesFunc;
+    }
+    public BiConsumer<Optional<T>, ValidatingResult> getUpdatePresenterDataFunc()
+    {
+        return updatePresenterDataFunc;
+    }
+    public Runnable getPresentViewDataFunc()
+    {
+        return presentViewDataFunc;
+    }
+}
 ```
 
-#### 6.2.2.9 Test Case 9：test_add_a_transformer_when_available_transId_not_specified [Unfinished]
-先Add一个Transformer到“Transformer Chain”中，此时“Available Transformers”处于未选中状态，直接点击“Add”按钮，View中应该收到未指定转换器的通知消息，清除“Transformer Chain”列表中的选择，即选中“Transformer Chain”列表的第-1项，同时选中“Available Transformers”列表的第0项。
+需要注意的是，对于removeAllTranses()方法，由于不需要collectViewData这个步骤，也没有viewData，所以collectViewDataFunc本身的类型是一个Optional，而Supplier的泛型类型也是一个Optional。由此，buildParamValidatingRulesFunc的输入参数和updatePresenterDataFunc的第一个输入参数的类型都是Optional。
 
-##### 6.2.2.9.1 Add a Test
+Presenter.java Presenter Class
 ```java
-    public void test_add_a_transformer_when_available_transId_not_specified()
+    private <T> void operTrans(OperData<T> operData)
     {
-        viewStub.setSelectedAvailableTransId("Upper");
-        presenter.addTransformer();
-        viewStub.setSelectedAvailableTransId(null);
-        
-        presenter.addTransformer();
-        
-        assertTrue(viewStub.isAvailableTransIdNotSpecified());
-        assertEquals(asList("Upper"), viewStub.getChainTransIds());
-//        assertEquals(-1, viewStub.getSelectedChainTransIdIndex()); // Temporally
-        assertEquals(0, viewStub.getSelectedAvailableTransIdIndex());
+        Optional<T> viewData = operData.getCollectViewDataFunc().orElse(() -> Optional.empty()).get();
+        ValidatingResult validatingResult = Validator.validate(operData.getBuildParamValidatingRulesFunc().apply(viewData));
+        operData.getUpdatePresenterDataFunc().accept(viewData, validatingResult);
+        operData.getPresentViewDataFunc().run();
     }
 ```
 
-##### 6.2.2.9.2 Write the Code
-Presenter类的addTransformer()方法增加selectedAvailableTransId是否为空的判断逻辑，如果为空，View中应该收到未指定转换器的通知消息，清除“Transformer Chain”列表中的选择，即选中“Transformer Chain”列表的第-1项，同时选中“Available Transformers”列表的第0项。
+修改addTrans()方法，新增collectViewDataForAdd()、updatePresenterDataForAdd()和presentViewDataForAdd()方法。将buildParamValidatingRulesForAdd()的输入参数由“String availSelectedTrans”改为“Optional<String> viewData”。
+
+Presenter.java Presenter Class
 ```java
-    public void addTransformer()
+    public void addTrans()
     {
-        String selectedAvailableTransId = view.getSelectedAvailableTransId();
-        if(selectedAvailableTransId == null)
+        operTrans(new OperData<String>(Optional.of(this::collectViewDataForAdd), 
+                                       this::buildParamValidatingRulesForAdd, 
+                                       this::updatePresenterDataForAdd, 
+                                       this::presentViewDataForAdd));
+    }
+
+    private Optional<String> collectViewDataForAdd()
+    {
+        return Optional.ofNullable(view.getAvailSelectedTrans());
+    }
+
+    private List<ParamValidatingRule<?>> buildParamValidatingRulesForAdd(Optional<String> viewData)
+    {
+        String availSelectedTrans = viewData.orElse(NONE_SELECTED_TRANS);
+        return asList(
+                new ParamValidatingRule<>(availSelectedTrans, Presenter::transNotSpecified, 
+                        view::notifyAvailTransNotSpecified, FailedReason.AVAIL_TRANS_NOT_SPECIFIED),
+                new ParamValidatingRule<>(availSelectedTrans, this::alreadyExistedInChain, 
+                        view::notifyAddAlreadyExistedInChainTrans, FailedReason.ADD_ALREADY_EXISTED_IN_CHAIN_TRANS));
+    }
+
+    private void updatePresenterDataForAdd(Optional<String> viewData, ValidatingResult validatingResult)
+    {
+        String availSelectedTrans = viewData.orElse(NONE_SELECTED_TRANS);
+
+        if(validatingResult.isSucceeded())
         {
-            view.onAvailableTransIdNotSpecified();
-            view.presentAvailableTransIds(availableTransIds, 0); // Temporally
-            return;
+            chainTranses.add(availSelectedTrans);
         }
-        
-        if(notExistedInChain(selectedAvailableTransId))
-        {
-            chainTransIds.add(selectedAvailableTransId);
-        }
-        view.presentChainTransIds(chainTransIds, chainTransIds.indexOf(selectedAvailableTransId), -1);
+
+        updateChainSelectedIndexForAdd(availSelectedTrans, validatingResult.getFailedReason());
+        updateAvailSelectedIndexForAdd(availSelectedTrans, validatingResult.getFailedReason());
+    }
+
+    private void presentViewDataForAdd()
+    {
+        view.presentChainTranses(chainTranses);
+        view.setChainSelectedIndex(chainSelectedIndex);
+        view.setAvailSelectedIndex(availSelectedIndex);
     }
 ```
 
-View接口增加onAvailableTransIdNotSpecified()方法。
-```java
-    void onAvailableTransIdNotSpecified();
-```
-
-ViewStub测试桩类需要实现View接口的新方法onAvailableTransIdNotSpecified()。如果Presenter产品代码调用过view.onAvailableTransIdNotSpecified()方法，isAvailableTransIdNotSpecified会被设置为true，否则就是false。
-```java
-    private boolean isAvailableTransIdNotSpecified;
-
-    @Override
-    public void onAvailableTransIdNotSpecified()
-    {
-        isAvailableTransIdNotSpecified = true;
-    }
-
-    public boolean isAvailableTransIdNotSpecified()
-    {
-        return isAvailableTransIdNotSpecified;
-    }
-```
-
-##### 6.2.2.9.3 Refactor the Code
-提取isAvailableTransIdNotSpecified()方法。
-```java
-    public void addTransformer()
-    {
-        String selectedAvailableTransId = view.getSelectedAvailableTransId();
-        if(notSpecified(selectedAvailableTransId))
-        {
-            view.onAvailableTransIdNotSpecified();
-            view.presentAvailableTransIds(availableTransIds, 0); // Temporally
-            return;
-        }
-        
-        if(notExistedInChain(selectedAvailableTransId))
-        {
-            chainTransIds.add(selectedAvailableTransId);
-        }
-        view.presentChainTransIds(chainTransIds, chainTransIds.indexOf(selectedAvailableTransId), -1);
-    }
-
-    private boolean notSpecified(String selectedAvailableTransId)
-    {
-        return selectedAvailableTransId == null;
-    }
-```
-
-#### 6.2.2.10 Test Case 10：test_remove_a_transformer_when_chain_transId_not_specified [Unfinished]
-“Transformer Chain”为空，点击“Remove<<”按钮，View中应该收到未指定转换器的通知消息，清除“Transformer Chain”列表中的选择，即选中“Transformer Chain”列表的第-1项，同时选中“Available Transformers”列表的第0项。
 
 [TODO]
 
 
-##### 6.2.2.9.1 Add a Test
-```java
-    public void test_add_a_transformer_when_available_transId_not_specified()
-    {
-        viewStub.setSelectedAvailableTransId("Upper");
-        presenter.addTransformer();
-        viewStub.setSelectedAvailableTransId(null);
-        
-        presenter.addTransformer();
-        
-        assertTrue(viewStub.isAvailableTransIdNotSpecified());
-        assertEquals(asList("Upper"), viewStub.getChainTransIds());
-//        assertEquals(-1, viewStub.getSelectedChainTransIdIndex()); // Temporally
-        assertEquals(0, viewStub.getSelectedAvailableTransIdIndex());
-    }
-```
-
-##### 6.2.2.9.2 Write the Code
-Presenter类的addTransformer()方法增加selectedAvailableTransId是否为空的判断逻辑，如果为空，View中应该收到未指定转换器的通知消息，清除“Transformer Chain”列表中的选择，即选中“Transformer Chain”列表的第-1项，同时选中“Available Transformers”列表的第0项。
-```java
-    public void addTransformer()
-    {
-        String selectedAvailableTransId = view.getSelectedAvailableTransId();
-        if(selectedAvailableTransId == null)
-        {
-            view.onAvailableTransIdNotSpecified();
-            view.presentAvailableTransIds(availableTransIds, 0); // Temporally
-            return;
-        }
-        
-        if(notExistedInChain(selectedAvailableTransId))
-        {
-            chainTransIds.add(selectedAvailableTransId);
-        }
-        view.presentChainTransIds(chainTransIds, chainTransIds.indexOf(selectedAvailableTransId), -1);
-    }
-```
-
-View接口增加onAvailableTransIdNotSpecified()方法。
-```java
-    void onAvailableTransIdNotSpecified();
-```
-
-ViewStub测试桩类需要实现View接口的新方法onAvailableTransIdNotSpecified()。如果Presenter产品代码调用过view.onAvailableTransIdNotSpecified()方法，isAvailableTransIdNotSpecified会被设置为true，否则就是false。
-```java
-    private boolean isAvailableTransIdNotSpecified;
-
-    @Override
-    public void onAvailableTransIdNotSpecified()
-    {
-        isAvailableTransIdNotSpecified = true;
-    }
-
-    public boolean isAvailableTransIdNotSpecified()
-    {
-        return isAvailableTransIdNotSpecified;
-    }
-```
-
-##### 6.2.2.9.3 Refactor the Code
-提取isAvailableTransIdNotSpecified()方法。
-```java
-    public void addTransformer()
-    {
-        String selectedAvailableTransId = view.getSelectedAvailableTransId();
-        if(notSpecified(selectedAvailableTransId))
-        {
-            view.onAvailableTransIdNotSpecified();
-            view.presentAvailableTransIds(availableTransIds, 0); // Temporally
-            return;
-        }
-        
-        if(notExistedInChain(selectedAvailableTransId))
-        {
-            chainTransIds.add(selectedAvailableTransId);
-        }
-        view.presentChainTransIds(chainTransIds, chainTransIds.indexOf(selectedAvailableTransId), -1);
-    }
-
-    private boolean notSpecified(String selectedAvailableTransId)
-    {
-        return selectedAvailableTransId == null;
-    }
-```
-
-
-到这里，Presenter类已完成。
 
 ## 6.3 BusinessLogicImpl
 实现字符串转换业务逻辑。
