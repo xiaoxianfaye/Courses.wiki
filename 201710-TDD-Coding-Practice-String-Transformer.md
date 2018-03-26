@@ -1664,7 +1664,7 @@ Presenter.java
         chainTranses.remove(chainSelectedTrans);
         availSelectedIndex = availTranses.indexOf(chainSelectedTrans);
         chainSelectedIndex = tempChainSelectedIndex;
-    
+
         view.presentChainTranses(chainTranses);
         view.setAvailSelectedIndex(availSelectedIndex);
         view.setChainSelectedIndex(chainSelectedIndex);
@@ -1731,7 +1731,7 @@ Presenter.java
     }
 ```
 
-原来为Add操作服务的update_chain_selected_index()和update_avail_selected_index()方法的方法名都增加“ForAdd”的后缀。
+原来为Add操作服务的updateChainSelectedIndex()和updateAvailSelectedIndex()方法的方法名都增加“ForAdd”的后缀。
 
 Presenter.java
 ```java
@@ -2076,7 +2076,7 @@ isChainEmptyNotified()是ViewStub的测试辅助方法，不是View的方法。
 2 Validator
 
 Validator.java ValidatingResult Class
-```python
+```java
     enum FailedReason
     {
         ...
@@ -2146,7 +2146,7 @@ Presenter.java
     }
 ```
 
-可以看到，removeTrans()方法不用修改，只需要修改validateRemoveTrans()方法中的“List<ParamValidatingRule> rules”即可，但是要注意规则的顺序。在这里，校验转换器链是否为空要放在校验转换器链列表是否选中了转换器之前。updateChainSelectedIndexForRemove()和updateAvailSelectedIndexForRemove()增加CHAIN_EMPTY校验失败原因的处理分支即可。另外，新增empty_list()静态方法。
+可以看到，removeTrans()方法不用修改，只需要修改validateRemoveTrans()方法中的“List<ParamValidatingRule> rules”即可，但是要注意规则的顺序。在这里，校验转换器链是否为空要放在校验转换器链列表是否选中了转换器之前。updateChainSelectedIndexForRemove()和updateAvailSelectedIndexForRemove()增加CHAIN_EMPTY校验失败原因的处理分支即可。另外，新增emptyList()静态方法。
 
 4 View
 
@@ -2428,15 +2428,15 @@ ViewStub.java
         sourceStr = str;
     }
 
-    public String getResultStr()
-    {
-        return resultStr;
-    }
-
     @Override
     public void presentResultStr(String str)
     {
         resultStr = str;
+    }
+
+    public String getResultStr()
+    {
+        return resultStr;
     }
 ```
 
@@ -2517,9 +2517,6 @@ BusinessLogicImpl.java
     }
 ```
 
-###### 6.4.3.1.2.3 Refactor the Code
-无。
-
 ##### 6.4.3.1.3 ViewImpl
 ViewImpl.java
 ```java
@@ -2551,7 +2548,7 @@ ViewImpl.java
 
 ##### 6.4.3.2.1 Presenter
 ###### 6.4.3.2.1.1 Add a Test
-PresenterTest
+PresenterTest.java
 ```java
     public void test_apply_trans_chain_when_source_str_is_empty()
     {
@@ -2728,7 +2725,7 @@ Presenter.java
                 new ParamValidatingRule<>(sourceStr, Presenter::emptyStr, 
                         view::notifySourceStrEmpty, FailedReason.SOURCE_STR_EMPTY),
                 new ParamValidatingRule<>(sourceStr, Presenter::illegalSourceStr, 
-                        view::notifySourceStrIllegal, FailedReason.SOURCE_STR_EMPTY));
+                        view::notifySourceStrIllegal, FailedReason.SOURCE_STR_ILLEGAL));
 
         return Validator.validate(rules);
     }
@@ -2793,7 +2790,7 @@ ViewImpl.java
 
 ##### 6.4.3.4.1 Presenter
 ###### 6.4.3.4.1.1 Add a Test
-Presenter.java
+PresenterTest.java
 ```java
     public void test_apply_trans_chain_when_chain_is_empty()
     {
@@ -2836,7 +2833,7 @@ Presenter.java
                 new ParamValidatingRule<>(sourceStr, Presenter::emptyStr, 
                         view::notifySourceStrEmpty, FailedReason.SOURCE_STR_EMPTY),
                 new ParamValidatingRule<>(sourceStr, Presenter::illegalSourceStr, 
-                        view::notifySourceStrIllegal, FailedReason.SOURCE_STR_EMPTY),
+                        view::notifySourceStrIllegal, FailedReason.SOURCE_STR_ILLEGAL),
                 new ParamValidatingRule<>(chainTranses, Presenter::emptyList, 
                         view::notifyChainEmpty, FailedReason.CHAIN_EMPTY));
 
@@ -2867,7 +2864,7 @@ Presenter.java
 1. test_get_all_transes (Done)
 2. test_transform_upper (Done)
 3. test_transform_lower
-4. test_transform_trimprefixspaces
+4. test_transform_trimPrefixSpaces
 5. test_transform
 ```
 
@@ -2906,12 +2903,14 @@ BusinessLogicImpl.java
     }
 ```
 
-#### 6.5.2.2 Test Case 4: test_transform_trimprefixspaces
+#### 6.5.2.2 Test Case 4: test_transform_trimPrefixSpaces
 字符串去除前缀空格。
 
 ##### 6.5.2.2.1 Add a Test
 BusinessLogicImplTest.java
 ```java
+import java.util.List;
+
     public void test_transform_trimPrefixSpaces()
     {
         List<String> transes = asList(TRIM_PREFIX_SPACES_TRANS);
@@ -2963,6 +2962,28 @@ BusinessLogicImpl.java
 
 BusinessLogicImpl.java
 ```java
+    @Override
+    public String transform(String sourceStr, List<String> transes)
+    {
+        String resultStr = sourceStr;
+
+        String trans = transes.get(0);
+        if(UPPER_TRANS.equals(trans))
+        {
+            resultStr = upper(sourceStr);
+        }
+        else if(LOWER_TRANS.equals(trans))
+        {
+            resultStr = lower(sourceStr);
+        }
+        else if(TRIM_PREFIX_SPACES_TRANS.equals(trans))
+        {
+            resultStr = trimPrefixSpaces(sourceStr);
+        }
+
+        return resultStr;
+    }
+
     private static String upper(String str)
     {
         return str.toUpperCase();
@@ -3199,7 +3220,7 @@ Presenter.java
                 new ParamValidatingRule<>(sourceStr, Presenter::emptyStr, 
                         view::notifySourceStrEmpty, FailedReason.SOURCE_STR_EMPTY),
                 new ParamValidatingRule<>(sourceStr, Presenter::illegalSourceStr, 
-                        view::notifySourceStrIllegal, FailedReason.SOURCE_STR_EMPTY),
+                        view::notifySourceStrIllegal, FailedReason.SOURCE_STR_ILLEGAL),
                 new ParamValidatingRule<>(chainTranses, Presenter::emptyList, 
                         view::notifyChainEmpty, FailedReason.CHAIN_EMPTY));
     }
@@ -3211,7 +3232,7 @@ Presenter.java
     viewData = collectViewData();
     validatingResult = Validator.validate(buildParamValidatingRules(viewData));
     updatePresenterData(viewData, validatingResult);
-    presentViewData()
+    presentViewData();
 ```
 
 用函数式编程重构这部分代码。在Presenter.java中新增OperData类，并新增operTrans()方法。
@@ -3240,19 +3261,22 @@ class OperData<T>
         this.updatePresenterDataFunc = updatePresenterDataFunc;
         this.presentViewDataFunc = presentViewDataFunc;
     }
-    
+
     public Optional<Supplier<Optional<T>>> getCollectViewDataFunc()
     {
         return collectViewDataFunc;
     }
+
     public Function<Optional<T>, List<ParamValidatingRule<?>>> getBuildParamValidatingRulesFunc()
     {
         return buildParamValidatingRulesFunc;
     }
+
     public BiConsumer<Optional<T>, ValidatingResult> getUpdatePresenterDataFunc()
     {
         return updatePresenterDataFunc;
     }
+
     public Runnable getPresentViewDataFunc()
     {
         return presentViewDataFunc;
