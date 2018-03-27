@@ -3303,10 +3303,10 @@ Presenter.java Presenter Class
 ```java
     public void addTrans()
     {
-        operTrans(new OperData<String>(Optional.of(this::collectViewDataForAdd), 
-                                       this::buildParamValidatingRulesForAdd, 
-                                       this::updatePresenterDataForAdd, 
-                                       this::presentViewDataForAdd));
+        operTrans(new OperData<>(Optional.of(this::collectViewDataForAdd), 
+                                 this::buildParamValidatingRulesForAdd, 
+                                 this::updatePresenterDataForAdd, 
+                                 this::presentViewDataForAdd));
     }
 
     private Optional<String> collectViewDataForAdd()
@@ -3327,12 +3327,10 @@ Presenter.java Presenter Class
     private void updatePresenterDataForAdd(Optional<String> viewData, ValidatingResult validatingResult)
     {
         String availSelectedTrans = viewData.orElse(NONE_SELECTED_TRANS);
-
         if(validatingResult.isSucceeded())
         {
             chainTranses.add(availSelectedTrans);
         }
-
         updateChainSelectedIndexForAdd(availSelectedTrans, validatingResult.getFailedReason());
         updateAvailSelectedIndexForAdd(availSelectedTrans, validatingResult.getFailedReason());
     }
@@ -3345,523 +3343,180 @@ Presenter.java Presenter Class
     }
 ```
 
+修改removeTrans()方法，新增collectViewDataForRemove()、updatePresenterDataForRemove()和presentViewDataForRemove()方法。将buildParamValidatingRulesForRemove()的输入参数由“String chainSelectedTrans”改为“Optional<String> viewData”。
 
-[TODO]
-
-
-
-## 6.3 BusinessLogicImpl
-实现字符串转换业务逻辑。
-
-### 6.3.1 Test Cases
-```
-1. test_transform_upper
-2. test_transform_lower
-3. test_transform_trimPrefixSpaces
-4. test_transform
-5. test_get_all_transIds
-```
-
-### 6.3.2 Coding
-#### 6.3.2.1 Test Case 1：test_transform_upper
-字符串转大写。
-
-##### 6.3.2.1.1 Add a Test
+Presenter.java
 ```java
-public class BusinessLogicImplTest extends TestCase
-{
-    public void test_transform_upper()
+    public void removeTrans()
     {
-        BusinessLogicImpl impl = new BusinessLogicImpl();
-        assertEquals("HELLO, WORLD!", impl.transform("Hello, world!", asList("Upper")));
+        operTrans(new OperData<>(Optional.of(this::collectViewDataForRemove), 
+                                 this::buildParamValidatingRulesForRemove, 
+                                 this::updatePresenterDataForRemove, 
+                                 this::presentViewDataForRemove));
     }
-}
-```
 
-##### 6.3.2.1.2 Write the Code
-```java
-public class BusinessLogicImpl
-{
-    public String transform(String sourceStr, List<String> transIds)
+    private Optional<String> collectViewDataForRemove()
     {
-        return sourceStr.toUpperCase();
+        return Optional.ofNullable(view.getChainSelectedTrans());
     }
-}
-```
 
-##### 6.3.2.1.3 Refactor the Code
-无。
-
-#### 6.3.2.2 Test Case 2：test_transform_lower
-字符串转小写。
-
-##### 6.3.2.2.1 Add a Test
-```java
-    public void test_transform_lower()
+    private List<ParamValidatingRule<?>> buildParamValidatingRulesForRemove(Optional<String> viewData)
     {
-        BusinessLogicImpl impl = new BusinessLogicImpl();
-        assertEquals("hello, world!", impl.transform("Hello, world!", asList("Lower")));
+        String chainSelectedTrans = viewData.orElse(NONE_SELECTED_TRANS);
+        return asList(
+                new ParamValidatingRule<>(chainTranses, Presenter::emptyList, 
+                        view::notifyChainEmpty, FailedReason.CHAIN_EMPTY),
+                new ParamValidatingRule<>(chainSelectedTrans, Presenter::transNotSpecified, 
+                        view::notifyChainTransNotSpecified, FailedReason.CHAIN_TRANS_NOT_SPECIFIED));
     }
-```
 
-##### 6.3.2.2.2 Write the Code
-```java
-    public String transform(String sourceStr, List<String> transIds)
+    private void updatePresenterDataForRemove(Optional<String> viewData, ValidatingResult validatingResult)
     {
-        String resultStr = sourceStr;
-        
-        String transId = transIds.get(0);
-        if("Upper".equals(transId))
+        String chainSelectedTrans = viewData.orElse(NONE_SELECTED_TRANS);
+        updateChainSelectedIndexForRemove(chainSelectedTrans, validatingResult.getFailedReason());
+        if(validatingResult.isSucceeded())
         {
-            resultStr = sourceStr.toUpperCase();
+            chainTranses.remove(chainSelectedTrans);
         }
-        else if("Lower".equals(transId))
+        updateAvailSelectedIndexForRemove(chainSelectedTrans, validatingResult.getFailedReason());
+    }
+
+    private void presentViewDataForRemove()
+    {
+        view.presentChainTranses(chainTranses);
+        view.setAvailSelectedIndex(availSelectedIndex);
+        view.setChainSelectedIndex(chainSelectedIndex);
+    }
+```
+
+对于removeAllTranses()方法，不需要collectViewData这个步骤，operTrans()方法的第一个参数传入Optional.empty()。新增updatePresenterDataForRemoveAll()和presentViewDataForRemoveAll()方法。将buildParamValidatingRulesForRemoveAll()方法由无参改为“Optional<?> emptyViewData”。
+
+Presenter.java
+```java
+    public void removeAllTranses()
+    {
+        operTrans(new OperData<>(Optional.empty(), 
+                                 this::buildParamValidatingRulesForRemoveAll, 
+                                 this::updatePresenterDataForRemoveAll, 
+                                 this::presentViewDataForRemoveAll));
+    }
+
+    private List<ParamValidatingRule<?>> buildParamValidatingRulesForRemoveAll(Optional<?> emptyViewData)
+    {
+        return asList(
+                new ParamValidatingRule<>(chainTranses, Presenter::emptyList, 
+                        view::notifyChainEmpty, FailedReason.CHAIN_EMPTY));
+    }
+
+    private void updatePresenterDataForRemoveAll(Optional<?> emptyViewData, ValidatingResult validatingResult)
+    {
+        if(validatingResult.isSucceeded())
         {
-            resultStr = sourceStr.toLowerCase();
+            chainTranses.clear();
         }
-            
-        return resultStr;
+        updateChainSelectedIndexForRemoveAll();
+        updateAvailSelectedIndexForRemoveAll(validatingResult.getFailedReason());
+    }
+
+    private void presentViewDataForRemoveAll()
+    {
+        view.presentChainTranses(chainTranses);
+        view.setChainSelectedIndex(chainSelectedIndex);
+        view.setAvailSelectedIndex(availSelectedIndex);
     }
 ```
 
-##### 6.3.2.2.3 Refactor the Code
-重构测试代码。BusinessLogicImplTest类抽取setUp()方法。
+仔细观察，presentViewDataForAdd()、presentViewDataForRemove()和presentViewDataForRemoveAll()方法的代码是一样的，新增presentViewDataForBuildTransChain()方法，替换这三个方法。
+
+Presenter.java
 ```java
-public class BusinessLogicImplTest extends TestCase
-{
-    private BusinessLogicImpl impl;
+    public void addTrans()
+    {
+        operTrans(new OperData<>(Optional.of(this::collectViewDataForAdd), 
+                                 this::buildParamValidatingRulesForAdd, 
+                                 this::updatePresenterDataForAdd, 
+                                 this::presentViewDataForBuildTransChain));
+    }
 
-    @Override
-    protected void setUp()
+    public void removeTrans()
     {
-        impl = new BusinessLogicImpl();
+        operTrans(new OperData<>(Optional.of(this::collectViewDataForRemove), 
+                                 this::buildParamValidatingRulesForRemove, 
+                                 this::updatePresenterDataForRemove, 
+                                 this::presentViewDataForBuildTransChain));
     }
-    
-    public void test_transform_upper()
+
+    public void removeAllTranses()
     {
-        assertEquals("HELLO, WORLD!", impl.transform("Hello, world!", asList("Upper")));
+        operTrans(new OperData<>(Optional.empty(), 
+                                 this::buildParamValidatingRulesForRemoveAll, 
+                                 this::updatePresenterDataForRemoveAll, 
+                                 this::presentViewDataForBuildTransChain));
     }
-    
-    public void test_transform_lower()
+
+    private void presentViewDataForBuildTransChain()
     {
-        assertEquals("hello, world!", impl.transform("Hello, world!", asList("Lower")));
+        view.presentChainTranses(chainTranses);
+        view.setChainSelectedIndex(chainSelectedIndex);
+        view.setAvailSelectedIndex(availSelectedIndex);
     }
-}
 ```
 
-#### 6.3.2.3 Test Case 3：test_transform_trimPrefixSpaces
-字符串去除前缀空格。
+修改applyTransChain()方法，新增collectViewDataForApply()、updatePresenterDataForApply()和presentViewDataForApply()方法。将buildParamValidatingRulesForApply()的输入参数由“String sourceStr”改为“Optional<String> viewData”。
 
-##### 6.3.2.3.1 Add a Test
+为了让updatePresenterDataForApply()方法更名副其实，新增resultStr成员变量，并初始化为null。
+
+Presenter.java
 ```java
-    public void test_transform_trimPrefixSpaces()
+    private String resultStr;
+
+    public void applyTransChain()
     {
-        assertEquals("Hello, world!  ", impl.transform("  Hello, world!  ", asList("TrimPrefixSpaces")));
-        assertEquals("", impl.transform("  ", asList("TrimPrefixSpaces")));
-        assertEquals("Hello, world!  ", impl.transform("Hello, world!  ", asList("TrimPrefixSpaces")));
+        operTrans(new OperData<>(Optional.of(this::collectViewDataForApply), 
+                                 this::buildParamValidatingRulesForApply, 
+                                 this::updatePresenterDataForApply, 
+                                 this::presentViewDataForApply));
+    }
+
+    private Optional<String> collectViewDataForApply()
+    {
+        return Optional.ofNullable(view.getSourceStr());
+    }
+
+    private List<ParamValidatingRule<?>> buildParamValidatingRulesForApply(Optional<String> viewData)
+    {
+        String sourceStr = viewData.get();
+        return asList(
+                new ParamValidatingRule<>(sourceStr, Presenter::emptyStr, 
+                        view::notifySourceStrEmpty, FailedReason.SOURCE_STR_EMPTY),
+                new ParamValidatingRule<>(sourceStr, Presenter::illegalSourceStr, 
+                        view::notifySourceStrIllegal, FailedReason.SOURCE_STR_ILLEGAL),
+                new ParamValidatingRule<>(chainTranses, Presenter::emptyList, 
+                        view::notifyChainEmpty, FailedReason.CHAIN_EMPTY));
+    }
+
+    private void updatePresenterDataForApply(Optional<String> viewData, ValidatingResult validatingResult)
+    {
+        resultStr = validatingResult.isSucceeded() ? businessLogic.transform(viewData.get(), chainTranses) : "";
+        updateAvailSelectedIndexForApply(validatingResult.getFailedReason());
+    }
+
+    private void presentViewDataForApply()
+    {
+        view.presentResultStr(resultStr);
+        view.setAvailSelectedIndex(availSelectedIndex);
     }
 ```
 
-##### 6.3.2.3.2 Write the Code
-```java
-    public String transform(String sourceStr, List<String> transIds)
-    {
-        String resultStr = sourceStr;
-        
-        String transId = transIds.get(0);
-        if("Upper".equals(transId))
-        {
-            resultStr = sourceStr.toUpperCase();
-        }
-        else if("Lower".equals(transId))
-        {
-            resultStr = sourceStr.toLowerCase();
-        }
-        else if("TrimPrefixSpaces".equals(transId))
-        {
-            int firstNonSpaceCharIdx = -1;
-            for(int i = 0; i < sourceStr.length(); i++)
-            {
-                if(sourceStr.charAt(i) != ' ')
-                {
-                    firstNonSpaceCharIdx = i;
-                    break;
-                }
-            }
-            
-            resultStr = firstNonSpaceCharIdx == -1 ? "" : sourceStr.substring(firstNonSpaceCharIdx);
-        }
-            
-        return resultStr;
-    }
-```
+这里依然运用了“计算描述与执行分离”的设计思想。定义OperData就是在描述计算，而Presenter.operTrans就是在执行计算，是一个解释器。
 
-##### 6.3.2.3.3 Refactor the Code
-1. 先抽取upper()、lower()和trimPrefixSpaces()三个转换方法，以及findFirstNonSpaceCharIdx()方法。
-```java
-    public String transform(String sourceStr, List<String> transIds)
-    {
-        String resultStr = sourceStr;
-        
-        String transId = transIds.get(0);
-        if("Upper".equals(transId))
-        {
-            resultStr = upper(sourceStr);
-        }
-        else if("Lower".equals(transId))
-        {
-            resultStr = lower(sourceStr);
-        }
-        else if("TrimPrefixSpaces".equals(transId))
-        {
-            resultStr = trimPrefixSpaces(sourceStr);
-        }
-            
-        return resultStr;
-    }
+定义OperData的过程就是在用自定义的领域特定语言(DSL: Domain-Specific Language)定义一份规格说明(Specification)。这份规格说明是一个纯数据，是声明性的、抽象的。只要把这份规格说明传给解释器Presenter.operTrans解释执行，结果就出来了。这个领域特定语言最主要的语素是OperData(collectViewData, buildParamValidatingRules, updatePresenterData, presentViewData)。它们是针对“操作转换器”这个特定问题领域抽象出来的计算模型。这是最本质的抽象，跟OO或函数式编程没有关系，因为它们都是实现层面的，不是设计层面的。事实上，我们现在使用函数式编程实现的，也可以改为用OO实现，但OperData描述不变。
 
-    private String lower(String str)
-    {
-        return str.toLowerCase();
-    }
+我们可以使用实现语言(Python/Java/C等)内置的语言特性实现DSL，例如这里的OperData，也可以自定义一套跟实现语言无关的小语言实现。
 
-    private String upper(String str)
-    {
-        return str.toUpperCase();
-    }
+用DSL编写规格说明(Specification)也是在“编程”，只不过是在我们自己抽象出的针对“操作转换器”这个特定问题领域的计算模型上用DSL表达计算，即“编程”，跟我们用Java编程并没有本质区别。用Java编程不过是在Java语言提供的计算模型上用Java语言提供的DSL表达计算，即“编程”。
 
-    private String trimPrefixSpaces(String str)
-    {
-        int firstNonSpaceCharIdx = findFirstNonSpaceCharIdx(str);
-        return firstNonSpaceCharIdx == -1 ? "" : str.substring(firstNonSpaceCharIdx);
-    }
-
-    private int findFirstNonSpaceCharIdx(String str)
-    {
-        int firstNonSpaceCharIdx = -1;
-        for(int i = 0; i < str.length(); i++)
-        {
-            if(str.charAt(i) != ' ')
-            {
-                firstNonSpaceCharIdx = i;
-                break;
-            }
-        }
-        return firstNonSpaceCharIdx;
-    }
-```
-
-2. 再定义一个transId和转换方法的映射。upper()、lower()和trimPrefixSpaces()三个转换方法以及findFirstNonSpaceCharIdx()方法都要改为static的。transform()方法代码变得非常简洁。
-```java
-    private static Map<String, Function<String, String>> TRANSID_FUNC_MAP = null;
-    
-    static
-    {
-        TRANSID_FUNC_MAP = new HashMap<>();
-        TRANSID_FUNC_MAP.put("Upper", str -> upper(str));
-        TRANSID_FUNC_MAP.put("Lower", str -> lower(str));
-        TRANSID_FUNC_MAP.put("TrimPrefixSpaces", str -> trimPrefixSpaces(str));
-    }
-    
-    public String transform(String sourceStr, List<String> transIds)
-    {
-        return TRANSID_FUNC_MAP.get(transIds.get(0)).apply(sourceStr);
-    }
-```
-
-#### 6.3.2.4 Test Case 4：test_transform
-根据转换器链进行转换。
-
-##### 6.3.2.4.1 Add a Test
-```java
-    public void test_transform()
-    {
-        assertEquals("hello, world!  ", 
-                     impl.transform("  Hello, world!  ", asList("Upper", "Lower", "TrimPrefixSpaces")));
-    }
-```
-
-##### 6.3.2.4.2 Write the Code
-```java
-    public String transform(String sourceStr, List<String> transIds)
-    {
-        String resultStr = sourceStr;
-        
-        for(String transId : transIds)
-        {
-            resultStr = TRANSID_FUNC_MAP.get(transId).apply(resultStr);
-        }
-        
-        return resultStr;
-    }
-```
-
-##### 6.3.2.4.3 Refactor the Code
-用Java8的Stream特性重构transform()方法。
-```java
-    public String transform(String sourceStr, List<String> transIds)
-    {
-        return transIds.stream().reduce(sourceStr, 
-                (resultStr, transId) -> TRANSID_FUNC_MAP.get(transId).apply(resultStr));
-    }
-```
-
-#### 6.3.2.5 Test Case 5：test_get_all_transIds
-获得所有转换器ID。
-
-##### 6.3.2.5.1 Add a Test
-```java
-    public void test_get_all_transIds()
-    {
-        assertEquals(asList("Upper", "Lower", "TrimPrefixSpaces"), impl.getAllTransIds());
-    }
-```
-
-##### 6.3.2.5.2 Write the Code
-```java
-    public List<String> getAllTransIds()
-    {
-        return TRANSID_FUNC_MAP.keySet().stream().collect(Collectors.toList());
-    }
-```
-
-##### 6.3.2.5.3 Refactor the Code
-无。
-
-#### 6.3.2.6 Let BusinessLogicImpl Implement BusinessLogic Interface
-让BusinessLogicImp实现BusinessLogic接口，是为了把BusinessLogicImpl和Presenter联系起来。在transform()和getAllTransIds()方法签名上方加上“@Override”即可。
-
-```java
-public class BusinessLogicImpl implements BusinessLogic
-{
-    ...
-
-    @Override
-    public String transform(String sourceStr, List<String> transIds)
-    {
-        return transIds.stream().reduce(sourceStr, 
-                (resultStr, transId) -> TRANSID_FUNC_MAP.get(transId).apply(resultStr));
-    }
-
-    @Override
-    public List<String> getAllTransIds()
-    {
-        return TRANSID_FUNC_MAP.keySet().stream().collect(Collectors.toList());
-    }
-
-    ...
-}
-```
-
-到这里，BusinessLogicImpl类已完成。
-
-## 6.4 Test Suite
-```java
-import junit.framework.Test;
-import junit.framework.TestSuite;
-
-public class AllTests
-{
-    public static Test suite()
-    {
-        TestSuite suite = new TestSuite(AllTests.class.getName());
-        //$JUnit-BEGIN$
-        suite.addTestSuite(BusinessLogicImplTest.class);
-        suite.addTestSuite(PresenterTest.class);
-        //$JUnit-END$
-        return suite;
-    }
-}
-```
-
-## 6.5 ViewImpl
-### 6.5.1 ViewImpl containing layout only
-代码详见[ViewImpl(Only Layout, Modify Package).java](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Reference/ViewImpl(Only%20Layout%2C%20Modify%20Package).java)。注意可能需要修改包路径。运行起来，如下图所示：
-
-![viewimpl only layout](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/viewimpl_only_layout.jpg)
-
-### 6.5.2 Let ViewImpl Implement View Interface
-```java
-public class ViewImpl extends JFrame implements View
-{
-    ...
-
-    @Override
-    public void presentAvailableTransIds(List<String> transIds, int selectedTransIdIndex)
-    {
-        lstAvailableTransformers.setListData(transIds.toArray(new String[] {}));
-        
-        lstAvailableTransformers.setSelectedIndices(new int[] {});
-        if(selectedTransIdIndex > -1)
-        {
-            lstAvailableTransformers.setSelectedIndex(selectedTransIdIndex);
-        }
-    }
-
-    @Override
-    public String getSelectedAvailableTransId()
-    {
-        return lstAvailableTransformers.getSelectedValue();
-    }
-
-    @Override
-    public void presentChainTransIds(List<String> transIds, int selectedChainTransIdIndex,
-            int selectedAvailableTransIdIndex)
-    {
-        lstTransformerChain.setListData(transIds.toArray(new String[] {}));
-     
-        lstTransformerChain.setSelectedIndices(new int[] {});
-        if(selectedChainTransIdIndex > -1)
-        {
-            lstTransformerChain.setSelectedIndex(selectedChainTransIdIndex);
-        }
-        
-        lstAvailableTransformers.setSelectedIndices(new int[] {});
-        if(selectedAvailableTransIdIndex > -1)
-        {
-            lstAvailableTransformers.setSelectedIndex(selectedAvailableTransIdIndex);
-        }
-    }
-
-    @Override
-    public String getSelectedChainTransId()
-    {
-        return lstTransformerChain.getSelectedValue();
-    }
-
-    @Override
-    public String getSourceStr()
-    {
-        return txtSourceStr.getText();
-    }
-
-    @Override
-    public void presentResultStr(String str)
-    {
-        txtResultStr.setText(str);
-    }
-
-    @Override
-    public void onEmptySourceStrInput()
-    {
-        JOptionPane.showMessageDialog(this, "Enter a source string, please.");
-        txtSourceStr.requestFocus();
-    }
-
-    @Override
-    public void onEmptyChainInput()
-    {
-        JOptionPane.showMessageDialog(this, "Specify the transformer chain, please.");
-    }
-
-    ...
-}
-```
-
-选中列表条目有重复，重构一下。
-```java
-    @Override
-    public void presentAvailableTransIds(List<String> transIds, int selectedTransIdIndex)
-    {
-        lstAvailableTransformers.setListData(transIds.toArray(new String[] {}));
-        setListSelectedIndex(lstAvailableTransformers, selectedTransIdIndex);
-    }
-
-    @Override
-    public void presentChainTransIds(List<String> transIds, int selectedChainTransIdIndex,
-            int selectedAvailableTransIdIndex)
-    {
-        lstTransformerChain.setListData(transIds.toArray(new String[] {}));
-        setListSelectedIndex(lstTransformerChain, selectedChainTransIdIndex);
-        setListSelectedIndex(lstAvailableTransformers, selectedAvailableTransIdIndex);
-    }
-
-    private void setListSelectedIndex(JList<String> lst, int index)
-    {
-        lst.setSelectedIndices(new int[] {});
-        if(index > -1)
-        {
-            lst.setSelectedIndex(index);
-        }
-    }    
-```
-
-### 6.5.3 Implement Event Action Methods of ViewImpl
-ViewImpl的各个事件响应方法的实现都是简单委托给Presenter来做。  
-
-通过set方式将Presenter注入到ViewImpl中。之所以不直接在ViewImpl的构造方法中创建Presenter，是因为创建Presenter对象需要有View和BusinessLogic。如果直接在ViewImpl的构造方法中创建Presenter，View就要知道BusinessLogic，而View本来是不需要知道BusinessLogic的。
-
-在Presenter的构造方法中调用view.setPresenter()方法，真正建立Presenter和View的联系。而Presenter只知道View接口，因此setPresenter()是View的接口方法。ViewStub也需要增加一个setPresenter()接口方法的空实现。
-
-在ViewImpl类中增加setPresenter()方法注入Presenter，并实现各个事件响应方法。
-```java
-    private Presenter presenter;
-
-    @Override
-    public void setPresenter(Presenter presenter)
-    {
-        this.presenter = presenter;
-    }
-
-    private void btnAdd_actionPerformed(ActionEvent e)
-    {
-        presenter.addTransformer();
-    }
-
-    private void btnRemove_actionPerformed(ActionEvent e)
-    {
-        presenter.removeTransformer();
-    }
-
-    private void btnRemoveAll_actionPerformed(ActionEvent e)
-    {
-        presenter.removeAllTransformers();
-    }
-
-    private void btnApply_actionPerformed(ActionEvent e)
-    {
-        presenter.applyTransformerChain();
-    }
-```
-
-在View接口中增加setPresenter()方法。
-```java
-    void setPresenter(Presenter presenter);
-```
-
-ViewStub测试桩类需要实现View接口的新方法setPresenter()，实现为空方法即可。
-```java
-    @Override
-    public void setPresenter(Presenter presenter)
-    {
-    }
-```
-
-在Presenter类的构造方法中调用View接口的setPresenter()方法，把自己注入到View中，真正建立Presenter和View的联系。
-```java
-    public Presenter(View view, BusinessLogic businessLogic)
-    {
-        this.view = view;
-        this.businessLogic = businessLogic;
-        
-        this.view.setPresenter(this);
-    }
-```
-
-### 6.5.4 Assembly
-```java
-    public static void main(String[] args)
-    {
-        ViewImpl viewImpl = new ViewImpl();
-        BusinessLogic businessLogicImpl = new BusinessLogicImpl();
-        Presenter presenter = new Presenter(viewImpl, businessLogicImpl);
-        presenter.init();
-        
-        centerShow(viewImpl);
-    }
-```
-
-到这里，ViewImpl类已完成。整个字符串转换器也全部完成。
+编写addTrans、removeTrans、removeAllTranses、applyTransChain的代码就是在这里抽象出来的计算模型上用DSL(OperData)在编程，编写这些操作的规格说明(Specification)。
 
 # 7 Summary
 请学员先总结一下。
@@ -3869,7 +3524,7 @@ ViewStub测试桩类需要实现View接口的新方法setPresenter()，实现为
 1. TDD三步军规、小步。
 2. 测试：  
     * 始终选择当前最有价值的测试用例；  
-    * 测试三步曲：Environment、Action、Verify；  
+    * 测试三步曲：Arrange、Action、Verify；  
     * 不要忘了测试代码也需要重构；  
     * 合理使用TestSuite。
 3. 规范：  
@@ -3881,49 +3536,51 @@ ViewStub测试桩类需要实现View接口的新方法setPresenter()，实现为
     * 表达到位：层次分明、表现意图；跟问题领域的概念、规则相吻合；  
     * 安全可靠：状态、时序管理得当；具有必要的测试安全网络。
 
-代码包路径：fayelab.tdd.stringtransformer.original
-
 # 8 Homework
 1. 【必选】字符串转换器支持“Reverse”转换。举个例子：
     ```
-    “Hello, world!”-- Reverse -->“!dlrow , olleH”。
+    "Hello, world." -- Reverse --> ".dlrow , olleH"
     ```
-2. 【必选】增加“Add All”(添加所有转换器)功能。不需要在界面上添加按钮，只需要添加逻辑即可。
+
+2. 【必选】新增“Add All”(添加所有转换器)功能。
 
 # 9 My Homework
 ## 9.1 Reverse
 字符串转换器支持“Reverse”转换。
 
-只需要修改BusinessLogicImpl即可。
+主要修改BusinessLogicImpl。
 
-代码包路径：fayelab.tdd.stringtransformer.reverse
+代码包路径：fayelab.tdd.stringtransformer.dummy.reverse
 
 ### 9.1.1 Test Code
+BusinessLogicImplTest.java
 ```java
-    public void test_get_all_transIds()
+    public void test_get_all_transes()
     {
-        assertEquals(asList("Upper", "Lower", "Reverse", "TrimPrefixSpaces"), impl.getAllTransIds());
+        assertEquals(asList(UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS, REVERSE_TRANS), impl.getAllTranses());
     }
     
     public void test_transform_reverse()
     {
-        assertEquals("  !dlrow ,olleH  ", impl.transform("  Hello, world!  ", asList("Reverse")));
+        assertEquals("  .dlrow ,olleH  ", impl.transform("  Hello, world.  ", asList(REVERSE_TRANS)));
     }
 ```
 
-注意test_get_all_transIds()中期望值的顺序是HashMap的内建顺序，不是put的顺序。
-
 ### 9.1.2 Product Code
+Trans.java
 ```java
-    private static Map<String, Function<String, String>> transIdAndFuncMap = null;
-    
+    static final String REVERSE_TRANS = "Reverse";
+```
+
+BusinessLogicImpl.java
+```java
     static
     {
-        transIdAndFuncMap = new HashMap<>();
-        transIdAndFuncMap.put("Upper", str -> upper(str));
-        transIdAndFuncMap.put("Lower", str -> lower(str));
-        transIdAndFuncMap.put("TrimPrefixSpaces", str -> trimPrefixSpaces(str));
-        transIdAndFuncMap.put("Reverse", str -> reverse(str));
+        TRANS_FUNC_MAP = new LinkedHashMap<>();
+        TRANS_FUNC_MAP.put(UPPER_TRANS, BusinessLogicImpl::upper);
+        TRANS_FUNC_MAP.put(LOWER_TRANS, BusinessLogicImpl::lower);
+        TRANS_FUNC_MAP.put(TRIM_PREFIX_SPACES_TRANS, BusinessLogicImpl::trimPrefixSpaces);
+        TRANS_FUNC_MAP.put(REVERSE_TRANS, BusinessLogicImpl::reverse);
     }
 
     private static String reverse(String str)
@@ -3938,44 +3595,256 @@ ViewStub测试桩类需要实现View接口的新方法setPresenter()，实现为
 ![viewimpl reverse](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/viewimpl_reverse.jpg)
 
 ## 9.2 Add All
-增加“Add All”(添加所有转换器)功能。不需要在界面上添加按钮，只需要添加逻辑即可。
+新增“Add All”(添加所有转换器)功能。
 
-只需要修改Presenter即可。
+代码包路径：fayelab.tdd.stringtransformer.dummy.addall
 
-代码包路径：fayelab.tdd.stringtransformer.addall
+### 9.2.1 Business Process of Add All Transformers
+无论转换器链列表是否为空，无论可用转换器列表是否选中转换器，点击Add All按钮，所有转换器均被添加到转换器链列表。转换器链列表和可用转换器列表完全一样。可用转换器列表中的转换器条目不变，选中第一个转换器。转换器链列表选中最后一个转换器。
 
-### 9.2.1 Test Code
+### 9.2.2 Implementation
+#### 9.2.2.1 Presenter
+##### 9.2.2.1.1 Test Code
+PresenterTest.java
 ```java
-    public void test_add_all_transformers_when_chain_is_empty()
+    public void test_add_all_transes()
     {
-        presenter.addAllTransformers();
-        assertEquals(asList("Upper", "Lower", "TrimPrefixSpaces"), viewStub.getChainTransIds());
-    }
-    
-    public void test_add_all_transformers_when_chain_is_not_empty()
-    {
-        viewStub.setSelectedAvailableTransId("Upper");
-        presenter.addTransformer();
-        
-        presenter.addAllTransformers();
-        assertEquals(asList("Upper", "Lower", "TrimPrefixSpaces"), viewStub.getChainTransIds());
+        presenter.addAllTranses();
+
+        assertEquals(asList(UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS), viewStub.getChainTranses());
+        assertEquals(0, viewStub.getAvailSelectedIndex());
+        assertEquals(2, viewStub.getChainSelectedIndex());
     }
 ```
+
+在View这一层验证View拿到的转换器链列表、可用转换器列表选中转换器的索引和转换器链列表选中转换器的索引。
 
 ### 9.2.2 Product Code
+需要注意的是，对于addAllTranses()方法，除了不需要collectViewData步骤，buildParamValidatingRules步骤也不需要，所以OperData类中的buildParamValidatingRulesFunc本身的类型也是一个Optional。当buildParamValidatingRulesFunc为Optional.empty()时，不做参数校验操作，也没有参数校验结果，因此OperData类中的updatePresenterDataFunc的第二个参数类型由ValidatingResult改为Optional<ValidatingResult>。
+
+为了做到小步，新增OperData2类和operTrans2()方法。
+
+Presenter.java OperData2 Class
 ```java
-    private List<String> availableTransIds;
-    
-    public void init()
+class OperData2<T>
+{
+    private Optional<Supplier<Optional<T>>> collectViewDataFunc;
+    private Optional<Function<Optional<T>, List<ParamValidatingRule<?>>>> buildParamValidatingRulesFunc;
+    private BiConsumer<Optional<T>, Optional<ValidatingResult>> updatePresenterDataFunc;
+    private Runnable presentViewDataFunc;
+
+    public OperData2(Optional<Supplier<Optional<T>>> collectViewDataFunc, 
+                     Optional<Function<Optional<T>, List<ParamValidatingRule<?>>>> buildParamValidatingRulesFunc, 
+                     BiConsumer<Optional<T>, Optional<ValidatingResult>> updatePresenterDataFunc, 
+                     Runnable presentViewDataFunc)
     {
-        availableTransIds = businessLogic.getAllTransIds();
-        view.presentAvailableTransIds(availableTransIds);
+        this.collectViewDataFunc = collectViewDataFunc;
+        this.buildParamValidatingRulesFunc = buildParamValidatingRulesFunc;
+        this.updatePresenterDataFunc = updatePresenterDataFunc;
+        this.presentViewDataFunc = presentViewDataFunc;
     }
 
-    public void addAllTransformers()
+    public Optional<Supplier<Optional<T>>> getCollectViewDataFunc()
     {
-        chainTransIds.clear();
-        chainTransIds.addAll(availableTransIds);
-        view.presentChainTransIds(chainTransIds);
+        return collectViewDataFunc;
+    }
+
+    public Optional<Function<Optional<T>, List<ParamValidatingRule<?>>>> getBuildParamValidatingRulesFunc()
+    {
+        return buildParamValidatingRulesFunc;
+    }
+
+    public BiConsumer<Optional<T>, Optional<ValidatingResult>> getUpdatePresenterDataFunc()
+    {
+        return updatePresenterDataFunc;
+    }
+
+    public Runnable getPresentViewDataFunc()
+    {
+        return presentViewDataFunc;
+    }
+}
+```
+
+Presenter.java Presenter Class
+```java
+    private <T> void operTrans2(OperData2<T> operData)
+    {
+        Optional<T> viewData = operData.getCollectViewDataFunc().orElse(() -> Optional.empty()).get();
+        Optional<ValidatingResult> validatingResult = 
+                operData.getBuildParamValidatingRulesFunc()
+                        .flatMap(func -> Optional.of(Validator.validate(func.apply(viewData))));
+        operData.getUpdatePresenterDataFunc().accept(viewData, validatingResult);
+        operData.getPresentViewDataFunc().run();
     }
 ```
+
+新增addAllTranses()、updatePresenterDataForAddAll()、updateChainSelectedIndexForAddAll()和updateAvailSelectedIndexForAddAll()方法。
+
+Presenter.java
+```java
+    public void addAllTranses()
+    {
+        operTrans2(new OperData2<>(Optional.empty(), 
+                                   Optional.empty(), 
+                                   this::updatePresenterDataForAddAll, 
+                                   this::presentViewDataForBuildTransChain));
+    }
+
+    private void updatePresenterDataForAddAll(Optional<?> emptyViewData, Optional<?> emptyValidatingResult)
+    {
+        chainTranses.clear();
+        chainTranses.addAll(availTranses);
+        updateChainSelectedIndexForAddAll();
+        updateAvailSelectedIndexForAddAll();
+    }
+
+    private void updateChainSelectedIndexForAddAll()
+    {
+        chainSelectedIndex = chainTranses.size() - 1;
+    }
+
+    private void updateAvailSelectedIndexForAddAll()
+    {
+        availSelectedIndex = 0;
+    }
+```
+
+修改addTrans()方法，改为调用operTrans2()方法，并传入OperData2类的对象实例。将updatePresenterDataForAdd()方法的第二个输入参数由“ValidatingResult validatingResult”改为“Optional<ValidatingResult> validatingResult”。
+
+Presenter.java
+```java
+    public void addTrans()
+    {
+        operTrans2(new OperData2<>(Optional.of(this::collectViewDataForAdd), 
+                                   Optional.of(this::buildParamValidatingRulesForAdd), 
+                                   this::updatePresenterDataForAdd, 
+                                   this::presentViewDataForBuildTransChain));
+    }
+
+    private void updatePresenterDataForAdd(Optional<String> viewData, Optional<ValidatingResult> opValidatingResult)
+    {
+        String availSelectedTrans = viewData.orElse(NONE_SELECTED_TRANS);
+        ValidatingResult validatingResult = opValidatingResult.get();
+        if(validatingResult.isSucceeded())
+        {
+            chainTranses.add(availSelectedTrans);
+        }
+        updateChainSelectedIndexForAdd(availSelectedTrans, validatingResult.getFailedReason());
+        updateAvailSelectedIndexForAdd(availSelectedTrans, validatingResult.getFailedReason());
+    }
+```
+
+修改removeTrans()方法，改为调用operTrans2()方法，并传入OperData2类的对象实例。将updatePresenterDataForRemove()方法的第二个输入参数由“ValidatingResult validatingResult”改为“Optional<ValidatingResult> validatingResult”。
+
+Presenter.java
+```java
+    public void removeTrans()
+    {
+        operTrans2(new OperData2<>(Optional.of(this::collectViewDataForRemove), 
+                                   Optional.of(this::buildParamValidatingRulesForRemove), 
+                                   this::updatePresenterDataForRemove, 
+                                   this::presentViewDataForBuildTransChain));
+    }
+
+    private void updatePresenterDataForRemove(Optional<String> viewData, Optional<ValidatingResult> opValidatingResult)
+    {
+        String chainSelectedTrans = viewData.orElse(NONE_SELECTED_TRANS);
+        ValidatingResult validatingResult = opValidatingResult.get();
+        updateChainSelectedIndexForRemove(chainSelectedTrans, validatingResult.getFailedReason());
+        if(validatingResult.isSucceeded())
+        {
+            chainTranses.remove(chainSelectedTrans);
+        }
+        updateAvailSelectedIndexForRemove(chainSelectedTrans, validatingResult.getFailedReason());
+    }
+```
+
+修改removeAllTranses()方法，改为调用operTrans2()方法，并传入OperData2类的对象实例。将updatePresenterDataForRemoveAll()方法的第二个输入参数由“ValidatingResult validatingResult”改为“Optional<ValidatingResult> validatingResult”。
+
+Presenter.java
+```java
+    public void removeAllTranses()
+    {
+        operTrans2(new OperData2<>(Optional.empty(), 
+                                   Optional.of(this::buildParamValidatingRulesForRemoveAll), 
+                                   this::updatePresenterDataForRemoveAll, 
+                                   this::presentViewDataForBuildTransChain));
+    }
+
+    private void updatePresenterDataForRemoveAll(Optional<?> emptyViewData, Optional<ValidatingResult> opValidatingResult)
+    {
+        ValidatingResult validatingResult = opValidatingResult.get();
+        if(validatingResult.isSucceeded())
+        {
+            chainTranses.clear();
+        }
+        updateChainSelectedIndexForRemoveAll();
+        updateAvailSelectedIndexForRemoveAll(validatingResult.getFailedReason());
+    }
+```
+
+修改applyTransChain()方法，改为调用operTrans2()方法，并传入OperData2类的对象实例。将updatePresenterDataForApply()方法的第二个输入参数由“ValidatingResult validatingResult”改为“Optional<ValidatingResult> validatingResult”。
+
+Presenter.java
+```java
+    public void applyTransChain()
+    {
+        operTrans2(new OperData2<>(Optional.of(this::collectViewDataForApply), 
+                                   Optional.of(this::buildParamValidatingRulesForApply), 
+                                   this::updatePresenterDataForApply, 
+                                   this::presentViewDataForApply));
+    }
+
+    private void updatePresenterDataForApply(Optional<String> viewData, Optional<ValidatingResult> opValidatingResult)
+    {
+        ValidatingResult validatingResult = opValidatingResult.get();
+        resultStr = validatingResult.isSucceeded() ? businessLogic.transform(viewData.get(), chainTranses) : "";
+        updateAvailSelectedIndexForApply(validatingResult.getFailedReason());
+    }
+```
+
+删除不再有用的operTrans()方法和OperData类，并将operTrans2()重命名为operTrans()，将OperData2重命名为OperData。
+
+#### 9.2.2.2 ViewImpl
+ViewImpl.java
+```java
+    private void initUI()
+    {
+        ...
+
+        pnCCenter.setLayout(new GridLayout(10, 1));
+
+        ...
+
+        pnCCenter.add(pnBtnAddAll);
+        pnCCenter.add(new JPanel());
+
+        ...
+
+        pnBtnAddAll.setLayout(new BorderLayout());
+        btnAddAll.setText("Add All");
+        btnAddAll.setPreferredSize(new Dimension(120, 23));
+        btnAddAll.addActionListener(new ActionListener()
+        {
+            public void actionPerformed(ActionEvent e)
+            {
+                btnAddAll_actionPerformed(e);
+            }
+        });
+        pnBtnAddAll.add(btnAddAll, BorderLayout.NORTH);
+    }
+
+    private void btnAddAll_actionPerformed(ActionEvent e)
+    {
+        presenter.addAllTranses();
+    }
+
+    private JPanel pnBtnAddAll = new JPanel();
+    private JButton btnAddAll = new JButton();
+```
+
+#### 9.2.2.3 Running Result
+运行起来，如下图所示：
+
+![viewimpl add all transformers](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/viewimpl_add_all_transformers.jpg)
