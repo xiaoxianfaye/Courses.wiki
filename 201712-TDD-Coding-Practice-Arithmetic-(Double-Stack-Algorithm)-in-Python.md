@@ -2189,6 +2189,278 @@ Context Class
         self.assertEquals(-27, expr.eval())
 ```
 
+## 8.5 Parser
+在支持了多位正整数、幂操作符和负整数以后，Expression类的eval()方法变得有些难以理解，表达式解析逻辑和递归逻辑混在了一起。
+
+新定义一个Parser类专门负责表达式解析。把Expression类的eval()方法中的解析逻辑挪到Parser类中。Context类的解析逻辑，如expr_not_end
+()、next_char()等方法，也挪到Parser类中。
+
+Context类变成一个纯数据类。Parser类负责解析。Expression类包含Context、DoubleStackProcessor和Parser成员变量，它的eval()方法中主要是递归逻辑。也就是说每一个表达式/子表达式都拥有自己的DoubleStackProcessor和Parser。
+
+代码路径：oo.parser
+
+### 8.5.1 Test Cases
+在DoubleStackProcessor类已经支持多位正整数、多位操作符和负整数的前提下，重写Expression类。
+
+测试用例如下：
+```
+1. "12"                   (驱动出Expression/Parser/Context主体代码和处理多位数的逻辑)
+2. "10**2"                (驱动出处理多位操作符的逻辑)
+3. "-12"                  (驱动出处理负号的逻辑)
+4. "10*(48-(12+34))"      (驱动出处理括号但不含负号的逻辑，主要是递归逻辑)
+5. "((12+(-11))*2-11)**2" (驱动出处理括号且含负号的逻辑)
+```
+
+### 8.5.2 Coding
+#### 8.5.2.1 Test Case 1: "12"
+驱动出Expression/Parser/Context主体代码和处理多位数的逻辑。
+
+##### 8.5.2.1.1 Add a Test
+test_expression.py
+```python
+import unittest
+
+from expression import Expression
+
+class TestExpression(unittest.TestCase):
+    def test_multidigit_operand(self):
+        expr = Expression("12")
+        self.assertEquals(12, expr.eval())
+```
+
+##### 8.5.2.1.2 Write the Code
+expression.py Expression Class
+```python
+from doublestackprocessor import DoubleStackProcessor
+
+class Expression(object):
+    def __init__(self, expr, context=None):
+        if context == None:
+            self.ctx = Context(expr, 0)
+        else:
+            self.ctx = context
+
+        self.dsp = DoubleStackProcessor()
+        self.parser = Parser(self.ctx)
+
+    def eval(self):
+        while self.parser.expr_not_end():
+            item = self.parser.next_item()
+            self.dsp.process(item)
+        
+        return self.dsp.result()
+```
+
+expression.py Parser Class
+```python
+class Parser(object):
+    def __init__(self, ctx):
+        self.ctx = ctx
+
+    def expr_not_end(self):
+        return self.ctx.curidx < len(self.ctx.expr)
+
+    def next_item(self):
+        c = self._next_char()
+        return c + self._subsequence(c)
+
+    def _next_char(self):
+        c = self.ctx.expr[self.ctx.curidx]
+        self.ctx.curidx += 1
+        return c
+
+    def _subsequence(self, c):
+        return self._next_operand()
+
+    def _next_operand(self):
+        result = ''
+        while self._peek_char().isdigit():
+            result += self._next_char()
+        return result
+
+    def _peek_char(self):
+        return self.ctx.expr[self.ctx.curidx] if self.expr_not_end() else ''
+```
+
+expression.py Context Class
+```python
+class Context(object):
+    def __init__(self, expr, curidx):
+        self.expr = expr
+        self.curidx = curidx
+```
+
+##### 8.5.2.1.3 Refactor the Code
+无。
+
+#### 8.5.2.2 Test Case 2: "10**2"
+驱动出处理多位操作符的逻辑。
+
+##### 8.5.2.2.1 Add a Test
+test_expression.py
+```python
+    def test_multichar_operator(self):
+        expr = Expression("10**2")
+        self.assertEquals(100, expr.eval())
+```
+
+##### 8.5.2.2.2 Write the Code
+expression.py Parser Class
+```python
+    def _subsequence(self, c):
+        if c.isdigit():
+            return self._next_operand()
+
+        if self._isopchar(c):
+            return self._next_operator()
+
+    def _next_operator(self):
+        result = ''
+        while self._isopchar(self._peek_char()):
+            result += self._next_char()
+        return result
+
+    def _isopchar(self, c):
+        return c in '+-*/%'
+```
+
+##### 8.5.2.2.3 Refactor the Code
+无。
+
+#### 8.5.2.3 Test Case 3: "-12"
+驱动出处理负号的逻辑。
+
+##### 8.5.2.3.1 Add a Test
+test_expression.py
+```python
+    def test_negative_operand(self):
+        expr = Expression("-12")
+        self.assertEquals(-12, expr.eval())
+```
+
+##### 8.5.2.3.2 Write the Code
+expression.py Parser Class
+```python
+    def _subsequence(self, c):
+        if c.isdigit():
+            return self._next_operand()
+
+        if self._isnegative(c):
+            return self._next_operand()
+
+        if self._isopchar(c):
+            return self._next_operator()
+
+    def _isnegative(self, c):
+        return c == '-' and self.ctx.curidx == 1
+```
+
+* 减号在表达式开头是负号。
+* 在\_subsequence()方法中，\_isnegative(c)判断分支要放在\_isopchar(c)判断分支之前，否则会被先判断为减号操作符。
+
+##### 8.5.2.3.3 Refactor the Code
+1 Parser类中的\_next_operand()方法和\_next_operator()方法存在重复代码，抽取\_next_item(pred)方法。
+
+expression.py Parser Class
+```python
+    def _next_operand(self):
+        return self._next_item(self._isdigitchar)
+
+    def _next_operator(self):
+        return self._next_item(self._isopchar)
+
+    def _next_item(self, pred):
+        result = ''
+        while pred(self._peek_char()):
+            result += self._next_char()
+        return result
+
+    def _isdigitchar(self, c):
+        return c.isdigit()
+```
+
+2 优化\_subsequence()方法的分支逻辑。
+
+expression.py Parser Class
+```python
+    def _subsequence(self, c):
+        if c.isdigit() or self._isnegative(c):
+            return self._next_operand()
+
+        if self._isopchar(c):
+            return self._next_operator()
+```
+
+#### 8.5.2.4 Test Case 4: "10*(48-(12+34))"
+驱动出处理括号但不含负号的逻辑，主要是递归逻辑。
+
+##### 8.5.2.4.1 Add a Test
+test_expression.py
+```python
+    def test_parenthesis_without_negative(self):
+        expr = Expression("10*(48-(12+34))")
+        self.assertEquals(20, expr.eval())
+```
+
+##### 8.5.2.4.2 Write the Code
+expression.py Expression Class
+```python
+    def eval(self):
+        while self.parser.expr_not_end():
+            item = self.parser.next_item()
+            if '(' == item:
+                self.dsp.push_operand(Expression(self.ctx.expr, self.ctx).eval())
+            elif ')' == item:
+                return self.dsp.result()
+            else:
+                self.dsp.process(item)
+        
+        return self.dsp.result()
+```
+
+expression.py Parser Class
+```python
+    def _subsequence(self, c):
+        if c.isdigit() or self._isnegative(c):
+            return self._next_operand()
+
+        if self._isopchar(c):
+            return self._next_operator()
+
+        return ''
+```
+
+因为要支持括号，expr_not_end()方法不能用来判断子表达式是否结束，Parser类的\_subsequence()方法需要加上返回''的分支，否则Python缺省返回None。
+
+##### 8.5.2.4.3 Refactor the Code
+无。
+
+#### 8.5.2.5 Test Case 5: "((12+(-11))*2-11)**2"
+驱动出处理括号且含负号的逻辑。
+
+##### 8.5.2.5.1 Add a Test
+test_expression.py
+```python
+    def test_parenthesis_with_negative(self):
+        expr = Expression("((12+(-11))*2-11)**2")
+        self.assertEquals(81, expr.eval())
+```
+
+##### 8.5.2.5.2 Write the Code
+expression.py Parser Class
+```python
+    def _prev_char(self):
+        return self.ctx.expr[self.ctx.curidx - 2]
+
+    def _isnegative(self, c):
+        return c == '-' and (self.ctx.curidx == 1 or self._prev_char() == '(')
+```
+
+\_isnegative()方法增加减号前面是“(”的判断分支，这种情况下减号是负号。
+
+##### 8.5.2.5.3 Refactor the Code
+无。
+
 # 9. OO vs. Process
 前面都是用面向对象(Object-Oriented, OO)的方式实现的，也可以用面向过程(Process-Oriented, PO)的方式实现。在PO实现方式中，因为无法保存状态，操作数栈和操作符栈都需要以函数参数的形式从头传到尾。
 

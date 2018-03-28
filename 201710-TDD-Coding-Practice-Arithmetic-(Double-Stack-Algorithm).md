@@ -3682,3 +3682,367 @@ Context Class
         assertEquals(-27, expr7.eval());
     }
 ```
+
+## 8.5 Parser
+在支持了多位正整数、幂操作符和负整数以后，Expression类的eval()方法变得有些难以理解，表达式解析逻辑和递归逻辑混在了一起。
+
+新定义一个Parser类专门负责表达式解析。把Expression类的eval()方法中的解析逻辑挪到Parser类中。Context类的解析逻辑，如exprNotEnd
+()、nextChar()等方法，也挪到Parser类中。
+
+Context类变成一个纯数据类。Parser类负责解析。Expression类包含Context、DoubleStackProcessor和Parser成员变量，它的eval()方法中主要是递归逻辑。也就是说每一个表达式/子表达式都拥有自己的DoubleStackProcessor和Parser。
+
+代码包路径：fayelab.tdd.arithmetic.doublestack.parser
+
+### 8.5.1 Test Cases
+在DoubleStackProcessor类已经支持多位正整数、多位操作符和负整数的前提下，重写Expression类。
+
+测试用例如下：
+```
+1. "12"                   (驱动出Expression/Parser/Context主体代码和处理多位数的逻辑)
+2. "10**2"                (驱动出处理多位操作符的逻辑)
+3. "-12"                  (驱动出处理负号的逻辑)
+4. "10*(48-(12+34))"      (驱动出处理括号但不含负号的逻辑，主要是递归逻辑)
+5. "((12+(-11))*2-11)**2" (驱动出处理括号且含负号的逻辑)
+```
+
+### 8.5.2 Coding
+#### 8.5.2.1 Test Case 1: "12"
+驱动出Expression/Parser/Context主体代码和处理多位数的逻辑。
+
+##### 8.5.2.1.1 Add a Test
+ExpressionTest.java
+```java
+import junit.framework.TestCase;
+
+public class ExpressionTest extends TestCase
+{    
+    public void test_multidigit_operand()
+    {
+        Expression expr = new Expression("12");
+        assertEquals(12, expr.eval());
+    }
+}
+```
+
+##### 8.5.2.1.2 Write the Code
+Expression.java Expression Class
+```java
+public class Expression
+{
+    private Context ctx;
+    private DoubleStackProcessor dsp;
+    private Parser parser;
+
+    public Expression(String expr)
+    {
+        this(new Context(expr, 0));
+    }
+
+    Expression(Context ctx)
+    {
+        this.ctx = ctx;
+        this.dsp = new DoubleStackProcessor();
+        this.parser = new Parser(ctx);
+    }
+
+    public int eval()
+    {
+        while(parser.exprNotEnd())
+        {
+            String item = parser.nextItem();
+            dsp.process(item);
+        }
+        return dsp.result();
+    }
+}
+```
+
+Expression.java Parser Class
+```java
+class Parser
+{
+    private Context ctx;
+
+    Parser(Context ctx)
+    {
+        this.ctx = ctx;
+    }
+
+    boolean exprNotEnd()
+    {
+        return ctx.curIdx < ctx.expr.length(); 
+    }
+
+    String nextItem()
+    {
+        char c = nextChar();
+        return c + subsequence(c);
+    }
+
+    private char nextChar()
+    {
+        char c = ctx.expr.charAt(ctx.curIdx);
+        ctx.curIdx += 1;
+        return c;
+    }
+
+    private String subsequence(char c)
+    {
+        return nextOperand();
+    }
+
+    private String nextOperand()
+    {
+        String result = "";
+        while(isDigit(peekChar()))
+        {
+            result += nextChar();
+        }
+        return result;
+    }
+
+    private char peekChar()
+    {
+        return exprNotEnd() ? ctx.expr.charAt(ctx.curIdx) : Character.MIN_VALUE;
+    }
+
+    private boolean isDigit(char c)
+    {
+        return '0' <= c && c <= '9';
+    }
+}
+```
+
+Expression.java Context Class
+```java
+class Context
+{
+    String expr;
+    int curIdx;
+
+    Context(String expr, int curIdx)
+    {
+        this.expr = expr;
+        this.curIdx = curIdx;
+    }
+}
+```
+
+##### 8.5.2.1.3 Refactor the Code
+无。
+
+#### 8.5.2.2 Test Case 2: "10**2"
+驱动出处理多位操作符的逻辑。
+
+##### 8.5.2.2.1 Add a Test
+ExpressionTest.java
+```java
+    public void test_multichar_operator()
+    {
+        Expression expr = new Expression("10**2");
+        assertEquals(100, expr.eval());
+    }
+```
+
+##### 8.5.2.2.2 Write the Code
+Expression.java Parser Class
+```java
+    private String subsequence(char c)
+    {
+        if(isDigit(c))
+        {
+            return nextOperand();
+        }
+
+        if(isOpChar(c))
+        {
+            return nextOperator();
+        }
+
+        return "";
+    }
+
+    private String nextOperator()
+    {
+        String result = "";
+        while(isOpChar(peekChar()))
+        {
+            result += nextChar();
+        }
+        return result;
+    }
+
+    private boolean isOpChar(char c)
+    {
+        return "+-*/%".indexOf(c) > -1;
+    }
+```
+
+##### 8.5.2.2.3 Refactor the Code
+无。
+
+#### 8.5.2.3 Test Case 3: "-12"
+驱动出处理负号的逻辑。
+
+##### 8.5.2.3.1 Add a Test
+ExpressionTest.java
+```java
+    public void test_negative_operand()
+    {
+        Expression expr = new Expression("-12");
+        assertEquals(-12, expr.eval());
+    }
+```
+
+##### 8.5.2.3.2 Write the Code
+Expression.java Parser Class
+```java
+    private String subsequence(char c)
+    {
+        if(isDigit(c))
+        {
+            return nextOperand();
+        }
+
+        if(isNegative(c))
+        {
+            return nextOperand();
+        }
+
+        if(isOpChar(c))
+        {
+            return nextOperator();
+        }
+
+        return "";
+    }
+
+    private boolean isNegative(char c)
+    {
+        return c == '-' && ctx.curIdx == 1;
+    }
+```
+
+* 减号在表达式开头是负号。
+* 在subsequence()方法中，isNegative(c)判断分支要放在isOpChar(c)判断分支之前，否则会被先判断为减号操作符。
+
+##### 8.5.2.3.3 Refactor the Code
+1 Parser类中的nextOperand()方法和nextOperator()方法存在重复代码，抽取nextItem(Predicate<Character> pred)方法。
+
+Expression.java Parser Class
+```java
+    private String nextOperand()
+    {
+        return nextItem(this::isDigit);
+    }
+
+    private String nextOperator()
+    {
+        return nextItem(this::isOpChar);
+    }
+
+    private String nextItem(Predicate<Character> pred)
+    {
+        String result = "";
+        while(pred.test(peekChar()))
+        {
+            result += nextChar();
+        }
+        return result;
+    }
+```
+
+2 优化subsequence()方法的分支逻辑。
+
+Expression.java Parser Class
+```java
+    private String subsequence(char c)
+    {
+        if(isDigit(c) || isNegative(c))
+        {
+            return nextOperand();
+        }
+
+        if(isOpChar(c))
+        {
+            return nextOperator();
+        }
+
+        return "";
+    }
+```
+
+#### 8.5.2.4 Test Case 4: "10*(48-(12+34))"
+驱动出处理括号但不含负号的逻辑，主要是递归逻辑。
+
+##### 8.5.2.4.1 Add a Test
+ExpressionTest.java
+```java
+    public void test_parenthesis_without_negative()
+    {
+        Expression expr = new Expression("10*(48-(12+34))");
+        assertEquals(20, expr.eval());
+    }
+```
+
+##### 8.5.2.4.2 Write the Code
+Expression.java Expression Class
+```java
+    public int eval()
+    {
+        while(parser.exprNotEnd())
+        {
+            String item = parser.nextItem();
+
+            if("(".equals(item))
+            {
+                dsp.pushOperand(new Expression(ctx).eval());
+            }
+            else if(")".equals(item))
+            {
+                return dsp.result();
+            }
+            else
+            {
+                dsp.process(item);
+            }
+        }
+
+        return dsp.result();
+    }
+```
+
+##### 8.5.2.4.3 Refactor the Code
+无。
+
+#### 8.5.2.5 Test Case 5: "((12+(-11))*2-11)**2"
+驱动出处理括号且含负号的逻辑。
+
+##### 8.5.2.5.1 Add a Test
+ExpressionTest.java
+```java
+    public void test_parenthesis_with_negative()
+    {
+        Expression expr = new Expression("((12+(-11))*2-11)**2");
+        assertEquals(81, expr.eval());
+    }
+```
+
+##### 8.5.2.5.2 Write the Code
+Expression.java Parser Class
+```java
+    private char prevChar()
+    {
+        return ctx.expr.charAt(ctx.curIdx - 2);
+    }
+
+    private boolean isNegative(char c)
+    {
+        return c == '-' && (ctx.curIdx == 1 || prevChar() == '(');
+    }
+```
+
+isNegative()方法增加减号前面是“(”的判断分支，这种情况下减号是负号。
+
+##### 8.5.2.5.3 Refactor the Code
+无。
