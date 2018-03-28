@@ -3297,7 +3297,7 @@ Presenter.java Presenter Class
     }
 ```
 
-修改addTrans()方法，新增collectViewDataForAdd()、updatePresenterDataForAdd()和presentViewDataForAdd()方法。将buildParamValidatingRulesForAdd()的输入参数由“String availSelectedTrans”改为“Optional<String> viewData”。
+修改addTrans()方法，新增collectViewDataForAdd()、updatePresenterDataForAdd()和presentViewDataForAdd()方法。将buildParamValidatingRulesForAdd()方法的输入参数由“String availSelectedTrans”改为“Optional<String> viewData”。
 
 Presenter.java Presenter Class
 ```java
@@ -3343,7 +3343,7 @@ Presenter.java Presenter Class
     }
 ```
 
-修改removeTrans()方法，新增collectViewDataForRemove()、updatePresenterDataForRemove()和presentViewDataForRemove()方法。将buildParamValidatingRulesForRemove()的输入参数由“String chainSelectedTrans”改为“Optional<String> viewData”。
+修改removeTrans()方法，新增collectViewDataForRemove()、updatePresenterDataForRemove()和presentViewDataForRemove()方法。将buildParamValidatingRulesForRemove()方法的输入参数由“String chainSelectedTrans”改为“Optional<String> viewData”。
 
 Presenter.java
 ```java
@@ -3462,7 +3462,7 @@ Presenter.java
     }
 ```
 
-修改applyTransChain()方法，新增collectViewDataForApply()、updatePresenterDataForApply()和presentViewDataForApply()方法。将buildParamValidatingRulesForApply()的输入参数由“String sourceStr”改为“Optional<String> viewData”。
+修改applyTransChain()方法，新增collectViewDataForApply()、updatePresenterDataForApply()和presentViewDataForApply()方法。将buildParamValidatingRulesForApply()方法的输入参数由“String sourceStr”改为“Optional<String> viewData”。
 
 为了让updatePresenterDataForApply()方法更名副其实，新增resultStr成员变量，并初始化为null。
 
@@ -3524,7 +3524,7 @@ Presenter.java
 1. TDD三步军规、小步。
 2. 测试：  
     * 始终选择当前最有价值的测试用例；  
-    * 测试三步曲：Arrange、Action、Verify；  
+    * 测试三段式：Arrange、Act、Assert；  
     * 不要忘了测试代码也需要重构；  
     * 合理使用TestSuite。
 3. 规范：  
@@ -3559,7 +3559,7 @@ BusinessLogicImplTest.java
     {
         assertEquals(asList(UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS, REVERSE_TRANS), impl.getAllTranses());
     }
-    
+
     public void test_transform_reverse()
     {
         assertEquals("  .dlrow ,olleH  ", impl.transform("  Hello, world.  ", asList(REVERSE_TRANS)));
@@ -3619,7 +3619,7 @@ PresenterTest.java
 
 在View这一层验证View拿到的转换器链列表、可用转换器列表选中转换器的索引和转换器链列表选中转换器的索引。
 
-### 9.2.2 Product Code
+### 9.2.2.1.2 Product Code
 需要注意的是，对于addAllTranses()方法，除了不需要collectViewData步骤，buildParamValidatingRules步骤也不需要，所以OperData类中的buildParamValidatingRulesFunc本身的类型也是一个Optional。当buildParamValidatingRulesFunc为Optional.empty()时，不做参数校验操作，也没有参数校验结果，因此OperData类中的updatePresenterDataFunc的第二个参数类型由ValidatingResult改为Optional<ValidatingResult>。
 
 为了做到小步，新增OperData2类和operTrans2()方法。
@@ -3710,7 +3710,7 @@ Presenter.java
     }
 ```
 
-修改addTrans()方法，改为调用operTrans2()方法，并传入OperData2类的对象实例。将updatePresenterDataForAdd()方法的第二个输入参数由“ValidatingResult validatingResult”改为“Optional<ValidatingResult> validatingResult”。
+修改addTrans()方法，改为调用operTrans2()方法，并传入OperData2类的对象实例。将updatePresenterDataForAdd()方法的第二个输入参数由“ValidatingResult validatingResult”改为“Optional<ValidatingResult> opValidatingResult”。
 
 Presenter.java
 ```java
@@ -3735,7 +3735,7 @@ Presenter.java
     }
 ```
 
-修改removeTrans()方法，改为调用operTrans2()方法，并传入OperData2类的对象实例。将updatePresenterDataForRemove()方法的第二个输入参数由“ValidatingResult validatingResult”改为“Optional<ValidatingResult> validatingResult”。
+修改removeTrans()方法，改为调用operTrans2()方法，并传入OperData2类的对象实例。将updatePresenterDataForRemove()方法的第二个输入参数由“ValidatingResult validatingResult”改为“Optional<ValidatingResult> opValidatingResult”。
 
 Presenter.java
 ```java
@@ -3760,7 +3760,7 @@ Presenter.java
     }
 ```
 
-修改removeAllTranses()方法，改为调用operTrans2()方法，并传入OperData2类的对象实例。将updatePresenterDataForRemoveAll()方法的第二个输入参数由“ValidatingResult validatingResult”改为“Optional<ValidatingResult> validatingResult”。
+修改removeAllTranses()方法，改为调用operTrans2()方法，并传入OperData2类的对象实例。将updatePresenterDataForRemoveAll()方法的第二个输入参数由“ValidatingResult validatingResult”改为“Optional<ValidatingResult> opValidatingResult”。
 
 Presenter.java
 ```java
@@ -3784,7 +3784,7 @@ Presenter.java
     }
 ```
 
-修改applyTransChain()方法，改为调用operTrans2()方法，并传入OperData2类的对象实例。将updatePresenterDataForApply()方法的第二个输入参数由“ValidatingResult validatingResult”改为“Optional<ValidatingResult> validatingResult”。
+修改applyTransChain()方法，改为调用operTrans2()方法，并传入OperData2类的对象实例。将updatePresenterDataForApply()方法的第二个输入参数由“ValidatingResult validatingResult”改为“Optional<ValidatingResult> opValidatingResult”。
 
 Presenter.java
 ```java
