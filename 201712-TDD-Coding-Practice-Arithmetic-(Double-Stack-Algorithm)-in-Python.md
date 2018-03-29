@@ -2466,7 +2466,9 @@ expression.py Parser Class
 
 以OO方式实现的代码都在oo目录下，以PO方式实现的代码都在po目录下。
 
-用PO的方式实现了最基本的单位正整数的加、减、乘、除运算。代码路径：po.original。
+用PO的方式实现了最基本的单位正整数的加、减、乘、除运算。
+
+代码路径：po.original。
 
 test_all.py
 ```python

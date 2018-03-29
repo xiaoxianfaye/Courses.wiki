@@ -3770,7 +3770,7 @@ class Parser
 
     boolean exprNotEnd()
     {
-        return ctx.curIdx < ctx.expr.length(); 
+        return ctx.curIdx < ctx.expr.length();
     }
 
     String nextItem()
@@ -3931,6 +3931,8 @@ Expression.java Parser Class
 
 Expression.java Parser Class
 ```java
+import java.util.function.Predicate;
+
     private String nextOperand()
     {
         return nextItem(this::isDigit);

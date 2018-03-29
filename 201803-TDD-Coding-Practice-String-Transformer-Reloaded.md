@@ -8,7 +8,7 @@
 
 举个例子，用户输入“    hello, world.  ”，并依次添加了Upper和TrimPrefixSpaces转换器到转换器链中，点击Apply按钮后的界面可参考下图：
 
-![python string transformer](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/python_string_transformer.jpg)
+![string transformer](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Images/string_transformer.jpg)
 
 ## 1.2 Design
 在上一次课程中，我们根据《测试总线势在必行——设计支持自动化验收测试的架构》这篇论文中介绍的“Bypassing the UI”的理论方法(下面第1张图)设计出一个分层系统(Layered System，下面第2张图)。
@@ -45,15 +45,9 @@ Presenter和View的交互接口太过细致，关注的是**交互实现细节**
 
 关于第3点，再详细说明一下。
 
-在之前的实现里，使用了Python自带的Tkinter库实现界面控件和布局，正是由于Tkinter的控件焦点控制机制导致几个细节问题需要特别处理。而其他的界面控件库的焦点控制机制可能跟Tkinter不一样，几个细节问题的特别处理也未必一样甚至可能根本就不需要。
+在Java实现里，使用Java Swing库实现界面控件和布局。转换器链列表选中转换器的索引和可用转换器列表选中转换器的索引的设置先后顺序无关紧要。并且使用Java Swing库可以使得可用转换器列表和转换器链列表在程序运行期间永远不会处于未选中任何转换器的状态。因此“添加转换器时未指定可用转换器”和“移除转换器时未指定转换器链列表中的转换器”等异常业务流程无需处理。
 
-* 由于只有最后设置选中的控件才会高亮显示出选中状态，所以在Presenter产品代码中要特别注意View.set_chain_selected_index()和View.set_avail_selected_index()方法的调用顺序。
-
-如果使用Java Swing库，View.set_chain_selected_index()和View.set_avail_selected_index()方法的先后调用顺序无关紧要。
-
-* 可用转换器列表和转换器链列表可能处于未选中任何转换器的状态，因此必须要增加“添加转换器时未指定可用转换器”和“移除转换器时未指定转换器链列表中的转换器”等异常业务流程的处理。
-
-如果使用Java Swing库，可以使得可用转换器列表和转换器链列表在程序运行期间永远不会处于未选中任何转换器的状态，因此根本就不需要处理以上异常流程。
+而在Python实现里，使用了Python自带的Tkinter库实现界面控件和布局。Tkinter的控件焦点控制机制导致只有最后设置选中的控件才会高亮显示出选中状态，因此转换器链列表选中转换器的索引和可用转换器列表选中转换器的索引的设置先后顺序就有讲究了。而且可用转换器列表和转换器链列表可能处于未选中任何转换器的状态，因此必须要增加“添加转换器时未指定可用转换器”和“移除转换器时未指定转换器链列表中的转换器”等异常业务流程的处理。
 
 ## 2.2 Directions of Improvement
 有以下几个改进方向：
@@ -98,11 +92,11 @@ Presenter和View的交互接口太过细致，关注的是**交互实现细节**
 
 上一次课程中提到了只包括界面控件和布局但不包括业务流程的ViewImpl类，这次依然在这个类的基础上实现完整的ViewImpl。
 
-代码详见[view(Only Layout).py](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Reference/view(Only%20Layout).py)。
+代码详见[ViewImpl(Only Layout, Modify Package).java](https://github.com/xiaoxianfaye/Courses/blob/master/TDD/TDD%20Coding%20Practice%20String%20Transformer/Reference/ViewImpl(Only%20Layout%2C%20Modify%20Package).java)。注意可能需要修改包路径。
 
 另外，上一次课程中介绍过的重构细节、运行结果均不再详细展示。
 
-代码路径：instruction.original
+代码包路径：fayelab.tdd.stringtransformer.instruction.original
 
 ## 3.1 Init
 初始化完成后：
@@ -114,7 +108,9 @@ Presenter和View的交互接口太过细致，关注的是**交互实现细节**
 由BusinessLogic提供的所有转换器经由Presenter推送给View显示，可用转换器列表选中索引为0的转换器。
 
 #### 3.1.1.1 Test Code
-test_all.py
+[TODO]
+
+test_all.py 
 ```python
 import unittest
 

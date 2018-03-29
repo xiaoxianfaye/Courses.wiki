@@ -3619,7 +3619,7 @@ PresenterTest.java
 
 在View这一层验证View拿到的转换器链列表、可用转换器列表选中转换器的索引和转换器链列表选中转换器的索引。
 
-### 9.2.2.1.2 Product Code
+##### 9.2.2.1.2 Product Code
 需要注意的是，对于addAllTranses()方法，除了不需要collectViewData步骤，buildParamValidatingRules步骤也不需要，所以OperData类中的buildParamValidatingRulesFunc本身的类型也是一个Optional。当buildParamValidatingRulesFunc为Optional.empty()时，不做参数校验操作，也没有参数校验结果，因此OperData类中的updatePresenterDataFunc的第二个参数类型由ValidatingResult改为Optional<ValidatingResult>。
 
 为了做到小步，新增OperData2类和operTrans2()方法。
