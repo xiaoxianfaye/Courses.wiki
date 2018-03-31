@@ -2468,7 +2468,7 @@ expression.py Parser Class
 
 用PO的方式实现了最基本的单位正整数的加、减、乘、除运算。
 
-代码路径：po.original。
+代码路径：po.original
 
 test_all.py
 ```python
