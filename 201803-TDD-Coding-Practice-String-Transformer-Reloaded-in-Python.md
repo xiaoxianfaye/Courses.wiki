@@ -659,7 +659,20 @@ from validator import ValidatingResult, ParamValidatingRule, Validator
         return trans in self.chain_transes
 ```
 
-Presenter.validate()方法根据param_validating_rules进行参数校验。View.on_validating_failed()方法是统一的参数校验失败通知方法，当有参数校验失败时，通过调用这个方法将参数校验失败原因传递给View。
+* Presenter.validate()方法根据param_validating_rules进行参数校验。之所以在Presenter中再定义一个validate方法，而不是直接修改Validator.validate()方法，是因为不想让Validator和View打交道，增加不必要的耦合。
+* View.on_validating_failed()方法是统一的参数校验失败通知方法，当有参数校验失败时，通过调用这个方法将参数校验失败原因传递给View。
+
+6 ViewStub
+
+tests.test_presenter.py ViewStub Class
+```python
+    # Override
+    def on_validating_failed(self, data):
+        self.on_validating_failed_data = data
+
+    def get_on_validating_failed_data(self):
+        return self.on_validating_failed_data
+```
 
 ##### 3.2.1.3.2 ViewImpl
 view.py ViewImpl Class
