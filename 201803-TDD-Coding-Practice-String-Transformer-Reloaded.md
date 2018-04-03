@@ -927,7 +927,7 @@ class ParamValidatingRule<T>
     private T param;
     private Predicate<T> failedPred;
     private FailedReason failedReason;
-    
+
     static <T> ParamValidatingRule<T> paramValidatingRule(T param, Predicate<T> failedPred, FailedReason failedReason)
     {
         return new ParamValidatingRule<>(param, failedPred, failedReason);
