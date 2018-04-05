@@ -272,9 +272,11 @@ from businesslogic import BusinessLogicImpl
 from trans import *
 
 class TestBusinessLogicImpl(unittest.TestCase):
+    def setUp(self):
+        self.impl = BusinessLogicImpl()
+
     def test_get_all_transes(self):
-        impl = BusinessLogicImpl()
-        self.assertEquals([UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS], impl.get_all_transes())
+        self.assertEquals([UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS], self.impl.get_all_transes())
 ```
 
 #### 3.1.2.2 Product Code
@@ -985,6 +987,7 @@ tests.test_presenter.py TestPresenter Class
 
 ###### 3.2.2.4.1.2 Product Code
 1 Validator
+
 validator.py Validator Class
 ```python
     VRFR_CHAIN_TRANS_NOT_SPECIFIED = 'validating_result_failed_reason_chain_trans_not_specified'
@@ -1390,12 +1393,6 @@ tests.test_presenter.py BusinessLogicStub Class
 ##### 3.3.1.2.1 Test Code
 tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
 ```python
-    def setUp(self):
-        self.impl = BusinessLogicImpl()
-
-    def test_get_all_transes(self):
-        self.assertEquals([UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS], self.impl.get_all_transes())
-
     def test_transform_upper(self):
         self.assertEquals('HELLO, WORLD.', self.impl.transform('Hello, world.', [UPPER_TRANS]))
 ```

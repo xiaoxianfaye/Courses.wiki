@@ -1484,7 +1484,13 @@ class ParamValidatingRule<T>
     private Runnable failedAction;
     private FailedReason failedReason;
 
-    public ParamValidatingRule(T param, Predicate<T> failedPred, Runnable failedAction, FailedReason failedReason)
+    static <T> ParamValidatingRule<T> paramValidatingRule(T param, Predicate<T> failedPred, 
+            Runnable failedAction, FailedReason failedReason)
+    {
+        return new ParamValidatingRule<>(param, failedPred, failedAction, failedReason);
+    }
+
+    private ParamValidatingRule(T param, Predicate<T> failedPred, Runnable failedAction, FailedReason failedReason)
     {
         this.param = param;
         this.failedPred = failedPred;
@@ -1550,13 +1556,14 @@ public class Validator
 Presenter.java
 ```java
 import static java.util.Arrays.asList;
+import static fayelab.tdd.stringtransformer.dummy.original.ParamValidatingRule.paramValidatingRule;
 
     private ValidatingResult validateAddTrans(String availSelectedTrans)
     {
         List<ParamValidatingRule<?>> rules = asList(
-                new ParamValidatingRule<>(availSelectedTrans, Presenter::transNotSpecified, 
+                paramValidatingRule(availSelectedTrans, Presenter::transNotSpecified, 
                         view::notifyAvailTransNotSpecified, FailedReason.AVAIL_TRANS_NOT_SPECIFIED),
-                new ParamValidatingRule<>(availSelectedTrans, this::alreadyExistedInChain, 
+                paramValidatingRule(availSelectedTrans, this::alreadyExistedInChain, 
                         view::notifyAddAlreadyExistedInChainTrans, FailedReason.ADD_ALREADY_EXISTED_IN_CHAIN_TRANS));
 
         return Validator.validate(rules);
@@ -1958,7 +1965,7 @@ Presenter.java
     private ValidatingResult validateRemoveTrans(String chainSelectedTrans)
     {
         List<ParamValidatingRule<?>> rules = asList(
-                new ParamValidatingRule<>(chainSelectedTrans, Presenter::transNotSpecified, 
+                paramValidatingRule(chainSelectedTrans, Presenter::transNotSpecified, 
                         view::notifyChainTransNotSpecified, FailedReason.CHAIN_TRANS_NOT_SPECIFIED));
 
         return Validator.validate(rules);
@@ -2092,9 +2099,9 @@ Presenter.java
     private ValidatingResult validateRemoveTrans(String chainSelectedTrans)
     {
         List<ParamValidatingRule<?>> rules = asList(
-                new ParamValidatingRule<>(chainTranses, Presenter::emptyList, 
+                paramValidatingRule(chainTranses, Presenter::emptyList, 
                         view::notifyChainEmpty, FailedReason.CHAIN_EMPTY),
-                new ParamValidatingRule<>(chainSelectedTrans, Presenter::transNotSpecified, 
+                paramValidatingRule(chainSelectedTrans, Presenter::transNotSpecified, 
                         view::notifyChainTransNotSpecified, FailedReason.CHAIN_TRANS_NOT_SPECIFIED));
 
         return Validator.validate(rules);
@@ -2325,7 +2332,7 @@ Presenter.java
     private ValidatingResult validateRemoveAllTranses()
     {
         List<ParamValidatingRule<?>> rules = asList(
-                new ParamValidatingRule<>(chainTranses, Presenter::emptyList, 
+                paramValidatingRule(chainTranses, Presenter::emptyList, 
                         view::notifyChainEmpty, FailedReason.CHAIN_EMPTY));
 
         return Validator.validate(rules);
@@ -2608,7 +2615,7 @@ Presenter.java
     private ValidatingResult validateApplyTransChain(String sourceStr)
     {
         List<ParamValidatingRule<?>> rules = asList(
-                new ParamValidatingRule<>(sourceStr, Presenter::emptyStr, 
+                paramValidatingRule(sourceStr, Presenter::emptyStr, 
                         view::notifySourceStrEmpty, FailedReason.SOURCE_STR_EMPTY));
 
         return Validator.validate(rules);
@@ -2722,9 +2729,9 @@ Presenter.java
     private ValidatingResult validateApplyTransChain(String sourceStr)
     {
         List<ParamValidatingRule<?>> rules = asList(
-                new ParamValidatingRule<>(sourceStr, Presenter::emptyStr, 
+                paramValidatingRule(sourceStr, Presenter::emptyStr, 
                         view::notifySourceStrEmpty, FailedReason.SOURCE_STR_EMPTY),
-                new ParamValidatingRule<>(sourceStr, Presenter::illegalSourceStr, 
+                paramValidatingRule(sourceStr, Presenter::illegalSourceStr, 
                         view::notifySourceStrIllegal, FailedReason.SOURCE_STR_ILLEGAL));
 
         return Validator.validate(rules);
@@ -2830,11 +2837,11 @@ Presenter.java
     private ValidatingResult validateApplyTransChain(String sourceStr)
     {
         List<ParamValidatingRule<?>> rules = asList(
-                new ParamValidatingRule<>(sourceStr, Presenter::emptyStr, 
+                paramValidatingRule(sourceStr, Presenter::emptyStr, 
                         view::notifySourceStrEmpty, FailedReason.SOURCE_STR_EMPTY),
-                new ParamValidatingRule<>(sourceStr, Presenter::illegalSourceStr, 
+                paramValidatingRule(sourceStr, Presenter::illegalSourceStr, 
                         view::notifySourceStrIllegal, FailedReason.SOURCE_STR_ILLEGAL),
-                new ParamValidatingRule<>(chainTranses, Presenter::emptyList, 
+                paramValidatingRule(chainTranses, Presenter::emptyList, 
                         view::notifyChainEmpty, FailedReason.CHAIN_EMPTY));
 
         return Validator.validate(rules);
@@ -3142,9 +3149,9 @@ Presenter.java
     private List<ParamValidatingRule<?>> buildParamValidatingRulesForAdd(String availSelectedTrans)
     {
         return asList(
-                new ParamValidatingRule<>(availSelectedTrans, Presenter::transNotSpecified, 
+                paramValidatingRule(availSelectedTrans, Presenter::transNotSpecified, 
                         view::notifyAvailTransNotSpecified, FailedReason.AVAIL_TRANS_NOT_SPECIFIED),
-                new ParamValidatingRule<>(availSelectedTrans, this::alreadyExistedInChain, 
+                paramValidatingRule(availSelectedTrans, this::alreadyExistedInChain, 
                         view::notifyAddAlreadyExistedInChainTrans, FailedReason.ADD_ALREADY_EXISTED_IN_CHAIN_TRANS));
     }
 ```
@@ -3173,9 +3180,9 @@ Presenter.java
     private List<ParamValidatingRule<?>> buildParamValidatingRulesForRemove(String chainSelectedTrans)
     {
         return asList(
-                new ParamValidatingRule<>(chainTranses, Presenter::emptyList, 
+                paramValidatingRule(chainTranses, Presenter::emptyList, 
                         view::notifyChainEmpty, FailedReason.CHAIN_EMPTY),
-                new ParamValidatingRule<>(chainSelectedTrans, Presenter::transNotSpecified, 
+                paramValidatingRule(chainSelectedTrans, Presenter::transNotSpecified, 
                         view::notifyChainTransNotSpecified, FailedReason.CHAIN_TRANS_NOT_SPECIFIED));
     }
 
@@ -3197,7 +3204,7 @@ Presenter.java
     private List<ParamValidatingRule<?>> buildParamValidatingRulesForRemoveAll()
     {
         return asList(
-                new ParamValidatingRule<>(chainTranses, Presenter::emptyList, 
+                paramValidatingRule(chainTranses, Presenter::emptyList, 
                         view::notifyChainEmpty, FailedReason.CHAIN_EMPTY));
     }
 
@@ -3217,11 +3224,11 @@ Presenter.java
     private List<ParamValidatingRule<?>> buildParamValidatingRulesForApply(String sourceStr)
     {
         return asList(
-                new ParamValidatingRule<>(sourceStr, Presenter::emptyStr, 
+                paramValidatingRule(sourceStr, Presenter::emptyStr, 
                         view::notifySourceStrEmpty, FailedReason.SOURCE_STR_EMPTY),
-                new ParamValidatingRule<>(sourceStr, Presenter::illegalSourceStr, 
+                paramValidatingRule(sourceStr, Presenter::illegalSourceStr, 
                         view::notifySourceStrIllegal, FailedReason.SOURCE_STR_ILLEGAL),
-                new ParamValidatingRule<>(chainTranses, Presenter::emptyList, 
+                paramValidatingRule(chainTranses, Presenter::emptyList, 
                         view::notifyChainEmpty, FailedReason.CHAIN_EMPTY));
     }
 ```
@@ -3251,10 +3258,20 @@ class OperData<T>
     private BiConsumer<Optional<T>, ValidatingResult> updatePresenterDataFunc;
     private Runnable presentViewDataFunc;
 
-    public OperData(Optional<Supplier<Optional<T>>> collectViewDataFunc, 
-                    Function<Optional<T>, List<ParamValidatingRule<?>>> buildParamValidatingRulesFunc, 
-                    BiConsumer<Optional<T>, ValidatingResult> updatePresenterDataFunc, 
-                    Runnable presentViewDataFunc)
+    static <T> OperData<T> operData(
+            Optional<Supplier<Optional<T>>> collectViewDataFunc, 
+            Function<Optional<T>, List<ParamValidatingRule<?>>> buildParamValidatingRulesFunc, 
+            BiConsumer<Optional<T>, ValidatingResult> updatePresenterDataFunc, 
+            Runnable presentViewDataFunc)
+    {
+        return new OperData<>(collectViewDataFunc, buildParamValidatingRulesFunc, 
+                updatePresenterDataFunc, presentViewDataFunc);
+    }
+
+    private OperData(Optional<Supplier<Optional<T>>> collectViewDataFunc, 
+                     Function<Optional<T>, List<ParamValidatingRule<?>>> buildParamValidatingRulesFunc, 
+                     BiConsumer<Optional<T>, ValidatingResult> updatePresenterDataFunc, 
+                     Runnable presentViewDataFunc)
     {
         this.collectViewDataFunc = collectViewDataFunc;
         this.buildParamValidatingRulesFunc = buildParamValidatingRulesFunc;
@@ -3301,12 +3318,14 @@ Presenter.java Presenter Class
 
 Presenter.java Presenter Class
 ```java
+import static fayelab.tdd.stringtransformer.dummy.original.OperData.operData;
+
     public void addTrans()
     {
-        operTrans(new OperData<>(Optional.of(this::collectViewDataForAdd), 
-                                 this::buildParamValidatingRulesForAdd, 
-                                 this::updatePresenterDataForAdd, 
-                                 this::presentViewDataForAdd));
+        operTrans(operData(Optional.of(this::collectViewDataForAdd), 
+                           this::buildParamValidatingRulesForAdd, 
+                           this::updatePresenterDataForAdd, 
+                           this::presentViewDataForAdd));
     }
 
     private Optional<String> collectViewDataForAdd()
@@ -3318,9 +3337,9 @@ Presenter.java Presenter Class
     {
         String availSelectedTrans = viewData.orElse(NONE_SELECTED_TRANS);
         return asList(
-                new ParamValidatingRule<>(availSelectedTrans, Presenter::transNotSpecified, 
+                paramValidatingRule(availSelectedTrans, Presenter::transNotSpecified, 
                         view::notifyAvailTransNotSpecified, FailedReason.AVAIL_TRANS_NOT_SPECIFIED),
-                new ParamValidatingRule<>(availSelectedTrans, this::alreadyExistedInChain, 
+                paramValidatingRule(availSelectedTrans, this::alreadyExistedInChain, 
                         view::notifyAddAlreadyExistedInChainTrans, FailedReason.ADD_ALREADY_EXISTED_IN_CHAIN_TRANS));
     }
 
@@ -3349,10 +3368,10 @@ Presenter.java
 ```java
     public void removeTrans()
     {
-        operTrans(new OperData<>(Optional.of(this::collectViewDataForRemove), 
-                                 this::buildParamValidatingRulesForRemove, 
-                                 this::updatePresenterDataForRemove, 
-                                 this::presentViewDataForRemove));
+        operTrans(operData(Optional.of(this::collectViewDataForRemove), 
+                           this::buildParamValidatingRulesForRemove, 
+                           this::updatePresenterDataForRemove, 
+                           this::presentViewDataForRemove));
     }
 
     private Optional<String> collectViewDataForRemove()
@@ -3364,9 +3383,9 @@ Presenter.java
     {
         String chainSelectedTrans = viewData.orElse(NONE_SELECTED_TRANS);
         return asList(
-                new ParamValidatingRule<>(chainTranses, Presenter::emptyList, 
+                paramValidatingRule(chainTranses, Presenter::emptyList, 
                         view::notifyChainEmpty, FailedReason.CHAIN_EMPTY),
-                new ParamValidatingRule<>(chainSelectedTrans, Presenter::transNotSpecified, 
+                paramValidatingRule(chainSelectedTrans, Presenter::transNotSpecified, 
                         view::notifyChainTransNotSpecified, FailedReason.CHAIN_TRANS_NOT_SPECIFIED));
     }
 
@@ -3395,16 +3414,16 @@ Presenter.java
 ```java
     public void removeAllTranses()
     {
-        operTrans(new OperData<>(Optional.empty(), 
-                                 this::buildParamValidatingRulesForRemoveAll, 
-                                 this::updatePresenterDataForRemoveAll, 
-                                 this::presentViewDataForRemoveAll));
+        operTrans(operData(Optional.empty(), 
+                           this::buildParamValidatingRulesForRemoveAll, 
+                           this::updatePresenterDataForRemoveAll, 
+                           this::presentViewDataForRemoveAll));
     }
 
     private List<ParamValidatingRule<?>> buildParamValidatingRulesForRemoveAll(Optional<?> emptyViewData)
     {
         return asList(
-                new ParamValidatingRule<>(chainTranses, Presenter::emptyList, 
+                paramValidatingRule(chainTranses, Presenter::emptyList, 
                         view::notifyChainEmpty, FailedReason.CHAIN_EMPTY));
     }
 
@@ -3432,26 +3451,26 @@ Presenter.java
 ```java
     public void addTrans()
     {
-        operTrans(new OperData<>(Optional.of(this::collectViewDataForAdd), 
-                                 this::buildParamValidatingRulesForAdd, 
-                                 this::updatePresenterDataForAdd, 
-                                 this::presentViewDataForBuildTransChain));
+        operTrans(operData(Optional.of(this::collectViewDataForAdd), 
+                           this::buildParamValidatingRulesForAdd, 
+                           this::updatePresenterDataForAdd, 
+                           this::presentViewDataForBuildTransChain));
     }
 
     public void removeTrans()
     {
-        operTrans(new OperData<>(Optional.of(this::collectViewDataForRemove), 
-                                 this::buildParamValidatingRulesForRemove, 
-                                 this::updatePresenterDataForRemove, 
-                                 this::presentViewDataForBuildTransChain));
+        operTrans(operData(Optional.of(this::collectViewDataForRemove), 
+                           this::buildParamValidatingRulesForRemove, 
+                           this::updatePresenterDataForRemove, 
+                           this::presentViewDataForBuildTransChain));
     }
 
     public void removeAllTranses()
     {
-        operTrans(new OperData<>(Optional.empty(), 
-                                 this::buildParamValidatingRulesForRemoveAll, 
-                                 this::updatePresenterDataForRemoveAll, 
-                                 this::presentViewDataForBuildTransChain));
+        operTrans(operData(Optional.empty(), 
+                           this::buildParamValidatingRulesForRemoveAll, 
+                           this::updatePresenterDataForRemoveAll, 
+                           this::presentViewDataForBuildTransChain));
     }
 
     private void presentViewDataForBuildTransChain()
@@ -3472,10 +3491,10 @@ Presenter.java
 
     public void applyTransChain()
     {
-        operTrans(new OperData<>(Optional.of(this::collectViewDataForApply), 
-                                 this::buildParamValidatingRulesForApply, 
-                                 this::updatePresenterDataForApply, 
-                                 this::presentViewDataForApply));
+        operTrans(operData(Optional.of(this::collectViewDataForApply), 
+                           this::buildParamValidatingRulesForApply, 
+                           this::updatePresenterDataForApply, 
+                           this::presentViewDataForApply));
     }
 
     private Optional<String> collectViewDataForApply()
@@ -3487,11 +3506,11 @@ Presenter.java
     {
         String sourceStr = viewData.get();
         return asList(
-                new ParamValidatingRule<>(sourceStr, Presenter::emptyStr, 
+                paramValidatingRule(sourceStr, Presenter::emptyStr, 
                         view::notifySourceStrEmpty, FailedReason.SOURCE_STR_EMPTY),
-                new ParamValidatingRule<>(sourceStr, Presenter::illegalSourceStr, 
+                paramValidatingRule(sourceStr, Presenter::illegalSourceStr, 
                         view::notifySourceStrIllegal, FailedReason.SOURCE_STR_ILLEGAL),
-                new ParamValidatingRule<>(chainTranses, Presenter::emptyList, 
+                paramValidatingRule(chainTranses, Presenter::emptyList, 
                         view::notifyChainEmpty, FailedReason.CHAIN_EMPTY));
     }
 
@@ -3633,10 +3652,20 @@ class OperData2<T>
     private BiConsumer<Optional<T>, Optional<ValidatingResult>> updatePresenterDataFunc;
     private Runnable presentViewDataFunc;
 
-    public OperData2(Optional<Supplier<Optional<T>>> collectViewDataFunc, 
-                     Optional<Function<Optional<T>, List<ParamValidatingRule<?>>>> buildParamValidatingRulesFunc, 
-                     BiConsumer<Optional<T>, Optional<ValidatingResult>> updatePresenterDataFunc, 
-                     Runnable presentViewDataFunc)
+    static <T> OperData2<T> operData2(
+            Optional<Supplier<Optional<T>>> collectViewDataFunc, 
+            Optional<Function<Optional<T>, List<ParamValidatingRule<?>>>> buildParamValidatingRulesFunc, 
+            BiConsumer<Optional<T>, Optional<ValidatingResult>> updatePresenterDataFunc, 
+            Runnable presentViewDataFunc)
+    {
+        return new OperData2<>(collectViewDataFunc, buildParamValidatingRulesFunc, 
+                updatePresenterDataFunc, presentViewDataFunc);
+    }
+
+    private OperData2(Optional<Supplier<Optional<T>>> collectViewDataFunc, 
+                      Optional<Function<Optional<T>, List<ParamValidatingRule<?>>>> buildParamValidatingRulesFunc, 
+                      BiConsumer<Optional<T>, Optional<ValidatingResult>> updatePresenterDataFunc, 
+                      Runnable presentViewDataFunc)
     {
         this.collectViewDataFunc = collectViewDataFunc;
         this.buildParamValidatingRulesFunc = buildParamValidatingRulesFunc;
@@ -3683,12 +3712,14 @@ Presenter.java Presenter Class
 
 Presenter.java
 ```java
+import static fayelab.tdd.stringtransformer.dummy.addall.OperData2.operData2;
+
     public void addAllTranses()
     {
-        operTrans2(new OperData2<>(Optional.empty(), 
-                                   Optional.empty(), 
-                                   this::updatePresenterDataForAddAll, 
-                                   this::presentViewDataForBuildTransChain));
+        operTrans2(operData2(Optional.empty(), 
+                             Optional.empty(), 
+                             this::updatePresenterDataForAddAll, 
+                             this::presentViewDataForBuildTransChain));
     }
 
     private void updatePresenterDataForAddAll(Optional<?> emptyViewData, Optional<?> emptyValidatingResult)
@@ -3716,10 +3747,10 @@ Presenter.java
 ```java
     public void addTrans()
     {
-        operTrans2(new OperData2<>(Optional.of(this::collectViewDataForAdd), 
-                                   Optional.of(this::buildParamValidatingRulesForAdd), 
-                                   this::updatePresenterDataForAdd, 
-                                   this::presentViewDataForBuildTransChain));
+        operTrans2(operData2(Optional.of(this::collectViewDataForAdd), 
+                             Optional.of(this::buildParamValidatingRulesForAdd), 
+                             this::updatePresenterDataForAdd, 
+                             this::presentViewDataForBuildTransChain));
     }
 
     private void updatePresenterDataForAdd(Optional<String> viewData, Optional<ValidatingResult> opValidatingResult)
@@ -3741,10 +3772,10 @@ Presenter.java
 ```java
     public void removeTrans()
     {
-        operTrans2(new OperData2<>(Optional.of(this::collectViewDataForRemove), 
-                                   Optional.of(this::buildParamValidatingRulesForRemove), 
-                                   this::updatePresenterDataForRemove, 
-                                   this::presentViewDataForBuildTransChain));
+        operTrans2(operData2(Optional.of(this::collectViewDataForRemove), 
+                             Optional.of(this::buildParamValidatingRulesForRemove), 
+                             this::updatePresenterDataForRemove, 
+                             this::presentViewDataForBuildTransChain));
     }
 
     private void updatePresenterDataForRemove(Optional<String> viewData, Optional<ValidatingResult> opValidatingResult)
@@ -3766,10 +3797,10 @@ Presenter.java
 ```java
     public void removeAllTranses()
     {
-        operTrans2(new OperData2<>(Optional.empty(), 
-                                   Optional.of(this::buildParamValidatingRulesForRemoveAll), 
-                                   this::updatePresenterDataForRemoveAll, 
-                                   this::presentViewDataForBuildTransChain));
+        operTrans2(operData2(Optional.empty(), 
+                             Optional.of(this::buildParamValidatingRulesForRemoveAll), 
+                             this::updatePresenterDataForRemoveAll, 
+                             this::presentViewDataForBuildTransChain));
     }
 
     private void updatePresenterDataForRemoveAll(Optional<?> emptyViewData, Optional<ValidatingResult> opValidatingResult)
@@ -3790,10 +3821,10 @@ Presenter.java
 ```java
     public void applyTransChain()
     {
-        operTrans2(new OperData2<>(Optional.of(this::collectViewDataForApply), 
-                                   Optional.of(this::buildParamValidatingRulesForApply), 
-                                   this::updatePresenterDataForApply, 
-                                   this::presentViewDataForApply));
+        operTrans2(operData2(Optional.of(this::collectViewDataForApply), 
+                             Optional.of(this::buildParamValidatingRulesForApply), 
+                             this::updatePresenterDataForApply, 
+                             this::presentViewDataForApply));
     }
 
     private void updatePresenterDataForApply(Optional<String> viewData, Optional<ValidatingResult> opValidatingResult)

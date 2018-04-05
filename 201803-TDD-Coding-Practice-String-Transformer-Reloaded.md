@@ -1150,10 +1150,10 @@ PresenterTest.java
 
 Interaction.java Interaction Class
 ```java
-
+    static final String NONE_SELECTED_TRANS = null;
 ```
 
-2 ValidatingResult
+2 ValidatingResult.FailedReason
 
 Validator.java ValidatingResult Class
 ```java
@@ -1227,7 +1227,7 @@ Presenter.java
 
     private static boolean transNotSpecified(String trans)
     {
-        return trans == NONE_SELECTED_TRANS; 
+        return trans == NONE_SELECTED_TRANS;
     }
 ```
 
@@ -1290,7 +1290,6 @@ ViewStub.java
 ```java
     public void setRemoveTransData(Map<Key, Value<?>> data)
     {
-        
     }
 
     public Map<Key, Value<?>> getOnRemoveTransData()
@@ -1315,7 +1314,6 @@ Presenter.java
                 entry(CHAIN_TRANSES, chainTranses),
                 entry(AVAIL_SELECTED_INDEX, availSelectedIndex),
                 entry(CHAIN_SELECTED_INDEX, chainSelectedIndex)));
-        
     }
 
     private void updateChainSelectedIndexForRemove(String chainSelectedTrans)
@@ -1394,36 +1392,37 @@ ViewImpl.java
 #### 3.2.2.2 Normal Business Process 2: Remove the transformer which is the last when the chain has more than one transformers
 当转换器链列表包含多于一个的转换器时，在转换器链列表中选中最后一个转换器，点击Remove按钮，选中的转换器被移除出转换器链。可用转换器列表中的转换器条目不变，选中被移除的转换器。转换器链列表选中第一个转换器。
 
-[TODO]
-
 ##### 3.2.2.2.1 Presenter
 ###### 3.2.2.2.1.1 Test Code
-tests.test_presenter.py TestPresenter Class
-```python
-    def test_remove_the_last_trans_when_chain_has_more_than_one_transes(self):
-        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:UPPER_TRANS})
-        self.presenter.add_trans()
-        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:LOWER_TRANS})
-        self.presenter.add_trans()
-        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:TRIM_PREFIX_SPACES_TRANS})
-        self.presenter.add_trans()
-        self.viewstub.set_remove_trans_data({CHAIN_SELECTED_TRANS:TRIM_PREFIX_SPACES_TRANS})
+PresenterTest.java
+```java
+    public void test_remove_the_last_trans_when_chain_has_more_than_one_transes()
+    {
+        viewStub.setAddTransData(interactionData(entry(AVAIL_SELECTED_TRANS, UPPER_TRANS)));
+        presenter.addTrans();
+        viewStub.setAddTransData(interactionData(entry(AVAIL_SELECTED_TRANS, LOWER_TRANS)));
+        presenter.addTrans();
+        viewStub.setAddTransData(interactionData(entry(AVAIL_SELECTED_TRANS, TRIM_PREFIX_SPACES_TRANS)));
+        presenter.addTrans();
+        viewStub.setRemoveTransData(interactionData(entry(CHAIN_SELECTED_TRANS, TRIM_PREFIX_SPACES_TRANS)));
 
-        self.presenter.remove_trans()
+        presenter.removeTrans();
 
-        expected = {CHAIN_TRANSES:[UPPER_TRANS, LOWER_TRANS],
-                    AVAIL_SELECTED_INDEX:2,
-                    CHAIN_SELECTED_INDEX:0}
-        self.assertEquals(expected, self.viewstub.get_on_remove_trans_data())
+        assertEquals(interactionData(
+                entry(CHAIN_TRANSES, asList(UPPER_TRANS, LOWER_TRANS)),
+                entry(AVAIL_SELECTED_INDEX, 2),
+                entry(CHAIN_SELECTED_INDEX, 0)), viewStub.getOnRemoveTransData());
+    }
 ```
 
 ###### 3.2.2.2.1.2 Product Code
-presenter.py Presenter Class
-```python
-    def update_chain_selected_index_for_remove(self, chain_selected_trans):
-        selected_index = self.chain_transes.index(chain_selected_trans)
-        self.chain_selected_index = \
-            0 if Presenter.is_last_index(selected_index, self.chain_transes) else selected_index
+Presenter.java
+```java
+    private void updateChainSelectedIndexForRemove(String chainSelectedTrans)
+    {
+        int selectedIndex = chainTranses.indexOf(chainSelectedTrans);
+        chainSelectedIndex = isLastIndex(selectedIndex, chainTranses) ? 0 : selectedIndex;
+    }
 ```
 
 #### 3.2.2.3 Normal Business Process 3: Remove the transformer when the chain has only one transformer
@@ -1431,32 +1430,37 @@ presenter.py Presenter Class
 
 ##### 3.2.2.3.1 Presenter
 ###### 3.2.2.3.1.1 Test Code
-tests.test_presenter.py TestPresenter Class
-```python
-    def test_remove_a_trans_when_chain_has_only_one_transes(self):
-        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:UPPER_TRANS})
-        self.presenter.add_trans()
-        self.viewstub.set_remove_trans_data({CHAIN_SELECTED_TRANS:UPPER_TRANS})
+PresenterTest.java
+```java
+    public void test_remove_a_trans_when_chain_has_only_one_transes()
+    {
+        viewStub.setAddTransData(interactionData(entry(AVAIL_SELECTED_TRANS, UPPER_TRANS)));
+        presenter.addTrans();
+        viewStub.setRemoveTransData(interactionData(entry(CHAIN_SELECTED_TRANS, UPPER_TRANS)));
 
-        self.presenter.remove_trans()
+        presenter.removeTrans();
 
-        expected = {CHAIN_TRANSES:[],
-                    AVAIL_SELECTED_INDEX:0,
-                    CHAIN_SELECTED_INDEX:NONE_SELECTED_INDEX}
-        self.assertEquals(expected, self.viewstub.get_on_remove_trans_data())
+        assertEquals(interactionData(
+                entry(CHAIN_TRANSES, asList()),
+                entry(AVAIL_SELECTED_INDEX, 0),
+                entry(CHAIN_SELECTED_INDEX, NONE_SELECTED_INDEX)), viewStub.getOnRemoveTransData());
+    }
 ```
 
 ###### 3.2.2.3.1.2 Product Code
-presenter.py Presenter Class
-```python
-    def update_chain_selected_index_for_remove(self, chain_selected_trans):
-        if len(self.chain_transes) == 1:
-            self.chain_selected_index = NONE_SELECTED_INDEX
-            return
+Presenter.java
+```java
+    private void updateChainSelectedIndexForRemove(String chainSelectedTrans)
+    {
+        if(chainTranses.size() == 1)
+        {
+            chainSelectedIndex = NONE_SELECTED_INDEX;
+            return;
+        }
 
-        selected_index = self.chain_transes.index(chain_selected_trans)
-        self.chain_selected_index = \
-            0 if Presenter.is_last_index(selected_index, self.chain_transes) else selected_index
+        int selectedIndex = chainTranses.indexOf(chainSelectedTrans);
+        chainSelectedIndex = isLastIndex(selectedIndex, chainTranses) ? 0 : selectedIndex;
+    }
 ```
 
 #### 3.2.2.4 Abnormal Business Process 1: Remove a transformer when the chain is not empty but none of the transformers in the chain is specified
@@ -1464,81 +1468,106 @@ presenter.py Presenter Class
 
 ##### 3.2.2.4.1 Presenter
 ###### 3.2.2.4.1.1 Test Code
-tests.test_presenter.py TestPresenter Class
-```python
-    def test_remove_trans_when_chain_is_not_empty_but_chain_trans_not_specified(self):
-        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:UPPER_TRANS})
-        self.presenter.add_trans()
-        self.viewstub.set_remove_trans_data({CHAIN_SELECTED_TRANS:None})
+PresenterTest.java
+```java
+    public void test_remove_trans_when_chain_is_not_empty_but_chain_trans_not_specified()
+    {
+        viewStub.setAddTransData(interactionData(entry(AVAIL_SELECTED_TRANS, UPPER_TRANS)));
+        presenter.addTrans();
+        viewStub.setRemoveTransData(interactionData(entry(CHAIN_SELECTED_TRANS, NONE_SELECTED_TRANS)));
 
-        self.presenter.remove_trans()
+        presenter.removeTrans();
 
-        self.assertEquals(ValidatingResult.VRFR_CHAIN_TRANS_NOT_SPECIFIED,
-                          self.viewstub.get_on_validating_failed_data())
-        expected = {CHAIN_TRANSES:[UPPER_TRANS],
-                    AVAIL_SELECTED_INDEX:1,
-                    CHAIN_SELECTED_INDEX:0}
-        self.assertEquals(expected, self.viewstub.get_on_remove_trans_data())
+        assertEquals(interactionData(
+                entry(VALIDATING_FAILED_REASON, FailedReason.CHAIN_TRANS_NOT_SPECIFIED)),
+                viewStub.getOnValidatingFailedData());
+        assertEquals(interactionData(
+                entry(CHAIN_TRANSES, asList(UPPER_TRANS)),
+                entry(AVAIL_SELECTED_INDEX, 1),
+                entry(CHAIN_SELECTED_INDEX, 0)), viewStub.getOnRemoveTransData());
+    }
 ```
 
 ###### 3.2.2.4.1.2 Product Code
-1 Validator
-validator.py Validator Class
-```python
-    VRFR_CHAIN_TRANS_NOT_SPECIFIED = 'validating_result_failed_reason_chain_trans_not_specified'
+1 ValidatingResult.FailedReason
+
+Validator.java ValidatingResult Class
+```java
+    enum FailedReason
+    {
+        ...
+
+        CHAIN_TRANS_NOT_SPECIFIED
+    }
 ```
 
 2 Presenter
 
-presenter.py Presenter Class
-```python
-    def remove_trans(self):
-        chain_selected_trans = self.view.collect_remove_trans_data()[CHAIN_SELECTED_TRANS]
+Presenter.java
+```java
+    public void removeTrans()
+    {
+        String chainSelectedTrans = view.collectRemoveTransData().get(CHAIN_SELECTED_TRANS).toStr();
 
-        validating_result = self.validate(self.build_param_validating_rules_for_remove(chain_selected_trans))
+        ValidatingResult validatingResult = validate(buildParamValidatingRulesForRemove(chainSelectedTrans));
+        updateChainSelectedIndexForRemove(chainSelectedTrans, validatingResult.getFailedReason());
+        if(validatingResult.isSucceeded())
+        {
+            chainTranses.remove(chainSelectedTrans);
+        }
+        updateAvailSelectedIndexForRemove(chainSelectedTrans, validatingResult.getFailedReason());
 
-        self.update_chain_selected_index_for_remove(chain_selected_trans, validating_result.failed_reason)
-        if validating_result.is_succeeded:
-            self.chain_transes.remove(chain_selected_trans)
-        self.update_avail_selected_index_for_remove(chain_selected_trans, validating_result.failed_reason)
+        view.onRemoveTrans(interactionData(
+                entry(CHAIN_TRANSES, chainTranses),
+                entry(AVAIL_SELECTED_INDEX, availSelectedIndex),
+                entry(CHAIN_SELECTED_INDEX, chainSelectedIndex)));
+    }
 
-        self.view.on_remove_trans({CHAIN_TRANSES:self.chain_transes,
-                                   AVAIL_SELECTED_INDEX:self.avail_selected_index,
-                                   CHAIN_SELECTED_INDEX:self.chain_selected_index})
+    private List<ParamValidatingRule<?>> buildParamValidatingRulesForRemove(String chainSelectedTrans)
+    {
+        return asList(
+                paramValidatingRule(chainSelectedTrans, Presenter::transNotSpecified, 
+                        FailedReason.CHAIN_TRANS_NOT_SPECIFIED));
+    }
 
-    def build_param_validating_rules_for_remove(self, chain_selected_trans):
-        return [ParamValidatingRule(chain_selected_trans,
-                                    Presenter.trans_not_specified,
-                                    ValidatingResult.VRFR_CHAIN_TRANS_NOT_SPECIFIED)]
+    private void updateChainSelectedIndexForRemove(String chainSelectedTrans, FailedReason failedReason)
+    {
+        if(failedReason == FailedReason.CHAIN_TRANS_NOT_SPECIFIED)
+        {
+            chainSelectedIndex = 0;
+            return;
+        }
 
-    def update_chain_selected_index_for_remove(self, chain_selected_trans, validating_result_failed_reason):
-        if validating_result_failed_reason == ValidatingResult.VRFR_CHAIN_TRANS_NOT_SPECIFIED:
-            self.chain_selected_index = 0
-            return
+        if(chainTranses.size() == 1)
+        {
+            chainSelectedIndex = NONE_SELECTED_INDEX;
+            return;
+        }
 
-        if len(self.chain_transes) == 1:
-            self.chain_selected_index = NONE_SELECTED_INDEX
-            return
+        int selectedIndex = chainTranses.indexOf(chainSelectedTrans);
+        chainSelectedIndex = isLastIndex(selectedIndex, chainTranses) ? 0 : selectedIndex;
+    }
 
-        selected_index = self.chain_transes.index(chain_selected_trans)
-        self.chain_selected_index = \
-            0 if Presenter.is_last_index(selected_index, self.chain_transes) else selected_index
+    private void updateAvailSelectedIndexForRemove(String chainSelectedTrans, FailedReason failedReason)
+    {
+        if(failedReason == FailedReason.CHAIN_TRANS_NOT_SPECIFIED)
+        {
+            return;
+        }
 
-    def update_avail_selected_index_for_remove(self, chain_selected_trans, validating_result_failed_reason):
-        if validating_result_failed_reason == ValidatingResult.VRFR_CHAIN_TRANS_NOT_SPECIFIED:
-            return
-
-        self.avail_selected_index = self.avail_transes.index(chain_selected_trans)
+        availSelectedIndex = availTranses.indexOf(chainSelectedTrans);
+    }
 ```
 
 ##### 3.2.2.4.2 ViewImpl
-view.py ViewImpl Class
-```python
-    VRFR_TIP_MAP = {
+ViewImpl.java
+```java
+    static
+    {
         ...
 
-        ValidatingResult.VRFR_CHAIN_TRANS_NOT_SPECIFIED:
-            'Specify a transformer from the chain, please.'
+        VALIDATING_FAILED_REASON_AND_TIP_MAP.put(FailedReason.CHAIN_TRANS_NOT_SPECIFIED, 
+                "Specify a transformer from the chain, please.");
     }
 ```
 
@@ -1547,107 +1576,126 @@ view.py ViewImpl Class
 
 ##### 3.2.2.5.1 Presenter
 ###### 3.2.2.5.1.1 Test Code
-tests.test_presenter.py TestPresenter Class
-```python
-    def test_remove_trans_when_chain_is_empty(self):
-        self.presenter.remove_trans()
+PresenterTest.java
+```java
+    public void test_remove_trans_when_chain_is_empty()
+    {
+        presenter.removeTrans();
 
-        self.assertEquals(ValidatingResult.VRFR_CHAIN_EMPTY,
-                          self.viewstub.get_on_validating_failed_data())
-        expected = {CHAIN_TRANSES:[],
-                    AVAIL_SELECTED_INDEX:0,
-                    CHAIN_SELECTED_INDEX:NONE_SELECTED_INDEX}
-        self.assertEquals(expected, self.viewstub.get_on_remove_trans_data())
+        assertEquals(interactionData(
+                entry(VALIDATING_FAILED_REASON, FailedReason.CHAIN_EMPTY)),
+                viewStub.getOnValidatingFailedData());
+        assertEquals(interactionData(
+                entry(CHAIN_TRANSES, asList()),
+                entry(AVAIL_SELECTED_INDEX, 0),
+                entry(CHAIN_SELECTED_INDEX, NONE_SELECTED_INDEX)), viewStub.getOnRemoveTransData());
+    }
 ```
 
 ###### 3.2.2.5.1.2 Product Code
-1 ViewStub
+1 ValidatingResult.FailedReason
 
-tests.test_presenter.py ViewStub Class
-```python
-    def __init__(self):
-        self.remove_trans_data = None
+Validator.java ValidatingResult Class
+```java
+    enum FailedReason
+    {
+        ...
+
+        CHAIN_EMPTY
+    }
 ```
 
-如果remove_trans_data从来没有被赋过值，就直接返回，Python会报如下错误信息。所以在构造函数中先赋一个初值。
-```
-AttributeError: 'ViewStub' object has no attribute 'remove_trans_data'
-```
+2 Presenter
 
-2 Validator
+Presenter.java
+```java
+import java.util.Map;
 
-validator.py Validator Class
-```python
-    VRFR_CHAIN_EMPTY = 'validating_result_failed_reason_chain_empty'
-```
+import fayelab.tdd.stringtransformer.instruction.original.Entry.Key;
 
-3 Presenter
+    public void removeTrans()
+    {
+        Map<Key, Value<?>> removeTransData = view.collectRemoveTransData();
+        String chainSelectedTrans = removeTransData != null ? removeTransData.get(CHAIN_SELECTED_TRANS).toStr() : null;
 
-presenter.py Presenter Class
-```python
-    def remove_trans(self):
-        remove_trans_data = self.view.collect_remove_trans_data()
-        chain_selected_trans = remove_trans_data[CHAIN_SELECTED_TRANS] if remove_trans_data else None
+        ValidatingResult validatingResult = validate(buildParamValidatingRulesForRemove(chainSelectedTrans));
+        updateChainSelectedIndexForRemove(chainSelectedTrans, validatingResult.getFailedReason());
+        if(validatingResult.isSucceeded())
+        {
+            chainTranses.remove(chainSelectedTrans);
+        }
+        updateAvailSelectedIndexForRemove(chainSelectedTrans, validatingResult.getFailedReason());
 
-        validating_result = self.validate(self.build_param_validating_rules_for_remove(chain_selected_trans))
+        view.onRemoveTrans(interactionData(
+                entry(CHAIN_TRANSES, chainTranses),
+                entry(AVAIL_SELECTED_INDEX, availSelectedIndex),
+                entry(CHAIN_SELECTED_INDEX, chainSelectedIndex)));
+    }
 
-        self.update_chain_selected_index_for_remove(chain_selected_trans, validating_result.failed_reason)
-        if validating_result.is_succeeded:
-            self.chain_transes.remove(chain_selected_trans)
-        self.update_avail_selected_index_for_remove(chain_selected_trans, validating_result.failed_reason)
+    private List<ParamValidatingRule<?>> buildParamValidatingRulesForRemove(String chainSelectedTrans)
+    {
+        return asList(
+                paramValidatingRule(chainTranses, Presenter::emptyList, 
+                        FailedReason.CHAIN_EMPTY),
+                paramValidatingRule(chainSelectedTrans, Presenter::transNotSpecified, 
+                        FailedReason.CHAIN_TRANS_NOT_SPECIFIED));
+    }
 
-        self.view.on_remove_trans({CHAIN_TRANSES:self.chain_transes,
-                                   AVAIL_SELECTED_INDEX:self.avail_selected_index,
-                                   CHAIN_SELECTED_INDEX:self.chain_selected_index})
+    private void updateChainSelectedIndexForRemove(String chainSelectedTrans, FailedReason failedReason)
+    {
+        if(failedReason == FailedReason.CHAIN_EMPTY)
+        {
+            chainSelectedIndex = NONE_SELECTED_INDEX;
+            return;
+        }
 
-    def build_param_validating_rules_for_remove(self, chain_selected_trans):
-        return [ParamValidatingRule(self.chain_transes,
-                                    Presenter.empty_list,
-                                    ValidatingResult.VRFR_CHAIN_EMPTY),
-                ParamValidatingRule(chain_selected_trans,
-                                    Presenter.trans_not_specified,
-                                    ValidatingResult.VRFR_CHAIN_TRANS_NOT_SPECIFIED)]
+        if(failedReason == FailedReason.CHAIN_TRANS_NOT_SPECIFIED)
+        {
+            chainSelectedIndex = 0;
+            return;
+        }
 
-    def update_chain_selected_index_for_remove(self, chain_selected_trans, validating_result_failed_reason):
-        if validating_result_failed_reason == ValidatingResult.VRFR_CHAIN_EMPTY:
-            self.chain_selected_index = NONE_SELECTED_INDEX
-            return
+        if(chainTranses.size() == 1)
+        {
+            chainSelectedIndex = NONE_SELECTED_INDEX;
+            return;
+        }
 
-        if validating_result_failed_reason == ValidatingResult.VRFR_CHAIN_TRANS_NOT_SPECIFIED:
-            self.chain_selected_index = 0
-            return
+        int selectedIndex = chainTranses.indexOf(chainSelectedTrans);
+        chainSelectedIndex = isLastIndex(selectedIndex, chainTranses) ? 0 : selectedIndex;
+    }
 
-        if len(self.chain_transes) == 1:
-            self.chain_selected_index = NONE_SELECTED_INDEX
-            return
+    private void updateAvailSelectedIndexForRemove(String chainSelectedTrans, FailedReason failedReason)
+    {
+        if(failedReason == FailedReason.CHAIN_EMPTY)
+        {
+            availSelectedIndex = 0;
+            return;
+        }
 
-        selected_index = self.chain_transes.index(chain_selected_trans)
-        self.chain_selected_index = \
-            0 if Presenter.is_last_index(selected_index, self.chain_transes) else selected_index
+        if(failedReason == FailedReason.CHAIN_TRANS_NOT_SPECIFIED)
+        {
+            return;
+        }
 
-    def update_avail_selected_index_for_remove(self, chain_selected_trans, validating_result_failed_reason):
-        if validating_result_failed_reason == ValidatingResult.VRFR_CHAIN_EMPTY:
-            self.avail_selected_index = 0
-            return
+        availSelectedIndex = availTranses.indexOf(chainSelectedTrans);
+    }
 
-        if validating_result_failed_reason == ValidatingResult.VRFR_CHAIN_TRANS_NOT_SPECIFIED:
-            return
-
-        self.avail_selected_index = self.avail_transes.index(chain_selected_trans)
-
-    @staticmethod
-    def empty_list(lst):
-        return lst == []
+    private static boolean emptyList(List<?> list)
+    {
+        return list.isEmpty();
+    }
 ```
 
 ##### 3.2.2.5.2 ViewImpl
-view.py ViewImpl Class
-```python
-    VRFR_TIP_MAP = {
+ViewImpl.java
+```java
+    static
+    {
         ...
 
-        ValidatingResult.VRFR_CHAIN_EMPTY:
-            'Specify the transformer chain, please.'
+        VALIDATING_FAILED_REASON_AND_TIP_MAP.put(FailedReason.CHAIN_EMPTY, 
+                "Specify the transformer chain, please.");
     }
 ```
 
@@ -1657,80 +1705,102 @@ view.py ViewImpl Class
 
 ##### 3.2.3.1.1 Presenter
 ###### 3.2.3.1.1.1 Test Code
-tests.test_presenter.py TestPresenter Class
-```python
-    def test_remove_all_transes_when_chain_is_not_empty(self):
-        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:UPPER_TRANS})
-        self.presenter.add_trans()
-        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:LOWER_TRANS})
-        self.presenter.add_trans()
+PresenterTest.java
+```java
+    public void test_remove_all_transes_when_chain_is_not_empty()
+    {
+        viewStub.setAddTransData(interactionData(entry(AVAIL_SELECTED_TRANS, UPPER_TRANS)));
+        presenter.addTrans();
+        viewStub.setAddTransData(interactionData(entry(AVAIL_SELECTED_TRANS, LOWER_TRANS)));
+        presenter.addTrans();
 
-        self.presenter.remove_all_transes()
+        presenter.removeAllTranses();
 
-        expected = {CHAIN_TRANSES:[],
-                    AVAIL_SELECTED_INDEX:0,
-                    CHAIN_SELECTED_INDEX:NONE_SELECTED_INDEX}
-        self.assertEquals(expected, self.viewstub.get_on_remove_all_transes_data())
+        assertEquals(interactionData(
+                entry(CHAIN_TRANSES, asList()),
+                entry(AVAIL_SELECTED_INDEX, 0),
+                entry(CHAIN_SELECTED_INDEX, NONE_SELECTED_INDEX)), viewStub.getOnRemoveAllTransesData());
+    }
 ```
 
 ###### 3.2.3.1.1.2 Product Code
 1 ViewStub
 
-tests.test_presenter.py ViewStub Class
-```python
-    def get_on_remove_all_transes_data(self): pass
+ViewStub.java
+```java
+    public Map<Key, Value<?>> getOnRemoveAllTransesData()
+    {
+        return null;
+    }
 ```
 
 2 Presenter
 
-presenter.py Presenter Class
-```python
-    def remove_all_transes(self):
-        del self.chain_transes[:]
-        self.update_chain_selected_index_for_remove_all()
-        self.update_avail_selected_index_for_remove_all()
+Presenter.java
+```java
+    public void removeAllTranses()
+    {
+        chainTranses.clear();
+        updateChainSelectedIndexForRemoveAll();
+        updateAvailSelectedIndexForRemoveAll();
 
-        self.view.on_remove_all_transes({CHAIN_TRANSES:self.chain_transes,
-                                         CHAIN_SELECTED_INDEX:self.chain_selected_index,
-                                         AVAIL_SELECTED_INDEX:self.avail_selected_index})
+        view.onRemoveAllTranses(interactionData(
+                entry(CHAIN_TRANSES, chainTranses),
+                entry(CHAIN_SELECTED_INDEX, chainSelectedIndex),
+                entry(AVAIL_SELECTED_INDEX, availSelectedIndex)));
+    }
 
-    def update_chain_selected_index_for_remove_all(self):
-        self.chain_selected_index = NONE_SELECTED_INDEX
+    private void updateChainSelectedIndexForRemoveAll()
+    {
+        chainSelectedIndex = NONE_SELECTED_INDEX;
+    }
 
-    def update_avail_selected_index_for_remove_all(self):
-        self.avail_selected_index = 0
+    private void updateAvailSelectedIndexForRemoveAll()
+    {
+        availSelectedIndex = 0;
+    }
 ```
 
 3 View
 
-view.py View (Interface) Class
-```python
-    def on_remove_all_transes(self, data): pass
+View.java
+```java
+    void onRemoveAllTranses(Map<Key, Value<?>> data);
 ```
 
 4 ViewStub
 
-tests.test_presenter.py ViewStub Class
-```python
-    # Override
-    def on_remove_all_transes(self, data):
-        self.on_remove_all_transes_data = data
+ViewStub.java
+```java
+    private Map<Key, Value<?>> onRemoveAllTransesData;
 
-    def get_on_remove_all_transes_data(self):
-        return self.on_remove_all_transes_data
+    @Override
+    public void onRemoveAllTranses(Map<Key, Value<?>> data)
+    {
+        onRemoveAllTransesData = data;
+    }
+
+    public Map<Key, Value<?>> getOnRemoveAllTransesData()
+    {
+        return onRemoveAllTransesData;
+    }
 ```
 
 ##### 3.2.3.1.2 ViewImpl
-view.py ViewImpl Class
-```python
-    def remove_all_transformers(self):
-        self.presenter.remove_all_transes()
+ViewImpl.java
+```java
+    @Override
+    public void onRemoveAllTranses(Map<Key, Value<?>> data)
+    {
+        lstChain.setListData(data.get(CHAIN_TRANSES).toStrArray());
+        lstChain.setSelectedIndex(data.get(CHAIN_SELECTED_INDEX).toInt()); 
+        lstAvail.setSelectedIndex(data.get(AVAIL_SELECTED_INDEX).toInt());
+    }
 
-    # Override
-    def on_remove_all_transes(self, data):
-        ViewImpl.set_list_data(self.lstchain, data[CHAIN_TRANSES])
-        ViewImpl.set_list_selected_index(self.lstchain, data[CHAIN_SELECTED_INDEX])
-        ViewImpl.set_list_selected_index(self.lstavail, data[AVAIL_SELECTED_INDEX])
+    private void btnRemoveAll_actionPerformed(ActionEvent e)
+    {
+        presenter.removeAllTranses();
+    }
 ```
 
 #### 3.2.3.2 Abnormal Business Process 1: Remove all transformers when the chain is empty
@@ -1738,53 +1808,67 @@ view.py ViewImpl Class
 
 ##### 3.2.3.2.1 Presenter
 ###### 3.2.3.2.1.1 Test Code
-tests.test_presenter.py TestPresenter Class
-```python
-    def test_remove_all_transes_when_chain_is_empty(self):
-        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:LOWER_TRANS})
-        self.presenter.add_trans()
-        self.viewstub.set_remove_trans_data({CHAIN_SELECTED_TRANS:LOWER_TRANS})
-        self.presenter.remove_trans()
+PresenterTest.java
+```java
+    public void test_remove_all_transes_when_chain_is_empty()
+    {
+        viewStub.setAddTransData(interactionData(entry(AVAIL_SELECTED_TRANS, LOWER_TRANS)));
+        presenter.addTrans();
+        viewStub.setRemoveTransData(interactionData(entry(CHAIN_SELECTED_TRANS, LOWER_TRANS)));
+        presenter.removeTrans();
 
-        self.presenter.remove_all_transes()
+        presenter.removeAllTranses();
 
-        self.assertEquals(ValidatingResult.VRFR_CHAIN_EMPTY,
-                          self.viewstub.get_on_validating_failed_data())
-        expected = {CHAIN_TRANSES:[],
-                    AVAIL_SELECTED_INDEX:1,
-                    CHAIN_SELECTED_INDEX:NONE_SELECTED_INDEX}
-        self.assertEquals(expected, self.viewstub.get_on_remove_all_transes_data())
+        assertEquals(interactionData(
+                entry(VALIDATING_FAILED_REASON, FailedReason.CHAIN_EMPTY)),
+                viewStub.getOnValidatingFailedData());
+        assertEquals(interactionData(
+                entry(CHAIN_TRANSES, asList()),
+                entry(AVAIL_SELECTED_INDEX, 1),
+                entry(CHAIN_SELECTED_INDEX, NONE_SELECTED_INDEX)), viewStub.getOnRemoveAllTransesData());
+    }
 ```
 
 ###### 3.2.3.2.1.2 Product Code
-presenter.py Presenter Class
-```python
-    def remove_all_transes(self):
-        validating_result = self.validate(self.build_param_validating_rules_for_remove_all())
-        if validating_result.is_succeeded:
-            del self.chain_transes[:]
-        self.update_chain_selected_index_for_remove_all()
-        self.update_avail_selected_index_for_remove_all(validating_result.failed_reason)
+Presenter.java
+```java
+    public void removeAllTranses()
+    {
+        ValidatingResult validatingResult = validate(buildParamValidatingRulesForRemoveAll());
+        if(validatingResult.isSucceeded())
+        {
+            chainTranses.clear();
+        }
+        updateChainSelectedIndexForRemoveAll();
+        updateAvailSelectedIndexForRemoveAll(validatingResult.getFailedReason());
 
-        self.view.on_remove_all_transes({CHAIN_TRANSES:self.chain_transes,
-                                         CHAIN_SELECTED_INDEX:self.chain_selected_index,
-                                         AVAIL_SELECTED_INDEX:self.avail_selected_index})
+        view.onRemoveAllTranses(interactionData(
+                entry(CHAIN_TRANSES, chainTranses),
+                entry(CHAIN_SELECTED_INDEX, chainSelectedIndex),
+                entry(AVAIL_SELECTED_INDEX, availSelectedIndex)));
+    }
 
-    def build_param_validating_rules_for_remove_all(self):
-        return [ParamValidatingRule(self.chain_transes,
-                                    Presenter.empty_list,
-                                    ValidatingResult.VRFR_CHAIN_EMPTY)]
+    private List<ParamValidatingRule<?>> buildParamValidatingRulesForRemoveAll()
+    {
+        return asList(paramValidatingRule(chainTranses, Presenter::emptyList, FailedReason.CHAIN_EMPTY));
+    }
 
-    def update_avail_selected_index_for_remove_all(self, validating_result_failed_reason):
-        if validating_result_failed_reason == ValidatingResult.VRFR_CHAIN_EMPTY:
-            return
+    private void updateAvailSelectedIndexForRemoveAll(FailedReason failedReason)
+    {
+        if(failedReason == FailedReason.CHAIN_EMPTY)
+        {
+            return;
+        }
 
-        self.avail_selected_index = 0
+        availSelectedIndex = 0;
+    }
 ```
 
 ## 3.3 Apply Transformer Chain
 ### 3.3.1 Normal Business Process 1: Apply the transformer chain
 输入合法的源字符串，构建好非空的转换器链，点击Apply按钮，将转换器链中的转换器从上到下依次应用到源字符串上，得到最终的结果字符串。
+
+[TODO]
 
 #### 3.3.1.1 Presenter
 ##### 3.3.1.1.1 Test Code
