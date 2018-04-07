@@ -869,7 +869,19 @@ import fayelab.tdd.stringtransformer.instruction.original.ValidatingResult.Faile
 ###### 3.2.1.3.1.2 Product Code
 关于参数校验，整体上依然采用之前的设计，但由于定义统一的参数校验失败通知方法，细节跟之前略有不同。
 
-1 ValidatingResult
+1 定义新的Entry.Key：VALIDATING_FAILED_REASON。
+
+Interaction.java Entry Class
+```java
+    enum Key
+    {
+        AVAIL_TRANSES, AVAIL_SELECTED_INDEX, AVAIL_SELECTED_TRANS,
+        CHAIN_TRANSES, CHAIN_SELECTED_INDEX,
+        VALIDATING_FAILED_REASON
+    }
+```
+
+2 ValidatingResult
 
 Validator.java ValidatingResult Class
 ```java
@@ -914,7 +926,7 @@ class ValidatingResult
 
 跟之前的ValidatingResult没有区别。
 
-2 ParamValidatingRule
+3 ParamValidatingRule
 
 Validator.java ParamValidatingRule Class
 ```java
@@ -959,7 +971,7 @@ class ParamValidatingRule<T>
 
 跟之前的ParamValidatingRule相比，少了failedAction。由于定义统一的参数校验失败通知方法，所以不再需要各自的failedAction。
 
-3 Validator
+4 Validator
 
 Validator.java Validator Class
 ```java
@@ -995,7 +1007,7 @@ public class Validator
 
 跟之前的Validator相比，在Validator.validateParam()方法中，如果failedPred为真，不再调用failedAction。也是因为定义统一的参数校验失败通知方法。
 
-4 ViewStub
+5 ViewStub
 
 ViewStub.java
 ```java
@@ -1005,7 +1017,7 @@ ViewStub.java
     }
 ```
 
-5 Presenter
+6 Presenter
 
 Presenter.java
 ```java
@@ -1072,7 +1084,7 @@ import static fayelab.tdd.stringtransformer.instruction.original.ParamValidating
 * Presenter.validate()方法根据ParamValidatingRules进行参数校验。之所以在Presenter中再定义一个validate方法，而不是直接修改Validator.validate()方法，是因为不想让Validator和View打交道，增加不必要的耦合。
 * View.onValidatingFailed()方法是统一的参数校验失败通知方法，当有参数校验失败时，通过调用这个方法将参数校验失败原因传递给View。
 
-6 ViewStub
+7 ViewStub
 
 ViewStub.java
 ```java
@@ -1868,149 +1880,179 @@ Presenter.java
 ### 3.3.1 Normal Business Process 1: Apply the transformer chain
 输入合法的源字符串，构建好非空的转换器链，点击Apply按钮，将转换器链中的转换器从上到下依次应用到源字符串上，得到最终的结果字符串。
 
-[TODO]
-
 #### 3.3.1.1 Presenter
 ##### 3.3.1.1.1 Test Code
-tests.test_presenter.py TestPresenter Class
-```python
-    def test_apply_trans_chain(self):
-        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:UPPER_TRANS})
-        self.presenter.add_trans()
-        self.viewstub.set_apply_trans_chain_data({SOURCE_STR:'Hello, world.'})
+PresenterTest.java
+```java
+    public void test_apply_trans_chain()
+    {
+        viewStub.setAddTransData(interactionData(entry(AVAIL_SELECTED_TRANS, UPPER_TRANS)));
+        presenter.addTrans();
+        viewStub.setApplyTransChainData(interactionData(entry(SOURCE_STR, "Hello, world.")));
 
-        self.presenter.apply_trans_chain()
+        presenter.applyTransChain();
 
-        self.assertEquals({RESULT_STR:'HELLO, WORLD.'}, self.viewstub.get_on_apply_trans_chain_data())
+        assertEquals(interactionData(entry(RESULT_STR, "HELLO, WORLD.")), viewStub.getOnApplyTransChainData());
+    }
 ```
 
 ##### 3.3.1.1.2 Product Code
-1 ViewStub
+1 定义新的Entry.Key：SOURCE_STR和RESULT_STR。
 
-tests.test_presenter.py ViewStub Class
-```python
-    def set_apply_trans_chain_data(self, data): pass
-
-    def get_on_apply_trans_chain_data(self): pass
+Interaction.java Entry Class
+```java
+    enum Key
+    {
+        AVAIL_TRANSES, AVAIL_SELECTED_INDEX, AVAIL_SELECTED_TRANS,
+        CHAIN_TRANSES, CHAIN_SELECTED_INDEX, CHAIN_SELECTED_TRANS,
+        VALIDATING_FAILED_REASON,
+        SOURCE_STR, RESULT_STR
+    }
 ```
 
-2 定义View与Presenter交互用的常量。
+2 ViewStub
 
-interaction.py
-```python
-SOURCE_STR = 'source_str'
-RESULT_STR = 'result_str'
+ViewStub.java
+```java
+    public void setApplyTransChainData(Map<Key, Value<?>> data)
+    {
+    }
+
+    public Map<Key, Value<?>> getOnApplyTransChainData()
+    {
+        return null;
+    }
 ```
 
 3 Presenter
 
-presenter.py Presenter Class
-```python
-    def __init__(self, view, businesslogic):
-        self.view = view
-        self.businesslogic = businesslogic
-        self.view.set_presenter(self)
+Presenter.java
+```java
+    private String resultStr;
 
-        self.avail_selected_index = 0
-        self.chain_selected_index = NONE_SELECTED_INDEX
-        self.avail_transes = None
-        self.chain_transes = []
-        self.result_str = None
+    public void applyTransChain()
+    {
+        String sourceStr = view.collectApplyTransChainData().get(SOURCE_STR).toStr();
 
-    def apply_trans_chain(self):
-        source_str = self.view.collect_apply_trans_chain_data()[SOURCE_STR]
+        resultStr = businessLogic.transform(sourceStr, chainTranses);
 
-        self.result_str = self.businesslogic.transform(source_str, self.chain_transes)
-
-        self.view.on_apply_trans_chain({RESULT_STR:self.result_str})
+        view.onApplyTransChain(interactionData(entry(RESULT_STR, resultStr)));
+    }
 ```
 
 4 View
 
-view.py View (Interface) Class
-```python
-    def collect_apply_trans_chain_data(self): pass
+View.java
+```java
+    Map<Key, Value<?>> collectApplyTransChainData();
 
-    def on_apply_trans_chain(self, data): pass
+    void onApplyTransChain(Map<Key, Value<?>> data);
 ```
 
 5 ViewStub
 
-tests.test_presenter.py ViewStub Class
-```python
-    # Override
-    def collect_apply_trans_chain_data(self):
-        return self.apply_trans_chain_data
+ViewStub.java
+```java
+    private Map<Key, Value<?>> applyTransChainData;
+    private Map<Key, Value<?>> onApplyTransChainData;
 
-    def set_apply_trans_chain_data(self, data):
-        self.apply_trans_chain_data = data
+    @Override
+    public Map<Key, Value<?>> collectApplyTransChainData()
+    {
+        return applyTransChainData;
+    }
 
-    # Override
-    def on_apply_trans_chain(self, data):
-        self.on_apply_trans_chain_data = data
+    public void setApplyTransChainData(Map<Key, Value<?>> data)
+    {
+        applyTransChainData = data;
+    }
 
-    def get_on_apply_trans_chain_data(self):
-        return self.on_apply_trans_chain_data
+    @Override
+    public void onApplyTransChain(Map<Key, Value<?>> data)
+    {
+        onApplyTransChainData = data;
+    }
+
+    public Map<Key, Value<?>> getOnApplyTransChainData()
+    {
+        return onApplyTransChainData;
+    }
 ```
 
 6 BusinessLogic
 
-businesslogic.py BusinessLogic (Interface) Class
-```python
-    def transform(self, source_str, transes): pass
+BusinessLogic.java
+```java
+    String transform(String sourceStr, List<String> transes);
 ```
 
 7 BusinessLogicStub
 
-tests.test_presenter.py BusinessLogicStub Class
-```python
-    def transform(self, source_str, transes):
-        return 'HELLO, WORLD.'
+BusinessLogicStub.java
+```java
+    @Override
+    public String transform(String sourceStr, List<String> transes)
+    {
+        return "HELLO, WORLD.";
+    }
 ```
 
 #### 3.3.1.2 BusinessLogicImpl
 ##### 3.3.1.2.1 Test Code
-tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
-```python
-    def setUp(self):
-        self.impl = BusinessLogicImpl()
-
-    def test_get_all_transes(self):
-        self.assertEquals([UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS], self.impl.get_all_transes())
-
-    def test_transform_upper(self):
-        self.assertEquals('HELLO, WORLD.', self.impl.transform('Hello, world.', [UPPER_TRANS]))
+BusinessLogicImplTest.java
+```java
+    public void test_transform_upper()
+    {
+        assertEquals("HELLO, WORLD.", impl.transform("Hello, world.", asList(UPPER_TRANS)));
+    }
 ```
 
 ##### 3.3.1.2.2 Product Code
-businesslogic.py BusinessLogicImpl Class
-```python
-    TRANS_FUNC_MAP = {
-        UPPER_TRANS:lambda s: BusinessLogicImpl.upper(s)
+BusinessLogicImpl.java
+```java
+import java.util.Map;
+import java.util.function.Function;
+import java.util.LinkedHashMap;
+
+    private static Map<String, Function<String, String>> TRANS_FUNC_MAP = null;
+
+    static
+    {
+        TRANS_FUNC_MAP = new LinkedHashMap<>();
+        TRANS_FUNC_MAP.put(UPPER_TRANS, BusinessLogicImpl::upper);
     }
 
-    # Override
-    def transform(self, source_str, transes):
-        return BusinessLogicImpl.TRANS_FUNC_MAP[transes[0]](source_str)
+    @Override
+    public String transform(String sourceStr, List<String> transes)
+    {
+        return TRANS_FUNC_MAP.get(transes.get(0)).apply(sourceStr);
+    }
 
-    @staticmethod
-    def upper(s):
-        return s.upper()
+    private static String upper(String str)
+    {
+        return str.toUpperCase();
+    }
 ```
 
 #### 3.3.1.3 ViewImpl
-view.py ViewImpl Class
-```python
-    def apply_transformer_chain(self):
-        self.presenter.apply_trans_chain()
+ViewImpl.java
+```java
+    @Override
+    public Map<Key, Value<?>> collectApplyTransChainData()
+    {
+        return interactionData(entry(SOURCE_STR, txtSourceStr.getText()));
+    }
 
-    # Override
-    def collect_apply_trans_chain_data(self):
-        return {SOURCE_STR:ViewImpl.get_entry_txt(self.txtsourcestr)}
+    @Override
+    public void onApplyTransChain(Map<Key, Value<?>> data)
+    {
+        txtResultStr.setText(data.get(RESULT_STR).toStr());
+    }
 
-    # Override
-    def on_apply_trans_chain(self, data):
-        ViewImpl.set_entry_txt(self.resultstr, data[RESULT_STR])
+    private void btnApply_actionPerformed(ActionEvent e)
+    {
+        presenter.applyTransChain();
+    }
 ```
 
 ### 3.3.2 Abnormal Business Process 1: Apply the transformer chain but the source string is empty
@@ -2018,82 +2060,107 @@ view.py ViewImpl Class
 
 #### 3.3.2.1 Presenter
 ##### 3.3.2.1.1 Test Code
-tests.test_presenter.py TestPresenter Class
-```python
-    def test_apply_trans_chain_when_source_str_is_empty(self):
-        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:UPPER_TRANS})
-        self.presenter.add_trans()
-        self.viewstub.set_apply_trans_chain_data({SOURCE_STR:''})
+PresenterTest.java
+```java
+    public void test_apply_trans_chain_when_source_str_is_empty()
+    {
+        viewStub.setAddTransData(interactionData(entry(AVAIL_SELECTED_TRANS, UPPER_TRANS)));
+        presenter.addTrans();
+        viewStub.setApplyTransChainData(interactionData(entry(SOURCE_STR, "")));
 
-        self.presenter.apply_trans_chain()
+        presenter.applyTransChain();
 
-        self.assertEquals(ValidatingResult.VRFR_SOURCE_STR_EMPTY,
-                          self.viewstub.get_on_validating_failed_data())
-        self.assertEquals({RESULT_STR:''}, self.viewstub.get_on_apply_trans_chain_data())
+        assertEquals(interactionData(
+                entry(VALIDATING_FAILED_REASON, FailedReason.SOURCE_STR_EMPTY)),
+                viewStub.getOnValidatingFailedData());
+        assertEquals(interactionData(entry(RESULT_STR, "")), viewStub.getOnApplyTransChainData());
+    }
 ```
 
 ##### 3.3.2.1.2 Product Code
-1 ViewStub
+1 ValidatingResult.FailedReason
 
-tests.test_presenter.py ViewStub Class
-```python
-    def __init__(self):
+Validator.java ValidatingResult Class
+```java
+    enum FailedReason
+    {
         ...
 
-        self.on_apply_trans_chain_data = None
+        SOURCE_STR_EMPTY
+    }
 ```
 
-如果on_apply_trans_chain_data从来没有被赋过值，就直接返回，Python会报如下错误信息。所以在构造函数中先赋一个初值。
-```
-AttributeError: 'ViewStub' object has no attribute 'on_apply_trans_chain_data'
-```
+2 Presenter
 
-2 Validator
+Presenter.java
+```java
+    public void applyTransChain()
+    {
+        String sourceStr = view.collectApplyTransChainData().get(SOURCE_STR).toStr();
 
-validator.py Validator Class
-```python
-    VRFR_SOURCE_STR_EMPTY = 'validating_result_failed_reason_source_str_empty'
-```
+        ValidatingResult validatingResult = validate(buildParamValidatingRulesForApply(sourceStr));
+        resultStr = validatingResult.isSucceeded() ? businessLogic.transform(sourceStr, chainTranses) : "";
 
-3 Presenter
+        view.onApplyTransChain(interactionData(entry(RESULT_STR, resultStr)));
+    }
 
-presenter.py Presenter Class
-```python
-    def apply_trans_chain(self):
-        source_str = self.view.collect_apply_trans_chain_data()[SOURCE_STR]
+    private List<ParamValidatingRule<?>> buildParamValidatingRulesForApply(String sourceStr)
+    {
+        return asList(
+                paramValidatingRule(sourceStr, Presenter::emptyStr, 
+                        FailedReason.SOURCE_STR_EMPTY));
+    }
 
-        validating_result = self.validate(self.build_param_validating_rules_for_apply(source_str))
-        self.result_str = self.businesslogic.transform(source_str, self.chain_transes) \
-            if validating_result.is_succeeded else ''
-
-        self.view.on_apply_trans_chain({RESULT_STR:self.result_str})
-
-    def build_param_validating_rules_for_apply(self, source_str):
-        return [ParamValidatingRule(source_str,
-                                    Presenter.empty_str,
-                                    ValidatingResult.VRFR_SOURCE_STR_EMPTY)]
-
-    @staticmethod
-    def empty_str(s):
-        return s == ''
+    private static boolean emptyStr(String str)
+    {
+        return str.isEmpty();
+    }
 ```
 
 #### 3.3.2.2 ViewImpl
-view.py ViewImpl Class
-```python
-    VRFR_TIP_MAP = {
+1 ViewImpl.java
+```java
+    static
+    {
         ...
 
-        ValidatingResult.VRFR_SOURCE_STR_EMPTY:
-            'Specify the source string, please.'
+        VALIDATING_FAILED_REASON_AND_TIP_MAP.put(FailedReason.SOURCE_STR_EMPTY, 
+                "Specify the source string, please.");
     }
 
-    # Override
-    def on_validating_failed(self, data):
-        tkMessageBox.showinfo('Information', ViewImpl.VRFR_TIP_MAP[data])
+    @Override
+    public void onValidatingFailed(Map<Key, Value<?>> data)
+    {
+        JOptionPane.showMessageDialog(this, 
+                VALIDATING_FAILED_REASON_AND_TIP_MAP.get(data.get(VALIDATING_FAILED_REASON).get()));
 
-        if data == ValidatingResult.VRFR_SOURCE_STR_EMPTY:
-            self.txtsourcestr.focus_set()
+        if(data.get(VALIDATING_FAILED_REASON).toFailedReason() == FailedReason.SOURCE_STR_EMPTY)
+        {
+            txtSourceStr.requestFocus();
+        }
+    }
+```
+
+2 在Value类中定义toFailedReason()方法。
+
+InteractionTest.java
+```java
+import fayelab.tdd.stringtransformer.instruction.original.ValidatingResult.FailedReason;
+
+    public void test_toFailedReason()
+    {
+        assertEquals(FailedReason.SOURCE_STR_EMPTY, new Value<>(FailedReason.SOURCE_STR_EMPTY).toFailedReason());
+    }
+```
+
+Interaction.java Value Class
+```java
+import fayelab.tdd.stringtransformer.instruction.original.ValidatingResult.FailedReason;
+
+    FailedReason toFailedReason()
+    {
+        return (FailedReason)value;
+    }
 ```
 
 ### 3.3.3 Abnormal Business Process 2: Apply the transformer chain but the source string is illegal
@@ -2101,227 +2168,300 @@ view.py ViewImpl Class
 
 #### 3.3.3.1 Presenter
 ##### 3.3.3.1.1 Test Code
-tests.test_presenter.py TestPresenter Class
-```python
-# -*- coding: UTF-8 -*-
+PresenterTest.java
+```java
+    public void test_apply_trans_chain_when_source_str_is_illegal()
+    {
+        viewStub.setAddTransData(interactionData(entry(AVAIL_SELECTED_TRANS, UPPER_TRANS)));
+        presenter.addTrans();
+        viewStub.setApplyTransChainData(interactionData(entry(SOURCE_STR, "a中文b")));
 
-    def test_apply_trans_chain_when_source_str_is_illegal(self):
-        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:UPPER_TRANS})
-        self.presenter.add_trans()
-        self.viewstub.set_apply_trans_chain_data({SOURCE_STR:'a中文b'})
+        presenter.applyTransChain();
 
-        self.presenter.apply_trans_chain()
-
-        self.assertEquals(ValidatingResult.VRFR_SOURCE_STR_ILLEGAL,
-                          self.viewstub.get_on_validating_failed_data())
-        self.assertEquals({RESULT_STR:''}, self.viewstub.get_on_apply_trans_chain_data())
+        assertEquals(interactionData(
+                entry(VALIDATING_FAILED_REASON, FailedReason.SOURCE_STR_ILLEGAL)),
+                viewStub.getOnValidatingFailedData());
+        assertEquals(interactionData(entry(RESULT_STR, "")), viewStub.getOnApplyTransChainData());
+    }
 ```
 
 ##### 3.3.3.1.2 Product Code
-1 Validator
+1 ValidatingResult.FailedReason
 
-validator.py Validator Class
-```python
-    VRFR_SOURCE_STR_ILLEGAL = 'validating_result_failed_reason_source_str_illegal'
+Validator.java ValidatingResult Class
+```java
+    enum FailedReason
+    {
+        ...
+
+        SOURCE_STR_ILLEGAL
+    }
 ```
 
 2 Presenter
 
-presenter.py Presenter Class
-```python
-import re
+Presenter.java
+```java
+    private List<ParamValidatingRule<?>> buildParamValidatingRulesForApply(String sourceStr)
+    {
+        return asList(
+                paramValidatingRule(sourceStr, Presenter::emptyStr, 
+                        FailedReason.SOURCE_STR_EMPTY),
+                paramValidatingRule(sourceStr, Presenter::illegalSourceStr, 
+                        FailedReason.SOURCE_STR_ILLEGAL));
+    }
 
-    def build_param_validating_rules_for_apply(self, source_str):
-        return [ParamValidatingRule(source_str,
-                                    Presenter.empty_str,
-                                    ValidatingResult.VRFR_SOURCE_STR_EMPTY),
-                ParamValidatingRule(source_str,
-                                    Presenter.illegal_source_str,
-                                    ValidatingResult.VRFR_SOURCE_STR_ILLEGAL)]
-
-    @staticmethod
-    def illegal_source_str(s):
-        pattern = re.compile(u'[\u4e00-\u9fa5]+')
-        return pattern.search(s.decode('utf-8')) is not None
+    private static boolean illegalSourceStr(String str)
+    {
+        return str.matches(".*[\u4e00-\u9fa5]+.*");
+    }
 ```
 
 #### 3.3.3.2 ViewImpl
 ##### 3.3.3.2.1 Product Code
-view.py ViewImpl Class
-```python
-    VRFR_TIP_MAP = {
+ViewImpl.java
+```java
+    static
+    {
         ...
 
-        ValidatingResult.VRFR_SOURCE_STR_ILLEGAL:
-            'Specify the legal source string, please.'
+        VALIDATING_FAILED_REASON_AND_TIP_MAP.put(FailedReason.SOURCE_STR_ILLEGAL, 
+                "Specify the legal source string, please.");
     }
 
-    # Override
-    def on_validating_failed(self, data):
-        tkMessageBox.showinfo('Information', ViewImpl.VRFR_TIP_MAP[data])
+    @Override
+    public void onValidatingFailed(Map<Key, Value<?>> data)
+    {
+        JOptionPane.showMessageDialog(this, 
+                VALIDATING_FAILED_REASON_AND_TIP_MAP.get(data.get(VALIDATING_FAILED_REASON).get()));
 
-        if data == ValidatingResult.VRFR_SOURCE_STR_EMPTY:
-            self.txtsourcestr.focus_set()
-        elif data == ValidatingResult.VRFR_SOURCE_STR_ILLEGAL:
-            self.txtsourcestr.focus_set()
-            self.txtsourcestr.select_range(0, END)
-
-if __name__ == '__main__':
-    import sys
-    reload(sys)
-    sys.setdefaultencoding('utf-8')
-
-    viewimpl = ViewImpl()
-    businesslogicimpl = BusinessLogicImpl()
-    presenter = Presenter(viewimpl, businesslogicimpl)
-    presenter.init()
-
-    viewimpl.centershow(560, 400)
-    viewimpl.root.mainloop()
+        if(data.get(VALIDATING_FAILED_REASON).toFailedReason() == FailedReason.SOURCE_STR_EMPTY)
+        {
+            txtSourceStr.requestFocus();
+        }
+        else if(data.get(VALIDATING_FAILED_REASON).toFailedReason() == FailedReason.SOURCE_STR_ILLEGAL)
+        {
+            txtSourceStr.requestFocus();
+            txtSourceStr.selectAll();
+        }
+    }
 ```
 
-##### 3.3.3.2.2 Rewrite ViewImpl.on_validating_failed()
-用解释器的方式重写ViewImpl.on_validating_failed()方法。
+##### 3.3.3.2.2 Rewrite ViewImpl.onValidatingFailed()
+用解释器的方式重写ViewImpl.onValidatingFailed()方法。
 
-view.py ViewImpl Class
-```python
-    @staticmethod
-    def focus_entry_and_select_all(entry):
-        entry.focus_set()
-        entry.select_range(0, END)
+ViewImpl.java
+```java
+import java.util.List;
 
-    ACTION_SHOW_INFO = 'show_info'
-    ACTION_FOCUS_AND_SELECT_ALL_SOURCE_STR = 'focus_and_select_all_source_str'
+import static java.util.Arrays.asList;
 
-    VRFR_ACTIONS_MAP = {
-        ValidatingResult.VRFR_AVAIL_TRANS_NOT_SPECIFIED:
-            [(ACTION_SHOW_INFO, 'Specify an available transformer, please.')],
-        ValidatingResult.VRFR_ADD_ALREADY_EXISTED_IN_CHAIN_TRANS:
-            [(ACTION_SHOW_INFO, 'The transformer to be added has been already existed in the chain.')],
-        ValidatingResult.VRFR_CHAIN_TRANS_NOT_SPECIFIED:
-            [(ACTION_SHOW_INFO, 'Specify a transformer from the chain, please.')],
-        ValidatingResult.VRFR_CHAIN_EMPTY:
-            [(ACTION_SHOW_INFO, 'Specify the transformer chain, please.')],
-        ValidatingResult.VRFR_SOURCE_STR_EMPTY:
-            [(ACTION_SHOW_INFO, 'Specify the source string, please.'),
-             (ACTION_FOCUS_AND_SELECT_ALL_SOURCE_STR, None)],
-        ValidatingResult.VRFR_SOURCE_STR_ILLEGAL:
-            [(ACTION_SHOW_INFO, 'Specify the legal source string, please.'),
-             (ACTION_FOCUS_AND_SELECT_ALL_SOURCE_STR, None)]
+    private enum ValidatingFailedActionType
+    {
+        SHOW_TIP,
+        FOCUS_AND_SELECT_ALL_SOURCE_STR
     }
 
-    # Override
-    def on_validating_failed(self, data):
-        actions = ViewImpl.VRFR_ACTIONS_MAP[data]
-        for (action_type, action_param) in actions:
-            if action_type == ViewImpl.ACTION_SHOW_INFO:
-                tkMessageBox.showinfo('Information', action_param)
-            elif action_type == ViewImpl.ACTION_FOCUS_AND_SELECT_ALL_SOURCE_STR:
-                ViewImpl.focus_entry_and_select_all(self.txtsourcestr)
+    private static Map<FailedReason, List<List<Object>>> VALIDATING_FAILED_REASON_AND_ACTIONS_MAP = null;
+
+    static
+    {
+        VALIDATING_FAILED_REASON_AND_ACTIONS_MAP = new HashMap<>();
+        VALIDATING_FAILED_REASON_AND_ACTIONS_MAP.put(FailedReason.AVAIL_TRANS_NOT_SPECIFIED,
+                asList(asList(ValidatingFailedActionType.SHOW_TIP,
+                              "Specify an available transformer, please.")));
+        VALIDATING_FAILED_REASON_AND_ACTIONS_MAP.put(FailedReason.ADD_ALREADY_EXISTED_IN_CHAIN_TRANS,
+                asList(asList(ValidatingFailedActionType.SHOW_TIP,
+                              "The transformer to be added has been already existed in the chain.")));
+        VALIDATING_FAILED_REASON_AND_ACTIONS_MAP.put(FailedReason.CHAIN_TRANS_NOT_SPECIFIED,
+                asList(asList(ValidatingFailedActionType.SHOW_TIP,
+                              "Specify a transformer from the chain, please.")));
+        VALIDATING_FAILED_REASON_AND_ACTIONS_MAP.put(FailedReason.CHAIN_EMPTY,
+                asList(asList(ValidatingFailedActionType.SHOW_TIP,
+                              "Specify the transformer chain, please.")));
+        VALIDATING_FAILED_REASON_AND_ACTIONS_MAP.put(FailedReason.SOURCE_STR_EMPTY,
+                asList(asList(ValidatingFailedActionType.SHOW_TIP,
+                              "Specify the source string, please."),
+                       asList(ValidatingFailedActionType.FOCUS_AND_SELECT_ALL_SOURCE_STR)));
+        VALIDATING_FAILED_REASON_AND_ACTIONS_MAP.put(FailedReason.SOURCE_STR_ILLEGAL,
+                asList(asList(ValidatingFailedActionType.SHOW_TIP,
+                              "Specify the legal source string, please."),
+                       asList(ValidatingFailedActionType.FOCUS_AND_SELECT_ALL_SOURCE_STR)));
+    }
+
+    @Override
+    public void onValidatingFailed(Map<Key, Value<?>> data)
+    {
+        List<List<Object>> actions = VALIDATING_FAILED_REASON_AND_ACTIONS_MAP.get(data.get(VALIDATING_FAILED_REASON).get());
+        for(List<Object> action : actions)
+        {
+            if(action.get(0) == ValidatingFailedActionType.SHOW_TIP)
+            {
+                JOptionPane.showMessageDialog(this, action.get(1));
+            }
+            else
+            {
+                txtSourceStr.requestFocus();
+                txtSourceStr.selectAll();
+            }
+        }
+    }
 ```
 
-原来的VRFR_TIP_MAP删掉了。
+原来的VALIDATING_FAILED_REASON_AND_TIP_MAP删掉了。
+
+##### 3.3.3.2.3 onBuildTransChain
+仔细观察，onAddTrans()、onRemoveTrans()和onRemoveAllTranses()方法都是将chainTranses、chainSelectedIndex和availSelectedIndex推送给View显示。因为使用Java Swing库实现界面控件和布局，转换器链列表选中转换器的索引和可用转换器列表选中转换器的索引的设置先后顺序无关紧要。因此可以抽取onBuildTransChain()方法。
+
+ViewImpl.java
+```java
+    @Override
+    public void onAddTrans(Map<Key, Value<?>> data)
+    {
+        onBuildTransChain(data);
+    }
+
+    @Override
+    public void onRemoveTrans(Map<Key, Value<?>> data)
+    {
+        onBuildTransChain(data);
+    }
+
+    @Override
+    public void onRemoveAllTranses(Map<Key, Value<?>> data)
+    {
+        onBuildTransChain(data);
+    }
+
+    private void onBuildTransChain(Map<Key, Value<?>> data)
+    {
+        lstChain.setListData(data.get(CHAIN_TRANSES).toStrArray());
+        lstChain.setSelectedIndex(data.get(CHAIN_SELECTED_INDEX).toInt());
+        lstAvail.setSelectedIndex(data.get(AVAIL_SELECTED_INDEX).toInt());
+    }
+```
 
 ### 3.3.4 Abnormal Business Process 3: Apply the transformer chain but the transformer chain is empty
 输入合法的源字符串，但转换器链为空，点击Apply按钮，提示“请指定转换器链”。可用转换器列表中的转换器条目不变，选中第一个转换器。
 
 #### 3.3.4.1 Presenter
 ##### 3.3.4.1.1 Test Code
-tests.test_presenter.py TestPresenter Class
-```python
-    def test_apply_trans_chain_when_chain_is_empty(self):
-        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:LOWER_TRANS})
-        self.presenter.add_trans()
-        self.viewstub.set_remove_trans_data({CHAIN_SELECTED_TRANS:LOWER_TRANS})
-        self.presenter.remove_trans()
-        self.viewstub.set_apply_trans_chain_data({SOURCE_STR:'Hello, world.'})
+PresenterTest.java
+```java
+    public void test_apply_trans_chain_when_chain_is_empty()
+    {
+        viewStub.setAddTransData(interactionData(entry(AVAIL_SELECTED_TRANS, LOWER_TRANS)));
+        presenter.addTrans();
+        viewStub.setRemoveTransData(interactionData(entry(CHAIN_SELECTED_TRANS, LOWER_TRANS)));
+        presenter.removeTrans();
+        viewStub.setApplyTransChainData(interactionData(entry(SOURCE_STR, "Hello, world.")));
 
-        self.presenter.apply_trans_chain()
+        presenter.applyTransChain();
 
-        self.assertEquals(ValidatingResult.VRFR_CHAIN_EMPTY,
-                          self.viewstub.get_on_validating_failed_data())
-        self.assertEquals({AVAIL_SELECTED_INDEX:0, RESULT_STR:''},
-                          self.viewstub.get_on_apply_trans_chain_data())
+        assertEquals(interactionData(
+                entry(VALIDATING_FAILED_REASON, FailedReason.CHAIN_EMPTY)),
+                viewStub.getOnValidatingFailedData());
+        assertEquals(interactionData(
+                entry(RESULT_STR, ""), entry(AVAIL_SELECTED_INDEX, 0)), 
+                viewStub.getOnApplyTransChainData());
+    }
 ```
 
-* 期望值Map Keys的顺序是Map的內建顺序，不是put的顺序。
-* 由于on_apply_trans_chain_data的数据结构变了，所以apply_trans_chain相关的测试用例都需要修改。
+由于OnApplyTransChainData的数据结构变了，所以applyTransChain相关的测试用例都需要修改。
 
-tests.test_presenter.py TestPresenter Class
-```python
-    def test_apply_trans_chain(self):
-        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:UPPER_TRANS})
-        self.presenter.add_trans()
-        self.viewstub.set_apply_trans_chain_data({SOURCE_STR:'Hello, world.'})
+PresenterTest.java
+```java
+    public void test_apply_trans_chain()
+    {
+        viewStub.setAddTransData(interactionData(entry(AVAIL_SELECTED_TRANS, UPPER_TRANS)));
+        presenter.addTrans();
+        viewStub.setApplyTransChainData(interactionData(entry(SOURCE_STR, "Hello, world.")));
 
-        self.presenter.apply_trans_chain()
+        presenter.applyTransChain();
 
-        self.assertEquals({AVAIL_SELECTED_INDEX:1, RESULT_STR:'HELLO, WORLD.'},
-                          self.viewstub.get_on_apply_trans_chain_data())
+        assertEquals(interactionData(
+                entry(RESULT_STR, "HELLO, WORLD."), entry(AVAIL_SELECTED_INDEX, 1)), 
+                viewStub.getOnApplyTransChainData());
+    }
 
-    def test_apply_trans_chain_when_source_str_is_empty(self):
-        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:UPPER_TRANS})
-        self.presenter.add_trans()
-        self.viewstub.set_apply_trans_chain_data({SOURCE_STR:''})
+    public void test_apply_trans_chain_when_source_str_is_empty()
+    {
+        viewStub.setAddTransData(interactionData(entry(AVAIL_SELECTED_TRANS, UPPER_TRANS)));
+        presenter.addTrans();
+        viewStub.setApplyTransChainData(interactionData(entry(SOURCE_STR, "")));
 
-        self.presenter.apply_trans_chain()
+        presenter.applyTransChain();
 
-        self.assertEquals(ValidatingResult.VRFR_SOURCE_STR_EMPTY,
-                          self.viewstub.get_on_validating_failed_data())
-        self.assertEquals({AVAIL_SELECTED_INDEX:1, RESULT_STR:''},
-                          self.viewstub.get_on_apply_trans_chain_data())
+        assertEquals(interactionData(
+                entry(VALIDATING_FAILED_REASON, FailedReason.SOURCE_STR_EMPTY)),
+                viewStub.getOnValidatingFailedData());
+        assertEquals(interactionData(
+                entry(RESULT_STR, ""), entry(AVAIL_SELECTED_INDEX, 1)), 
+                viewStub.getOnApplyTransChainData());
+    }
 
-    def test_apply_trans_chain_when_source_str_is_illegal(self):
-        self.viewstub.set_add_trans_data({AVAIL_SELECTED_TRANS:UPPER_TRANS})
-        self.presenter.add_trans()
-        self.viewstub.set_apply_trans_chain_data({SOURCE_STR:'a中文b'})
+    public void test_apply_trans_chain_when_source_str_is_illegal()
+    {
+        viewStub.setAddTransData(interactionData(entry(AVAIL_SELECTED_TRANS, UPPER_TRANS)));
+        presenter.addTrans();
+        viewStub.setApplyTransChainData(interactionData(entry(SOURCE_STR, "a中文b")));
 
-        self.presenter.apply_trans_chain()
+        presenter.applyTransChain();
 
-        self.assertEquals(ValidatingResult.VRFR_SOURCE_STR_ILLEGAL,
-                          self.viewstub.get_on_validating_failed_data())
-        self.assertEquals({AVAIL_SELECTED_INDEX:1, RESULT_STR:''},
-                          self.viewstub.get_on_apply_trans_chain_data())
+        assertEquals(interactionData(
+                entry(VALIDATING_FAILED_REASON, FailedReason.SOURCE_STR_ILLEGAL)),
+                viewStub.getOnValidatingFailedData());
+        assertEquals(interactionData(
+                entry(RESULT_STR, ""), entry(AVAIL_SELECTED_INDEX, 1)), 
+                viewStub.getOnApplyTransChainData());
+    }
 ```
 
 ##### 3.3.4.1.2 Write the Code
-presenter.py Presenter Class
-```python
-    def apply_trans_chain(self):
-        source_str = self.view.collect_apply_trans_chain_data()[SOURCE_STR]
+Presenter.java
+```java
+    public void applyTransChain()
+    {
+        String sourceStr = view.collectApplyTransChainData().get(SOURCE_STR).toStr();
 
-        validating_result = self.validate(self.build_param_validating_rules_for_apply(source_str))
-        self.result_str = self.businesslogic.transform(source_str, self.chain_transes) \
-            if validating_result.is_succeeded else ''
+        ValidatingResult validatingResult = validate(buildParamValidatingRulesForApply(sourceStr));
+        resultStr = validatingResult.isSucceeded() ? businessLogic.transform(sourceStr, chainTranses) : "";
+        updateAvailSelectedIndexForApply(validatingResult.getFailedReason());
 
-        self.update_avail_selected_index_for_apply(validating_result.failed_reason)
+        view.onApplyTransChain(interactionData(
+                entry(RESULT_STR, resultStr),
+                entry(AVAIL_SELECTED_INDEX, availSelectedIndex)));
+    }
 
-        self.view.on_apply_trans_chain({RESULT_STR:self.result_str,
-                                        AVAIL_SELECTED_INDEX:self.avail_selected_index})
+    private List<ParamValidatingRule<?>> buildParamValidatingRulesForApply(String sourceStr)
+    {
+        return asList(
+                paramValidatingRule(sourceStr, Presenter::emptyStr, 
+                        FailedReason.SOURCE_STR_EMPTY),
+                paramValidatingRule(sourceStr, Presenter::illegalSourceStr, 
+                        FailedReason.SOURCE_STR_ILLEGAL),
+                paramValidatingRule(chainTranses, Presenter::emptyList, 
+                        FailedReason.CHAIN_EMPTY));
+    }
 
-    def build_param_validating_rules_for_apply(self, source_str):
-        return [ParamValidatingRule(source_str,
-                                    Presenter.empty_str,
-                                    ValidatingResult.VRFR_SOURCE_STR_EMPTY),
-                ParamValidatingRule(source_str,
-                                    Presenter.illegal_source_str,
-                                    ValidatingResult.VRFR_SOURCE_STR_ILLEGAL),
-                ParamValidatingRule(self.chain_transes,
-                                    Presenter.empty_list,
-                                    ValidatingResult.VRFR_CHAIN_EMPTY)]
-
-    def update_avail_selected_index_for_apply(self, validating_result_failed_reason):
-        if validating_result_failed_reason == ValidatingResult.VRFR_CHAIN_EMPTY:
-            self.avail_selected_index = 0
+    private void updateAvailSelectedIndexForApply(FailedReason failedReason)
+    {
+        if(failedReason == FailedReason.CHAIN_EMPTY)
+        {
+            availSelectedIndex = 0;
+        }
+    }
 ```
 
 #### 3.3.4.2 ViewImpl
-view.py ViewImpl Class
-```python
-    # Override
-    def on_apply_trans_chain(self, data):
-        ViewImpl.set_entry_txt(self.resultstr, data[RESULT_STR])
-        ViewImpl.set_list_selected_index(self.lstavail, data[AVAIL_SELECTED_INDEX])
+ViewImpl.java
+```java
+    @Override
+    public void onApplyTransChain(Map<Key, Value<?>> data)
+    {
+        txtResultStr.setText(data.get(RESULT_STR).toStr());
+        lstAvail.setSelectedIndex(data.get(AVAIL_SELECTED_INDEX).toInt());
+    }
 ```
 
 ## 3.4 BusinessLogicImpl (In Addition to Upper, Other Transformers and Transformer Chain)
@@ -2336,185 +2476,347 @@ view.py ViewImpl Class
 ```
 
 ### 3.4.2 Test Code
-tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
-```python
-    def test_transform_lower(self):
-        self.assertEquals('hello, world.', self.impl.transform('Hello, world.', [LOWER_TRANS]))
+BusinessLogicImplTest.java
+```java
+import java.util.List;
 
-    def test_transform_trimprefixspaces(self):
-        self.assertEquals('Hello, world.  ', self.impl.transform('  Hello, world.  ', [TRIM_PREFIX_SPACES_TRANS]))
-        self.assertEquals('', self.impl.transform('  ', [TRIM_PREFIX_SPACES_TRANS]))
-        self.assertEquals('Hello, world.  ', self.impl.transform('Hello, world.  ', [TRIM_PREFIX_SPACES_TRANS]))
+    public void test_transform_lower()
+    {
+        assertEquals("hello, world.", impl.transform("Hello, world.", asList(LOWER_TRANS)));
+    }
 
-    def test_transform(self):
-        self.assertEquals("hello, world.  ",
-                          self.impl.transform('  Hello, world.  ',
-                                              [UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS]))
+    public void test_transform_trimPrefixSpaces()
+    {
+        List<String> transes = asList(TRIM_PREFIX_SPACES_TRANS);
+
+        assertEquals("Hello, world.  ", impl.transform("  Hello, world.  ", transes));
+        assertEquals("", impl.transform("  ", transes));
+        assertEquals("Hello, world.  ", impl.transform("Hello, world.  ", transes));
+    }
+
+    public void test_transform()
+    {
+        assertEquals("hello, world.  ", 
+                     impl.transform("  Hello, world.  ", asList(UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS)));
+    }
 ```
 
 ### 3.4.3 Product Code
-businesslogic.py BusinessLogicImpl Class
-```python
-    TRANS_FUNC_MAP = {
-        UPPER_TRANS:lambda s: BusinessLogicImpl.upper(s),
-        LOWER_TRANS:lambda s: BusinessLogicImpl.lower(s),
-        TRIM_PREFIX_SPACES_TRANS:lambda s: BusinessLogicImpl.trim_prefix_spaces(s)
+BusinessLogicImpl.java
+```java
+    static
+    {
+        TRANS_FUNC_MAP = new LinkedHashMap<>();
+        TRANS_FUNC_MAP.put(UPPER_TRANS, BusinessLogicImpl::upper);
+        TRANS_FUNC_MAP.put(LOWER_TRANS, BusinessLogicImpl::lower);
+        TRANS_FUNC_MAP.put(TRIM_PREFIX_SPACES_TRANS, BusinessLogicImpl::trimPrefixSpaces);
     }
 
-    # Override
-    def get_all_transes(self):
-        return BusinessLogicImpl.TRANS_FUNC_MAP.keys()
+    @Override
+    public List<String> getAllTranses()
+    {
+        return asList(TRANS_FUNC_MAP.keySet().toArray(new String[] {}));
+    }
 
-    # Override
-    def transform(self, source_str, transes):
-        def _acc_transform(acc, trans):
-            return BusinessLogicImpl.TRANS_FUNC_MAP[trans](acc)
+    @Override
+    public String transform(String sourceStr, List<String> transes)
+    {
+        return transes.stream()
+                      .reduce(sourceStr, (resultStr, trans) -> TRANS_FUNC_MAP.get(trans).apply(resultStr));
+    }
 
-        return reduce(_acc_transform, transes, source_str)
+    private static String lower(String str)
+    {
+        return str.toLowerCase();
+    }
 
-    @staticmethod
-    def lower(s):
-        return s.lower()
+    private static String trimPrefixSpaces(String str)
+    {
+        int firstNonSpaceCharIndex = findFirstNonSpaceCharIndex(str);
+        return firstNonSpaceCharIndex == -1 ? "" : str.substring(firstNonSpaceCharIndex);
+    }
 
-    @staticmethod
-    def trim_prefix_spaces(s):
-        return s.lstrip()
+    private static int findFirstNonSpaceCharIndex(String str)
+    {
+        return str.chars()
+                  .mapToObj(c -> asList(str.indexOf(c), c))
+                  .filter(indexAndChar -> indexAndChar.get(1) != ' ')
+                  .mapToInt(indexAndChar -> indexAndChar.get(0))
+                  .findFirst()
+                  .orElse(-1);
+    }
 ```
 
-## 3.5 \_oper_trans
-### 3.5.1 \_oper_trans & OperData
-presenter.py OperData Class
-```python
-    def _oper_trans(self, oper_data):
-        if oper_data.collect_view_data:
-            view_data = oper_data.collect_view_data()
-            validating_result = self.validate(oper_data.build_param_validating_rules(view_data))
-            oper_data.update_presenter_data(view_data, validating_result)
-        else:
-            validating_result = self.validate(oper_data.build_param_validating_rules())
-            oper_data.update_presenter_data(validating_result)
+## 3.5 operTrans
+### 3.5.1 operTrans & OperData
+Presenter.java OperData Class
+```java
+import java.util.Optional;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
-        oper_data.present_view_data()
+class OperData<T>
+{
+    private Optional<Supplier<Optional<T>>> collectViewDataFunc;
+    private Function<Optional<T>, List<ParamValidatingRule<?>>> buildParamValidatingRulesFunc;
+    private BiConsumer<Optional<T>, ValidatingResult> updatePresenterDataFunc;
+    private Runnable presentViewDataFunc;
 
-class OperData(object):
-    def __init__(self, collect_view_data, build_param_validating_rules,
-                 update_presenter_data, present_view_data):
-        self.collect_view_data = collect_view_data
-        self.build_param_validating_rules = build_param_validating_rules
-        self.update_presenter_data = update_presenter_data
-        self.present_view_data = present_view_data
+    static <T> OperData<T> operData(
+            Optional<Supplier<Optional<T>>> collectViewDataFunc, 
+            Function<Optional<T>, List<ParamValidatingRule<?>>> buildParamValidatingRulesFunc, 
+            BiConsumer<Optional<T>, ValidatingResult> updatePresenterDataFunc, 
+            Runnable presentViewDataFunc)
+    {
+        return new OperData<>(collectViewDataFunc, buildParamValidatingRulesFunc, 
+                updatePresenterDataFunc, presentViewDataFunc);
+    }
+
+    private OperData(Optional<Supplier<Optional<T>>> collectViewDataFunc, 
+                     Function<Optional<T>, List<ParamValidatingRule<?>>> buildParamValidatingRulesFunc, 
+                     BiConsumer<Optional<T>, ValidatingResult> updatePresenterDataFunc, 
+                     Runnable presentViewDataFunc)
+    {
+        this.collectViewDataFunc = collectViewDataFunc;
+        this.buildParamValidatingRulesFunc = buildParamValidatingRulesFunc;
+        this.updatePresenterDataFunc = updatePresenterDataFunc;
+        this.presentViewDataFunc = presentViewDataFunc;
+    }
+
+    public Optional<Supplier<Optional<T>>> getCollectViewDataFunc()
+    {
+        return collectViewDataFunc;
+    }
+
+    public Function<Optional<T>, List<ParamValidatingRule<?>>> getBuildParamValidatingRulesFunc()
+    {
+        return buildParamValidatingRulesFunc;
+    }
+
+    public BiConsumer<Optional<T>, ValidatingResult> getUpdatePresenterDataFunc()
+    {
+        return updatePresenterDataFunc;
+    }
+
+    public Runnable getPresentViewDataFunc()
+    {
+        return presentViewDataFunc;
+    }
+}
 ```
 
-### 3.5.2 add_trans
-presenter.py Presenter Class
-```python
-    def add_trans(self):
-        self._oper_trans(OperData(self.collect_view_data_for_add,
-                                  self.build_param_validating_rules_for_add,
-                                  self.update_presenter_data_for_add,
-                                  self.present_view_data_for_add))
+Presenter.java
+```java
+    private <T> void operTrans(OperData<T> operData)
+    {
+        Optional<T> viewData = operData.getCollectViewDataFunc().orElse(() -> Optional.empty()).get();
+        ValidatingResult validatingResult = validate(operData.getBuildParamValidatingRulesFunc().apply(viewData));
+        operData.getUpdatePresenterDataFunc().accept(viewData, validatingResult);
+        operData.getPresentViewDataFunc().run();
+    }
+```
 
-    def collect_view_data_for_add(self):
-        return self.view.collect_add_trans_data()[AVAIL_SELECTED_TRANS]
+### 3.5.2 addTrans
+Presenter.java
+```java
+import static fayelab.tdd.stringtransformer.instruction.original.OperData.*;
 
-    def update_presenter_data_for_add(self, avail_selected_trans, validating_result):
-        if validating_result.is_succeeded:
-            self.chain_transes.append(avail_selected_trans)
-        self.update_chain_selected_index_for_add(avail_selected_trans, validating_result.failed_reason)
-        self.update_avail_selected_index_for_add(avail_selected_trans, validating_result.failed_reason)
+    public void addTrans()
+    {
+        operTrans(operData(Optional.of(this::collectViewDataForAdd), 
+                           this::buildParamValidatingRulesForAdd, 
+                           this::updatePresenterDataForAdd, 
+                           this::presentViewDataForAdd));
+    }
+    
+    private Optional<String> collectViewDataForAdd()
+    {
+        return Optional.ofNullable(view.collectAddTransData().get(AVAIL_SELECTED_TRANS).toStr());
+    }
 
-    def present_view_data_for_add(self):
-        self.view.on_add_trans({CHAIN_TRANSES:self.chain_transes,
-                                CHAIN_SELECTED_INDEX:self.chain_selected_index,
-                                AVAIL_SELECTED_INDEX:self.avail_selected_index})
+    private List<ParamValidatingRule<?>> buildParamValidatingRulesForAdd(Optional<String> viewData)
+    {
+        String availSelectedTrans = viewData.orElse(NONE_SELECTED_TRANS);
+        return asList(
+                paramValidatingRule(availSelectedTrans, Presenter::transNotSpecified, 
+                        FailedReason.AVAIL_TRANS_NOT_SPECIFIED),
+                paramValidatingRule(availSelectedTrans, this::alreadyExistedInChain, 
+                        FailedReason.ADD_ALREADY_EXISTED_IN_CHAIN_TRANS));
+    }
+
+    private void updatePresenterDataForAdd(Optional<String> viewData, ValidatingResult validatingResult)
+    {
+        String availSelectedTrans = viewData.orElse(NONE_SELECTED_TRANS);
+        if(validatingResult.isSucceeded())
+        {
+            chainTranses.add(availSelectedTrans);
+        }
+        updateChainSelectedIndexForAdd(availSelectedTrans, validatingResult.getFailedReason());
+        updateAvailSelectedIndexForAdd(availSelectedTrans, validatingResult.getFailedReason());
+    }
+
+    private void presentViewDataForAdd()
+    {
+        view.onAddTrans(interactionData(
+                entry(CHAIN_TRANSES, chainTranses),
+                entry(CHAIN_SELECTED_INDEX, chainSelectedIndex),
+                entry(AVAIL_SELECTED_INDEX, availSelectedIndex)));
+    }
 ```
 
 ### 3.5.3 remove_trans
-presenter.py Presenter Class
-```python
-    def remove_trans(self):
-        self._oper_trans(OperData(self.collect_view_data_for_remove,
-                                  self.build_param_validating_rules_for_remove,
-                                  self.update_presenter_data_for_remove,
-                                  self.present_view_data_for_remove))
+Presenter.java
+```java
+    public void removeTrans()
+    {
+        operTrans(operData(Optional.of(this::collectViewDataForRemove), 
+                           this::buildParamValidatingRulesForRemove, 
+                           this::updatePresenterDataForRemove, 
+                           this::presentViewDataForRemove));
+    }
 
-    def collect_view_data_for_remove(self):
-        remove_trans_data = self.view.collect_remove_trans_data()
-        return remove_trans_data[CHAIN_SELECTED_TRANS] if remove_trans_data else None
+    private Optional<String> collectViewDataForRemove()
+    {
+        Map<Key, Value<?>> removeTransData = view.collectRemoveTransData();
+        String chainSelectedTrans = removeTransData != null ? removeTransData.get(CHAIN_SELECTED_TRANS).toStr() : null;
+        return Optional.ofNullable(chainSelectedTrans);
+    }
 
-    def update_presenter_data_for_remove(self, chain_selected_trans, validating_result):
-        self.update_chain_selected_index_for_remove(chain_selected_trans, validating_result.failed_reason)
-        if validating_result.is_succeeded:
-            self.chain_transes.remove(chain_selected_trans)
-        self.update_avail_selected_index_for_remove(chain_selected_trans, validating_result.failed_reason)
+    private List<ParamValidatingRule<?>> buildParamValidatingRulesForRemove(Optional<String> viewData)
+    {
+        String chainSelectedTrans = viewData.orElse(NONE_SELECTED_TRANS);
+        return asList(
+                paramValidatingRule(chainTranses, Presenter::emptyList, 
+                        FailedReason.CHAIN_EMPTY),
+                paramValidatingRule(chainSelectedTrans, Presenter::transNotSpecified, 
+                        FailedReason.CHAIN_TRANS_NOT_SPECIFIED));
+    }
 
-    def present_view_data_for_remove(self):
-        self.view.on_remove_trans({CHAIN_TRANSES:self.chain_transes,
-                                   AVAIL_SELECTED_INDEX:self.avail_selected_index,
-                                   CHAIN_SELECTED_INDEX:self.chain_selected_index})
+    private void updatePresenterDataForRemove(Optional<String> viewData, ValidatingResult validatingResult)
+    {
+        String chainSelectedTrans = viewData.orElse(NONE_SELECTED_TRANS);
+        updateChainSelectedIndexForRemove(chainSelectedTrans, validatingResult.getFailedReason());
+        if(validatingResult.isSucceeded())
+        {
+            chainTranses.remove(chainSelectedTrans);
+        }
+        updateAvailSelectedIndexForRemove(chainSelectedTrans, validatingResult.getFailedReason());
+    }
+
+    private void presentViewDataForRemove()
+    {
+        view.onRemoveTrans(interactionData(
+                entry(CHAIN_TRANSES, chainTranses),
+                entry(AVAIL_SELECTED_INDEX, availSelectedIndex),
+                entry(CHAIN_SELECTED_INDEX, chainSelectedIndex)));
+    }
 ```
 
-### 3.5.4 remove_all_transes
-presenter.py Presenter Class
-```python
-    def remove_all_transes(self):
-        self._oper_trans(OperData(None,
-                                  self.build_param_validating_rules_for_remove_all,
-                                  self.update_presenter_data_for_remove_all,
-                                  self.present_view_data_for_remove_all))
+### 3.5.4 removeAllTranses
+Presenter.java
+```java
+    public void removeAllTranses()
+    {
+        operTrans(operData(Optional.empty(), 
+                           this::buildParamValidatingRulesForRemoveAll, 
+                           this::updatePresenterDataForRemoveAll, 
+                           this::presentViewDataForRemoveAll));
+    }
 
-    def update_presenter_data_for_remove_all(self, validating_result):
-        if validating_result.is_succeeded:
-            del self.chain_transes[:]
-        self.update_chain_selected_index_for_remove_all()
-        self.update_avail_selected_index_for_remove_all(validating_result.failed_reason)
+    private List<ParamValidatingRule<?>> buildParamValidatingRulesForRemoveAll(Optional<?> emptyViewData)
+    {
+        return asList(paramValidatingRule(chainTranses, Presenter::emptyList, FailedReason.CHAIN_EMPTY));
+    }
 
-    def present_view_data_for_remove_all(self):
-        self.view.on_remove_all_transes({CHAIN_TRANSES:self.chain_transes,
-                                         CHAIN_SELECTED_INDEX:self.chain_selected_index,
-                                         AVAIL_SELECTED_INDEX:self.avail_selected_index})
+    private void updatePresenterDataForRemoveAll(Optional<?> emptyViewData, ValidatingResult validatingResult)
+    {
+        if(validatingResult.isSucceeded())
+        {
+            chainTranses.clear();
+        }
+        updateChainSelectedIndexForRemoveAll();
+        updateAvailSelectedIndexForRemoveAll(validatingResult.getFailedReason());
+    }
+
+    private void presentViewDataForRemoveAll()
+    {
+        view.onRemoveAllTranses(interactionData(
+                entry(CHAIN_TRANSES, chainTranses),
+                entry(CHAIN_SELECTED_INDEX, chainSelectedIndex),
+                entry(AVAIL_SELECTED_INDEX, availSelectedIndex)));
+    }
 ```
 
-### 3.5.5 apply_trans_chain
-presenter.py Presenter Class
-```python
-    def apply_trans_chain(self):
-        self._oper_trans(OperData(self.collect_view_data_for_apply,
-                                  self.build_param_validating_rules_for_apply,
-                                  self.update_presenter_data_for_apply,
-                                  self.present_view_data_for_apply))
+### 3.5.5 applyTransChain
+Presenter.java
+```java
+    public void applyTransChain()
+    {
+        operTrans(operData(Optional.of(this::collectViewDataForApply), 
+                           this::buildParamValidatingRulesForApply, 
+                           this::updatePresenterDataForApply, 
+                           this::presentViewDataForApply));
+    }
 
-    def collect_view_data_for_apply(self):
-        return self.view.collect_apply_trans_chain_data()[SOURCE_STR]
+    private Optional<String> collectViewDataForApply()
+    {
+        return Optional.ofNullable(view.collectApplyTransChainData().get(SOURCE_STR).toStr());
+    }
 
-    def update_presenter_data_for_apply(self, source_str, validating_result):
-        self.result_str = self.businesslogic.transform(source_str, self.chain_transes) \
-            if validating_result.is_succeeded else ''
-        self.update_avail_selected_index_for_apply(validating_result.failed_reason)
+    private List<ParamValidatingRule<?>> buildParamValidatingRulesForApply(Optional<String> viewData)
+    {
+        String sourceStr = viewData.get();
+        return asList(
+                paramValidatingRule(sourceStr, Presenter::emptyStr, 
+                        FailedReason.SOURCE_STR_EMPTY),
+                paramValidatingRule(sourceStr, Presenter::illegalSourceStr, 
+                        FailedReason.SOURCE_STR_ILLEGAL),
+                paramValidatingRule(chainTranses, Presenter::emptyList, 
+                        FailedReason.CHAIN_EMPTY));
+    }
 
-    def present_view_data_for_apply(self):
-        self.view.on_apply_trans_chain({RESULT_STR:self.result_str,
-                                        AVAIL_SELECTED_INDEX:self.avail_selected_index})
+    private void updatePresenterDataForApply(Optional<String> viewData, ValidatingResult validatingResult)
+    {
+        resultStr = validatingResult.isSucceeded() ? businessLogic.transform(viewData.get(), chainTranses) : "";
+        updateAvailSelectedIndexForApply(validatingResult.getFailedReason());
+    }
+
+    private void presentViewDataForApply()
+    {
+        view.onApplyTransChain(interactionData(
+                entry(RESULT_STR, resultStr),
+                entry(AVAIL_SELECTED_INDEX, availSelectedIndex)));
+    }
 ```
 
-### 3.5.5 \_build_present_view_data_for_building_trans_chain
-仔细观察，present_view_data_for_add()、present_view_data_for_remove()和present_view_data_for_remove_all()方法都是将chain_transes、chain_selected_index和avail_selected_index推送给View显示。目前的实现方案中的展示操作都是顺序无关的，因此可以抽取\_build_present_view_data_for_building_trans_chain()方法。而上一次课程中的实现方案的展示操作是顺序相关的，不能抽取公共方法。
+### 3.5.5 buildPresentViewDataForBuildingTransChain
+仔细观察，presentViewDataForAdd()、presentViewDataForRemove()和presentViewDataForRemoveAll()方法都是将chainTranses、chainSelectedIndex和availSelectedIndex推送给View显示。目前的实现方案中的展示操作都是顺序无关的，因此可以抽取buildPresentViewDataForBuildingTransChain()方法。
 
-presenter.py Presenter Class
-```python
-    def _build_present_view_data_for_building_trans_chain(self):
-        return {CHAIN_TRANSES:self.chain_transes,
-                CHAIN_SELECTED_INDEX:self.chain_selected_index,
-                AVAIL_SELECTED_INDEX:self.avail_selected_index}
+Presenter.java
+```java
+    private void presentViewDataForAdd()
+    {
+        view.onAddTrans(buildPresentViewDataForBuildingTransChain());
+    }
 
-    def present_view_data_for_add(self):
-        self.view.on_add_trans(self._build_present_view_data_for_building_trans_chain())
+    private void presentViewDataForRemove()
+    {
+        view.onRemoveTrans(buildPresentViewDataForBuildingTransChain());
+    }
 
-    def present_view_data_for_remove(self):
-        self.view.on_remove_trans(self._build_present_view_data_for_building_trans_chain())
+    private void presentViewDataForRemoveAll()
+    {
+        view.onRemoveAllTranses(buildPresentViewDataForBuildingTransChain());
+    }
 
-    def present_view_data_for_remove_all(self):
-        self.view.on_remove_all_transes(self._build_present_view_data_for_building_trans_chain())
+    private Map<Key, Value<?>> buildPresentViewDataForBuildingTransChain()
+    {
+        return interactionData(
+                entry(CHAIN_TRANSES, chainTranses),
+                entry(CHAIN_SELECTED_INDEX, chainSelectedIndex),
+                entry(AVAIL_SELECTED_INDEX, availSelectedIndex));
+    }
 ```
 
 # 4 Improvement
@@ -2535,45 +2837,49 @@ Presenter与View的交互接口采用指令式，将计算描述与执行分离�
 
 主要修改BusinessLogicImpl。
 
-代码路径：instruction.reverse
+代码路径：fayelab.tdd.stringtransformer.instruction.reverse
 
 ### 5.1.1 Test Code
-tests.test_businesslogicimpl.py TestBusinessLogicImpl Class
-```python
-    def test_get_all_transes(self):
-        self.assertEquals([UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS, REVERSE_TRANS],
-                          self.impl.get_all_transes())
-
-    def test_transform_reverse(self):
-        self.assertEquals('  .dlrow ,olleH  ', self.impl.transform('  Hello, world.  ', [REVERSE_TRANS]))
-```
-
-注意test_get_all_transes()中期望值的顺序是Map的内建顺序，不是put的顺序。
-
-### 5.1.2 Product Code
-trans.py
-```python
-REVERSE_TRANS = 'Reverse'
-```
-
-businesslogic.py BusinessLogicImpl Class
-```python
-    TRANS_FUNC_MAP = {
-        UPPER_TRANS:lambda s: BusinessLogicImpl.upper(s),
-        LOWER_TRANS:lambda s: BusinessLogicImpl.lower(s),
-        TRIM_PREFIX_SPACES_TRANS:lambda s: BusinessLogicImpl.trim_prefix_spaces(s),
-        REVERSE_TRANS:lambda s: BusinessLogicImpl.reverse(s)
+BusinessLogicImplTest.java
+```java
+    public void test_get_all_transes()
+    {
+        assertEquals(asList(UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS, REVERSE_TRANS), impl.getAllTranses());
     }
 
-    @staticmethod
-    def reverse(s):
-        return s[::-1]
+    public void test_transform_reverse()
+    {
+        assertEquals("  .dlrow ,olleH  ", impl.transform("  Hello, world.  ", asList(REVERSE_TRANS)));
+    }
+```
+
+### 5.1.2 Product Code
+Trans.java
+```java
+    static final String REVERSE_TRANS = "Reverse";
+```
+
+BusinessLogicImpl.java
+```java
+    static
+    {
+        TRANS_FUNC_MAP = new LinkedHashMap<>();
+        TRANS_FUNC_MAP.put(UPPER_TRANS, BusinessLogicImpl::upper);
+        TRANS_FUNC_MAP.put(LOWER_TRANS, BusinessLogicImpl::lower);
+        TRANS_FUNC_MAP.put(TRIM_PREFIX_SPACES_TRANS, BusinessLogicImpl::trimPrefixSpaces);
+        TRANS_FUNC_MAP.put(REVERSE_TRANS, BusinessLogicImpl::reverse);
+    }
+
+    private static String reverse(String str)
+    {
+        return new StringBuffer(str).reverse().toString();
+    }
 ```
 
 ## 5.2 Add All
 新增“Add All”(添加所有转换器)功能。
 
-代码路径：instruction.addall
+代码路径：fayelab.tdd.stringtransformer.instruction.addall
 
 ### 5.2.1 Business Process of Add All Transformers
 无论转换器链列表是否为空，无论可用转换器列表是否选中转换器，点击Add All按钮，所有转换器均被添加到转换器链列表。转换器链列表和可用转换器列表完全一样。可用转换器列表中的转换器条目不变，选中第一个转换器。转换器链列表选中最后一个转换器。
@@ -2581,109 +2887,286 @@ businesslogic.py BusinessLogicImpl Class
 ### 5.2.2 Implementation
 #### 5.2.2.1 Presenter
 ##### 5.2.2.1.1 Test Code
-tests.test_presenter.py TestPresenter Class
-```python
-    def test_add_all_transes(self):
-        self.presenter.add_all_transes()
+PresenterTest.java
+```java
+    public void test_add_all_transes()
+    {
+        presenter.addAllTranses();
 
-        expected = {CHAIN_TRANSES:[UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS],
-                    AVAIL_SELECTED_INDEX:0,
-                    CHAIN_SELECTED_INDEX:2}
-        self.assertEquals(expected, self.viewstub.get_on_add_all_transes_data())
+        assertEquals(interactionData(
+                entry(CHAIN_TRANSES, asList(UPPER_TRANS, LOWER_TRANS, TRIM_PREFIX_SPACES_TRANS)),
+                entry(AVAIL_SELECTED_INDEX, 0),
+                entry(CHAIN_SELECTED_INDEX, 2)), viewStub.getOnAddAllTransesData());
+    }
 ```
 
-tests.test_presenter.py ViewStub Class
-```python
-    # Override
-    def on_add_all_transes(self, data):
-        self.on_add_all_transes_data = data
+ViewStub.java
+```java
+    private Map<Key, Value<?>> onAddAllTransesData;
 
-    def get_on_add_all_transes_data(self):
-        return self.on_add_all_transes_data
+    @Override
+    public void onAddAllTranses(Map<Key, Value<?>> data)
+    {
+        onAddAllTransesData = data;
+    }
+
+    public Map<Key, Value<?>> getOnAddAllTransesData()
+    {
+        return onAddAllTransesData;
+    }
 ```
 
 ##### 5.2.2.1.2 Product Code
 1 View
 
-view.py View (Interface) Class
-```python
-    def on_add_all_transes(self, data): pass
+View.java
+```java
+    void onAddAllTranses(Map<Key, Value<?>> data);
 ```
 
 2 Presenter
 
-presenter.py Presenter Class
-```python
-    def _oper_trans(self, oper_data):
-        if oper_data.collect_view_data and oper_data.build_param_validating_rules:
-            view_data = oper_data.collect_view_data()
-            validating_result = self.validate(oper_data.build_param_validating_rules(view_data))
-            oper_data.update_presenter_data(view_data, validating_result)
-        elif not oper_data.collect_view_data and oper_data.build_param_validating_rules:
-            validating_result = self.validate(oper_data.build_param_validating_rules())
-            oper_data.update_presenter_data(validating_result)
-        else:
-            oper_data.update_presenter_data()
+需要注意的是，对于addAllTranses()方法，除了不需要collectViewData步骤，buildParamValidatingRules步骤也不需要，所以OperData类中的buildParamValidatingRulesFunc本身的类型也是一个Optional。当buildParamValidatingRulesFunc为Optional.empty()时，不做参数校验操作，也没有参数校验结果，因此OperData类中的updatePresenterDataFunc的第二个参数类型由ValidatingResult改为Optional<ValidatingResult>。
 
-        oper_data.present_view_data()
+为了做到小步，新增OperData2类和operTrans2()方法。
 
-    def add_all_transes(self):
-        self._oper_trans(OperData(None,
-                                  None,
-                                  self.update_presenter_data_for_add_all,
-                                  self.present_view_data_for_add_all))
+Presenter.java OperData2 Class
+```java
+class OperData2<T>
+{
+    private Optional<Supplier<Optional<T>>> collectViewDataFunc;
+    private Optional<Function<Optional<T>, List<ParamValidatingRule<?>>>> buildParamValidatingRulesFunc;
+    private BiConsumer<Optional<T>, Optional<ValidatingResult>> updatePresenterDataFunc;
+    private Runnable presentViewDataFunc;
 
-    def update_presenter_data_for_add_all(self):
-        self.clear_chain_transes()
-        self.chain_transes.extend(self.avail_transes)
-        self.update_chain_selected_index_for_add_all()
-        self.update_avail_selected_index_for_add_all()
+    static <T> OperData2<T> operData2(
+            Optional<Supplier<Optional<T>>> collectViewDataFunc, 
+            Optional<Function<Optional<T>, List<ParamValidatingRule<?>>>> buildParamValidatingRulesFunc, 
+            BiConsumer<Optional<T>, Optional<ValidatingResult>> updatePresenterDataFunc, 
+            Runnable presentViewDataFunc)
+    {
+        return new OperData2<>(collectViewDataFunc, buildParamValidatingRulesFunc, 
+                updatePresenterDataFunc, presentViewDataFunc);
+    }
 
-    def update_chain_selected_index_for_add_all(self):
-        self.chain_selected_index = len(self.chain_transes) - 1
+    private OperData2(Optional<Supplier<Optional<T>>> collectViewDataFunc, 
+                      Optional<Function<Optional<T>, List<ParamValidatingRule<?>>>> buildParamValidatingRulesFunc, 
+                      BiConsumer<Optional<T>, Optional<ValidatingResult>> updatePresenterDataFunc, 
+                      Runnable presentViewDataFunc)
+    {
+        this.collectViewDataFunc = collectViewDataFunc;
+        this.buildParamValidatingRulesFunc = buildParamValidatingRulesFunc;
+        this.updatePresenterDataFunc = updatePresenterDataFunc;
+        this.presentViewDataFunc = presentViewDataFunc;
+    }
 
-    def update_avail_selected_index_for_add_all(self):
-        self.avail_selected_index = 0
+    public Optional<Supplier<Optional<T>>> getCollectViewDataFunc()
+    {
+        return collectViewDataFunc;
+    }
 
-    def present_view_data_for_add_all(self):
-        self.view.on_add_all_transes(self._build_present_view_data_for_building_trans_chain())
+    public Optional<Function<Optional<T>, List<ParamValidatingRule<?>>>> getBuildParamValidatingRulesFunc()
+    {
+        return buildParamValidatingRulesFunc;
+    }
 
-    def update_presenter_data_for_remove_all(self, validating_result):
-        if validating_result.is_succeeded:
-            self.clear_chain_transes()
-        self.update_chain_selected_index_for_remove_all()
-        self.update_avail_selected_index_for_remove_all(validating_result.failed_reason)
+    public BiConsumer<Optional<T>, Optional<ValidatingResult>> getUpdatePresenterDataFunc()
+    {
+        return updatePresenterDataFunc;
+    }
 
-    def clear_chain_transes(self):
-        del self.chain_transes[:]
+    public Runnable getPresentViewDataFunc()
+    {
+        return presentViewDataFunc;
+    }
+}
 ```
 
+Presenter.java Presenter Class
+```java
+    private <T> void operTrans2(OperData2<T> operData)
+    {
+        Optional<T> viewData = operData.getCollectViewDataFunc().orElse(() -> Optional.empty()).get();
+        Optional<ValidatingResult> validatingResult = 
+                operData.getBuildParamValidatingRulesFunc()
+                        .flatMap(func -> Optional.of(validate(func.apply(viewData))));
+        operData.getUpdatePresenterDataFunc().accept(viewData, validatingResult);
+        operData.getPresentViewDataFunc().run();
+    }
+```
+
+新增addAllTranses()、updatePresenterDataForAddAll()、updateChainSelectedIndexForAddAll()和updateAvailSelectedIndexForAddAll()和presentViewDataForAddAll()方法。
+
+Presenter.java
+```java
+    public void addAllTranses()
+    {
+        operTrans2(operData2(Optional.empty(), 
+                             Optional.empty(), 
+                             this::updatePresenterDataForAddAll, 
+                             this::presentViewDataForAddAll));
+    }
+
+    private void updatePresenterDataForAddAll(Optional<?> emptyViewData, Optional<?> emptyValidatingResult)
+    {
+        chainTranses.clear();
+        chainTranses.addAll(availTranses);
+        updateChainSelectedIndexForAddAll();
+        updateAvailSelectedIndexForAddAll();
+    }
+
+    private void updateChainSelectedIndexForAddAll()
+    {
+        chainSelectedIndex = chainTranses.size() - 1;
+    }
+
+    private void updateAvailSelectedIndexForAddAll()
+    {
+        availSelectedIndex = 0;
+    }
+
+    private void presentViewDataForAddAll()
+    {
+        view.onAddAllTranses(buildPresentViewDataForBuildingTransChain());
+    }
+```
+
+修改addTrans()方法，改为调用operTrans2()方法，并传入OperData2类的对象实例。将updatePresenterDataForAdd()方法的第二个输入参数由“ValidatingResult validatingResult”改为“Optional<ValidatingResult> opValidatingResult”。
+
+Presenter.java
+```java
+    public void addTrans()
+    {
+        operTrans2(operData2(Optional.of(this::collectViewDataForAdd), 
+                             Optional.of(this::buildParamValidatingRulesForAdd), 
+                             this::updatePresenterDataForAdd, 
+                             this::presentViewDataForAdd));
+    }
+
+    private void updatePresenterDataForAdd(Optional<String> viewData, Optional<ValidatingResult> opValidatingResult)
+    {
+        String availSelectedTrans = viewData.orElse(NONE_SELECTED_TRANS);
+        ValidatingResult validatingResult = opValidatingResult.get();
+        if(validatingResult.isSucceeded())
+        {
+            chainTranses.add(availSelectedTrans);
+        }
+        updateChainSelectedIndexForAdd(availSelectedTrans, validatingResult.getFailedReason());
+        updateAvailSelectedIndexForAdd(availSelectedTrans, validatingResult.getFailedReason());
+    }
+```
+
+修改removeTrans()方法，改为调用operTrans2()方法，并传入OperData2类的对象实例。将updatePresenterDataForRemove()方法的第二个输入参数由“ValidatingResult validatingResult”改为“Optional<ValidatingResult> opValidatingResult”。
+
+Presenter.java
+```java
+    public void removeTrans()
+    {
+        operTrans2(operData2(Optional.of(this::collectViewDataForRemove), 
+                             Optional.of(this::buildParamValidatingRulesForRemove), 
+                             this::updatePresenterDataForRemove, 
+                             this::presentViewDataForRemove));
+    }
+
+    private void updatePresenterDataForRemove(Optional<String> viewData, Optional<ValidatingResult> opValidatingResult)
+    {
+        String chainSelectedTrans = viewData.orElse(NONE_SELECTED_TRANS);
+        ValidatingResult validatingResult = opValidatingResult.get();
+        updateChainSelectedIndexForRemove(chainSelectedTrans, validatingResult.getFailedReason());
+        if(validatingResult.isSucceeded())
+        {
+            chainTranses.remove(chainSelectedTrans);
+        }
+        updateAvailSelectedIndexForRemove(chainSelectedTrans, validatingResult.getFailedReason());
+    }
+```
+
+修改removeAllTranses()方法，改为调用operTrans2()方法，并传入OperData2类的对象实例。将updatePresenterDataForRemoveAll()方法的第二个输入参数由“ValidatingResult validatingResult”改为“Optional<ValidatingResult> opValidatingResult”。
+
+Presenter.java
+```java
+    public void removeAllTranses()
+    {
+        operTrans2(operData2(Optional.empty(), 
+                             Optional.of(this::buildParamValidatingRulesForRemoveAll), 
+                             this::updatePresenterDataForRemoveAll, 
+                             this::presentViewDataForRemoveAll));
+    }
+
+    private void updatePresenterDataForRemoveAll(Optional<?> emptyViewData, Optional<ValidatingResult> opValidatingResult)
+    {
+        ValidatingResult validatingResult = opValidatingResult.get();
+        if(validatingResult.isSucceeded())
+        {
+            chainTranses.clear();
+        }
+        updateChainSelectedIndexForRemoveAll();
+        updateAvailSelectedIndexForRemoveAll(validatingResult.getFailedReason());
+    }
+```
+
+修改applyTransChain()方法，改为调用operTrans2()方法，并传入OperData2类的对象实例。将updatePresenterDataForApply()方法的第二个输入参数由“ValidatingResult validatingResult”改为“Optional<ValidatingResult> opValidatingResult”。
+
+Presenter.java
+```java
+    public void applyTransChain()
+    {
+        operTrans2(operData2(Optional.of(this::collectViewDataForApply), 
+                             Optional.of(this::buildParamValidatingRulesForApply), 
+                             this::updatePresenterDataForApply, 
+                             this::presentViewDataForApply));
+    }
+
+    private void updatePresenterDataForApply(Optional<String> viewData, Optional<ValidatingResult> opValidatingResult)
+    {
+        ValidatingResult validatingResult = opValidatingResult.get();
+        resultStr = validatingResult.isSucceeded() ? businessLogic.transform(viewData.get(), chainTranses) : "";
+        updateAvailSelectedIndexForApply(validatingResult.getFailedReason());
+    }
+```
+
+删除不再有用的operTrans()方法和OperData类，并将operTrans2()重命名为operTrans()，将OperData2重命名为OperData。
+
 #### 5.2.2.2 ViewImpl
-view.py ViewImpl Class
-```python
-    def init_operbtnsframe(self, parent):
-        operbtnsframe = Frame(parent)
-        operbtnsframe.pack(fill=BOTH)
+ViewImpl.java
+```java
+    @Override
+    public void onAddAllTranses(Map<Key, Value<?>> data)
+    {
+        onBuildTransChain(data);
+    }
 
-        topemptyframe = Frame(operbtnsframe)
-        topemptyframe.pack(side=TOP)
-        Label(topemptyframe, text="").pack()
+    private void initUI()
+    {
+        ...
 
-        bottomemptyframe = Frame(operbtnsframe)
-        bottomemptyframe.pack(side=BOTTOM)
-        Label(bottomemptyframe, text="").pack()
+        pnCCenter.setLayout(new GridLayout(10, 1));
 
-        Button(operbtnsframe, text='Add >>', width=10, command=self.add_transformer).pack(pady=10)
-        Button(operbtnsframe, text='Remove <<', width=10, command=self.remove_transformer).pack(pady=10)
-        Button(operbtnsframe, text='Remove All', width=10, command=self.remove_all_transformers).pack(pady=10)
-        Button(operbtnsframe, text='Add All', width=10, command=self.add_all_transformers).pack(pady=10)
+        ...
 
-    def add_all_transformers(self):
-        self.presenter.add_all_transes()
+        pnCCenter.add(pnBtnAddAll);
+        pnCCenter.add(new JPanel());
 
-    # Override
-    def on_add_all_transes(self, data):
-        ViewImpl.set_list_data(self.lstchain, data[CHAIN_TRANSES])
-        ViewImpl.set_list_selected_index(self.lstavail, data[AVAIL_SELECTED_INDEX])
-        ViewImpl.set_list_selected_index(self.lstchain, data[CHAIN_SELECTED_INDEX])
+        ...
+
+        pnBtnAddAll.setLayout(new BorderLayout());
+        btnAddAll.setText("Add All");
+        btnAddAll.setPreferredSize(new Dimension(120, 23));
+        btnAddAll.addActionListener(new ActionListener()
+        {
+            public void actionPerformed(ActionEvent e)
+            {
+                btnAddAll_actionPerformed(e);
+            }
+        });
+        pnBtnAddAll.add(btnAddAll, BorderLayout.NORTH);
+    }
+
+    private void btnAddAll_actionPerformed(ActionEvent e)
+    {
+        presenter.addAllTranses();
+    }
+
+    private JPanel pnBtnAddAll = new JPanel();
+    private JButton btnAddAll = new JButton();
 ```
