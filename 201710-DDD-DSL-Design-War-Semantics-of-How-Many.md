@@ -252,9 +252,9 @@ Lines           -> [['a', 'd', 'b'], ['a', 'c'], ['b', 'c'], ['c', 'd']]
 
 实现也应分层：
 
-* 用SetOp类来实现集合操作：subset；
+* 用SetOp类来实现集合操作：subset、belong；
 * 用Combinator(排列组合属于组合数学的范畴)来实现组合操作：combinate；
-* 用TriangleCounter来实现“count”和“triangle”，以及支撑它们的connected、onALine和belong。
+* 用TriangleCounter来实现“count”和“triangle”，以及支撑它们的connected和onALine。
 
 ## 5.3 UI
 让用户以char List的形式输入所有点、以List嵌套char List的形式输入所有线，还是不太友好。
