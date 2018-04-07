@@ -539,8 +539,9 @@ tests.test_presenter.py TestPresenter Class
 
         self.presenter.add_trans()
 
-        self.assertEquals(ValidatingResult.VRFR_ADD_ALREADY_EXISTED_IN_CHAIN_TRANS,
-                          self.viewstub.get_on_validating_failed_data())
+        self.assertEquals(
+            {VALIDATING_FAILED_REASON:ValidatingResult.VRFR_ADD_ALREADY_EXISTED_IN_CHAIN_TRANS},
+            self.viewstub.get_on_validating_failed_data())
         expected = {CHAIN_TRANSES:[UPPER_TRANS, LOWER_TRANS],
                     CHAIN_SELECTED_INDEX:1,
                     AVAIL_SELECTED_INDEX:1}
@@ -552,7 +553,14 @@ tests.test_presenter.py TestPresenter Class
 ###### 3.2.1.3.1.2 Product Code
 关于参数校验，整体上依然采用之前的设计，但由于定义统一的参数校验失败通知方法，细节跟之前略有不同。
 
-1 ValidatingResult
+1 定义View与Presenter交互用的常量。
+
+interaction.py
+```python
+VALIDATING_FAILED_REASON = 'validating_failed_reason'
+```
+
+2 ValidatingResult
 
 validator.py ValidatingResult Class
 ```python
@@ -574,7 +582,7 @@ class ValidatingResult(object):
 
 跟之前的ValidatingResult没有区别。
 
-2 ParamValidatingRule
+3 ParamValidatingRule
 
 validator.py ParamValidatingRule Class
 ```python
@@ -587,7 +595,7 @@ class ParamValidatingRule(object):
 
 跟之前的ParamValidatingRule相比，少了failed_action。由于定义统一的参数校验失败通知方法，所以不再需要各自的failed_action。
 
-3 Validator
+4 Validator
 
 validator.py Validator Class
 ```python
@@ -611,14 +619,14 @@ class Validator(object):
 
 跟之前的Validator相比，在Validator.validate_param()方法中，如果failed_pred为真，不再调用failed_action。也是因为定义统一的参数校验失败通知方法。
 
-4 ViewStub
+5 ViewStub
 
 tests.test_presenter.py ViewStub Class
 ```python
     def get_on_validating_failed_data(self): pass
 ```
 
-5 Presenter
+6 Presenter
 
 presenter.py Presenter Class
 ```python
@@ -654,7 +662,7 @@ from validator import ValidatingResult, ParamValidatingRule, Validator
     def validate(self, param_validating_rules):
         validating_result = Validator.validate(param_validating_rules)
         if not validating_result.is_succeeded:
-            self.view.on_validating_failed(validating_result.failed_reason)
+            self.view.on_validating_failed({VALIDATING_FAILED_REASON:validating_result.failed_reason})
         return validating_result
 
     def already_existed_in_chain(self, trans):
@@ -664,7 +672,7 @@ from validator import ValidatingResult, ParamValidatingRule, Validator
 * Presenter.validate()方法根据param_validating_rules进行参数校验。之所以在Presenter中再定义一个validate方法，而不是直接修改Validator.validate()方法，是因为不想让Validator和View打交道，增加不必要的耦合。
 * View.on_validating_failed()方法是统一的参数校验失败通知方法，当有参数校验失败时，通过调用这个方法将参数校验失败原因传递给View。
 
-6 ViewStub
+7 ViewStub
 
 tests.test_presenter.py ViewStub Class
 ```python
@@ -691,7 +699,7 @@ class ViewImpl(object):
 
     # Override
     def on_validating_failed(self, data):
-        tkMessageBox.showinfo('Information', ViewImpl.VRFR_TIP_MAP[data])
+        tkMessageBox.showinfo('Information', ViewImpl.VRFR_TIP_MAP[data[VALIDATING_FAILED_REASON]])
 ```
 
 在ViewImpl类中定义一个参数校验失败原因与提示信息的映射。
@@ -712,8 +720,9 @@ tests.test_presenter.py TestPresenter Class
 
         self.presenter.add_trans()
 
-        self.assertEquals(ValidatingResult.VRFR_AVAIL_TRANS_NOT_SPECIFIED,
-                          self.viewstub.get_on_validating_failed_data())
+        self.assertEquals(
+            {VALIDATING_FAILED_REASON:ValidatingResult.VRFR_AVAIL_TRANS_NOT_SPECIFIED},
+            self.viewstub.get_on_validating_failed_data())
         expected = {CHAIN_TRANSES:[UPPER_TRANS, LOWER_TRANS],
                     CHAIN_SELECTED_INDEX:1,
                     AVAIL_SELECTED_INDEX:0}
@@ -977,8 +986,9 @@ tests.test_presenter.py TestPresenter Class
 
         self.presenter.remove_trans()
 
-        self.assertEquals(ValidatingResult.VRFR_CHAIN_TRANS_NOT_SPECIFIED,
-                          self.viewstub.get_on_validating_failed_data())
+        self.assertEquals(
+            {VALIDATING_FAILED_REASON:ValidatingResult.VRFR_CHAIN_TRANS_NOT_SPECIFIED},
+            self.viewstub.get_on_validating_failed_data())
         expected = {CHAIN_TRANSES:[UPPER_TRANS],
                     AVAIL_SELECTED_INDEX:1,
                     CHAIN_SELECTED_INDEX:0}
@@ -1057,7 +1067,7 @@ tests.test_presenter.py TestPresenter Class
     def test_remove_trans_when_chain_is_empty(self):
         self.presenter.remove_trans()
 
-        self.assertEquals(ValidatingResult.VRFR_CHAIN_EMPTY,
+        self.assertEquals({VALIDATING_FAILED_REASON:ValidatingResult.VRFR_CHAIN_EMPTY},
                           self.viewstub.get_on_validating_failed_data())
         expected = {CHAIN_TRANSES:[],
                     AVAIL_SELECTED_INDEX:0,
@@ -1253,7 +1263,7 @@ tests.test_presenter.py TestPresenter Class
 
         self.presenter.remove_all_transes()
 
-        self.assertEquals(ValidatingResult.VRFR_CHAIN_EMPTY,
+        self.assertEquals({VALIDATING_FAILED_REASON:ValidatingResult.VRFR_CHAIN_EMPTY},
                           self.viewstub.get_on_validating_failed_data())
         expected = {CHAIN_TRANSES:[],
                     AVAIL_SELECTED_INDEX:1,
@@ -1442,7 +1452,7 @@ tests.test_presenter.py TestPresenter Class
 
         self.presenter.apply_trans_chain()
 
-        self.assertEquals(ValidatingResult.VRFR_SOURCE_STR_EMPTY,
+        self.assertEquals({VALIDATING_FAILED_REASON:ValidatingResult.VRFR_SOURCE_STR_EMPTY},
                           self.viewstub.get_on_validating_failed_data())
         self.assertEquals({RESULT_STR:''}, self.viewstub.get_on_apply_trans_chain_data())
 ```
@@ -1505,7 +1515,7 @@ view.py ViewImpl Class
 
     # Override
     def on_validating_failed(self, data):
-        tkMessageBox.showinfo('Information', ViewImpl.VRFR_TIP_MAP[data])
+        tkMessageBox.showinfo('Information', ViewImpl.VRFR_TIP_MAP[data[VALIDATING_FAILED_REASON]])
 
         if data == ValidatingResult.VRFR_SOURCE_STR_EMPTY:
             self.txtsourcestr.focus_set()
@@ -1527,7 +1537,7 @@ tests.test_presenter.py TestPresenter Class
 
         self.presenter.apply_trans_chain()
 
-        self.assertEquals(ValidatingResult.VRFR_SOURCE_STR_ILLEGAL,
+        self.assertEquals({VALIDATING_FAILED_REASON:ValidatingResult.VRFR_SOURCE_STR_ILLEGAL},
                           self.viewstub.get_on_validating_failed_data())
         self.assertEquals({RESULT_STR:''}, self.viewstub.get_on_apply_trans_chain_data())
 ```
@@ -1573,7 +1583,7 @@ view.py ViewImpl Class
 
     # Override
     def on_validating_failed(self, data):
-        tkMessageBox.showinfo('Information', ViewImpl.VRFR_TIP_MAP[data])
+        tkMessageBox.showinfo('Information', ViewImpl.VRFR_TIP_MAP[data[VALIDATING_FAILED_REASON]])
 
         if data == ValidatingResult.VRFR_SOURCE_STR_EMPTY:
             self.txtsourcestr.focus_set()
@@ -1627,7 +1637,7 @@ view.py ViewImpl Class
 
     # Override
     def on_validating_failed(self, data):
-        actions = ViewImpl.VRFR_ACTIONS_MAP[data]
+        actions = ViewImpl.VRFR_ACTIONS_MAP[data[VALIDATING_FAILED_REASON]]
         for (action_type, action_param) in actions:
             if action_type == ViewImpl.ACTION_SHOW_INFO:
                 tkMessageBox.showinfo('Information', action_param)
@@ -1653,7 +1663,7 @@ tests.test_presenter.py TestPresenter Class
 
         self.presenter.apply_trans_chain()
 
-        self.assertEquals(ValidatingResult.VRFR_CHAIN_EMPTY,
+        self.assertEquals({VALIDATING_FAILED_REASON:ValidatingResult.VRFR_CHAIN_EMPTY},
                           self.viewstub.get_on_validating_failed_data())
         self.assertEquals({AVAIL_SELECTED_INDEX:0, RESULT_STR:''},
                           self.viewstub.get_on_apply_trans_chain_data())
@@ -1681,7 +1691,7 @@ tests.test_presenter.py TestPresenter Class
 
         self.presenter.apply_trans_chain()
 
-        self.assertEquals(ValidatingResult.VRFR_SOURCE_STR_EMPTY,
+        self.assertEquals({VALIDATING_FAILED_REASON:ValidatingResult.VRFR_SOURCE_STR_EMPTY},
                           self.viewstub.get_on_validating_failed_data())
         self.assertEquals({AVAIL_SELECTED_INDEX:1, RESULT_STR:''},
                           self.viewstub.get_on_apply_trans_chain_data())
@@ -1693,7 +1703,7 @@ tests.test_presenter.py TestPresenter Class
 
         self.presenter.apply_trans_chain()
 
-        self.assertEquals(ValidatingResult.VRFR_SOURCE_STR_ILLEGAL,
+        self.assertEquals({VALIDATING_FAILED_REASON:ValidatingResult.VRFR_SOURCE_STR_ILLEGAL},
                           self.viewstub.get_on_validating_failed_data())
         self.assertEquals({AVAIL_SELECTED_INDEX:1, RESULT_STR:''},
                           self.viewstub.get_on_apply_trans_chain_data())
