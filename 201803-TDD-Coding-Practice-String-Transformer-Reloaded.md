@@ -2629,7 +2629,7 @@ import static fayelab.tdd.stringtransformer.instruction.original.OperData.*;
                            this::updatePresenterDataForAdd, 
                            this::presentViewDataForAdd));
     }
-    
+
     private Optional<String> collectViewDataForAdd()
     {
         return Optional.ofNullable(view.collectAddTransData().get(AVAIL_SELECTED_TRANS).toStr());
@@ -2665,7 +2665,7 @@ import static fayelab.tdd.stringtransformer.instruction.original.OperData.*;
     }
 ```
 
-### 3.5.3 remove_trans
+### 3.5.3 removeTrans
 Presenter.java
 ```java
     public void removeTrans()
@@ -2837,7 +2837,7 @@ Presenter与View的交互接口采用指令式，将计算描述与执行分离�
 
 主要修改BusinessLogicImpl。
 
-代码路径：fayelab.tdd.stringtransformer.instruction.reverse
+代码包路径：fayelab.tdd.stringtransformer.instruction.reverse
 
 ### 5.1.1 Test Code
 BusinessLogicImplTest.java
@@ -2879,7 +2879,7 @@ BusinessLogicImpl.java
 ## 5.2 Add All
 新增“Add All”(添加所有转换器)功能。
 
-代码路径：fayelab.tdd.stringtransformer.instruction.addall
+代码包路径：fayelab.tdd.stringtransformer.instruction.addall
 
 ### 5.2.1 Business Process of Add All Transformers
 无论转换器链列表是否为空，无论可用转换器列表是否选中转换器，点击Add All按钮，所有转换器均被添加到转换器链列表。转换器链列表和可用转换器列表完全一样。可用转换器列表中的转换器条目不变，选中第一个转换器。转换器链列表选中最后一个转换器。
@@ -2995,7 +2995,7 @@ Presenter.java Presenter Class
     }
 ```
 
-新增addAllTranses()、updatePresenterDataForAddAll()、updateChainSelectedIndexForAddAll()和updateAvailSelectedIndexForAddAll()和presentViewDataForAddAll()方法。
+新增addAllTranses()、updatePresenterDataForAddAll()、updateChainSelectedIndexForAddAll()、updateAvailSelectedIndexForAddAll()和presentViewDataForAddAll()方法。
 
 Presenter.java
 ```java
@@ -3125,7 +3125,7 @@ Presenter.java
     }
 ```
 
-删除不再有用的operTrans()方法和OperData类，并将operTrans2()重命名为operTrans()，将OperData2重命名为OperData。
+删除不再有用的operTrans()方法、OperData类以及相关import，并将operTrans2()重命名为operTrans()，将OperData2重命名为OperData。
 
 #### 5.2.2.2 ViewImpl
 ViewImpl.java
