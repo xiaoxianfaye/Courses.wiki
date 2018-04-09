@@ -377,7 +377,7 @@ FizzBuzzWhizz.java
     }
 ```
 
-从语言层面来看，“or(rule1, rule2)”是一个High-order Function，因为返回的是一个函数。从语义层面来看，“or(rule1, rule2)”是一个函数，这个函数的输入是一个整数，输出是一个Optional<String>。
+从语言层面来看，or(rule1, rule2)是一个High-order Function，因为返回的是一个函数。从语义层面来看，or(rule1, rule2)是一个函数，这个函数的输入是一个整数，输出是一个Optional<String>。
 
 or(rule1, rule2)是一个构造器，接受两个rule构造出一个新的rule。这里的rule不再是一个对象，而是一个函数。这个函数的输入是一个整数，输出是一个Optional<String>。
 
@@ -439,7 +439,7 @@ FizzBuzzWhizz.java
     }
 ```
 
-从语言层面来看，“and(rule1, rule2)”是一个High-order Function，因为返回的是一个函数。从语义层面来看，“and(rule1, rule2)”是一个函数，这个函数的输入是一个整数，输出是一个Optional<String>。
+从语言层面来看，and(rule1, rule2)是一个High-order Function，因为返回的是一个函数。从语义层面来看，and(rule1, rule2)是一个函数，这个函数的输入是一个整数，输出是一个Optional<String>。
 
 and(rule1, rule2)是一个构造器，接受两个rule构造出一个新的rule。这里的rule不再是一个对象，而是一个函数。这个函数的输入是一个整数，输出是一个Optional<String>。
 
@@ -488,7 +488,7 @@ FizzBuzzWhizz.java
     }
 ```
 
-如果不看类型，Functional实现方式里的Specification和OO实现方式里的Specification是一样的。
+如果不看类型，Functional实现方式里的Specification和OO实现方式里的Specification几乎是一样的。
 
 ##### 1.3.2.1.5 Other Functions
 FizzBuzzWhizz.java
@@ -526,7 +526,7 @@ FizzBuzzWhizz.java
 如果没有接口，没有High-order Function，还能实现吗？如何实现呢？
 
 ## 2.2 Imperceptible Coupling in Implementations
-在OO实现方式和函数式实现方式中，我们将语义的表达和执行解耦了，还存在耦合吗？解耦还不够彻底，还存在不易察觉的耦合。执行还可以再细分为执行方式和执行时机。在OO实现方式和函数式实现方式中，语义的表达和执行时机确实解耦了，specification只是语义表达，定义specification的时候并未执行，apply的时候才执行。但语义的表达和执行方式并未解耦。在OO实现方式中，语义的表达和执行方式均定义在了Atom、And、Or等对象中。在函数式实现方式中，语义的表达和执行方式均定义在了高阶函数中。这也是一种耦合，只是不那么容易被察觉。
+在OO实现方式和函数式实现方式中，我们将语义的表达和执行解耦了，还存在耦合吗？解耦还不够彻底，还存在不易察觉的耦合。执行还可以再细分为执行方式和执行时机。在OO实现方式和函数式实现方式中，语义的表达和执行时机确实解耦了，Specification只是语义表达，定义Specification的时候并未执行，apply的时候才执行。但语义的表达和执行方式并未解耦。在OO实现方式中，语义的表达和执行方式均定义在了Atom、And、Or等对象中。在函数式实现方式中，语义的表达和执行方式均定义在了高阶函数中。这也是一种耦合，只是不那么容易被察觉。
 
 举个例子，可以说得更清楚。现在要再实现一个功能——把FizzBuzzWhizz中的整个Rule的关系树打印出来。在OO实现方式和函数式实现方式中，要怎么修改代码呢？
 
@@ -554,7 +554,7 @@ FizzBuzzWhizz.java
     or4(r3, r2, r1, rd);
 ```
 
-无论如何实现，specification是不变的，语义是核心。specification中的times|contains|alwaysTrue、toFizz|toBuzz|toWhizz|toStr、atom|and|or都表达了一个个的概念和语义。它们可以是对象，也可以是函数，也可以既不是对象也不是函数，那是什么呢？它们可以只是“数据”，表达语义即可。语义什么时候执行、如何执行是另外一件事情。
+无论如何实现，Specification是不变的，语义是核心。Specification中的times|contains|alwaysTrue、toFizz|toBuzz|toWhizz|toStr、atom|and|or都表达了一个个的概念和语义。它们可以是对象，也可以是函数，也可以既不是对象也不是函数，那是什么呢？它们可以只是“数据”，表达语义即可。语义什么时候执行、如何执行是另外一件事情。
 
 通过**“数据”**来表达领域的核心概念、逻辑和关系。
 
@@ -814,13 +814,13 @@ public class SpecTool
 SpecTool中不再提供构造对象的工具方法，而是提供一系列构造数据的工具方法。
 
 ### 3.2.5 Summary
-specification看上去没变，但其实已经完全数据化了。OO实现方式和函数式实现方式中的specification既有数据又有代码(行为)。这里的specification只有数据，更抽象。
+Specification看上去没变，但其实已经完全数据化了。OO实现方式和函数式实现方式中的Specification既有数据又有代码(行为)。这里的Specification只有数据，更抽象。
 
 数据是声明性的(Declarative)，告诉我们做什么(What)。代码是命令性的(Imperative)，告诉我们如何做(How to)。声明性的语义表达力更强。
 
 这里有个前提：在定义数据的时候，要从语义层面声明性地、精确地表达领域的核心概念、逻辑和关系(What)，而不是从实现层面上定义数据结构(How to)。
 
-这里的Spec其实只是一堆符号，它的语义在于如何去解释。
+这里的Specification其实只是一堆符号，它的语义在于如何去解释。
 
 核心是数据，用数据去捕获领域的核心概念、逻辑和关系。
 
@@ -837,7 +837,7 @@ Specification定义好了，都是纯数据，怎么让它跑起来呢？
 
 这里的解释器和编译器需要我们自己写。不用害怕，不是那么困难。因为这里的解释器和编译器同样是面向特定领域的。
 
-在这次课程里，我们重点讲一下解释器，编译器以后有机会再讲。
+本次课程里，我们重点讲一下解释器，编译器以后有机会再讲。
 
 ## 3.4 Interpreter Implementation
 ### 3.4.1 The Top of the Interpreter
@@ -1149,7 +1149,7 @@ public class FizzBuzzWhizz
 ### 3.5.4 Switch/case is not always a devil.
 switch/case一般会认为是一种bad smell，但switch/case并不总是魔鬼。其实switch/case是一种非常好的语言构造。代码有switch/case不能说好，但好的代码一定存在switch/case，说明程序中存在层次。
 
-解释器的核心就是switch/case，switch/case的上面是Specification，switch/case下面是通用语言(Java/C)，switch/case把两者隔离开了。
+解释器的核心就是switch/case，switch/case的上面是Specification，switch/case下面是通用语言(Java/Python/C)，switch/case把两者隔离开了。
 
 所以，如果switch/case是用来解决层次问题的话，就是好的switch/case，千万不要把它改掉。一个好的程序一定是一个语义层次分明的程序，里面一定有switch/case，一层一层的，下层解释上层。
 
@@ -1228,7 +1228,7 @@ rd atom always_true to_str
 5. 为了能够清晰表述，可以用空行分段，不小心多敲了空格也没关系。
 
 ### 4.2.2 Parser
-实现解析器，分三个步骤：
+实现解析器，包括以下步骤：
 
 1. 不想在Parser中区分“or2|3|4”和“and2|3”，所以在SpecTool类中增加or(...)、or(List)、and(...)和and(List)静态工具方法，并删除or3、or4和and3等静态工具方法。
 2. 在单元测试代码中需要比较期望Rule和实际解析出来的Rule的相等性，不想在Rule的各种数据对象中覆写equals()方法，所以实现RuleEqualityTool类提供Rule的相等性比较，后面会看到，从某种角度来说这其实也是一个解释器。
@@ -1692,7 +1692,7 @@ parseRuleTokens()内部要区分Rule的类型。
 4. parseRuleTokens
 5. parseTokens
 
-其中，parseAtom()的输入是(List<String> ruleTokens)，但or和and因为引用了其他Rule，parseOr()和parseAnd()还需要Map作为第二个参数。它们的输出都是Rule，当然Rule的具体内容是不一样的。
+其中，parseAtom()的输入是(List<String> ruleTokens)，但or和and因为引用了其他Rule数据，parseOr()和parseAnd()还需要Map作为第二个参数。它们的输出都是Rule数据，当然Rule数据的具体内容是不一样的。
 ```
 parseAtom: (List<String> ruleTokens) -> (Rule atomRule)
 parseOr: (List<String> ruleTokens, Map<String, Rule> ruleNameAndRuleMap) -> (Rule orRule)
@@ -2929,7 +2929,7 @@ Compiler.java
 ```
 
 ##### 4.3.1.3.6 Compile
-compile()其实已经完成了，这里用spec测试用例验证一下。
+compile()其实已经完成了，这里用Specification测试用例验证一下。
 
 CompilerTest.java
 ```java

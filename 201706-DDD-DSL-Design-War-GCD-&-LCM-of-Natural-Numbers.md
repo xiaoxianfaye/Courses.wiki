@@ -560,7 +560,7 @@ test_lcm() ->
 ## 6.2 Switch/case is not always a devil
 switch/case一般会认为是一种bad smell，但switch/case并不总是魔鬼。其实switch/case是一种非常好的语言构造。代码有switch/case不能说好，但好的代码一定存在switch/case，说明程序中存在层次。
 
-解释器的核心就是switch/case，switch/case的上面是Spec，switch/case下面是通用语言(Java/C)，switch/case把两者隔离开了。 
+解释器的核心就是switch/case，switch/case的上面是Specification，switch/case下面是通用语言(Java/C/Python)，switch/case把两者隔离开了。 
 
 所以，如果switch/case是用来解决层次问题的话，就是好的switch/case，千万不要把它改掉。一个好的程序一定是一个语义层次分明的程序，里面一定有switch/case，一层一层的，下层解释上层。 
 
