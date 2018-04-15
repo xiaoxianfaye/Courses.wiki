@@ -2625,7 +2625,9 @@ if __name__ == '__main__':
                           desc(spec())) 
 ```
 
-2. 【可选】写一个编译器，将FizzBuzzWhizz的AST核心数据编译为OO或函数式实现。
+2. 【可选】用函数式编程实现FizzBuzzWhizz。
+
+3. 【可选】写一个编译器，将FizzBuzzWhizz的AST核心数据编译为OO或函数式实现。
 
 # 7 My Homework
 ## 7.1 Rule Describer
@@ -2805,7 +2807,12 @@ test_ruledescriber.py
                           desc(spec()))  
 ```
 
-## 7.2 Compiler OO or Functional
+## 7.2 Functional
+用函数式编程实现FizzBuzzWhizz。
+
+可参考代码路径：functional
+
+## 7.3 Compiler OO or Functional
 写一个编译器，将FizzBuzzWhizz的AST核心数据编译为OO或函数式实现。
 
 可参考代码路径：complete.compiler.oo 或 complete.compiler.functional

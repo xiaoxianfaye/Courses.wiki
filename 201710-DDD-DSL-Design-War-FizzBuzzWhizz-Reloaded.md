@@ -3874,9 +3874,9 @@ public class AllTests
 
 可参考：fayelab.ddd.fbwreloaded.functional
 
-3. 【可选】写一个编译器，将FizzBuzzWhizz的AST核心数据编译为OO实现。
+3. 【可选】写一个编译器，将FizzBuzzWhizz的AST核心数据编译为OO或函数式实现。
 
-可参考：fayelab.ddd.fbwreloaded.complete.compiler.oo
+可参考：fayelab.ddd.fbwreloaded.complete.compiler.oo 或 fayelab.ddd.fbwreloaded.complete.compiler.functional
 
 
 
