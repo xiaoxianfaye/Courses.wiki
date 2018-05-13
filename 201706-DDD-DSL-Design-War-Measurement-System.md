@@ -753,19 +753,20 @@ OZ 2 TBSP 3 TSP
 
 按照系统层次，从下往上实现。这里选用**Java**语言实现并详细讲解实现过程。其他语言的实现过程是一样的，只是落实到实现语言层面的语言细节略有不同。
 
-代码包路径：fayelab.ddd.measure.vector
+代码包路径：fayelab.ddd.measure.vector.original
 
 ## 5.1 Vector Space: VecOp
 
-* 有的语言已经提供了向量操作的库，比如Python的numpy包。Java和Erlang语言没有提供，需要我们打造自己的工具箱。
+* 有的语言已经提供了向量操作的库，比如Python的numpy包。Java语言没有提供，需要我们打造自己的工具箱。
 * 向量的英文应该是Vector，但这样命名容易和java.util.Vector混淆，所以命名为Vec。
 * 用Java语言实现的话，Vector用List数据结构是比较合适的。
+* VecOp作为向量操作的工具类，应该是需要考虑参数校验的，但因为不是本次课程的重点，这里就不实现了。
 * 虽然两种映射需要的向量操作不太一样，但都可以在VecOp中统一实现。
 
 ### 5.1.1 equal
 VecOpTest.java
 ```java
-package fayelab.ddd.measure.vector;
+package fayelab.ddd.measure.vector.original;
 
 public class VecOpTest extends TestCase
 {
@@ -776,76 +777,18 @@ public class VecOpTest extends TestCase
         assertFalse(equal(asList(1, 2), asList(1, 2, 3)));
         assertFalse(equal(asList(1, 3, 4), asList(1, 2, 3)));
     }
-
-    public void test_equal_when_validating_failed()
-    {
-        try
-        {
-            equal(null, asList(1, 2));
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The first vector is null.", e.getMessage());
-        }
-    }
 }
 ```
 
 VecOp.java
 ```java
-package fayelab.ddd.measure.vector;
+package fayelab.ddd.measure.vector.original;
 
 public class VecOp
 {
     public static boolean equal(List<Integer> vec1, List<Integer> vec2)
     {
-        validateNotNull(vec1, vec2);
-        
         return vec1.equals(vec2);
-    }
-
-    private static void validateNotNull(List<Integer> vec1, List<Integer> vec2)
-    {
-        if(null == vec1)
-        {
-            throw new IllegalParametersException("The first vector is null.");
-        }
-        
-        if(null == vec2)
-        {
-            throw new IllegalParametersException("The second vector is null.");
-        }
-    }
-}
-```
-
-IllegalParametersException.java
-```java
-package fayelab.ddd.measure.vector;
-
-public class IllegalParametersException extends RuntimeException
-{
-    private static final long serialVersionUID = 1L;
-    
-    public IllegalParametersException()
-    {
-        super();
-    }
-
-    public IllegalParametersException(String msg)
-    {
-        super(msg);
-    }
-
-    public IllegalParametersException(String msg, Throwable throwable)
-    {
-        super(msg, throwable);
-    }
-
-    public IllegalParametersException(Throwable throwable)
-    {
-        super(throwable);
     }
 }
 ```
@@ -858,110 +801,16 @@ VecOpTest.java
         assertEquals(asList(5, 7, 9), add(asList(1, 2, 3), asList(4, 5, 6)));
         assertEquals(asList(), add(asList(), asList()));
     }
-
-    public void test_add_when_validating_failed()
-    {
-        try
-        {
-            add(asList(1, 2), asList(4, 5, 6));
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The sizes of two vectors are different.", e.getMessage());
-        }
-    }
-
-    public void test_validate()
-    {
-        try
-        {
-            validate(null, asList());
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The first vector is null.", e.getMessage());
-        }
-        
-        try
-        {
-            validate(asList(), null);
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The second vector is null.", e.getMessage());
-        }
-        
-        try
-        {
-            validate(asList(1, 2), asList(3, 4, 5));
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The sizes of two vectors are different.", e.getMessage());
-        }
-    }
 ```
 
 VecOp.java
 ```java
     public static List<Integer> add(List<Integer> vec1, List<Integer> vec2)
     {
-        validate(vec1, vec2);
-        
-        return ListOp.zip(vec1, vec2).stream()
-                                     .map(pair -> pair.get(0) + pair.get(1))
-                                     .collect(Collectors.toList());
+        return IntStream.range(0, vec1.size())
+                        .mapToObj(i -> vec1.get(i) + vec2.get(i))
+                        .collect(Collectors.toList());
     }
-
-    static void validate(List<Integer> vec1, List<Integer> vec2)
-    {
-        validateNotNull(vec1, vec2);
-        validateSameSize(vec1, vec2);
-    }
-
-    private static void validateSameSize(List<Integer> vec1, List<Integer> vec2)
-    {
-        if(vec1.size() != vec2.size())
-        {
-            throw new IllegalParametersException("The sizes of two vectors are different.");
-        }
-    }
-```
-
-ListOpTest.java
-```java
-package fayelab.ddd.measure.vector;
-
-public class ListOpTest extends TestCase
-{
-    public void test_zip()
-    {
-        assertEquals(asList(asList(1, 4), asList(2, 5), asList(3, 6)), zip(asList(1, 2, 3), asList(4, 5, 6)));
-        assertEquals(asList(asList(1, 4), asList(2, 5)), zip(asList(1, 2), asList(4, 5, 6)));
-        assertEquals(asList(asList(1, 4), asList(2, 5)), zip(asList(1, 2, 3), asList(4, 5)));
-        assertEquals(asList(), zip(asList(), asList()));
-    }
-}
-```
-
-ListOp.java
-```java
-package fayelab.ddd.measure.vector;
-
-public class ListOp
-{
-    public static <T> List<List<T>> zip(List<T> list1, List<T> list2)
-    {
-        int minSize = Integer.min(list1.size(), list2.size());
-        return IntStream.range(0, minSize)
-                        .mapToObj(i -> asList(list1.get(i), list2.get(i)))
-                        .collect(toList());
-    }
-}
 ```
 
 ### 5.1.3 dotProduct
@@ -972,31 +821,15 @@ VecOpTest.java
         assertEquals(102, dotProduct(asList(1, 0, 2), asList(100, 10, 1)));
         assertEquals(0, dotProduct(asList(), asList()));
     }
-    
-    public void test_dotProduct_when_validating_failed()
-    {
-        try
-        {
-            dotProduct(asList(1, 2), asList(4, 5, 6));
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The sizes of two vectors are different.", e.getMessage());
-        }
-    }
 ```
 
 VecOp.java
 ```java
     public static int dotProduct(List<Integer> rowVec, List<Integer> colVec)
     {
-        validate(rowVec, colVec);
-        
-        return ListOp.zip(rowVec, colVec).stream()
-                                         .map(pair -> pair.get(0) * pair.get(1))
-                                         .reduce((x, y) -> x + y)
-                                         .orElse(0);
+        return IntStream.range(0, rowVec.size())
+                        .mapToObj(i -> rowVec.get(i) * colVec.get(i))
+                        .reduce(0, (x, y) -> x + y);
     }
 ```
 
@@ -1008,80 +841,33 @@ VecOpTest.java
         assertEquals(asList(0, 0, 2, 0), div(asList(0, 0, 0, 24), asList(Integer.MAX_VALUE, 1760, 3, 12)));
         assertEquals(asList(2, 6, 0, 4), div(asList(1, 1765, 0, 40), asList(Integer.MAX_VALUE, 1760, 3, 12)));
     }
-
-    public void test_div_when_validating_failed()
-    {
-        try
-        {
-            div(asList(1, 2, 3), asList(1, 2));
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The sizes of two vectors are different.", e.getMessage());
-        }
-        
-        try
-        {
-            div(asList(), asList());
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The divisor vector is empty.", e.getMessage());
-        }
-        
-        try
-        {
-            div(asList(1, 2), asList(0, 4));
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The divisor vector which includes 0 components is illegal.", e.getMessage());
-        }
-    }
 ```
 
 VecOp.java
 ```java
-    public static List<Integer> div(List<Integer> vec1, List<Integer> vec2)
+    public static List<Integer> div(List<Integer> dividendVec, List<Integer> divisorVec)
     {
-        validate(vec1, vec2);
-        validateDivisorVec(vec2);
+        List<Integer> rDividendVec = reverse(dividendVec);
+        List<Integer> rDivisorVec = reverse(divisorVec);
+        int[] quotient = new int[]{0};
         
-        List<Integer> result = new ArrayList<>();
-        List<Integer> rvec1 = ListOp.reverse(vec1);
-        List<Integer> rvec2 = ListOp.reverse(vec2);
-        List<List<Integer>> pairs = ListOp.zip(rvec1, rvec2);
-        final int[] carry = new int[]{0};
-        
-        pairs.stream()
-             .collect(() -> result,
-                      (acc, pair) -> {
-                          int dividend = pair.get(0) + carry[0];
-                          int divisor = pair.get(1);
-                          int remainder = dividend % divisor;
-                          acc.add(remainder);
-                          carry[0] = dividend / divisor;
-                      },
-                      (acc1, acc2) -> acc1.addAll(acc2)
-                     );
-        
-        return ListOp.reverse(result);
+        List<Integer> rResultVec = IntStream.range(0, rDividendVec.size())
+                                            .collect(() -> new ArrayList<>(),
+                                                     (acc, i) -> {
+                                                         int dividend = rDividendVec.get(i) + quotient[0];
+                                                         int divisor = rDivisorVec.get(i);
+                                                         quotient[0] = dividend / divisor;
+                                                         acc.add(dividend % divisor);
+                                                     },
+                                                     (acc1, acc2) -> acc1.addAll(acc2));
+        return reverse(rResultVec);
     }
 
-    private static void validateDivisorVec(List<Integer> divisorVec)
+    private static List<Integer> reverse(List<Integer> vec)
     {
-        if(divisorVec.isEmpty())
-        {
-            throw new IllegalParametersException("The divisor vector is empty.");
-        }
-        
-        if(divisorVec.contains(0))
-        {
-            throw new IllegalParametersException("The divisor vector which includes 0 components is illegal.");
-        }
+        List<Integer> rVec = new ArrayList<>(vec);
+        Collections.reverse(rVec);
+        return rVec;
     }
 ```
 
@@ -1089,41 +875,8 @@ VecOp.java
 VecOpTest.java
 ```java
     public void test_dotDiv()
-    {   
-        assertEquals(asList(1, 0, 2), dotDiv(102, asList(100, 10, 1)));    
-    }
-    
-    public void test_dotDiv_when_validating_failed()
     {
-        try
-        {
-            dotDiv(0, null);
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The vector is null.", e.getMessage());
-        }
-        
-        try
-        {
-            dotDiv(0, asList());
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The divisor vector is empty.", e.getMessage());
-        }
-        
-        try
-        {
-            dotDiv(0, asList(0, 4));
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The divisor vector which includes 0 components is illegal.", e.getMessage());
-        }
+        assertEquals(asList(1, 0, 2), dotDiv(102, asList(100, 10, 1)));
     }
 ```
 
@@ -1131,96 +884,40 @@ VecOp.java
 ```java
     public static List<Integer> dotDiv(int baseValue, List<Integer> vec)
     {
-        validateNotNull(vec);
-        validateDivisorVec(vec);
-        
-        List<Integer> result = new ArrayList<>();
-        final int[] remainder = new int[]{baseValue};
-        
-        vec.stream()
-           .collect(() -> result,
-                    (acc, c) -> {
-                        int quotient = remainder[0] / c;
-                        remainder[0] = remainder[0] % c;
-                        result.add(quotient);
-                    },
-                    (acc1, acc2) -> {
-                        acc1.addAll(acc2);
-                    });
-        
-        return result;
-    }
+        int[] remainder = new int[]{baseValue};
 
-    private static void validateNotNull(List<Integer> vec)
-    {
-        if(null == vec)
-        {
-            throw new IllegalParametersException("The vector is null.");
-        }
-    }
-```
-
-### 5.1.6 scale (Homework)
-VecOpTest.java
-```java
-    public void test_scale()
-    {
-        assertEquals(asList(2, 4, 6), scale(2, asList(1, 2, 3)));
-        assertEquals(asList(0, 0), scale(0, asList(1, 2)));
-        assertEquals(asList(), scale(2, asList()));
-    }
-
-    public void test_scale_when_validating_failed()
-    {
-        try
-        {
-            scale(2, null);
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The vector is null.", e.getMessage());
-        }
-    }
-```
-
-VecOp.java
-```java
-    public static List<Integer> scale(int c, List<Integer> vec)
-    {
-        validateNotNull(vec);
-        
-        return vec.stream().map(x -> c * x).collect(Collectors.toList());
+        return vec.stream()
+                  .collect(() -> new ArrayList<>(),
+                           (acc, c) -> {
+                               int quotient = remainder[0] / c;
+                               remainder[0] = remainder[0] % c;
+                               acc.add(quotient);
+                           },
+                           (acc1, acc2) -> acc1.addAll(acc2));
     }
 ```
 
 ## 5.2 Measurement System: MeasureSystem
-### 5.2.1 makeBaseFactors
+### 5.2.1 toBaseFactors
 根据之前的设计，MeasureSystemUI构造MeasureSystem时，会传入stepFactors，但在MeasureSystem内部还会用到baseFactors，所以在构造MeasureSystem时，要将stepFactors转换成baseFactors，并将两者都保存为成员变量，供其它方法使用。
 
-MeasurementSystemTest.java
+MeasureSystemTest.java
 ```java
-package fayelab.ddd.measure.vector;
+package fayelab.ddd.measure.vector.original;
 
 public class MeasureSystemTest extends TestCase
 {
-    private MeasureSystem ms;
-
-    protected void setUp()
+    public void test_toBaseFactors()
     {
-        this.ms = new MeasureSystem(asList(Integer.MAX_VALUE, 1760, 3, 12));
-    }
-
-    public void test_makeBaseFactors()
-    {
-        assertEquals(asList(1760 * 3 * 12, 3 * 12, 12, 1), ms.getBaseFactors());
+        assertEquals(asList(1760 * 3 * 12, 3 * 12, 12, 1), 
+                     MeasureSystem.toBaseFactors(asList(Integer.MAX_VALUE, 1760, 3, 12)));
     }
 }
 ```
 
-MeasurementSystem.java
+MeasureSystem.java
 ```java
-package fayelab.ddd.measure.vector;
+package fayelab.ddd.measure.vector.original;
 
 public class MeasureSystem
 {
@@ -1230,30 +927,32 @@ public class MeasureSystem
     public MeasureSystem(List<Integer> stepFactors)
     {
         this.stepFactors = stepFactors;
-        this.baseFactors = makeBaseFactors(stepFactors);
+        this.baseFactors = toBaseFactors(stepFactors);
     }
 
-    private List<Integer> makeBaseFactors(List<Integer> stepFactors)
+    static List<Integer> toBaseFactors(List<Integer> stepFactors)
     {
-        List<Integer> result = new ArrayList<>();
-        IntStream.range(1, stepFactors.size())
-                 .collect(() -> result,
-                          (acc, idx) -> {
-                              List<Integer> tail = stepFactors.subList(idx, stepFactors.size());
-                              acc.add(tail.stream().reduce(1, (x, y) -> x * y));
-                          },
-                          (acc1, acc2) -> {
-                              acc1.addAll(acc2);
-                          });
-        result.add(1);
-        return result;
+        int size = stepFactors.size();
+        return IntStream.range(0, size)
+                        .mapToObj(i -> stepFactors.subList(i + 1, size)
+                                                  .stream()
+                                                  .reduce(1, (acc, factor) -> acc * factor))
+                        .collect(Collectors.toList());
     }
 }
 ```
 
 ### 5.2.2 base
-MeasurementSystemTest.java
+MeasureSystemTest.java
 ```java
+    private MeasureSystem ms;
+
+    @Override
+    protected void setUp()
+    {
+        ms = new MeasureSystem(asList(Integer.MAX_VALUE, 1760, 3, 12));
+    }
+
     public void test_base()
     {
         assertEquals(63472, ms.base(asList(1, 2, 3, 4)));
@@ -1261,7 +960,7 @@ MeasurementSystemTest.java
     }
 ```
 
-MeasurementSystem.java
+MeasureSystem.java
 ```java
     public int base(List<Integer> quantityVec)
     {
@@ -1272,7 +971,7 @@ MeasurementSystem.java
 ### 5.2.3 normalize
 要实现equal，需要先实现normalize。
 
-MeasurementSystemTest.java
+MeasureSystemTest.java
 ```java
     public void test_normalize()
     {
@@ -1280,7 +979,7 @@ MeasurementSystemTest.java
     }
 ```
 
-MeasurementSystem.java
+MeasureSystem.java
 ```java
     public List<Integer> normalize(List<Integer> quantityVec)
     {
@@ -1289,7 +988,7 @@ MeasurementSystem.java
 ```
 
 ### 5.2.4 equal
-MeasurementSystemTest.java
+MeasureSystemTest.java
 ```java
     public void test_equal()
     {
@@ -1299,7 +998,7 @@ MeasurementSystemTest.java
     }
 ```
 
-MeasurementSystem.java
+MeasureSystem.java
 ```java
     public boolean equal(List<Integer> quantityVec1, List<Integer> quantityVec2)
     {
@@ -1308,7 +1007,7 @@ MeasurementSystem.java
 ```
 
 ### 5.2.5 add
-MeasurementSystemTest.java
+MeasureSystemTest.java
 ```java
     public void test_add()
     {
@@ -1317,7 +1016,7 @@ MeasurementSystemTest.java
     }
 ```
 
-MeasurementSystem.java
+MeasureSystem.java
 ```java
     public List<Integer> add(List<Integer> quantityVec1, List<Integer> quantityVec2)
     {
@@ -1325,140 +1024,38 @@ MeasurementSystem.java
     }
 ```
 
-### 5.2.6 scale (Homework)
-MeasurementSystemTest.java
-```java
-    public void test_scale()
-    {
-        assertEquals(asList(0, 6, 0, 0), ms.scale(2, asList(0, 2, 3, 0)));
-        assertEquals(asList(0, 6, 1, 1), ms.add(ms.scale(2, asList(0, 2, 3, 0)), asList(0, 0, 0, 13)));
-    }
-```
-
-MeasurementSystem.java
-```java
-    public List<Integer> scale(int c, List<Integer> quantityVec)
-    {
-        return normalize(VecOp.scale(c, quantityVec));
-    }
-```
-
 ## 5.3 Measurement System UI: MeasureSystemUI
+用户输入的参数校验不是本次课程的重点，这里就不实现了。
+
 ### 5.3.1 parseUnitConversionDesc
-根据之前的设计，用户在构造MeasureSystemUI时，会传入单位换算体系(Conversion of Units)的描述，所以在构造MeasureSystemUI时，要从传入的unitConversionDesc中解析出sysUnits和stepFactors，并将两者都保存为成员变量，供其它方法使用。
+根据之前的设计，用户在构造MeasureSystemUI时，会传入单位换算体系(Conversion of Units)的描述，所以在构造MeasureSystemUI时，要从传入的unitConversionDesc中解析出sysUnits和stepFactors，将sysUnits保存为成员变量，将stepFactors作为构造参数传入MeasureSystem的构造函数。
+
+用了两种方法实现。
 
 MeasureSystemUITest.java
 ```java
-package fayelab.ddd.measure.vector;
+package fayelab.ddd.measure.vector.original;
 
 public class MeasureSystemUITest extends TestCase
 {
-    private MeasureSystemUI ui;
-
-    protected void setUp()
-    {
-        ui = new MeasureSystemUI("Imperial Length", "Mile 1760 Yard 3 Feet 12 Inch");
-    }
-
     public void test_parseUnitConversionDesc()
     {
-        MeasureSystemUI actual = new MeasureSystemUI("", " Mile  1760 Yard 3 Feet 12 Inch  ");
-        
-        assertEquals(asList(Integer.MAX_VALUE, 1760, 3, 12), actual.getStepFactors());
-        assertEquals(asList("Mile", "Yard", "Feet", "Inch"), actual.getSysUnits());
-    }
+        List<List<?>> actual = MeasureSystemUI.parseUnitConversionDesc(" Mile  1760 Yard 3 Feet 12 Inch  ");
+        assertEquals(2, actual.size());
+        assertEquals(asList(Integer.MAX_VALUE, 1760, 3, 12), actual.get(0));
+        assertEquals(asList("Mile", "Yard", "Feet", "Inch"), actual.get(1));
 
-    public void test_parseUnitConversionDesc_when_validating_failed()
-    {
-        try
-        {
-            new MeasureSystemUI("Imperial Length", " ");
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The unit conversion description is illegal.", e.getMessage());
-        }
-    }
-
-    public void test_validateConversionDesc()
-    {
-        try
-        {
-            new MeasureSystemUI("", " Mile 1760  Yard 3 Feet 12 Inch  ");
-            assertTrue(true);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertTrue(false);
-        }
-        
-        try
-        {
-            new MeasureSystemUI("", " Mile 1760  Yard  ");
-            assertTrue(true);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertTrue(false);
-        }
-        
-        try
-        {
-            new MeasureSystemUI("", null);
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The unit conversion description is null.", e.getMessage());
-        }
-        
-        try
-        {
-            new MeasureSystemUI("", "");
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The unit conversion description is illegal.", e.getMessage());
-        }
-        
-        try
-        {
-            new MeasureSystemUI("", "  ");
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The unit conversion description is illegal.", e.getMessage());
-        }
-        
-        try
-        {
-            new MeasureSystemUI("", "Mile Yard 3 Feet 12 Inch");
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The unit conversion description is illegal.", e.getMessage());
-        }
-        
-        try
-        {
-            new MeasureSystemUI("", "Mile 1760Yard 3 Feet 12 Inch");
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The unit conversion description is illegal.", e.getMessage());
-        }
+        actual = MeasureSystemUI.parseUnitConversionDesc2(" Mile  1760 Yard 3 Feet 12 Inch  ");
+        assertEquals(2, actual.size());
+        assertEquals(asList(Integer.MAX_VALUE, 1760, 3, 12), actual.get(0));
+        assertEquals(asList("Mile", "Yard", "Feet", "Inch"), actual.get(1));
     }
 }
 ```
 
 MeasureSystemUI.java
 ```java
-package fayelab.ddd.measure.vector;
+package fayelab.ddd.measure.vector.original;
 
 public class MeasureSystemUI
 {
@@ -1468,211 +1065,139 @@ public class MeasureSystemUI
     private MeasureSystem ms;
     private List<String> sysUnits;
 
+    @SuppressWarnings("unchecked")
     public MeasureSystemUI(String sysName, String unitConversionDesc)
     {
         this.sysName = sysName;
         List<List<?>> unitConversion = parseUnitConversionDesc(unitConversionDesc);
-        this.sysUnits = (List<String>)unitConversion.get(1);
         this.ms = new MeasureSystem((List<Integer>)unitConversion.get(0));
+        this.sysUnits = (List<String>)unitConversion.get(1);
     }
 
-    private List<List<?>> parseUnitConversionDesc(String desc)
+    static List<List<?>> parseUnitConversionDesc(String desc)
     {
-        validateUnitConversionDesc(desc);
+        List<String> tokens = asList(desc.trim().split(" +"));
 
-        String[] tokens = desc.trim().split(" +");
-        List<Integer> stepFactors = new ArrayList<>();
-        stepFactors.add(Integer.MAX_VALUE);
-        List<String> sysUnits = new ArrayList<>();
-        sysUnits.add(tokens[0]);
-        
-        for(int i = 1; i < tokens.length; i+=2)
-        {
-            stepFactors.add(Integer.parseInt(tokens[i]));
-            sysUnits.add(tokens[i + 1]);
-        }
-        
-        return asList(stepFactors, sysUnits);
+        Map<Boolean, List<String>> partitioned = tokens.stream()
+                                                       .collect(Collectors.partitioningBy(token -> isEvenIndex(token, tokens)));
+
+        List<Integer> stepFactors = partitioned.get(Boolean.FALSE).stream().map(Integer::parseInt).collect(Collectors.toList());
+        stepFactors.add(0, Integer.MAX_VALUE);
+        List<String> units = partitioned.get(Boolean.TRUE);
+
+        return asList(stepFactors, units);
     }
 
-    private void validateUnitConversionDesc(String desc)
+    @SuppressWarnings("unchecked")
+    static List<List<?>> parseUnitConversionDesc2(String desc)
     {
-        if(desc == null)
-        {
-            throw new IllegalParametersException("The unit conversion description is null.");
-        }
-        
-        if(!Pattern.matches("\\s*([a-zA-Z]+\\s+[0-9]+\\s+)+[a-zA-Z]+\\s*", desc))
-        {
-            throw new IllegalParametersException("The unit conversion description is illegal.");
-        }
+        List<String> tokens = asList(desc.trim().split(" +"));
+
+        return tokens.stream()
+                     .collect(() -> asList(new ArrayList<Integer>(asList(Integer.MAX_VALUE)), new ArrayList<String>()),
+                              (acc, token) -> {
+                                  if(isEvenIndex(token, tokens))
+                                  {
+                                      ((List<String>)acc.get(1)).add(token);
+                                  }
+                                  else
+                                  {
+                                      ((List<Integer>)acc.get(0)).add(Integer.parseInt(token));
+                                  }
+                              },
+                              (acc1, acc2) -> {
+                                  ((List<Integer>)acc1.get(0)).addAll((List<Integer>)acc2.get(0));
+                                  ((List<String>)acc1.get(1)).addAll((List<String>)acc2.get(1));
+                              });
     }
 
-    List<Integer> getStepFactors()
+    private static boolean isEvenIndex(String token, List<String> tokens)
     {
-        return this.ms.getStepFactors();
-    }
-    
-    List<String> getSysUnits()
-    {
-        return this.sysUnits;
+        return tokens.indexOf(token) % 2 == 0;
     }
 }
 ```
 
 ### 5.3.2 parseQuantity
-根据之前的设计，用户在调用MeasureSystemUI提供的equal、add等方法时，会传入数量的描述，需要先解析为Quantity Vector。
+根据之前的设计，用户在调用MeasureSystemUI提供的equal、add等方法时，会传入数量(Quantity)的描述，需要先解析为Quantity Vector。
 
 MeasureSystemUITest.java
 ```java
-    public void test_parseQuantity()
+    private MeasureSystemUI ui;
+
+    @Override
+    protected void setUp()
     {
-        assertEquals(asList(1, 2, 3, 4), ui.parseQuantity(" 1 Mile  2 Yard 3 Feet 4 Inch  "));
-        assertEquals(asList(1, 2, 0, 4), ui.parseQuantity("1 Mile 4 Inch 2 Yard"));
-        assertEquals(asList(1, 2, 0, 4), ui.parseQuantity("1 Mile 2 Yard 4 Inch"));
-        assertEquals(asList(0, 0, 3, 0), ui.parseQuantity("3 Feet"));        
+        ui = new MeasureSystemUI("Imperial Length", "Mile 1760 Yard 3 Feet 12 Inch");
     }
-    
-    public void test_parseQuantity_when_illegal_unit()
+
+    public void test_parseQuantityDesc()
     {
-        try
-        {
-            ui.parseQuantity("1 Meter 2 Decimeter");
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The unit of the quantity is illegal.", e.getMessage());
-        }
-    }
-    
-    public void test_validateQuantity()
-    {
-        try
-        {
-            ui.validateQuantity(" 1 Mile 1760  Yard 3 Feet 12 Inch  ");
-            assertTrue(true);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertTrue(false);
-        }
-        
-        try
-        {
-            ui.validateQuantity(" 16 Inch  ");
-            assertTrue(true);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertTrue(false);
-        }
-        
-        try
-        {
-            ui.validateQuantity(null);
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The quantity is null.", e.getMessage());
-        }
-        
-        try
-        {
-            ui.validateQuantity("");
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The quantity is illegal.", e.getMessage());
-        }
-        
-        try
-        {
-            ui.validateQuantity("  ");
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The quantity is illegal.", e.getMessage());
-        }
-        
-        try
-        {
-            ui.validateQuantity("Mile 2 Yard 3 Feet 12 Inch");
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The quantity is illegal.", e.getMessage());
-        }
-        
-        try
-        {
-            ui.validateQuantity("1 Mile 2Yard 3 Feet 12 Inch");
-            assertTrue(false);
-        }
-        catch(IllegalParametersException e)
-        {
-            assertEquals("The quantity is illegal.", e.getMessage());
-        }
+        assertEquals(asList(1, 2, 3, 4), ui.parseQuantityDesc(" 1 Mile  2 Yard 3 Feet 4 Inch  "));
+        assertEquals(asList(1, 2, 0, 4), ui.parseQuantityDesc("1 Mile 4 Inch 2 Yard"));
+        assertEquals(asList(1, 2, 0, 4), ui.parseQuantityDesc("1 Mile 2 Yard 4 Inch"));
+        assertEquals(asList(0, 0, 3, 0), ui.parseQuantityDesc("3 Feet"));
     }
 ```
 
 MeasureSystemUI.java
 ```java
-    @SuppressWarnings("unchecked")
-    List<Integer> parseQuantity(String desc)
+    List<Integer> parseQuantityDesc(String desc)
     {
-        validateQuantity(desc);
-        
-        List<List<?>> valuesAndUnits = parseValuesAndUnits(desc);
+        List<String> tokens = asList(desc.trim().split(" +"));
 
-        List<Integer> values = (List<Integer>)valuesAndUnits.get(0);
-        List<Integer> units = (List<Integer>)valuesAndUnits.get(1);
+        Map<Boolean, List<String>> partitioned = tokens.stream()
+                                                       .collect(Collectors.partitioningBy(token -> isEvenIndex(token, tokens)));
+
+        List<Integer> values = partitioned.get(Boolean.TRUE).stream().map(Integer::parseInt).collect(Collectors.toList());
+        List<String> units = partitioned.get(Boolean.FALSE);
         
         return sysUnits.stream()
-                       .map(sysUnit -> units.contains(sysUnit) ? 
-                               values.get(units.indexOf(sysUnit)) : 0)
-                       .collect(toList());
+                       .map(sysUnit -> units.contains(sysUnit) ? values.get(units.indexOf(sysUnit)) : 0)
+                       .collect(Collectors.toList());
+    }
+```
+
+parseUnitConversionDesc()方法和parseQuantityDesc()方法之间存在重复代码，提取tokenize()、partitioningByIndexParity()、toIntegers()等静态方法去除重复。
+
+MeasureSystemUI.java
+```java
+    static List<List<?>> parseUnitConversionDesc(String desc)
+    {
+        Map<Boolean, List<String>> partitioned = partitioningByIndexParity(tokenize(desc));
+
+        List<Integer> stepFactors = toIntegers(partitioned.get(Boolean.FALSE));
+        stepFactors.add(0, Integer.MAX_VALUE);
+        List<String> units = partitioned.get(Boolean.TRUE);
+
+        return asList(stepFactors, units);
     }
 
-    void validateQuantity(String quantity)
+    List<Integer> parseQuantityDesc(String desc)
     {
-        if(quantity == null)
-        {
-            throw new IllegalParametersException("The quantity is null.");
-        }
-        
-        if(!Pattern.matches("\\s*[0-9]+\\s+([a-zA-Z]+\\s+[0-9]+\\s+)*[a-zA-Z]+\\s*", quantity))
-        {
-            throw new IllegalParametersException("The quantity is illegal.");
-        }
+        Map<Boolean, List<String>> partitioned = partitioningByIndexParity(tokenize(desc));
+
+        List<Integer> values = toIntegers(partitioned.get(Boolean.TRUE));
+        List<String> units = partitioned.get(Boolean.FALSE);
+
+        return sysUnits.stream()
+                       .map(sysUnit -> units.contains(sysUnit) ? values.get(units.indexOf(sysUnit)) : 0)
+                       .collect(Collectors.toList());
     }
 
-    private List<List<?>> parseValuesAndUnits(String quantity)
+    private static List<String> tokenize(String desc)
     {
-        String[] tokens = quantity.trim().split(" +");
-        List<Integer> values = new ArrayList<>();
-        List<String> units = new ArrayList<>();
-        
-        for(int i = 0; i < tokens.length; i += 2)
-        {
-            values.add(Integer.parseInt(tokens[i]));
-            if(isIllegalUnit(tokens[i + 1]))
-            {
-                throw new IllegalParametersException("The unit of the quantity is illegal.");
-            }
-            units.add(tokens[i + 1]);
-        }
-        
-        return asList(values, units);
+        return asList(desc.trim().split(" +"));
     }
 
-    private boolean isIllegalUnit(String unit)
+    private static Map<Boolean, List<String>> partitioningByIndexParity(List<String> tokens)
     {
-        return !sysUnits.contains(unit);
+        return tokens.stream().collect(Collectors.partitioningBy(token -> isEvenIndex(token, tokens)));
+    }
+
+    private static List<Integer> toIntegers(List<String> strs)
+    {
+        return strs.stream().map(Integer::parseInt).collect(Collectors.toList());
     }
 ```
 
@@ -1689,9 +1214,9 @@ MeasureSystemUITest.java
 
 MeasureSystemUI.java
 ```java
-    public boolean equal(String quantity1, String quantity2)
+    public boolean equal(String quantityDesc1, String quantityDesc2)
     {
-        return ms.equal(parseQuantity(quantity1), parseQuantity(quantity2));
+        return ms.equal(parseQuantityDesc(quantityDesc1), parseQuantityDesc(quantityDesc2));
     }
 ```
 
@@ -1709,21 +1234,11 @@ MeasureSystemUI.java
 ```java
     public String format(List<Integer> quantityVec)
     {
-        final String[] result = new String[]{""};
-        IntStream.range(0, quantityVec.size())
-                 .collect(() -> result,
-                          (acc, idx) -> {
-                              int value = quantityVec.get(idx);
-                              if(value != 0 || idx == quantityVec.size() - 1)
-                              {
-                                  String valueAndUnit = String.join(" ", String.valueOf(value), sysUnits.get(idx));
-                                  acc[0] = String.join(" ", acc[0], valueAndUnit);
-                              }
-                          },
-                          (acc1, acc2) -> String.join(" ", acc1[0], acc2[0])
-                         );
-        
-        return result[0].substring(1);
+        return IntStream.range(0, quantityVec.size())
+                        .filter(i -> quantityVec.get(i) != 0 || i == quantityVec.size() - 1)
+                        .mapToObj(i -> String.format("%d %s", quantityVec.get(i), sysUnits.get(i)))
+                        .reduce((acc, valueAndUnit) -> String.join(" ", acc, valueAndUnit))
+                        .orElse("");
     }
 ```
 
@@ -1739,9 +1254,9 @@ MeasureSystemUITest.java
 
 MeasureSystemUI.java
 ```java
-    public String add(String quantity1, String quantity2)
+    public String add(String quantityDesc1, String quantityDesc2)
     {
-        return format(ms.add(parseQuantity(quantity1), parseQuantity(quantity2)));
+        return format(ms.add(parseQuantityDesc(quantityDesc1), parseQuantityDesc(quantityDesc2)));
     }
 ```
 
@@ -1758,33 +1273,14 @@ MeasureSystemUI.java
 ```java
     public String baseFormat(List<Integer> quantityVec)
     {
-        int basedValue = ms.base(quantityVec);
-        return String.join(" ", String.valueOf(basedValue), sysUnits.get(sysUnits.size() - 1));
-    }
-```
-
-### 5.3.7 scale (Homework)
-MeasureSystemUITest.java
-```java
-    public void test_scale()
-    {
-        assertEquals("6 Yard 0 Inch", ui.scale("2", "2 Yard 3 Feet"));
-        assertEquals("6 Yard 1 Feet 1 Inch", ui.add(ui.scale("2", "2 Yard 3 Feet"), "13 Inch"));
-    }
-```
-
-MeasureSystemUI.java
-```java
-    public String scale(String c, String quantity)
-    {
-        return format(ms.scale(Integer.parseInt(c), parseQuantity(quantity)));
+        return String.format("%d %s", ms.base(quantityVec), sysUnits.get(sysUnits.size() - 1));
     }
 ```
 
 ## 5.4 Test Suite
 AllTest.java
 ```java
-package fayelab.ddd.measure.vector;
+package fayelab.ddd.measure.vector.original;
 
 public class AllTests
 {
@@ -1792,7 +1288,6 @@ public class AllTests
     {
         TestSuite suite = new TestSuite(AllTests.class.getName());
         //$JUnit-BEGIN$
-        suite.addTestSuite(ListOpTest.class);
         suite.addTestSuite(MeasureSystemTest.class);
         suite.addTestSuite(MeasureSystemUITest.class);
         suite.addTestSuite(VecOpTest.class);
@@ -1805,33 +1300,24 @@ public class AllTests
 ## 5.5 User
 MeasureSystemUI.java
 ```java
-public static void main(String[] args)
-{
-    MeasureSystemUI impLen = new MeasureSystemUI("Imperial Length", "Mile 1760 Yard 3 Feet 12 Inch");
-    System.out.println("1765 Yard 40 Inch == 1 Mile 6 Yard 4 Inch ? " + impLen.equal("1765 Yard 40 Inch", "1 Mile 6 Yard 4 Inch"));
-    System.out.println("13 Inch + 11 Inch = " + impLen.add("13 Inch", "11 Inch"));
-    System.out.println("2 * 2 Yard 3 Feet = " + impLen.scale("2", "2 Yard 3 Feet"));
-    System.out.println("2 * 2 Yard 3 Feet + 13 Inch = " + impLen.add(impLen.scale("2", "2 Yard 3 Feet"), "13 Inch"));
-    
-    MeasureSystemUI impVol = new MeasureSystemUI("Imperial Volume", "OZ 2 TBSP 3 TSP");
-    System.out.println("1 OZ 10 TSP == 2 OZ 1 TBSP 1 TSP ? " + impVol.equal("1 OZ 10 TSP", "2 OZ 1 TBSP 1 TSP"));
-    System.out.println("1 OZ + 3 TBSP 3 TSP = " + impVol.add("1 OZ", "3 TBSP 3 TSP"));
-    System.out.println("3 * 1 OZ 10 TSP = " + impVol.scale("3", "1 OZ 10 TSP"));
-    System.out.println("3 * 1 OZ 10 TSP + 3 TBSP 1 TSP = " + impVol.add(impVol.scale("3", "1 OZ 10 TSP"), "3 TBSP 1 TSP"));
-    
-    // Homework
-    MeasureSystemUI time = new MeasureSystemUI("Time", "Day 24 Hour 60 Minute 60 Second");
-    System.out.println("7 Hour 59 Minute 60 Second == 8 Hour ? " + time.equal("7 Hour 59 Minute 60 Second", "8 Hour"));
-    System.out.println("1 Day 23 Hour 59 Minute 59 Second + 1 Second = " + time.add("1 Day 23 Hour 59 Minute 59 Second", "1 Second"));
-    System.out.println("2 * 11 Hour 22 Minute 33 Second = " + time.scale("2", "11 Hour 22 Minute 33 Second"));
-    System.out.println("2 * 11 Hour 22 Minute 33 Second + 60 Second = " + time.add(time.scale("2", "11 Hour 22 Minute 33 Second"), "60 Second"));
-    
-    // Homework
-    MeasureSystemUI impLen2 = new MeasureSystemUI("Imperial Length 2", "Mile 4 Miya 440 Yard 3 Feet 12 Inch");
-    System.out.println("4 Miya 446 Yard 40 Inch == 1 Mile 1 Miya 7 Yard 4 Inch ? " + impLen2.equal("4 Miya 446 Yard 40 Inch", "1 Mile 1 Miya 7 Yard 4 Inch"));
-    System.out.println("3 Miya 13 Inch + 445 Yard 11 Inch = " + impLen2.add("3 Miya 13 Inch", "445 Yard 11 Inch"));
-    System.out.println("2 * 3 Miya 13 Inch + 445 Yard 11 Inch = " + impLen2.add(impLen2.scale("2", "3 Miya 13 Inch"), "445 Yard 11 Inch"));
-}
+    public static void main(String[] args)
+    {
+        MeasureSystemUI impLen = new MeasureSystemUI("Imperial Length", "Mile 1760 Yard 3 Feet 12 Inch");
+        System.out.println("1765 Yard 40 Inch == 1 Mile 6 Yard 4 Inch ? " + impLen.equal("1765 Yard 40 Inch", "1 Mile 6 Yard 4 Inch"));
+        System.out.println("13 Inch + 11 Inch = " + impLen.add("13 Inch", "11 Inch"));
+
+        MeasureSystemUI impVol = new MeasureSystemUI("Imperial Volume", "OZ 2 TBSP 3 TSP");
+        System.out.println("1 OZ 10 TSP == 2 OZ 1 TBSP 1 TSP ? " + impVol.equal("1 OZ 10 TSP", "2 OZ 1 TBSP 1 TSP"));
+        System.out.println("1 OZ + 3 TBSP 3 TSP = " + impVol.add("1 OZ", "3 TBSP 3 TSP"));
+    }
+```
+
+运行结果如下：
+```
+1765 Yard 40 Inch == 1 Mile 6 Yard 4 Inch ? true
+13 Inch + 11 Inch = 2 Feet 0 Inch
+1 OZ 10 TSP == 2 OZ 1 TBSP 1 TSP ? true
+1 OZ + 3 TBSP 3 TSP = 3 OZ 0 TSP
 ```
 
 # 6 Summary
@@ -1892,7 +1378,6 @@ No shortcuts.
 ```
 4 Miya 446 Yard 40 Inch == 1 Mile 1 Miya 7 Yard 4 Inch ?
 3 Miya 13 Inch + 445 Yard 11 Inch = ?
-2 * 3 Miya 13 Inch + 445 Yard 11 Inch = ?
 ```
 
 3. 【必选】任意长度对象或容量对象可以被放大N倍，其中N为大于等于0的整数，放大以后还可以和其它任意长度或容量对象进行加法运算。例如：
@@ -1920,9 +1405,14 @@ No shortcuts.
 
 MeasureSystemUI.java
 ```java
+    public static void main(String[] args)
+    {
+        ...
+
         MeasureSystemUI time = new MeasureSystemUI("Time", "Day 24 Hour 60 Minute 60 Second");
         System.out.println("7 Hour 59 Minute 60 Second == 8 Hour ? " + time.equal("7 Hour 59 Minute 60 Second", "8 Hour"));
         System.out.println("1 Day 23 Hour 59 Minute 59 Second + 1 Second = " + time.add("1 Day 23 Hour 59 Minute 59 Second", "1 Second"));
+    }
 ```
 
 运行结果如下：
@@ -1936,22 +1426,24 @@ MeasureSystemUI.java
 ```
 4 Miya 446 Yard 40 Inch == 1 Mile 1 Miya 7 Yard 4 Inch ?
 3 Miya 13 Inch + 445 Yard 11 Inch = ?
-2 * 3 Miya 13 Inch + 445 Yard 11 Inch = ?
 ```
 
 MeasureSystemUI.java
 ```java
+    public static void main(String[] args)
+    {
+        ...
+
         MeasureSystemUI impLen2 = new MeasureSystemUI("Imperial Length 2", "Mile 4 Miya 440 Yard 3 Feet 12 Inch");
         System.out.println("4 Miya 446 Yard 40 Inch == 1 Mile 1 Miya 7 Yard 4 Inch ? " + impLen2.equal("4 Miya 446 Yard 40 Inch", "1 Mile 1 Miya 7 Yard 4 Inch"));
         System.out.println("3 Miya 13 Inch + 445 Yard 11 Inch = " + impLen2.add("3 Miya 13 Inch", "445 Yard 11 Inch"));
-        System.out.println("2 * 3 Miya 13 Inch + 445 Yard 11 Inch = " + impLen2.add(impLen2.scale("2", "3 Miya 13 Inch"), "445 Yard 11 Inch"));
+    }
 ```
 
 运行结果如下：
 ```
 4 Miya 446 Yard 40 Inch == 1 Mile 1 Miya 7 Yard 4 Inch ? true
 3 Miya 13 Inch + 445 Yard 11 Inch = 1 Mile 5 Yard 2 Feet 0 Inch
-2 * 3 Miya 13 Inch + 445 Yard 11 Inch = 1 Mile 3 Miya 6 Yard 1 Inch
 ```
 
 ## 8.3 Scale
@@ -1963,15 +1455,74 @@ MeasureSystemUI.java
 3 * 1 OZ 10 TSP + 3 TBSP 1 TSP = 9 OZ 1 TBSP 1 TSP
 ```
 
+代码包路径：fayelab.ddd.measure.vector.scale
+
+### 8.3.1 VecOp
+VecOpTest.java
+```java
+    public void test_scale()
+    {
+        assertEquals(asList(2, 4, 6), scale(2, asList(1, 2, 3)));
+        assertEquals(asList(0, 0), scale(0, asList(1, 2)));
+        assertEquals(asList(), scale(2, asList()));
+    }
+```
+
+VecOp.java
+```java
+    public static List<Integer> scale(int c, List<Integer> vec)
+    {
+        return vec.stream().map(x -> c * x).collect(Collectors.toList());
+    }
+```
+
+### 8.3.2 MeasureSystem
+MeasureSystemTest.java
+```java
+    public void test_scale()
+    {
+        assertEquals(asList(0, 6, 0, 0), ms.scale(2, asList(0, 2, 3, 0)));
+        assertEquals(asList(0, 6, 1, 2), ms.scale(2, asList(0, 2, 3, 7)));
+    }
+```
+
+MeasureSystem.java
+```java
+    public List<Integer> scale(int c, List<Integer> quantityVec)
+    {
+        return normalize(VecOp.scale(c, quantityVec));
+    }
+```
+
+### 8.3.3 MeasureSystemUI
+MeasureSystemUITest.java
+```java
+    public void test_scale()
+    {
+        assertEquals("6 Yard 0 Inch", ui.scale("2", "2 Yard 3 Feet"));
+        assertEquals("6 Yard 1 Feet 2 Inch", ui.scale("2", "2 Yard 3 Feet 7 Inch"));
+    }
+```
+
+
 MeasureSystemUI.java
 ```java
-        MeasureSystemUI impLen = new MeasureSystemUI("Imperial Length", "Mile 1760 Yard 3 Feet 12 Inch");
+    public String scale(String c, String quantityDesc)
+    {
+        return format(ms.scale(Integer.parseInt(c), parseQuantityDesc(quantityDesc)));
+    }
+
+
+    public static void main(String[] args)
+    {
+        ...
+
         System.out.println("2 * 2 Yard 3 Feet = " + impLen.scale("2", "2 Yard 3 Feet"));
         System.out.println("2 * 2 Yard 3 Feet + 13 Inch = " + impLen.add(impLen.scale("2", "2 Yard 3 Feet"), "13 Inch"));
-        
-        MeasureSystemUI impVol = new MeasureSystemUI("Imperial Volume", "OZ 2 TBSP 3 TSP");
+
         System.out.println("3 * 1 OZ 10 TSP = " + impVol.scale("3", "1 OZ 10 TSP"));
         System.out.println("3 * 1 OZ 10 TSP + 3 TBSP 1 TSP = " + impVol.add(impVol.scale("3", "1 OZ 10 TSP"), "3 TBSP 1 TSP"));
+    }
 ```
 
 运行结果如下：
@@ -1985,9 +1536,11 @@ MeasureSystemUI.java
 ## 8.4 Mapping to Vector Space & Arithmetic Domain
 映射到“向量空间+算术运算”的实现与映射到“向量空间”的实现相比较，最底层的VecOp和最顶层的MeasureSystemUI均无需修改。MeasureSystem的测试代码和产品代码需要修改。
 
-代码包路径：fayelab.ddd.measure.arithmetic
+代码包路径：fayelab.ddd.measure.vecarith
 
 ### 8.4.1 equal
+equal不再依赖于normalize。
+
 MeasureSystem.java
 ```java
     public boolean equal(List<Integer> quantityVec1, List<Integer> quantityVec2)
@@ -2015,6 +1568,8 @@ MeasureSystem.java
     }
 ```
 
+此时，MeasureSystem中的add()和scale()因为都调用了normalize()还没来得及修改，相关测试代码和产品代码需要先暂时注释掉，再一个一个放开。
+
 ### 8.4.3 add
 MeasureSystem.java
 ```java
@@ -2030,5 +1585,18 @@ MeasureSystem.java
     public List<Integer> scale(int c, List<Integer> quantityVec)
     {
         return normalize(c * base(quantityVec));
+    }
+```
+
+### 8.4.5 Delete stepFactors
+不再需要stepFactors成员变量，删除。
+
+MeasureSystem.java
+```java
+    private List<Integer> baseFactors;
+
+    public MeasureSystem(List<Integer> stepFactors)
+    {
+        this.baseFactors = toBaseFactors(stepFactors);
     }
 ```

@@ -753,13 +753,13 @@ OZ 2 TBSP 3 TSP
 
 按照系统层次，从下往上实现。这里选用**Python**语言实现并详细讲解实现过程。其他语言的实现过程是一样的，只是落实到实现语言层面的语言细节略有不同。
 
-代码路径：vector
+代码路径：vector.original
 
 ## 5.1 Vector Space: vecop
 
 * 有的语言已经提供了向量操作的库，比如Python的numpy包，但需要额外安装。出于练习的目的，我们自己实现向量操作，打造自己的工具箱。
 * 用Python语言实现的话，Vector用List数据结构是比较合适的。
-* vecop作为向量操作的工具模块，应该是需要考虑参数校验的，但因为不是我们这次课程的重点，这里就不加了。
+* vecop作为向量操作的工具模块，应该是需要考虑参数校验的，但因为不是本次课程的重点，这里就不实现了。
 * 虽然两种映射需要的向量操作不太一样，但都可以在vecop中统一实现。
 
 ### 5.1.1 equal
@@ -799,16 +799,12 @@ tests.test_vecop.py
     def test_add(self):
         self.assertEquals([5, 7, 9], add([1, 2, 3], [4, 5, 6]))
         self.assertEquals([], add([], []))
-        self.assertIsNone(add([1, 2], [4, 5, 6]))
 ```
 
 vecop.py
 ```python
 def add(v1, v2):
-    if len(v1) == len(v2):
-        return [vc1 + vc2 for (vc1, vc2) in zip(v1, v2)]
-
-    return None
+    return [vc1 + vc2 for (vc1, vc2) in zip(v1, v2)]
 ```
 
 ### 5.1.3 dotproduct
@@ -817,19 +813,17 @@ tests.test_vecop.py
     def test_dotproduct(self):
         self.assertEquals(102, dotproduct([1, 0, 2], [100, 10, 1]))
         self.assertEquals(0, dotproduct([], []))
-        self.assertIsNone(dotproduct([1, 2], [4, 5, 6]))
 ```
 
 vecop.py
 ```python
 def dotproduct(v1, v2):
-    if len(v1) == len(v2):
-        return sum([vc1 * vc2 for (vc1, vc2) in zip(v1, v2)])
-
-    return None
+    return sum([vc1 * vc2 for (vc1, vc2) in zip(v1, v2)])
 ```
 
 ### 5.1.4 div
+用了loop(div)和reduce(div2)两种方法实现。
+
 tests.test_vecop.py
 ```python
 class TestVecop(unittest.TestCase):
@@ -838,63 +832,47 @@ class TestVecop(unittest.TestCase):
     def test_div(self):
         self.assertEquals([0, 0, 2, 0], div([0, 0, 0, 24], [TestVecop.PLACEHOLDER, 1760, 3, 12]))
         self.assertEquals([2, 6, 0, 4], div([1, 1765, 0, 40], [TestVecop.PLACEHOLDER, 1760, 3, 12]))
-        self.assertIsNone(div([1, 2, 3], [1, 2]))
-        self.assertIsNone(div([], []))
-        self.assertIsNone(div([1, 2], [0, 4]))
+
+        self.assertEquals([0, 0, 2, 0], div2([0, 0, 0, 24], [TestVecop.PLACEHOLDER, 1760, 3, 12]))
+        self.assertEquals([2, 6, 0, 4], div2([1, 1765, 0, 40], [TestVecop.PLACEHOLDER, 1760, 3, 12]))
 ```
 
 vecop.py
 ```python
 def div(v1, v2):
-    if len(v1) == len(v2) and len(v2) != 0 and (0 not in v2):
-        return _div(v1, v2)
-
-    return None
-
-def _div(v1, v2):
     result = []
-    carry = 0
+    quotient = 0
     for (vc1, vc2) in zip(v1[::-1], v2[::-1]):
-        dividend = vc1 + carry
+        dividend = vc1 + quotient
         divisor = vc2
-        remainder = dividend % divisor
-        result.append(remainder)
-        carry = dividend / divisor
+        quotient = dividend / divisor
+        result.append(dividend % divisor)
     return result[::-1]
-```
 
-写了一个reduce版本的_div2()。
-```python
-def _div2(v1, v2):
-    return reduce(_acc_div2, zip(v1[::-1], v2[::-1]), ([], [0]))[0][::-1]
+def div2(v1, v2):
+    def acc_div2((result, wquotient), (vc1, vc2)):
+        dividend = vc1 + wquotient[0]
+        divisor = vc2
+        wquotient[0] = dividend / divisor
+        result.append(dividend % divisor)
+        return result, wquotient
 
-def _acc_div2((v, wcarry), (vc1, vc2)):
-    dividend = vc1 + wcarry[0]
-    divisor = vc2
-    remainder = dividend % divisor
-    v.append(remainder)
-    wcarry[0] = dividend / divisor
-    return v, wcarry
+    return reduce(acc_div2, zip(v1[::-1], v2[::-1]), ([], [0]))[0][::-1]
 ```
 
 ### 5.1.5 dotdiv
+用了loop(dotdiv)和reduce(dotdiv2)两种方法实现。
+
 tests.test_vecop.py
 ```python
     def test_dotdiv(self):
         self.assertEquals([1, 0, 2], dotdiv(102, [100, 10, 1]))
-        self.assertIsNone(dotdiv(0, []))
-        self.assertIsNone(dotdiv(0, [0, 4]))
+        self.assertEquals([1, 0, 2], dotdiv2(102, [100, 10, 1]))
 ```
 
 vecop.py
 ```python
 def dotdiv(c, v):
-    if len(v) != 0 and (0 not in v):
-        return _dotdiv(c, v)
-
-    return None
-
-def _dotdiv(c, v):
     result = []
     remainder = c
     for vc in v:
@@ -902,39 +880,22 @@ def _dotdiv(c, v):
         remainder = remainder % vc
         result.append(quotient)
     return result
-```
 
-写了一个reduce版本的_dotdiv2()。
-```python
-def _dotdiv2(c, v):
-    return reduce(_acc_dotdiv2, v, [[], [c]])[0]
+def dotdiv2(c, v):
+    def acc_dotdiv2((v, wc), vc):
+        quotient = wc[0] / vc
+        wc[0] = wc[0] % vc
+        v.append(quotient)
+        return v, wc
 
-def _acc_dotdiv2((v, wc), vc):
-    quotient = wc[0] / vc
-    remainder = wc[0] % vc
-    v.append(quotient)
-    wc[0] = remainder
-    return v, wc
-```
-
-### 5.1.6 scale (Homework)
-tests.test_vecop.py
-```python
-    def test_scale(self):
-        self.assertEquals([2, 4, 6], scale(2, [1, 2, 3]))
-        self.assertEquals([0, 0], scale(0, [1, 2]))
-        self.assertEquals([], scale(2, []))
-```
-
-vecop.py
-```python
-def scale(c, v):
-    return [c * vc for vc in v]
+    return reduce(acc_dotdiv2, v, [[], [c]])[0]
 ```
 
 ## 5.2 Measurement System: measuresystem
 ### 5.2.1 basefactors
-根据之前的设计，MeasureSystem接收stepFactors，但在MeasureSystem内部还会用到baseFactors，所以要将stepFactors转换成baseFactors。
+根据之前的设计，measuresystem接收stepfactors，但在measuresystem内部还会用到basefactors，所以要将stepfactors转换成basefactors。
+
+用了loop(basefactors)和reduce(basefactors2)两种方法实现。
 
 test_all.py
 ```python
@@ -949,39 +910,37 @@ from measuresystem import *
 
 class TestMeasuresystem(unittest.TestCase):
     STEPFACTORS = [0x7FFFFFFF, 1760, 3, 12]
+    BASEFACTORS = [1760 * 3 * 12, 3 * 12, 12, 1]
 
     def test_basefactors(self):
-        self.assertEquals([1760 * 3 * 12, 3 * 12, 12, 1],
+        self.assertEquals(TestMeasuresystem.BASEFACTORS,
                           basefactors(TestMeasuresystem.STEPFACTORS))
+        self.assertEquals(TestMeasuresystem.BASEFACTORS,
+                          basefactors2(TestMeasuresystem.STEPFACTORS))
 ```
 
 measuresystem.py
 ```python
 def basefactors(stepfactors):
     result = []
-    for (i, stepFactor) in enumerate(stepfactors[1:]):
-        result.append(reduce(lambda x, y: x * y, stepfactors[i + 1:]))
-    result.append(1)
+    for (i, stepfactor) in enumerate(stepfactors):
+        result.append(reduce(lambda x, y: x * y, stepfactors[i + 1:], 1))
     return result
-```
 
-写了一个reduce版本的basefactors2()。
-```python
 def basefactors2(stepfactors):
-    return reduce(_acc_basefactors2, stepfactors[::-1][:-1], [1])[::-1]
+    def acc_basefactors2(acc, stepfactor):
+        acc.append(acc[-1] * stepfactor)
+        return acc
 
-def _acc_basefactors2(acc, stepfactor):
-    acc.append(acc[-1] * stepfactor)
-    return acc
+    return reduce(acc_basefactors2, stepfactors[::-1][:-1], [1])[::-1]
 ```
 
 ### 5.2.2 base
 tests.test_measuresystem.py
 ```python
     def test_base(self):
-        basefactors = [1760 * 3 * 12, 3 * 12, 12, 1]
-        self.assertEquals(63472, base([1, 2, 3, 4], basefactors))
-        self.assertEquals(63396, base([1, 0, 3, 0], basefactors))
+        self.assertEquals(63472, base([1, 2, 3, 4], TestMeasuresystem.BASEFACTORS))
+        self.assertEquals(63396, base([1, 0, 3, 0], TestMeasuresystem.BASEFACTORS))
 ```
 
 measuresystem.py
@@ -1040,24 +999,11 @@ def add(quantityvec1, quantityvec2, stepfactors):
     return normalize(vecop.add(quantityvec1, quantityvec2), stepfactors)
 ```
 
-### 5.2.6 scale (Homework)
-tests.test_measuresystem.py
-```python
-    def test_scale(self):
-        self.assertEquals([0, 6, 0, 0], scale(2, [0, 2, 3, 0], TestMeasuresystem.STEPFACTORS))
-        self.assertEquals([0, 6, 1, 1], add(scale(2, [0, 2, 3, 0], TestMeasuresystem.STEPFACTORS),
-                                            [0, 0, 0, 13], TestMeasuresystem.STEPFACTORS))
-```
-
-measuresystem.py
-```python
-def scale(c, quantityvec, stepfactors):
-    return normalize(vecop.scale(c, quantityvec), stepfactors)
-```
-
 ## 5.3 Measurement System UI: measuresystem_ui
 ### 5.3.1 parse_unitconversion_desc
-根据之前的设计，MeasureSystemUI接收单位换算体系(Conversion of Units)的描述，要从传入的unitConversionDesc中解析出sysUnits和stepFactors。
+根据之前的设计，measuresystem_ui接收单位换算体系(Conversion of Units)的描述，要从传入的unitconversion_desc中解析出sysunits和stepfactors。
+
+用了loop(parse_unitconversion_desc)和reduce(parse_unitconversion_desc_2)两种方法实现。
 
 test_all.py
 ```python
@@ -1077,6 +1023,9 @@ class TestMeasuresystemUI(unittest.TestCase):
     def test_parse_unitconversion_desc(self):
         self.assertEquals((TestMeasuresystemUI.STEPFACTORS, TestMeasuresystemUI.SYSUNITS),
                           parse_unitconversion_desc(' Mile  1760 Yard 3 Feet 12 Inch  '))
+
+        self.assertEquals((TestMeasuresystemUI.STEPFACTORS, TestMeasuresystemUI.SYSUNITS),
+                          parse_unitconversion_desc2(' Mile  1760 Yard 3 Feet 12 Inch  '))
 ```
 
 measuresystem_ui.py
@@ -1089,61 +1038,107 @@ PLACEHOLDER = 0x7FFFFFFF
 def parse_unitconversion_desc(desc):
     tokens = re.split(r' +', string.strip(desc))
     stepfactors = [PLACEHOLDER]
-    sysunits = [tokens[0]]
-    for i in range(1, len(tokens), 2):
-        stepfactors.append(int(tokens[i]))
-        sysunits.append(tokens[i + 1])
-    return (stepfactors, sysunits)
-```
-
-写了一个reduce版本的parse_unitconversion_desc2()。
-```python
-def parse_unitconversion_desc2(desc):
-    tokens = re.split(r' +', string.strip(desc))
-    return reduce(_acc_parse_unitconversion_desc2, tokens[1:], ([PLACEHOLDER], [tokens[0]]))
-
-def _acc_parse_unitconversion_desc2((stepfactors, sysunits), token):
-    stepfactors.append(int(token)) if token.isdigit() else sysunits.append(token)
+    sysunits = []
+    for token in tokens:
+        sysunits.append(token) if evenindex(token, tokens) else stepfactors.append(int(token))
     return stepfactors, sysunits
+
+def parse_unitconversion_desc2(desc):
+    def acc_parse_unitconversion_desc2((stepfactors, sysunits, tokens), token):
+        sysunits.append(token) if evenindex(token, tokens) else stepfactors.append(int(token))
+        return stepfactors, sysunits, tokens
+
+    tokens = re.split(r' +', string.strip(desc))
+    (stepfactors, sysunits, tokens) = reduce(acc_parse_unitconversion_desc2, tokens, ([PLACEHOLDER], [], tokens))
+    return stepfactors, sysunits
+
+def evenindex(token, tokens):
+    return tokens.index(token) % 2 == 0
 ```
 
-### 5.3.2 parse_quantity
-根据之前的设计，MeasureSystemUI的equal()、add()等函数接收数量的描述，需要先解析为Quantity Vector。
+### 5.3.2 parse_quantity_desc
+根据之前的设计，用户在调用measuresystem提供的equal()和add()等函数时，会传入数量(Quantity)的描述，需要先解析为Quantity Vector。
+
+用了loop(parse_quantity_desc)和reduce(parse_quantity_desc2)两种方法实现。
 
 tests.test_measuresystem_ui.py
 ```python
-    def test_parse_quantity(self):
-        self.assertEquals([1, 2, 3, 4], parse_quantity(' 1 Mile  2 Yard 3 Feet 4 Inch  ', TestMeasuresystemUI.SYSUNITS))
-        self.assertEquals([1, 2, 0, 4], parse_quantity('1 Mile 4 Inch 2 Yard', TestMeasuresystemUI.SYSUNITS))
-        self.assertEquals([1, 2, 0, 4], parse_quantity('1 Mile 2 Yard 4 Inch', TestMeasuresystemUI.SYSUNITS))
-        self.assertEquals([0, 0, 3, 0], parse_quantity('3 Feet', TestMeasuresystemUI.SYSUNITS))
+    def test_parse_quantity_desc(self):
+        self.assertEquals([1, 2, 3, 4], parse_quantity_desc(' 1 Mile  2 Yard 3 Feet 4 Inch  ', TestMeasuresystemUI.SYSUNITS))
+        self.assertEquals([1, 2, 0, 4], parse_quantity_desc('1 Mile 4 Inch 2 Yard', TestMeasuresystemUI.SYSUNITS))
+        self.assertEquals([1, 2, 0, 4], parse_quantity_desc('1 Mile 2 Yard 4 Inch', TestMeasuresystemUI.SYSUNITS))
+        self.assertEquals([0, 0, 3, 0], parse_quantity_desc('3 Feet', TestMeasuresystemUI.SYSUNITS))
+
+        self.assertEquals([1, 2, 3, 4], parse_quantity_desc2(' 1 Mile  2 Yard 3 Feet 4 Inch  ', TestMeasuresystemUI.SYSUNITS))
+        self.assertEquals([1, 2, 0, 4], parse_quantity_desc2('1 Mile 4 Inch 2 Yard', TestMeasuresystemUI.SYSUNITS))
+        self.assertEquals([1, 2, 0, 4], parse_quantity_desc2('1 Mile 2 Yard 4 Inch', TestMeasuresystemUI.SYSUNITS))
+        self.assertEquals([0, 0, 3, 0], parse_quantity_desc2('3 Feet', TestMeasuresystemUI.SYSUNITS))
 ```
 
 measuresystem_ui.py
 ```python
-def parse_quantity(desc, sysunits):
-    (values, units) = _parse_quantity_values_and_units(desc)
-    return [values[units.index(sysunit)] if sysunit in units else 0 for sysunit in sysunits]
-
-def _parse_quantity_values_and_units(desc):
+def parse_quantity_desc(desc, sysunits):
     tokens = re.split(r' +', string.strip(desc))
     values = []
     units = []
-    for i in range(0, len(tokens), 2):
-        values.append(int(tokens[i]))
-        units.append(tokens[i + 1])
-    return values, units
+    for token in tokens:
+        values.append(int(token)) if evenindex(token, tokens) else units.append(token)
+    return [values[units.index(sysunit)] if sysunit in units else 0 for sysunit in sysunits]
+
+def parse_quantity_desc2(desc, sysunits):
+    def acc_parse_quantity_desc2((values, units, tokens), token):
+        values.append(int(token)) if evenindex(token, tokens) else units.append(token)
+        return values, units, tokens
+
+    tokens = re.split(r' +', string.strip(desc))
+    (values, units, tokens) = reduce(acc_parse_quantity_desc2, tokens, ([], [], tokens))
+    return [values[units.index(sysunit)] if sysunit in units else 0 for sysunit in sysunits]
 ```
 
-写了一个reduce版本的_parse_quantity_values_and_units2()。
-```python
-def _parse_quantity_values_and_units2(desc):
-    tokens = re.split(r' +', string.strip(desc))
-    return reduce(_acc_parse_quantity_values_and_units2, tokens, ([], []))
+parse_unitconversion_desc()函数和parse_quantity_desc()函数之间存在重复代码，抽取tokenize()、partitioning_by_index_parity()、ints()、\_acc_parse_desc()等函数去除重复。
 
-def _acc_parse_quantity_values_and_units2((values, units), token):
-    values.append(int(token)) if token.isdigit() else units.append(token)
-    return values, units
+measuresystem_ui.py
+```python
+def parse_unitconversion_desc(desc):
+    (sysunits, stepfactorstrs) = partitioning_by_index_parity(tokenize(desc))
+    stepfactors = ints(stepfactorstrs)
+    stepfactors.insert(0, PLACEHOLDER)
+    return stepfactors, sysunits
+
+def parse_unitconversion_desc2(desc):
+    tokens = tokenize(desc)
+    (sysunits, stepfactorstrs, tokens) = reduce(_acc_parse_desc, tokens, ([], [], tokens))
+    stepfactors = ints(stepfactorstrs)
+    stepfactors.insert(0, PLACEHOLDER)
+    return stepfactors, sysunits
+
+def parse_quantity_desc(desc, sysunits):
+    (valuestrs, units) = partitioning_by_index_parity(tokenize(desc))
+    values = ints(valuestrs)
+    return [values[units.index(sysunit)] if sysunit in units else 0 for sysunit in sysunits]
+
+def parse_quantity_desc2(desc, sysunits):
+    tokens = tokenize(desc)
+    (valuestrs, units, tokens) = reduce(_acc_parse_desc, tokens, ([], [], tokens))
+    values = ints(valuestrs)
+    return [values[units.index(sysunit)] if sysunit in units else 0 for sysunit in sysunits]
+
+def tokenize(desc):
+    return re.split(r' +', string.strip(desc))
+
+def partitioning_by_index_parity(tokens):
+    part1 = []
+    part2 = []
+    for token in tokens:
+        part1.append(token) if evenindex(token, tokens) else part2.append(token)
+    return part1, part2
+
+def ints(strs):
+    return [int(s) for s in strs]
+
+def _acc_parse_desc((part1, part2, tokens), token):
+    part1.append(token) if evenindex(token, tokens) else part2.append(token)
+    return part1, part2, tokens
 ```
 
 ### 5.3.3 equal
@@ -1162,9 +1157,9 @@ measuresystem_ui.py
 ```python
 import measuresystem as ms
 
-def equal(quantity1, quantity2, sysunits, stepfactors):
-    return ms.equal(parse_quantity(quantity1, sysunits), 
-                    parse_quantity(quantity2, sysunits), 
+def equal(quantitydesc1, quantitydesc2, sysunits, stepfactors):
+    return ms.equal(parse_quantity_desc(quantitydesc1, sysunits),
+                    parse_quantity_desc(quantitydesc2, sysunits),
                     stepfactors)
 ```
 
@@ -1199,9 +1194,9 @@ tests.test_measuresystem_ui.py
 
 measuresystem_ui.py
 ```python
-def add(quantity1, quantity2, sysunits, stepfactors):
-    return format(ms.add(parse_quantity(quantity1, sysunits),
-                         parse_quantity(quantity2, sysunits), stepfactors),
+def add(quantitydesc1, quantitydesc2, sysunits, stepfactors):
+    return format(ms.add(parse_quantity_desc(quantitydesc1, sysunits),
+                         parse_quantity_desc(quantitydesc2, sysunits), stepfactors),
                   sysunits)
 ```
 
@@ -1221,68 +1216,30 @@ def base_format(quantityvec, sysunits, stepfactors):
     return ' '.join([basevalue, sysunits[-1]])
 ```
 
-### 5.3.7 scale (Homework)
-tests.test_measuresystem_ui.py
-```python
-    def test_scale(self):
-        self.assertEquals('6 Yard 0 Inch',
-                          scale('2', '2 Yard 3 Feet',
-                                TestMeasuresystemUI.SYSUNITS, TestMeasuresystemUI.STEPFACTORS))
-        self.assertEquals('6 Yard 1 Feet 1 Inch',
-                          add(scale('2', '2 Yard 3 Feet',
-                                    TestMeasuresystemUI.SYSUNITS, TestMeasuresystemUI.STEPFACTORS),
-                              '13 Inch', TestMeasuresystemUI.SYSUNITS, TestMeasuresystemUI.STEPFACTORS))
-```
-
-measuresystem_ui.py
-```python
-def scale(c, quantity, sysunits, stepfactors):
-    return format(ms.scale(int(c), parse_quantity(quantity, sysunits), stepfactors), sysunits)
-```
 
 ## 5.4 User
 measuresystem_ui.py
 ```python
 if __name__ == '__main__':
-    stepfactors, sysunits = parse_unitconversion_desc('Mile 1760 Yard 3 Feet 12 Inch')
-    r1 = equal("1765 Yard 40 Inch", "1 Mile 6 Yard 4 Inch", sysunits, stepfactors)
+    implen_stepfactors, implen_sysunits = parse_unitconversion_desc('Mile 1760 Yard 3 Feet 12 Inch')
+    r1 = equal("1765 Yard 40 Inch", "1 Mile 6 Yard 4 Inch", implen_sysunits, implen_stepfactors)
     print '1765 Yard 40 Inch == 1 Mile 6 Yard 4 Inch ? %s' % (r1)
-    r2 = add('13 Inch', '11 Inch', sysunits, stepfactors)
+    r2 = add('13 Inch', '11 Inch', implen_sysunits, implen_stepfactors)
     print '13 Inch + 11 Inch = %s' % (r2)
-    r3 = scale('2', '2 Yard 3 Feet', sysunits, stepfactors)
-    print '2 * 2 Yard 3 Feet = %s' % (r3)
-    r4 = add(scale('2', '2 Yard 3 Feet', sysunits, stepfactors), '13 Inch', sysunits, stepfactors)
-    print '2 * 2 Yard 3 Feet + 13 Inch = %s' % (r4)
 
-    stepfactors2, sysunits2 = parse_unitconversion_desc('OZ 2 TBSP 3 TSP')
-    r5 = equal('1 OZ 10 TSP', '2 OZ 1 TBSP 1 TSP', sysunits2, stepfactors2)
-    print '1 OZ 10 TSP == 2 OZ 1 TBSP 1 TSP ? %s' % (r5)
-    r6 = add('1 OZ', '3 TBSP 3 TSP', sysunits2, stepfactors2)
-    print '1 OZ + 3 TBSP 3 TSP = %s' % (r6)
-    r7 = scale('3', '1 OZ 10 TSP', sysunits2, stepfactors2)
-    print '3 * 1 OZ 10 TSP = %s' % (r7)
-    r8 = add(scale('3', '1 OZ 10 TSP', sysunits2, stepfactors2), '3 TBSP 1 TSP', sysunits2, stepfactors2)
-    print '3 * 1 OZ 10 TSP + 3 TBSP 1 TSP = %s' % (r8)
+    impvol_stepfactors, impvol_sysunits = parse_unitconversion_desc('OZ 2 TBSP 3 TSP')
+    r3 = equal('1 OZ 10 TSP', '2 OZ 1 TBSP 1 TSP', impvol_sysunits, impvol_stepfactors)
+    print '1 OZ 10 TSP == 2 OZ 1 TBSP 1 TSP ? %s' % (r3)
+    r4 = add('1 OZ', '3 TBSP 3 TSP', impvol_sysunits, impvol_stepfactors)
+    print '1 OZ + 3 TBSP 3 TSP = %s' % (r4)
+```
 
-    # Homework
-    stepfactors3, sysunits3 = parse_unitconversion_desc('Day 24 Hour 60 Minute 60 Second')
-    r9 = equal('7 Hour 59 Minute 60 Second', '8 Hour', sysunits3, stepfactors3)
-    print '7 Hour 59 Minute 60 Second == 8 Hour ? %s' % (r9)
-    r10 = add('1 Day 23 Hour 59 Minute 59 Second', '1 Second', sysunits3, stepfactors3)
-    print '1 Day 23 Hour 59 Minute 59 Second + 1 Second = %s' % (r10)
-    r11 = scale('2', '11 Hour 22 Minute 33 Second', sysunits3, stepfactors3)
-    print '2 * 11 Hour 22 Minute 33 Second = %s' % (r11)
-    r12 = add(scale('2', '11 Hour 22 Minute 33 Second', sysunits3, stepfactors3), '60 Second', sysunits3, stepfactors3)
-    print '2 * 11 Hour 22 Minute 33 Second + 60 Second = %s' % (r12)
-
-    # Homework
-    stepfactors4, sysunits4 = parse_unitconversion_desc('Mile 4 Miya 440 Yard 3 Feet 12 Inch')
-    r13 = equal('4 Miya 446 Yard 40 Inch', '1 Mile 1 Miya 7 Yard 4 Inch', sysunits4, stepfactors4)
-    print '4 Miya 446 Yard 40 Inch == 1 Mile 1 Miya 7 Yard 4 Inch ? %s' % (r13)
-    r14 = add('3 Miya 13 Inch', '445 Yard 11 Inch', sysunits4, stepfactors4)
-    print '3 Miya 13 Inch + 445 Yard 11 Inch = %s' % (r14)
-    r15 = add(scale('2', '3 Miya 13 Inch', sysunits4, stepfactors4), '445 Yard 11 Inch', sysunits4, stepfactors4)
-    print '2 * 3 Miya 13 Inch + 445 Yard 11 Inch = %s' % (r15)
+运行结果如下：
+```
+1765 Yard 40 Inch == 1 Mile 6 Yard 4 Inch ? True
+13 Inch + 11 Inch = 2 Feet 0 Inch
+1 OZ 10 TSP == 2 OZ 1 TBSP 1 TSP ? True
+1 OZ + 3 TBSP 3 TSP = 3 OZ 0 TSP
 ```
 
 # 6 Summary
@@ -1343,7 +1300,6 @@ No shortcuts.
 ```
 4 Miya 446 Yard 40 Inch == 1 Mile 1 Miya 7 Yard 4 Inch ?
 3 Miya 13 Inch + 445 Yard 11 Inch = ?
-2 * 3 Miya 13 Inch + 445 Yard 11 Inch = ?
 ```
 
 3. 【必选】任意长度对象或容量对象可以被放大N倍，其中N为大于等于0的整数，放大以后还可以和其它任意长度或容量对象进行加法运算。例如：
@@ -1371,11 +1327,14 @@ No shortcuts.
 
 measuresystem_ui.py
 ```python
-    stepfactors3, sysunits3 = parse_unitconversion_desc('Day 24 Hour 60 Minute 60 Second')
-    r9 = equal('7 Hour 59 Minute 60 Second', '8 Hour', sysunits3, stepfactors3)
-    print '7 Hour 59 Minute 60 Second == 8 Hour ? %s' % (r9)
-    r10 = add('1 Day 23 Hour 59 Minute 59 Second', '1 Second', sysunits3, stepfactors3)
-    print '1 Day 23 Hour 59 Minute 59 Second + 1 Second = %s' % (r10)
+if __name__ == '__main__':
+    ...
+
+    time_stepfactors, time_sysunits = parse_unitconversion_desc('Day 24 Hour 60 Minute 60 Second')
+    r5 = equal('7 Hour 59 Minute 60 Second', '8 Hour', time_sysunits, time_stepfactors)
+    print '7 Hour 59 Minute 60 Second == 8 Hour ? %s' % (r5)
+    r6 = add('1 Day 23 Hour 59 Minute 59 Second', '1 Second', time_sysunits, time_stepfactors)
+    print '1 Day 23 Hour 59 Minute 59 Second + 1 Second = %s' % (r6)
 ```
 
 运行结果如下：
@@ -1389,25 +1348,24 @@ measuresystem_ui.py
 ```
 4 Miya 446 Yard 40 Inch == 1 Mile 1 Miya 7 Yard 4 Inch ?
 3 Miya 13 Inch + 445 Yard 11 Inch = ?
-2 * 3 Miya 13 Inch + 445 Yard 11 Inch = ?
 ```
 
 measuresystem_ui.py
 ```python
-    stepfactors4, sysunits4 = parse_unitconversion_desc('Mile 4 Miya 440 Yard 3 Feet 12 Inch')
-    r13 = equal('4 Miya 446 Yard 40 Inch', '1 Mile 1 Miya 7 Yard 4 Inch', sysunits4, stepfactors4)
-    print '4 Miya 446 Yard 40 Inch == 1 Mile 1 Miya 7 Yard 4 Inch ? %s' % (r13)
-    r14 = add('3 Miya 13 Inch', '445 Yard 11 Inch', sysunits4, stepfactors4)
-    print '3 Miya 13 Inch + 445 Yard 11 Inch = %s' % (r14)
-    r15 = add(scale('2', '3 Miya 13 Inch', sysunits4, stepfactors4), '445 Yard 11 Inch', sysunits4, stepfactors4)
-    print '2 * 3 Miya 13 Inch + 445 Yard 11 Inch = %s' % (r15)
+if __name__ == '__main__':
+    ...
+
+    implen2_stepfactors, implen2_sysunits = parse_unitconversion_desc('Mile 4 Miya 440 Yard 3 Feet 12 Inch')
+    r7 = equal('4 Miya 446 Yard 40 Inch', '1 Mile 1 Miya 7 Yard 4 Inch', implen2_sysunits, implen2_stepfactors)
+    print '4 Miya 446 Yard 40 Inch == 1 Mile 1 Miya 7 Yard 4 Inch ? %s' % (r7)
+    r8 = add('3 Miya 13 Inch', '445 Yard 11 Inch', implen2_sysunits, implen2_stepfactors)
+    print '3 Miya 13 Inch + 445 Yard 11 Inch = %s' % (r8)
 ```
 
 运行结果如下：
 ```
 4 Miya 446 Yard 40 Inch == 1 Mile 1 Miya 7 Yard 4 Inch ? True
 3 Miya 13 Inch + 445 Yard 11 Inch = 1 Mile 5 Yard 2 Feet 0 Inch
-2 * 3 Miya 13 Inch + 445 Yard 11 Inch = 1 Mile 3 Miya 6 Yard 1 Inch
 ```
 
 ## 8.3 Scale
@@ -1419,19 +1377,66 @@ measuresystem_ui.py
 3 * 1 OZ 10 TSP + 3 TBSP 1 TSP = 9 OZ 1 TBSP 1 TSP
 ```
 
+代码路径：vector.scale
+
+### 8.3.1 vecop
+tests.test_vecop.py
+```python
+    def test_scale(self):
+        self.assertEquals([2, 4, 6], scale(2, [1, 2, 3]))
+        self.assertEquals([0, 0], scale(0, [1, 2]))
+        self.assertEquals([], scale(2, []))
+```
+
+vecop.py
+```python
+def scale(c, v):
+    return [c * vc for vc in v]
+```
+
+### 8.3.2 measuresystem
+tests.test_measuresystem.py
+```python
+    def test_scale(self):
+        self.assertEquals([0, 6, 0, 0], scale(2, [0, 2, 3, 0], TestMeasuresystem.STEPFACTORS))
+        self.assertEquals([0, 6, 1, 2], scale(2, [0, 2, 3, 7], TestMeasuresystem.STEPFACTORS))
+```
+
+measuresystem.py
+```python
+def scale(c, quantityvec, stepfactors):
+    return normalize(vecop.scale(c, quantityvec), stepfactors)
+```
+
+### 8.3.3 measuresystem_ui
+tests.test_measuresystem_ui.py
+```python
+    def test_scale(self):
+        self.assertEquals('6 Yard 0 Inch',
+                          scale('2', '2 Yard 3 Feet',
+                                TestMeasuresystemUI.SYSUNITS, TestMeasuresystemUI.STEPFACTORS))
+        self.assertEquals('6 Yard 1 Feet 2 Inch',
+                          scale('2', '2 Yard 3 Feet 7 Inch',
+                                TestMeasuresystemUI.SYSUNITS, TestMeasuresystemUI.STEPFACTORS))
+```
+
 measuresystem_ui.py
 ```python
-    stepfactors, sysunits = parse_unitconversion_desc('Mile 1760 Yard 3 Feet 12 Inch')
-    r3 = scale('2', '2 Yard 3 Feet', sysunits, stepfactors)
-    print '2 * 2 Yard 3 Feet = %s' % (r3)
-    r4 = add(scale('2', '2 Yard 3 Feet', sysunits, stepfactors), '13 Inch', sysunits, stepfactors)
-    print '2 * 2 Yard 3 Feet + 13 Inch = %s' % (r4)
+def scale(c, quantitydesc, sysunits, stepfactors):
+    return format(ms.scale(int(c), parse_quantity_desc(quantitydesc, sysunits), stepfactors), sysunits)
 
-    stepfactors2, sysunits2 = parse_unitconversion_desc('OZ 2 TBSP 3 TSP')
-    r7 = scale('3', '1 OZ 10 TSP', sysunits2, stepfactors2)
-    print '3 * 1 OZ 10 TSP = %s' % (r7)
-    r8 = add(scale('3', '1 OZ 10 TSP', sysunits2, stepfactors2), '3 TBSP 1 TSP', sysunits2, stepfactors2)
-    print '3 * 1 OZ 10 TSP + 3 TBSP 1 TSP = %s' % (r8)
+if __name__ == '__main__':
+    ...
+
+    r9 = scale('2', '2 Yard 3 Feet', implen_sysunits, implen_stepfactors)
+    print '2 * 2 Yard 3 Feet = %s' % (r9)
+    r10 = add(scale('2', '2 Yard 3 Feet', implen_sysunits, implen_stepfactors), '13 Inch', implen_sysunits, implen_stepfactors)
+    print '2 * 2 Yard 3 Feet + 13 Inch = %s' % (r10)
+
+    r11 = scale('3', '1 OZ 10 TSP', impvol_sysunits, impvol_stepfactors)
+    print '3 * 1 OZ 10 TSP = %s' % (r11)
+    r12 = add(scale('3', '1 OZ 10 TSP', impvol_sysunits, impvol_stepfactors), '3 TBSP 1 TSP', impvol_sysunits, impvol_stepfactors)
+    print '3 * 1 OZ 10 TSP + 3 TBSP 1 TSP = %s' % (r12)
 ```
 
 运行结果如下：
@@ -1445,25 +1450,13 @@ measuresystem_ui.py
 ## 8.4 Mapping to Vector Space & Arithmetic Domain
 映射到“向量空间+算术运算”的实现与映射到“向量空间”的实现相比较，最底层的vecop不用修改。measuresystem的测试代码和产品代码需要修改。measuresystem_ui的测试代码不需要修改，产品代码因为measuresystem的修改需要修改。
 
-代码路径：arithmetic
+代码路径：vecarith
 
 ### 8.4.1 equal
-不再依赖于normalize。equal()不再传入stepfactors而是传入basefactors。
+equal不再依赖于normalize。equal()不再传入stepfactors而是传入basefactors。
 
-tests.test_measuresystem.py。除了basefactors改动，还声明了BASEFACTORS的类常量。
+tests.test_measuresystem.py
 ```python
-class TestMeasuresystem(unittest.TestCase):
-    STEPFACTORS = [0x7FFFFFFF, 1760, 3, 12]
-    BASEFACTORS = [1760 * 3 * 12, 3 * 12, 12, 1]
-
-    def test_basefactors(self):
-        self.assertEquals(TestMeasuresystem.BASEFACTORS,
-                          basefactors(TestMeasuresystem.STEPFACTORS))
-
-    def test_base(self):
-        self.assertEquals(63472, base([1, 2, 3, 4], TestMeasuresystem.BASEFACTORS))
-        self.assertEquals(63396, base([1, 0, 3, 0], TestMeasuresystem.BASEFACTORS))
-
     def test_equal(self):
         self.assertTrue(equal([1, 2, 3, 4], [0, 0, 0, 63472], TestMeasuresystem.BASEFACTORS))
         self.assertTrue(equal([0, 1765, 0, 40], [1, 6, 0, 4], TestMeasuresystem.BASEFACTORS))
@@ -1478,9 +1471,9 @@ def equal(quantityvec1, quantityvec2, basefactors):
 
 measuresystem_ui.py。需要将stepfactors转换为basefactors。
 ```python
-def equal(quantity1, quantity2, sysunits, stepfactors):
-    return ms.equal(parse_quantity(quantity1, sysunits),
-                    parse_quantity(quantity2, sysunits),
+def equal(quantitydesc1, quantitydesc2, sysunits, stepfactors):
+    return ms.equal(parse_quantity_desc(quantitydesc1, sysunits),
+                    parse_quantity_desc(quantitydesc2, sysunits),
                     ms.basefactors(stepfactors))
 ```
 
@@ -1500,7 +1493,7 @@ def normalize(quantityvalue, basefactors):
     return vecop.dotdiv(quantityvalue, basefactors)
 ```
 
-此时，measuresystem和measuresystem_ui中add、scale()因为都调用了normalize()还没来得及修改，相关测试用例需要先暂时封掉。
+此时，measuresystem和measuresystem_ui中add()和scale()因为都调用了normalize()还没来得及修改，相关测试用例需要先暂时注释掉，再一个一个放开。
 
 ### 8.4.3 add
 add()不再传入stepfactors而是传入basefactors。
@@ -1522,9 +1515,9 @@ def add(quantityvec1, quantityvec2, basefactors):
 
 measuresystem_ui.py。需要将stepfactors转换为basefactors。
 ```python
-def add(quantity1, quantity2, sysunits, stepfactors):
-    return format(ms.add(parse_quantity(quantity1, sysunits),
-                         parse_quantity(quantity2, sysunits), ms.basefactors(stepfactors)),
+def add(quantitydesc1, quantitydesc2, sysunits, stepfactors):
+    return format(ms.add(parse_quantity_desc(quantitydesc1, sysunits),
+                         parse_quantity_desc(quantitydesc2, sysunits), ms.basefactors(stepfactors)),
                   sysunits)
 ```
 
@@ -1535,8 +1528,7 @@ tests.test_measuresystem.py
 ```python
     def test_scale(self):
         self.assertEquals([0, 6, 0, 0], scale(2, [0, 2, 3, 0], TestMeasuresystem.BASEFACTORS))
-        self.assertEquals([0, 6, 1, 1], add(scale(2, [0, 2, 3, 0], TestMeasuresystem.BASEFACTORS),
-                                            [0, 0, 0, 13], TestMeasuresystem.BASEFACTORS))
+        self.assertEquals([0, 6, 1, 2], scale(2, [0, 2, 3, 7], TestMeasuresystem.BASEFACTORS))
 ```
 
 measuresystem.py
@@ -1547,6 +1539,6 @@ def scale(c, quantityvec, basefactors):
 
 measuresystem_ui.py。需要将stepfactors转换为basefactors。
 ```python
-def scale(c, quantity, sysunits, stepfactors):
-    return format(ms.scale(int(c), parse_quantity(quantity, sysunits), ms.basefactors(stepfactors)), sysunits)
+def scale(c, quantitydesc, sysunits, stepfactors):
+    return format(ms.scale(int(c), parse_quantity_desc(quantitydesc, sysunits), ms.basefactors(stepfactors)), sysunits)
 ```
