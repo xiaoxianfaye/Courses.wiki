@@ -1504,7 +1504,6 @@ MeasureSystemUITest.java
     }
 ```
 
-
 MeasureSystemUI.java
 ```java
     public String scale(String c, String quantityDesc)

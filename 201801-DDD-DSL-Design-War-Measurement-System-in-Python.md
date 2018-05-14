@@ -1003,7 +1003,7 @@ def add(quantityvec1, quantityvec2, stepfactors):
 ### 5.3.1 parse_unitconversion_desc
 根据之前的设计，measuresystem_ui接收单位换算体系(Conversion of Units)的描述，要从传入的unitconversion_desc中解析出sysunits和stepfactors。
 
-用了loop(parse_unitconversion_desc)和reduce(parse_unitconversion_desc_2)两种方法实现。
+用了loop(parse_unitconversion_desc)和reduce(parse_unitconversion_desc2)两种方法实现。
 
 test_all.py
 ```python
@@ -1057,7 +1057,7 @@ def evenindex(token, tokens):
 ```
 
 ### 5.3.2 parse_quantity_desc
-根据之前的设计，用户在调用measuresystem提供的equal()和add()等函数时，会传入数量(Quantity)的描述，需要先解析为Quantity Vector。
+根据之前的设计，用户在调用measuresystem_ui提供的equal()和add()等函数时，会传入数量(Quantity)的描述，需要先解析为Quantity Vector。
 
 用了loop(parse_quantity_desc)和reduce(parse_quantity_desc2)两种方法实现。
 
@@ -1215,7 +1215,6 @@ def base_format(quantityvec, sysunits, stepfactors):
     basevalue = str(ms.base(quantityvec, ms.basefactors(stepfactors)))
     return ' '.join([basevalue, sysunits[-1]])
 ```
-
 
 ## 5.4 User
 measuresystem_ui.py
@@ -1430,12 +1429,14 @@ if __name__ == '__main__':
 
     r9 = scale('2', '2 Yard 3 Feet', implen_sysunits, implen_stepfactors)
     print '2 * 2 Yard 3 Feet = %s' % (r9)
-    r10 = add(scale('2', '2 Yard 3 Feet', implen_sysunits, implen_stepfactors), '13 Inch', implen_sysunits, implen_stepfactors)
+    r10 = add(scale('2', '2 Yard 3 Feet', implen_sysunits, implen_stepfactors), '13 Inch',
+              implen_sysunits, implen_stepfactors)
     print '2 * 2 Yard 3 Feet + 13 Inch = %s' % (r10)
 
     r11 = scale('3', '1 OZ 10 TSP', impvol_sysunits, impvol_stepfactors)
     print '3 * 1 OZ 10 TSP = %s' % (r11)
-    r12 = add(scale('3', '1 OZ 10 TSP', impvol_sysunits, impvol_stepfactors), '3 TBSP 1 TSP', impvol_sysunits, impvol_stepfactors)
+    r12 = add(scale('3', '1 OZ 10 TSP', impvol_sysunits, impvol_stepfactors), '3 TBSP 1 TSP',
+              impvol_sysunits, impvol_stepfactors)
     print '3 * 1 OZ 10 TSP + 3 TBSP 1 TSP = %s' % (r12)
 ```
 
@@ -1453,7 +1454,7 @@ if __name__ == '__main__':
 代码路径：vecarith
 
 ### 8.4.1 equal
-equal不再依赖于normalize。equal()不再传入stepfactors而是传入basefactors。
+equal不再依赖于normalize。equal()方法不再传入stepfactors而是传入basefactors。
 
 tests.test_measuresystem.py
 ```python
