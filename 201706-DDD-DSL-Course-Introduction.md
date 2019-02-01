@@ -1,3 +1,14 @@
+<!-- TOC -->
+
+- [1 Goals](#1-goals)
+- [2 Contents](#2-contents)
+- [2.1 Let's Talk About Design](#21-lets-talk-about-design)
+- [2.2 Design War - GCD & LCM of Natural Numbers](#22-design-war---gcd--lcm-of-natural-numbers)
+- [2.3 Design War - Measurement System](#23-design-war---measurement-system)
+- [3 Features](#3-features)
+- [4 Code](#4-code)
+
+<!-- /TOC -->
 # 1 Goals
 DDD —— Domain Driven Design 领域驱动设计
 

@@ -1,3 +1,26 @@
+<!-- TOC -->
+
+- [0 About TDD](#0-about-tdd)
+- [1 Problems We Currently Face](#1-problems-we-currently-face)
+- [2 Definition of TDD](#2-definition-of-tdd)
+- [3 Conventional Development vs. TDD Development](#3-conventional-development-vs-tdd-development)
+    - [3.1 Conventional Development](#31-conventional-development)
+    - [3.2 TDD Development](#32-tdd-development)
+- [4 Three Standard Steps of TDD](#4-three-standard-steps-of-tdd)
+- [5 F.I.R.S.T Principles of TDD](#5-first-principles-of-tdd)
+    - [5.1 **F**ast](#51-fast)
+    - [5.2 **I**ndependent](#52-independent)
+    - [5.3 **R**epeatable](#53-repeatable)
+    - [5.4 **S**elf-Validating](#54-self-validating)
+    - [5.5 **T**imely](#55-timely)
+- [6 A.A.A Three Phases of a Test](#6-aaa-three-phases-of-a-test)
+    - [6.1 **A**rrange](#61-arrange)
+    - [6.2 **A**ct](#62-act)
+    - [6.3 **A**ssert](#63-assert)
+- [7 Refactoring](#7-refactoring)
+- [8 Tools of TDD](#8-tools-of-tdd)
+
+<!-- /TOC -->
 # 0 About TDD
 * Problems We Currently Face
 * Definition of TDD

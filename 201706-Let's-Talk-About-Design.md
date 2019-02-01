@@ -1,3 +1,24 @@
+<!-- TOC -->
+
+- [1 About Design](#1-about-design)
+- [2 What is Design?](#2-what-is-design)
+    - [2.1 What is Design?](#21-what-is-design)
+    - [2.2 What on earth is Design?](#22-what-on-earth-is-design)
+- [3 What is Good Design?](#3-what-is-good-design)
+    - [3.1 Programming in Java/Python vs. Programming in Assembly](#31-programming-in-javapython-vs-programming-in-assembly)
+    - [3.2 Cartesian Coordinates vs. Vector Coordinates](#32-cartesian-coordinates-vs-vector-coordinates)
+        - [3.2.1 Area of a Triangle in Coordinate System](#321-area-of-a-triangle-in-coordinate-system)
+            - [3.2.1.1 Area of a Triangle in Coordinate System - Cartesian Coordinates](#3211-area-of-a-triangle-in-coordinate-system---cartesian-coordinates)
+            - [3.2.1.2 Area of a Triangle in Coordinate System - Vector Coordinates](#3212-area-of-a-triangle-in-coordinate-system---vector-coordinates)
+        - [3.2.3 If the Triangle is Moved or Rotated …](#323-if-the-triangle-is-moved-or-rotated-%E2%80%A6)
+        - [3.2.4 Which Method is Simpler?](#324-which-method-is-simpler)
+    - [3.3 What on earth is Good Design?](#33-what-on-earth-is-good-design)
+- [4 How to do Design?](#4-how-to-do-design)
+- [5 How to improve Design Capability?](#5-how-to-improve-design-capability)
+- [6 What is Programming?](#6-what-is-programming)
+- [7 Design & Programming](#7-design--programming)
+
+<!-- /TOC -->
 # 1 About Design
 * What is **Design**?
 * What is **Good Design**?
