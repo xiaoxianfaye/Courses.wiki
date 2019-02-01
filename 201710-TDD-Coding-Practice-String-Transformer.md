@@ -33,10 +33,10 @@
                 - [4.3.2.3.1 Normal Business Process 1: Remove all transformers when the chain is not empty](#43231-normal-business-process-1-remove-all-transformers-when-the-chain-is-not-empty)
                 - [4.3.2.3.2 Abnormal Business Process 1: Remove all transformers when the chain is empty](#43232-abnormal-business-process-1-remove-all-transformers-when-the-chain-is-empty)
         - [4.3.3 Apply Transformer Chain](#433-apply-transformer-chain)
-                - [4.3.3.1 Normal Business Process 1: Apply the transformer chain](#4331-normal-business-process-1-apply-the-transformer-chain)
-                - [4.3.3.2 Abnormal Business Process 1: Apply the transformer chain but the source string is empty](#4332-abnormal-business-process-1-apply-the-transformer-chain-but-the-source-string-is-empty)
-                - [4.3.3.3 Abnormal Business Process 2: Apply the transformer chain but the source string is illegal](#4333-abnormal-business-process-2-apply-the-transformer-chain-but-the-source-string-is-illegal)
-                - [4.3.3.4 Abnormal Business Process 3: Apply the transformer chain but the transformer chain is empty](#4334-abnormal-business-process-3-apply-the-transformer-chain-but-the-transformer-chain-is-empty)
+            - [4.3.3.1 Normal Business Process 1: Apply the transformer chain](#4331-normal-business-process-1-apply-the-transformer-chain)
+            - [4.3.3.2 Abnormal Business Process 1: Apply the transformer chain but the source string is empty](#4332-abnormal-business-process-1-apply-the-transformer-chain-but-the-source-string-is-empty)
+            - [4.3.3.3 Abnormal Business Process 2: Apply the transformer chain but the source string is illegal](#4333-abnormal-business-process-2-apply-the-transformer-chain-but-the-source-string-is-illegal)
+            - [4.3.3.4 Abnormal Business Process 3: Apply the transformer chain but the transformer chain is empty](#4334-abnormal-business-process-3-apply-the-transformer-chain-but-the-transformer-chain-is-empty)
 - [5 Design](#5-design)
     - [5.1 Layered System](#51-layered-system)
     - [5.2 OOD](#52-ood)
@@ -366,16 +366,16 @@ String Transformer based on UI (基于UI的字符串转换器)
 转换器链列表为空，无选中项，点击Remove All按钮，提示“请指定转换器链”。可用转换器列表中的转换器条目不变，选中之前选中的转换器。
 
 ### 4.3.3 Apply Transformer Chain
-##### 4.3.3.1 Normal Business Process 1: Apply the transformer chain
+#### 4.3.3.1 Normal Business Process 1: Apply the transformer chain
 输入合法的源字符串，构建好非空的转换器链，点击Apply按钮，将转换器链中的转换器从上到下依次应用到源字符串上，得到最终的结果字符串。
 
-##### 4.3.3.2 Abnormal Business Process 1: Apply the transformer chain but the source string is empty
+#### 4.3.3.2 Abnormal Business Process 1: Apply the transformer chain but the source string is empty
 构建好非空的转换器链，但未输入源字符串或源字符串为空，点击Apply按钮，提示“请输入源字符串”，焦点定位到源字符串文本框。
 
-##### 4.3.3.3 Abnormal Business Process 2: Apply the transformer chain but the source string is illegal
+#### 4.3.3.3 Abnormal Business Process 2: Apply the transformer chain but the source string is illegal
 构建好非空的转换器链，但输入了非法的源字符串，例如包含中文字符等，点击Apply按钮，提示“请输入合法的源字符串”，焦点定位到源字符串文本框，并全选高亮当前文本。
 
-##### 4.3.3.4 Abnormal Business Process 3: Apply the transformer chain but the transformer chain is empty
+#### 4.3.3.4 Abnormal Business Process 3: Apply the transformer chain but the transformer chain is empty
 输入合法的源字符串，但转换器链为空，点击Apply按钮，提示“请指定转换器链”。可用转换器列表中的转换器条目不变，选中第一个转换器。
 
 # 5 Design
