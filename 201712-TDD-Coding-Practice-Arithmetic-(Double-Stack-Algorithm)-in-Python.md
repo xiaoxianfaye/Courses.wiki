@@ -30,7 +30,7 @@
                 - [5.2.2.4.1 Add a Test](#52241-add-a-test)
                 - [5.2.2.4.2 Write the Code](#52242-write-the-code)
                 - [5.2.2.4.3 Refactor the Code](#52243-refactor-the-code)
-            - [5.2.2.5 Test Case 5：3\*2\*](#5225-test-case-53\2\)
+            - [5.2.2.5 Test Case 5：3\*2\*](#5225-test-case-532)
                 - [5.2.2.5.1 Add a Test](#52251-add-a-test)
                 - [5.2.2.5.2 Write the Code](#52252-write-the-code)
                 - [5.2.2.5.3 Refactor the Code](#52253-refactor-the-code)
