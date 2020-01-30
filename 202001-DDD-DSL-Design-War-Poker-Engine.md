@@ -15,7 +15,11 @@
     - [4.5.1 Wishful Thinking - "run" Method](#451-Wishful-Thinking---%22run%22-Method)
     - [4.5.2 Wishful Thinking - "max" Method](#452-Wishful-Thinking---%22max%22-Method)
     - [4.5.3 Wishful Thinking - HandRankCalculator and HandRankComparator](#453-Wishful-Thinking---HandRankCalculator-and-HandRankComparator)
-    - [4.5.4 What does "???" mean?](#454-What-does-%22%22-mean)
+    - [4.5.4 What Does "???" Mean?](#454-What-Does-%22%22-Mean)
+    - [4.5.5 How to Formalize "Hand Rank"?](#455-How-to-Formalize-%22Hand-Rank%22)
+    - [4.5.6 How to Calculate "Hand Rank"?](#456-How-to-Calculate-%22Hand-Rank%22)
+    - [4.5.7 How to Compare "Hand Rank"?](#457-How-to-Compare-%22Hand-Rank%22)
+    - [4.5.8 How to Improve the Formalization of "?HandRank"?](#458-How-to-Improve-the-Formalization-of-%22HandRank%22)
 
 # 1 Problem
 给定多手牌，按照规则找出获胜者。
@@ -230,13 +234,173 @@ HandRankCalculator的calculate()方法用于计算一手牌的分值，大概长
 ```
 这里返回类型待定。
 
-HandRankComparator的compare()方法用于指定两手牌分值的比较规则，，大概长成下面这个样子：
+HandRankComparator的compare()方法用于指定两手牌分值的比较规则，大概长成下面这个样子：
 ```java
     int compare(??? handRank1, ??? handRank2)
     {
         return ...
     }
 ```
-这里参数类型待定。这里的参数类型和HandRankCalculator的calculate()方法的返回值类型是一样的。
+这里参数类型待定，但这里的参数类型和HandRankCalculator的calculate()方法的返回值类型是一样的。
 
-### 4.5.4 What does "???" mean?
+### 4.5.4 What Does "???" Mean?
+**Question**：HandRankCalculator的calculate()方法和HandRankComparator的compare()方法签名中的“???”是什么意思？
+
+“???”的含义是一手牌的分值，即hand rank。
+
+**Question**：如何比较“hand rank”？
+
+规则表中每种类型的一手牌都对应了一个整型分值，可用于比较多手牌的分值。
+
+**Question**：仅用这些整型分值来比较多手牌的分值，是否足够？
+
+对于不同类型的两手牌来说，因为每个类型对应不同的整型分值，通过比较整型分值的数值大小可以比较出两手牌的分值大小。但是对于同一类型的两手牌来说，仅仅使用整型分值就不够了，需要更多的信息用于比较。
+
+**Question**："6C 7C 8C 9C TC"和"8C 9C TC JC QC"，哪一手牌大？
+
+都是Straight Flush，两手牌的整型分值都是8。但是，第一手牌从6开始，第二手牌从8开始。后者胜出。
+
+**Question**："TC TH TD 2C 2D"和"9D 9C 9H 3D 3S"，哪一手牌大？
+
+都是Full House，两手牌的整型分值都是6。但是，第一手牌三个一样的分值是10、对子的分值是2，第二手牌三个一样的分值是9、对子的分值是3。前者胜出。
+
+我们希望这些用于比较的信息都能体现在每手牌的分值信息中。
+
+**Question**：将一手牌的5张牌的分值表示为ranks，从方便比较的角度，可以尝试表示出所有类型的一手牌的分值信息吗？
+
+* Straight Flush: (8, max(ranks))
+* Four of a Kind: (7, 4-kind rank, rest rank)
+* Full House: (6, 3-kind rank, 2-kind rank)
+* Flush: (5, ranks)
+* Straight: (4, max(ranks))
+* Three of a Kind: (3, 3-kind rank, rest ranks)
+* Two Pairs: (2, two-pair ranks, rest rank)
+* One Pair: (1, 2-kind rank, rest ranks)
+* High Card: (0, ranks)
+
+**Question**：从方便比较的角度，对ranks有什么要求吗？
+
+以High Card来说，一手牌为"6C 8C 3S 2C 1D"，另一手牌为"6D 8H 4S 2C 1D"，整型分值都是0，还需要逐个比较每张牌的大小，怎么比较呢？
+
+当然是希望将每手牌的分值由大到小排列，然后逐个比较。所以，ranks应该是按照分值降序排列的。
+
+### 4.5.5 How to Formalize "Hand Rank"?
+**Question**：如何形式化地表达一手牌的分值信息？
+
+用StraightFlushHandRank表示Straight Flush对应的分值信息，大概长成下面这个样子：
+```java
+    int typeRank = 8;
+    int maxRank;
+```
+
+用FourKindHandRank表示Four of a Kind对应的分值信息，大概长成下面这个样子：
+```java
+    int typeRank = 7;
+    int fourKindRank;
+    int restRank;
+```
+
+用FullHouseHandRank表示Full House对应的分值信息，大概长成下面这个样子：
+```java
+    int typeRank = 6;
+    int threeKindRank;
+    int twoKindRank;
+```
+
+用FlushHandRank表示Flush对应的分值信息，大概长成下面这个样子：
+```java
+    int typeRank = 5;
+    List<Integer> ranks;
+```
+
+用StraightHandRank表示Straight对应的分值信息，大概长成下面这个样子：
+```java
+    int typeRank = 4;
+    int maxRank;
+```
+
+用ThreeKindHandRank表示Three of a Kind对应的分值信息，大概长成下面这个样子：
+```java
+    int typeRank = 3;
+    int threeKindRank;
+    List<Integer> restRanks;
+```
+
+用TwoPairsHandRank表示Two Pairs对应的分值信息，大概长成下面这个样子：
+```java
+    int typeRank = 2;
+    List<Integer> twoPairsRanks;
+    int restRank;
+```
+
+用OnePairHandRank表示One Pair对应的分值信息，大概长成下面这个样子：
+```java
+    int typeRank = 1;
+    int onePairRanks;
+    List<Integer> restRanks;
+```
+
+用HighCardHandRank表示High Card对应的分值信息，大概长成下面这个样子：
+```java
+    int typeRank = 0;
+    List<Integer> ranks;
+```
+
+### 4.5.6 How to Calculate "Hand Rank"?
+**Question**：如何计算一手牌的分值信息？
+
+由HandRankCalculator的calculate()方法负责计算一手牌的分值信息，大概长成下面这个样子：
+```java
+    ?HandRank calculate(List<Card> hand)
+    {
+        List<Integer> ranks = extractDescentRanks(hand);
+        if straightFlush(hand)
+            return calcStraightFlush(ranks);
+        else if fourKind(hand)
+            return calcFourKind(ranks);
+        else if fullHouse(hand)
+            return calcFullHouse(ranks);
+        ...
+        else if highCard(hand)
+            return calcHighCard(ranks);
+        ...
+    }
+```
+这里返回类型是某一种HandRank。实现逻辑是：先根据hand判断一手牌的类型，再根据类型调用对应的方法计算出对应的分值信息。需要注意的是，根据hand判断一手牌的类型需要按照“straightFlush -> fourKind -> fullHouse -> ... -> highCard”的顺序判断。这样实现起来比较简单，否则每个判断方法都需要更严格。
+
+### 4.5.7 How to Compare "Hand Rank"?
+**Question**：如何比较一手牌的分值信息？
+
+由HandRankComparator的compare()方法负责比较两手牌的分值信息，大概长成下面这个样子：
+```java
+    int compare(?HandRank handRank1, ?HandRank handRank2)
+    {
+        return handRank1.typeRank != handRank2.typeRank
+                ? handRank1.typeRank - handRank2.typeRank
+                : compareInSameType(handRank1, handRank2);
+    }
+```
+这里输入参数类型是某两种HandRank。实现逻辑是：先比较两手牌的类型对应的整型分值，如果不相等，则已决出胜负；如果两手牌的类型对应的整型分值相等，则继续比较其他更详细的分值信息。
+
+```java
+    int compareInSameType(?HandRank handRank1, ?HandRank handRank2)
+    {
+        if straightFlush(handRank1)
+            return compareStraightFlush(handRank1, handRank2);
+        else if fourKind(handRank1)
+            return compareFourKind(handRank1, handRank2);
+        else if fullHouse(handRank1)
+            return compareFullHouse(handRank1, handRank2);
+        ...
+        else if highCard(handRank1)
+            return compareHighCard(handRank1, handRank2);
+        ...
+    }
+```
+这里输入参数类型是某两种HandRank。实现逻辑是：先根据handRank1判断一手牌的类型，再根据类型调用对应的方法得到比较结果。需要注意的是，这里根据handRank1判断一手牌的类型不需要按照“straightFlush -> fourKind -> fullHouse -> ... -> highCard”的顺序判断，避免逻辑重复。另外，用handRank1或handRank2判断一手牌的类型都可以，因为已经进入compareInSameType()方法，两手牌的类型一定是一样的。
+
+### 4.5.8 How to Improve the Formalization of "?HandRank"?
+**Question**：如何改进一手牌的分值信息的形式化表达，才能达到上述目标？
+
+有两种方法：继承和组合。
+
