@@ -8,6 +8,7 @@
   - [4.2 What Shall We Start?](#42-What-Shall-We-Start)
     - [4.2.1 How to Formalize a Hand User-friendly?](#421-How-to-Formalize-a-Hand-User-friendly)
     - [4.2.2 How to Formalize a Hand Program-friendly?](#422-How-to-Formalize-a-Hand-Program-friendly)
+    - [4.2.3 Poker Engine UI & Poker Engine](#423-Poker-Engine-UI--Poker-Engine)
   - [4.3 Wishful Thinking](#43-Wishful-Thinking)
   - [4.4 Poker Engine UI or Poker Engine, Which One First?](#44-Poker-Engine-UI-or-Poker-Engine-Which-One-First)
   - [4.5 Poker Engine](#45-Poker-Engine)
@@ -43,8 +44,8 @@ Straight Flush | 同花顺 | 8 |
 
 ## 3.1 List of Concepts
 概念清单：
-* hand：手，5张牌。
-* card：牌。例如：方块5，花色是方块，分值是5。
+* hand：一手牌，由5张牌组成。
+* card：一张牌。例如：方块5，花色是方块，分值是5。
   * suit：花色
   * rank：分值
 * hand rank：一手牌的分值。
@@ -67,21 +68,19 @@ Straight Flush | 同花顺 | 8 |
 
 系统框图：
 
-202001-DDD-DSL-Design-War-Poker-Engine
-
 ![design computing](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Poker%20Engine/Images/design_computing.jpg)
 
 ## 4.2 What Shall We Start?
 我们该从哪里开始呢？
 
-这里有个关键的问题要先解决，我们应该如何形式化表达一手牌？换句话说，我们应该用什么样的数据结构来表示一手牌？
+这里有个关键的问题要先解决，我们应该如何形式化地表达一手牌？换句话说，我们应该用什么样的数据结构来表示一手牌？
 
 建议从两个方面考虑：
 * 对外：用户使用友好
 * 对内：数据处理简便
 
 ### 4.2.1 How to Formalize a Hand User-friendly?
-**Question**：如何**用户友好**地形式化表达一手牌：黑桃J、方块J、黑桃2、梅花2、红桃7？
+**Question**：如何**用户友好**地形式化地表达一手牌：黑桃J、方块J、黑桃2、梅花2、红桃7？
 
 ```java
 "JS JD 2S 2C 7H"
@@ -105,12 +104,19 @@ Straight Flush | 同花顺 | 8 |
 
 说明：
 * 一手牌有5张牌，需要用Collection来表示。
-* List还是Set？关键在于元素是否一定要不重复。在这个问题领域里，不太需要这种严格性，而且如果多于一副牌，可能会出现一手牌有两个“JS”的情况。所以用List。
+* 是用List还是Set？关键在于元素是否一定要不重复。在这个问题领域里，不太需要这种严格性，而且如果多于一副牌，可能会出现一手牌有两个“JS”的情况。所以用List。
 * 列表元素为一张牌，由分值和花色组成。
 
 ![formalizing hand program friendly](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Poker%20Engine/Images/formalizing_hand_program_friendly.jpg)
 
 让我们来换一种有“品味”一点的说法，其实上面的讨论就是DDD的核心，构造出与问题领域根本需求相匹配的计算模型。计算模型包括数据结构和算法。
+
+### 4.2.3 Poker Engine UI & Poker Engine
+根据上面的设计思考，我们可以将原来的Poker Engine分成Poker Engine UI和PokerEngine两个层次：
+* 由Poker Engine UI负责用户友好的数据结构和程序友好的数据结构之间的转换。
+* 由Poker Engine负责从多手牌中找出分值最高的那手牌的主要业务逻辑。
+
+![poker engine ui and poker engine](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Poker%20Engine/Images/poker_engine_ui_and_poker_engine.jpg)
 
 ## 4.3 Wishful Thinking
 我们应该如何以**Problem-solving**为导向，识别出问题的核心，围绕核心问题的解决来演化以及延伸出整个解决方案呢？
@@ -137,7 +143,7 @@ Poker Engine的入口方法命名为run()，大概长成下面这个样子：
         return ...
     }
 ```
-这里声明性的简短描述就是：返回多手牌中最好的那手牌，也就是分值最高的那手牌。
+这里声明性的简短描述就是：返回多手牌中分值最高的那手牌。
 
 用Card表示一张牌，包含分值(rank)和花色(suit)两个属性，大概长成下面这个样子：
 ```java
