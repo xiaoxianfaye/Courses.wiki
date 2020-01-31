@@ -5,7 +5,7 @@
   - [3.2 Understanding of Rules](#32-Understanding-of-Rules)
 - [4 Design & Implementation](#4-Design--Implementation)
   - [4.1 Computing](#41-Computing)
-  - [4.2 What Shall We Start?](#42-What-Shall-We-Start)
+  - [4.2 Where Shall We Start?](#42-Where-Shall-We-Start)
     - [4.2.1 How to Formalize a Hand User-friendly?](#421-How-to-Formalize-a-Hand-User-friendly)
     - [4.2.2 How to Formalize a Hand Program-friendly?](#422-How-to-Formalize-a-Hand-Program-friendly)
     - [4.2.3 Poker Engine UI & Poker Engine](#423-Poker-Engine-UI--Poker-Engine)
@@ -20,6 +20,11 @@
     - [4.5.6 How to Calculate "Hand Rank"?](#456-How-to-Calculate-%22Hand-Rank%22)
     - [4.5.7 How to Compare "Hand Rank"?](#457-How-to-Compare-%22Hand-Rank%22)
     - [4.5.8 How to Improve the Formalization of "?HandRank"?](#458-How-to-Improve-the-Formalization-of-%22HandRank%22)
+      - [4.5.8.1 Inheritance](#4581-Inheritance)
+      - [4.5.8.2 Composition](#4582-Composition)
+    - [4.5.9 HandRankCalculator or HandRankComparator, Which One First?](#459-HandRankCalculator-or-HandRankComparator-Which-One-First)
+    - [4.5.10 Implementation - HandRankCalculator](#4510-Implementation---HandRankCalculator)
+      - [4.5.10.1 Card](#45101-Card)
 
 # 1 Problem
 给定多手牌，按照规则找出获胜者。
@@ -34,7 +39,7 @@ Two Pairs (Two two-kinds) | 两个对子 | 2 |
 Three of a Kind | 三张一样 | 3 |
 Straight | 顺子 | 4 |
 Flush | 同花 | 5 |
-Full House (three-kind + two-kind) | 三带二| 6 |
+Full House (three-kind + two-kind) | 三带二 | 6 |
 Four of a Kind | 四张一样 | 7 |
 Straight Flush | 同花顺 | 8 |
 
@@ -65,7 +70,7 @@ Straight Flush | 同花顺 | 8 |
 
 **实现**：选择实现技术把逻辑框架的软件模型实现出来。
 
-在实际开发过程中，设计和实现往往不会分得那么清楚。这次想展现一个设计实现交替前进的过程。
+在实际设计开发过程中，设计和实现往往不会分得那么清楚。这次想展现一个设计实现交替前进的过程。
 
 ## 4.1 Computing
 设计就是把问题变成可计算的。
@@ -74,7 +79,7 @@ Straight Flush | 同花顺 | 8 |
 
 ![design computing](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Poker%20Engine/Images/design_computing.jpg)
 
-## 4.2 What Shall We Start?
+## 4.2 Where Shall We Start?
 我们该从哪里开始呢？
 
 这里有个关键的问题要先解决，我们应该如何形式化地表达一手牌？换句话说，我们应该用什么样的数据结构来表示一手牌？
@@ -113,7 +118,7 @@ Straight Flush | 同花顺 | 8 |
 
 ![formalizing hand program friendly](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/DDD%20DSL%20Design%20War%20Poker%20Engine/Images/formalizing_hand_program_friendly.jpg)
 
-让我们来换一种有“品味”一点的说法，其实上面的讨论就是DDD的核心，构造出与问题领域根本需求相匹配的计算模型。计算模型包括数据结构和算法。
+让我们来换一种有“品位”一点的说法，其实上面的讨论就是DDD的核心，构造出与问题领域根本需求相匹配的计算模型。计算模型包括数据结构和算法。
 
 ### 4.2.3 Poker Engine UI & Poker Engine
 根据上面的设计思考，我们可以将原来的Poker Engine分成Poker Engine UI和PokerEngine两个层次：
@@ -142,7 +147,7 @@ Straight Flush | 同花顺 | 8 |
 ### 4.5.1 Wishful Thinking - "run" Method
 Poker Engine的入口方法命名为run()，大概长成下面这个样子：
 ```java
-    List<Card> run(List<List<Card>> hand)
+    List<Card> run(List<List<Card>> hands)
     {
         return ...
     }
@@ -218,7 +223,7 @@ max(persons, Comparator.comparing(Person::getName, Comparator.comparing(String::
 
 关于一手牌，如果我们有一个分值计算器和一个分值比较器，run()方法就变成下面这个样子：
 ```java
-    List<Card> run(List<List<Card>> hand)
+    List<Card> run(List<List<Card>> hands)
     {
         return Collections.max(hands, Comparator.comparing(HandRankCalculator::calculate, HandRankComparator::compare));
     }
@@ -282,7 +287,7 @@ HandRankComparator的compare()方法用于指定两手牌分值的比较规则�
 
 以High Card来说，一手牌为"6C 8C 3S 2C 1D"，另一手牌为"6D 8H 4S 2C 1D"，整型分值都是0，还需要逐个比较每张牌的大小，怎么比较呢？
 
-当然是希望将每手牌的分值由大到小排列，然后逐个比较。所以，ranks应该是按照分值降序排列的。
+当然是希望将每手牌的分值由大到小排列，然后逐个比较。所以，ranks应该是按照分值降序排序的。
 
 ### 4.5.5 How to Formalize "Hand Rank"?
 **Question**：如何形式化地表达一手牌的分值信息？
@@ -336,7 +341,7 @@ HandRankComparator的compare()方法用于指定两手牌分值的比较规则�
 用OnePairHandRank表示One Pair对应的分值信息，大概长成下面这个样子：
 ```java
     int typeRank = 1;
-    int onePairRanks;
+    int onePairRank;
     List<Integer> restRanks;
 ```
 
@@ -369,7 +374,7 @@ HandRankComparator的compare()方法用于指定两手牌分值的比较规则�
 这里返回类型是某一种HandRank。实现逻辑是：先根据hand判断一手牌的类型，再根据类型调用对应的方法计算出对应的分值信息。需要注意的是，根据hand判断一手牌的类型需要按照“straightFlush -> fourKind -> fullHouse -> ... -> highCard”的顺序判断。这样实现起来比较简单，否则每个判断方法都需要更严格。
 
 ### 4.5.7 How to Compare "Hand Rank"?
-**Question**：如何比较一手牌的分值信息？
+**Question**：如何比较两手牌的分值信息？
 
 由HandRankComparator的compare()方法负责比较两手牌的分值信息，大概长成下面这个样子：
 ```java
@@ -387,12 +392,12 @@ HandRankComparator的compare()方法用于指定两手牌分值的比较规则�
     {
         if straightFlush(handRank1)
             return compareStraightFlush(handRank1, handRank2);
-        else if fourKind(handRank1)
+        if fourKind(handRank1)
             return compareFourKind(handRank1, handRank2);
-        else if fullHouse(handRank1)
+        if fullHouse(handRank1)
             return compareFullHouse(handRank1, handRank2);
         ...
-        else if highCard(handRank1)
+        if highCard(handRank1)
             return compareHighCard(handRank1, handRank2);
         ...
     }
@@ -404,3 +409,188 @@ HandRankComparator的compare()方法用于指定两手牌分值的比较规则�
 
 有两种方法：继承和组合。
 
+#### 4.5.8.1 Inheritance
+用Java语言实现，比较容易想到的是用继承。
+
+父类HandRank，大概长成下面这个样子：
+```java
+class HandRank
+{
+    int typeRank;
+}
+```
+
+子类StraightFlushHandRank，大概长成下面这个样子：
+```java
+class StraightFlushHandRank extends HandRank
+{
+    int maxRank;
+}
+```
+
+子类FourKindHandRank，大概长成下面这个样子：
+```java
+class FourKindHandRank extends HandRank
+{
+    int fourKindRank;
+    int restRank;
+}
+```
+
+子类FullHouseHandRank，大概长成下面这个样子：
+```java
+class FullHouseHandRank extends HandRank
+{
+    int threeKindRank;
+    int twoKindRank;
+}
+```
+
+剩下的子类不再一一列举。
+
+这样一来，我们可以确定，HandRankCalculator的calculate()方法的返回值类型为HandRank。每种一手牌的类型对应的计算方法的返回值类型为对应的HandRank的子类。
+```java
+    HandRank calculate(List<Card> hand)
+    {
+        List<Integer> ranks = extractDescentRanks(hand);
+        if straightFlush(hand)
+            return calcStraightFlush(ranks);
+        else if fourKind(hand)
+            return calcFourKind(ranks);
+        else if fullHouse(hand)
+            return calcFullHouse(ranks);
+        ...
+        else if highCard(hand)
+            return calcHighCard(ranks);
+        ...
+    }
+```
+
+我们也可以确定，HandRankComparator的compare()方法的输入参数类型为HandRank：
+```java
+    int compare(HandRank handRank1, HandRank handRank2)
+    {
+        return handRank1.typeRank != handRank2.typeRank
+                ? handRank1.typeRank - handRank2.typeRank
+                : compareInSameType(handRank1, handRank2);
+    }
+```
+
+compareInSameType()方法的输入参数类型也为HandRank：
+```java
+    int compareInSameType(HandRank handRank1, HandRank handRank2)
+    {
+        if straightFlush(handRank1)
+            return compareStraightFlush(handRank1, handRank2);
+        if fourKind(handRank1)
+            return compareFourKind(handRank1, handRank2);
+        if fullHouse(handRank1)
+            return compareFullHouse(handRank1, handRank2);
+        ...
+        if highCard(handRank1)
+            return compareHighCard(handRank1, handRank2);
+        ...
+    }
+```
+这里可以根据handRank的具体类型或类型分值判断一手牌的类型，且不需要按照“straightFlush -> fourKind -> fullHouse -> ... -> highCard”的顺序判断，再根据类型调用对应的方法得到比较结果。
+
+#### 4.5.8.2 Composition
+如果不想利用Java语言的面向对象编程特性，我们可以用组合。
+
+HandRank，大概长成下面这个样子：
+```java
+class HandRank
+{
+    int typeRank;
+    T content;
+}
+```
+这里typeRank是一手牌的类型对应的整型分值(type rank)。content是分值信息的内容，不同类型的一手牌的content类型是不一样的。
+
+Straight Flush对应的content，大概长成下面这个样子：
+```java
+class StraightFlushHandRankContent
+{
+    int maxRank;
+}
+```
+
+Four of a Kind对应的content，大概长成下面这个样子：
+```java
+class FourKindHandRankContent
+{
+    int fourKindRank;
+    int restRank;
+}
+```
+
+Full House对应的content，大概长成下面这个样子：
+```java
+class FullHouseHandRankContent
+{
+    int threeKindRank;
+    int twoKindRank;
+}
+```
+
+剩下的HandRankContent不再一一列举。
+
+这样一来，我们可以确定，HandRankCalculator的calculate()方法的返回值类型为HandRank。每种一手牌的类型对应的计算方法的返回值HandRank中包含一手牌的类型分值和分值内容。
+```java
+    HandRank calculate(List<Card> hand)
+    {
+        List<Integer> ranks = extractDescentRanks(hand);
+        if straightFlush(hand)
+            return calcStraightFlush(ranks);
+        else if fourKind(hand)
+            return calcFourKind(ranks);
+        else if fullHouse(hand)
+            return calcFullHouse(ranks);
+        ...
+        else if highCard(hand)
+            return calcHighCard(ranks);
+        ...
+    }
+```
+
+我们也可以确定，HandRankComparator的compare()方法的输入参数类型为HandRank：
+```java
+    int compare(HandRank handRank1, HandRank handRank2)
+    {
+        return handRank1.typeRank != handRank2.typeRank
+                ? handRank1.typeRank - handRank2.typeRank
+                : compareInSameType(handRank1, handRank2);
+    }
+```
+
+compareInSameType()方法的输入参数类型也为HandRank：
+```java
+    int compareInSameType(HandRank handRank1, HandRank handRank2)
+    {
+        if straightFlush(handRank1)
+            return compareStraightFlush(handRank1, handRank2);
+        if fourKind(handRank1)
+            return compareFourKind(handRank1, handRank2);
+        if fullHouse(handRank1)
+            return compareFullHouse(handRank1, handRank2);
+        ...
+        if highCard(handRank1)
+            return compareHighCard(handRank1, handRank2);
+        ...
+    }
+```
+这里可以根据handRank的类型分值判断一手牌的类型，且不需要按照“straightFlush -> fourKind -> fullHouse -> ... -> highCard”的顺序判断，再根据类型调用对应的方法得到比较结果。
+
+### 4.5.9 HandRankCalculator or HandRankComparator, Which One First?
+**Question**：HandRankCalculator或HandRankComparator，先实现哪一个？
+
+根据依赖关系，先实现HandRankCalculator。
+
+### 4.5.10 Implementation - HandRankCalculator
+#### 4.5.10.1 Card
+定义Card数据类。
+
+poker.first.entity.Card
+```java
+
+```
