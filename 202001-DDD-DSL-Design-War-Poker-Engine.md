@@ -3272,6 +3272,169 @@ No shortcuts.
 
 思路：通过Collection.max()找到多手牌中分值最高的那手牌，得到最高的分值，再遍历多手牌，找出所有分值等于最高分值的几手牌。
 
-PokerEngine的run()方法签名需要改为返回多手分值最高的牌。
+PokerEngineUI的play()方法需要改为返回多手牌中分值最高的那些牌。PokerEngine的run()方法需要改为返回多手牌中分值最高的那些牌。
+
+方法签名变了，先保证已有的测试用例依然测试通过，再增加新的测试和逻辑。
+
+poker.tie.PokerEngineUITest
 ```java
+    public void test_play()
+    {
+        assertEquals(asList(straightFlush), PokerEngineUI.play(asList(straightFlush, fourKind)));
+    }
+
+    public void test_play_all()
+    {
+        assertEquals(asList(straightFlush), PokerEngineUI.play(asList(straightFlush, fourKind)));
+        assertEquals(asList(fourKind), PokerEngineUI.play(asList(fourKind, fullHouse)));
+        assertEquals(asList(fullHouse), PokerEngineUI.play(asList(fullHouse, flush)));
+        assertEquals(asList(flush), PokerEngineUI.play(asList(flush, straight)));
+        assertEquals(asList(straight), PokerEngineUI.play(asList(straight, threeKind)));
+        assertEquals(asList(threeKind), PokerEngineUI.play(asList(threeKind, twoPairs)));
+        assertEquals(asList(twoPairs), PokerEngineUI.play(asList(twoPairs, onePair)));
+        assertEquals(asList(onePair), PokerEngineUI.play(asList(onePair, highCard)));
+
+        assertEquals(asList(straightFlushHigher), PokerEngineUI.play(asList(straightFlush, straightFlushHigher)));
+
+        assertEquals(asList(fourKindHigher), PokerEngineUI.play(asList(fourKind, fourKindHigher)));
+        assertEquals(asList(fourKindHigher2), PokerEngineUI.play(asList(fourKindHigher, fourKindHigher2)));
+
+        assertEquals(asList(fullHouseHigher), PokerEngineUI.play(asList(fullHouse, fullHouseHigher)));
+        assertEquals(asList(fullHouseHigher2), PokerEngineUI.play(asList(fullHouseHigher, fullHouseHigher2)));
+
+        assertEquals(asList(flushHigher), PokerEngineUI.play(asList(flush, flushHigher)));
+
+        assertEquals(asList(straightHigher), PokerEngineUI.play(asList(straight, straightHigher)));
+
+        assertEquals(asList(threeKindHigher), PokerEngineUI.play(asList(threeKind, threeKindHigher)));
+        assertEquals(asList(threeKindHigher2), PokerEngineUI.play(asList(threeKindHigher, threeKindHigher2)));
+
+        assertEquals(asList(twoPairsHigher), PokerEngineUI.play(asList(twoPairs, twoPairsHigher)));
+        assertEquals(asList(twoPairsHigher2), PokerEngineUI.play(asList(twoPairsHigher, twoPairsHigher2)));
+
+        assertEquals(asList(onePairHigher), PokerEngineUI.play(asList(onePair, onePairHigher)));
+        assertEquals(asList(onePairHigher2), PokerEngineUI.play(asList(onePairHigher, onePairHigher2)));
+
+        assertEquals(asList(highCardHigher), PokerEngineUI.play(asList(highCard, highCardHigher)));
+
+        assertEquals(asList(straightFlush), PokerEngineUI.play(asList(straightFlush, fourKind, fullHouse, flush,
+                straight, threeKind, twoPairs, onePair, highCard)));
+
+        assertEquals(asList(highCard), PokerEngineUI.play(asList(highCard)));
+    }
+
+    public void test_play_when_straight_including_A()
+    {
+        assertEquals(asList(straightIncludingA), PokerEngineUI.play(asList(straightIncludingA, highCardIncludingA)));
+        assertEquals(asList(straight), PokerEngineUI.play(asList(straight, straightIncludingA)));
+    }
+
+    public void test_play_when_tie()
+    {
+        assertEquals(asList(straightFlush), PokerEngineUI.play(asList(straightFlush, straightFlush2)));
+        assertEquals(asList(straightFlush2), PokerEngineUI.play(asList(straightFlush2, straightFlush)));
+    }
+```
+主要是期望值改成List。
+
+poker.tie.PokerEngineUI
+```java
+    public static List<String> play(List<String> handStrs)
+    {
+        return PokerEngine.run(toHands(handStrs))
+                          .stream()
+                          .map(PokerEngineUI::toStr)
+                          .collect(Collectors.toList());
+    }
+```
+
+poker.tie.PokerEngineTest
+```java
+    public void test_run()
+    {
+        assertEquals(asList(straightFlush), PokerEngine.run(asList(straightFlush, fourKind)));
+        assertEquals(asList(fourKind), PokerEngine.run(asList(fourKind, fullHouse)));
+        assertEquals(asList(fullHouse), PokerEngine.run(asList(fullHouse, flush)));
+        assertEquals(asList(flush), PokerEngine.run(asList(flush, straight)));
+        assertEquals(asList(straight), PokerEngine.run(asList(straight, threeKind)));
+        assertEquals(asList(threeKind), PokerEngine.run(asList(threeKind, twoPairs)));
+        assertEquals(asList(twoPairs), PokerEngine.run(asList(twoPairs, onePair)));
+        assertEquals(asList(onePair), PokerEngine.run(asList(onePair, highCard)));
+
+        assertEquals(asList(straightFlushHigher), PokerEngine.run(asList(straightFlush, straightFlushHigher)));
+
+        assertEquals(asList(fourKindHigher), PokerEngine.run(asList(fourKind, fourKindHigher)));
+        assertEquals(asList(fourKindHigher2), PokerEngine.run(asList(fourKindHigher, fourKindHigher2)));
+
+        assertEquals(asList(fullHouseHigher), PokerEngine.run(asList(fullHouse, fullHouseHigher)));
+        assertEquals(asList(fullHouseHigher2), PokerEngine.run(asList(fullHouseHigher, fullHouseHigher2)));
+
+        assertEquals(asList(flushHigher), PokerEngine.run(asList(flush, flushHigher)));
+
+        assertEquals(asList(straightHigher), PokerEngine.run(asList(straight, straightHigher)));
+
+        assertEquals(asList(threeKindHigher), PokerEngine.run(asList(threeKind, threeKindHigher)));
+        assertEquals(asList(threeKindHigher2), PokerEngine.run(asList(threeKindHigher, threeKindHigher2)));
+
+        assertEquals(asList(twoPairsHigher), PokerEngine.run(asList(twoPairs, twoPairsHigher)));
+        assertEquals(asList(twoPairsHigher2), PokerEngine.run(asList(twoPairsHigher, twoPairsHigher2)));
+
+        assertEquals(asList(onePairHigher), PokerEngine.run(asList(onePair, onePairHigher)));
+        assertEquals(asList(onePairHigher2), PokerEngine.run(asList(onePairHigher, onePairHigher2)));
+
+        assertEquals(asList(highCardHigher), PokerEngine.run(asList(highCard, highCardHigher)));
+
+        assertEquals(asList(straightFlush), PokerEngine.run(asList(straightFlush, fourKind, fullHouse, flush,
+                straight, threeKind, twoPairs, onePair, highCard)));
+
+        assertEquals(asList(highCard), PokerEngine.run(asList(highCard)));
+    }
+```
+主要是期望值改成List。
+
+poker.tie.PokerEngine
+```java
+    public static List<List<Card>> run(List<List<Card>> hands)
+    {
+        return asList(Collections.max(hands, Comparator.comparing(HandRankCalculator::calculate, HandRankComparator::compare)));
+    }
+```
+
+已有的测试用例全部测试通过。
+
+新增测试用例。
+poker.tie.PokerEngineTest
+```java
+    private static final List<Card> straightFlush = asList(card(2, D), card(3, D), card(4, D), card(5, D), card(6, D));
+    private static final List<Card> straightFlushHigher = asList(card(3, C), card(4, C), card(5, C), card(6, C), card(7, C));
+    private static final List<Card> straightFlushEqual = asList(card(2, H), card(3, H), card(4, H), card(5, H), card(6, H));
+
+    public void test_run_when_tie()
+    {
+        assertEquals(asList(straightFlush, straightFlushEqual),
+                PokerEngine.run(asList(straightFlush, straightFlushEqual, fourKind, fullHouse)));
+    }
+```
+
+poker.tie.PokerEngine
+```java
+    public static List<List<Card>> run(List<List<Card>> hands)
+    {
+        Comparator<List<Card>> comparator = Comparator.comparing(HandRankCalculator::calculate, HandRankComparator::compare);
+        List<Card> maxHand = Collections.max(hands, comparator);
+        return hands.stream()
+                    .filter(hand -> comparator.compare(maxHand, hand) == 0)
+                    .collect(Collectors.toList());
+    }
+```
+
+改一下PokerEngineUITest测试用例，不用修改产品代码，可以直接测试通过。
+
+poker.tie.PokerEngineUITest
+```java
+    public void test_play_when_tie()
+    {
+        assertEquals(asList(straightFlush, straightFlush2),
+                PokerEngineUI.play(asList(straightFlush, straightFlush2, fourKind, fullHouse)));
+    }
 ```
