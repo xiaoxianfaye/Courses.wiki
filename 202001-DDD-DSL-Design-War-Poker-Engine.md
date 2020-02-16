@@ -56,6 +56,45 @@
         - [4.6.2.3.1 About "A"](#46231-About-%22A%22)
         - [4.6.2.3.2 About "Tie"](#46232-About-%22Tie%22)
 - [5 Improvement of Design & Implementation](#5-Improvement-of-Design--Implementation)
+  - [5.1 Duplication in HandRankCalculator](#51-Duplication-in-HandRankCalculator)
+  - [5.2 How to Eliminate Duplication in HandRankCalculator](#52-How-to-Eliminate-Duplication-in-HandRankCalculator)
+    - [5.2.1 What Does the Type of a Hand Mean?](#521-What-Does-the-Type-of-a-Hand-Mean)
+    - [5.2.3 How to Formalize "Hand Rank" of a Hand with Rank Distribution?](#523-How-to-Formalize-%22Hand-Rank%22-of-a-Hand-with-Rank-Distribution)
+  - [5.3 Improvement of Implementation - HandRankCalculator](#53-Improvement-of-Implementation---HandRankCalculator)
+    - [5.3.1 Card](#531-Card)
+    - [5.3.2 HandRank](#532-HandRank)
+    - [5.3.3 HandRankCalculator](#533-HandRankCalculator)
+      - [5.3.3.1 Calculate When Straight Flush](#5331-Calculate-When-Straight-Flush)
+      - [5.3.3.2 Calculate When Four of Kind](#5332-Calculate-When-Four-of-Kind)
+      - [5.3.3.3 Calculate When Full House](#5333-Calculate-When-Full-House)
+      - [5.3.3.4 Calculate When Straight](#5334-Calculate-When-Straight)
+      - [5.3.3.5 Calculate When Three of a Kind](#5335-Calculate-When-Three-of-a-Kind)
+      - [5.3.3.6 Calculate When Two Pairs](#5336-Calculate-When-Two-Pairs)
+      - [5.3.3.7 Calculate When One Pair](#5337-Calculate-When-One-Pair)
+      - [5.3.3.8 Calculate When High Card](#5338-Calculate-When-High-Card)
+      - [5.3.3.9 Special Case - About "A"](#5339-Special-Case---About-%22A%22)
+  - [5.4 Improvement of Implementation - HandRankComparator](#54-Improvement-of-Implementation---HandRankComparator)
+    - [5.4.1 Compare When Different Hand Type Ranks](#541-Compare-When-Different-Hand-Type-Ranks)
+    - [5.4.2 Compare Straight Flush Hand Ranks](#542-Compare-Straight-Flush-Hand-Ranks)
+    - [5.4.3 Compare Four of a Kind Hand Ranks](#543-Compare-Four-of-a-Kind-Hand-Ranks)
+    - [5.4.4 Compare Full House Hand Ranks](#544-Compare-Full-House-Hand-Ranks)
+    - [5.4.5 Compare Flush Hand Ranks](#545-Compare-Flush-Hand-Ranks)
+    - [5.4.6 Compare Straight Hand Ranks](#546-Compare-Straight-Hand-Ranks)
+    - [5.4.7 Compare Three of a Kind Hand Ranks](#547-Compare-Three-of-a-Kind-Hand-Ranks)
+    - [5.4.8 Compare Two Pairs Hand Ranks](#548-Compare-Two-Pairs-Hand-Ranks)
+    - [5.4.9 Compare One Pair Hand Ranks](#549-Compare-One-Pair-Hand-Ranks)
+    - [5.4.10 Compare High Card Hand Ranks](#5410-Compare-High-Card-Hand-Ranks)
+  - [5.5 PokerEngine & PokerEngineUI](#55-PokerEngine--PokerEngineUI)
+- [6 Summary](#6-Summary)
+  - [6.1 Wishful Thinking](#61-Wishful-Thinking)
+  - [6.2 What is Design?](#62-What-is-Design)
+  - [6.3 What is Good Design?](#63-What-is-Good-Design)
+  - [6.4 How to do Design?](#64-How-to-do-Design)
+  - [6.5 What is Programming?](#65-What-is-Programming)
+  - [6.6 Design & Programming](#66-Design--Programming)
+  - [6.7 How to improve Design Capability?](#67-How-to-improve-Design-Capability)
+- [7 Homework](#7-Homework)
+- [8 My Homework](#8-My-Homework)
 
 # 1 Problem
 给定多手牌，按照规则找出获胜者。
@@ -2081,7 +2120,7 @@ public class PokerEngineTest extends TestCase
 }
 ```
 
-fayelab.ddd.poker.first.PokerEngine
+poker.first.PokerEngine
 ```java
 public class PokerEngine
 {
@@ -2338,3 +2377,901 @@ poker.first.PokerEngineUITest
 
 # 5 Improvement of Design & Implementation
 **Question**：重新审视目前的设计和实现，是否有可以改进的地方？
+
+## 5.1 Duplication in HandRankCalculator
+有个原则叫做DRY(Don't Repeat Yourself)，即不要重复相同或类似的处理逻辑和计算。
+
+仔细观察目前的代码，在HandRankCalculator中存在很多的重复运算。例如：
+```java
+    private static boolean isFourKind(List<Integer> descentRanks, List<Card> hand)
+    {
+        return Lists.findByOccurrences(4, descentRanks).isPresent();
+    }
+
+    private static HandRank<FourKindHandRankContent> calcFourKind(List<Integer> descentRanks)
+    {
+        Optional<Integer> optFourKindRank = Lists.findByOccurrences(4, descentRanks);
+        Optional<Integer> optRestRank = Lists.findByOccurrences(1, descentRanks);
+        if(!optFourKindRank.isPresent() || !optRestRank.isPresent())
+        {
+            throw new IllegalArgumentException("The descentRanks doesn't match FourKind.");
+        }
+
+        return handRank(TYPE_RANK_FOUR_KIND, fourKindHandRankContent(optFourKindRank.get(), optRestRank.get()));
+    }
+```
+“Lists.findByOccurrences(4, descentRanks)”在isFourKind()方法和calcFourKind()方法中重复出现。
+
+```java
+    private static boolean isFullHouse(List<Integer> descentRanks, List<Card> hand)
+    {
+        return Lists.findByOccurrences(3, descentRanks).isPresent()
+                && Lists.findByOccurrences(2, descentRanks).isPresent();
+    }
+
+    private static HandRank<FullHouseHandRankContent> calcFullHouse(List<Integer> descentRanks)
+    {
+        Optional<Integer> optThreeKindRank = Lists.findByOccurrences(3, descentRanks);
+        Optional<Integer> optTwoKindRank = Lists.findByOccurrences(2, descentRanks);
+        if(!optThreeKindRank.isPresent() || !optTwoKindRank.isPresent())
+        {
+            throw new IllegalArgumentException("The descentRanks doesn't match FullHouse.");
+        }
+
+        return handRank(TYPE_RANK_FULL_HOUSE, fullHouseHandRankContent(optThreeKindRank.get(), optTwoKindRank.get()));
+    }
+```
+“Lists.findByOccurrences(3, descentRanks)”和“Lists.findByOccurrences(2, descentRanks)”在isFullHouse()方法和calcFullHouse()方法中重复出现。
+
+在判断一手牌的类型和计算一手牌的分值这两个逻辑中存在重复计算。
+
+## 5.2 How to Eliminate Duplication in HandRankCalculator
+**Question**：如何消除HandRankCalculator中的重复？
+
+### 5.2.1 What Does the Type of a Hand Mean?
+**Question**：一手牌的类型是什么意思？
+
+Straight Flush、Four of a Kind、Full House、Flush、Straight、Three of a Kind、Two Pairs、One Pair、High Card都是什么意思？
+
+**Question**：或者换一种问法，什么决定了一手牌的类型？(What determines the type of a hand?)
+
+一手牌的**分值分布特征**。HandRankCalculator中的重复计算就是在重复计算一手牌的分值分布特征。
+
+“Four of a Kind”的意思是4个分值一样的、1个分值不一样的。这种类型的一手牌的分值分布特征可以表示为“(4, 1)”。
+“Full House”的意思是3个分值一样的、2个分值一样的。这种类型的一手牌的分值分布特征可以表示为“(3, 2)”。
+
+**Question**：大家可以尝试表示出所有类型的一手牌的分值分布特征吗？
+
+* Straight Flush: (1, 1, 1, 1, 1)
+* Four of a Kind: (4, 1)
+* Full House: (3, 2)
+* Flush: (1, 1, 1, 1, 1)
+* Straight: (1, 1, 1, 1, 1)
+* Three of a Kind: (3, 1, 1)
+* Two Pairs: (2, 2, 1)
+* One Pair: (2, 1, 1, 1)
+* High Card: (1, 1, 1, 1, 1)
+
+需要注意的是，Flush、Straight和Straight Flush类型均无法仅用分值分布特征判定。
+
+**Question**：仅用上述分值分布特征来比较多手牌的分值，是否足够？
+
+**分值分布特征**只能决定一手牌的类型。同样类型的多手牌比较大小时，我们还需要知道每个分值分布特征对应的那些牌的分值。这两部分信息合起来称为**分值分布**。
+
+例如：“TC TH TD 3C 3D”和“9D 9C 9H 4D 4S”都是Full House。
+
+“TC TH TD 3C 3D”这手牌用**分值分布**可以表达为：((3, 2), (10, 3))。
+“9D 9C 9H 4D 4S”这手牌用**分值分布**可以表达为：((3, 2), (9, 4))。
+
+例如：“2D 2C 2S TS QH”和“3D 3C 3H 9S KH”都是Three of a Kind。
+
+“2D 2C 2S TS QH”这手牌用**分值分布**可以表达为：((3, 1, 1), (2, 12, 10))。
+“3D 3C 3H 9S KH”这手牌用**分值分布**可以表达为：((3, 1, 1), (3, 13, 9))。
+
+**分值分布**的表达共有两部分，第一部分是分值分布特征，第二部分是每个分值分布特征中出现次数各自对应的分值。分值分布特征中出现次数相等时，分值按降序排列。
+
+### 5.2.3 How to Formalize "Hand Rank" of a Hand with Rank Distribution?
+**Question**：如何用**分值分布**形式化地表达一手牌的分值信息？
+
+如果用**分值分布**形式化地表达，不同类型的一手牌的分值信息都可以大概长成下面这个样子：
+```java
+    int typeRank;
+    List<Integer> distributedRanks;
+```
+不再需要根据不同类型定义各种HandRankContent。事实上，各种HandRankContent中也存在数据结构上的重复。
+
+可以看到，引入**分值分布**后，不仅可以消除HandRankCalculator中的重复计算，连HandRankContent中的重复也被消除了。
+
+而且，这样的两个Hand Rank比较起来也很简单。
+
+## 5.3 Improvement of Implementation - HandRankCalculator
+### 5.3.1 Card
+Card、Suit内容不变，只是包路径变一下。
+
+poker.distribution.entity.Card
+```java
+public class Card
+{
+    private int rank;
+    private Suit suit;
+
+    private Card(int rank, Suit suit)
+    {
+        this.rank = rank;
+        this.suit = suit;
+    }
+
+    public static Card card(int rank, Suit suit)
+    {
+        return new Card(rank, suit);
+    }
+
+    public int getRank()
+    {
+        return rank;
+    }
+
+    public Suit getSuit()
+    {
+        return suit;
+    }
+}
+```
+
+poker.distribution.entity.Suit
+```java
+public enum Suit
+{
+    S('S'), H('H'), C('C'), D('D');
+
+    private char abbrChar;
+
+    private Suit(char abbrChar)
+    {
+        this.abbrChar = abbrChar;
+    }
+
+    public char getAbbrChar()
+    {
+        return abbrChar;
+    }
+
+    public static Suit getEnum(char abbrChar)
+    {
+        return Stream.of(Suit.values())
+                     .filter(suit -> suit.abbrChar == abbrChar)
+                     .findFirst()
+                     .orElseThrow(() -> new IllegalArgumentException(String.format("Illegal abbrChar (%c) of Suit.", abbrChar)));
+    }
+}
+```
+
+### 5.3.2 HandRank
+poker.distribution.entity.HandRank
+```java
+public class HandRank
+{
+    public static final int TYPE_RANK_STRAIGHT_FLUSH = 8;
+    public static final int TYPE_RANK_FOUR_KIND = 7;
+    public static final int TYPE_RANK_FULL_HOUSE = 6;
+    public static final int TYPE_RANK_FLUSH = 5;
+    public static final int TYPE_RANK_STRAIGHT = 4;
+    public static final int TYPE_RANK_THREE_KIND = 3;
+    public static final int TYPE_RANK_TWO_PAIRS = 2;
+    public static final int TYPE_RANK_ONE_PAIR = 1;
+    public static final int TYPE_RANK_HIGH_CARD = 0;
+
+    private int typeRank;
+    private List<Integer> distributedRanks;
+
+    private HandRank(int typeRank, List<Integer> distributedRanks)
+    {
+        this.typeRank = typeRank;
+        this.distributedRanks = distributedRanks;
+    }
+
+    public static HandRank handRank(int typeRank, List<Integer> distributedRanks)
+    {
+        return new HandRank(typeRank, distributedRanks);
+    }
+
+    public int getTypeRank()
+    {
+        return typeRank;
+    }
+
+    public List<Integer> getDistributedRanks()
+    {
+        return distributedRanks;
+    }
+}
+```
+
+### 5.3.3 HandRankCalculator
+#### 5.3.3.1 Calculate When Straight Flush
+poker.distribution.HandRankCalculatorTest
+```java
+public class HandRankCalculatorTest extends TestCase
+{
+    public void test_calculate_when_straight_flush()
+    {
+        HandRank actual = calculate(asList(card(2, D), card(3, D), card(4, D), card(5, D), card(6, D)));
+
+        assertEquals(TYPE_RANK_STRAIGHT_FLUSH, actual.getTypeRank());
+        assertEquals(asList(6, 5, 4, 3, 2), actual.getDistributedRanks());
+    }
+}
+```
+可以看到，验证HandRank内容的代码简化了很多。
+
+poker.distribution.HandRankCalculator
+```java
+public class HandRankCalculator
+{
+    private static Map<HandTypePredication, Function<List<Integer>, HandRank>> predAndCalcFuncMap;
+    static
+    {
+        predAndCalcFuncMap = new LinkedHashMap<>();
+        predAndCalcFuncMap.put(HandRankCalculator::isStraightFlush, HandRankCalculator::calcStraightFlush);
+    }
+
+    @FunctionalInterface
+    interface HandTypePredication
+    {
+        boolean predicate(List<Integer> rankDistributionPattern, List<Integer> distributedRanks, List<Card> hand);
+    }
+
+    public static HandRank calculate(List<Card> hand)
+    {
+        List<List<Integer>> rankDistribution = calcRankDistribution(hand);
+
+        return predAndCalcFuncMap.entrySet()
+                                 .stream()
+                                 .filter(entry -> entry.getKey().predicate(rankDistribution.get(0), rankDistribution.get(1), hand))
+                                 .findFirst()
+                                 .map(entry -> entry.getValue().apply(rankDistribution.get(1)))
+                                 .orElseThrow(IllegalArgumentException::new);
+    }
+
+    private static List<List<Integer>> calcRankDistribution(List<Card> hand)
+    {
+        return Lists.calcDistribution(extractRanks(hand));
+    }
+
+    private static List<Integer> extractRanks(List<Card> hand)
+    {
+        return hand.stream().map(Card::getRank).collect(Collectors.toList());
+    }
+
+    private static boolean isStraightFlush(List<Integer> rankDistributionPattern, List<Integer> distributedRanks, List<Card> hand)
+    {
+        return isStraight(distributedRanks) && isFlush(hand);
+    }
+
+    private static boolean isFlush(List<Card> hand)
+    {
+        return hand.stream().map(Card::getSuit).distinct().count() == 1;
+    }
+
+    private static boolean isStraight(List<Integer> distributedRanks)
+    {
+        return distributedRanks.stream().distinct().count() == 5 && (distributedRanks.get(0) - distributedRanks.get(4) == 4);
+    }
+
+    private static HandRank calcStraightFlush(List<Integer> distributedRanks)
+    {
+        return handRank(TYPE_RANK_STRAIGHT_FLUSH, distributedRanks);
+    }
+}
+```
+修改了predAndCalcFuncMap的类型。判断一手牌类型的参数个数统一为3个，所以自定义了函数接口HandTypePredication。主要根据分值分布特征判断一手牌的类型。计算HandRank的逻辑也简化了很多。
+
+Wishful Thinking，我们需要计算列表的数值分布，Java的JDK没有提供现成的工具，自己制造。
+
+poker.distribution.util.ListsTest
+```java
+    public void test_calcDistribution()
+    {
+        assertEquals(asList(asList(1, 1, 1, 1, 1), asList(6, 5, 4, 3, 2)), calcDistribution(asList(2, 3, 4, 5, 6)));
+        assertEquals(asList(asList(4, 1), asList(2, 9)), calcDistribution(asList(2, 2, 9, 2, 2)));
+        assertEquals(asList(asList(3, 2), asList(10, 3)), calcDistribution(asList(10, 3, 10, 3, 10)));
+        assertEquals(asList(asList(1, 1, 1, 1, 1), asList(12, 11, 6, 5, 3)), calcDistribution(asList(6, 3, 5, 11, 12)));
+        assertEquals(asList(asList(1, 1, 1, 1, 1), asList(6, 5, 4, 3, 2)), calcDistribution(asList(2, 3, 4, 5, 6)));
+        assertEquals(asList(asList(3, 1, 1), asList(2, 12, 10)), calcDistribution(asList(2, 2, 2, 10, 12)));
+        assertEquals(asList(asList(2, 2, 1), asList(4, 3, 6)), calcDistribution(asList(3, 3, 4, 4, 6)));
+        assertEquals(asList(asList(2, 1, 1, 1), asList(3, 11, 9, 2)), calcDistribution(asList(3, 3, 2, 9, 11)));
+        assertEquals(asList(asList(1, 1, 1, 1, 1), asList(9, 7, 4, 3, 2)), calcDistribution(asList(7, 2, 3, 4, 9)));
+    }
+```
+
+poker.distribution.util.Lists
+```java
+    public static List<List<Integer>> calcDistribution(List<Integer> list)
+    {
+        List<Integer> rankDistribution = new ArrayList<>();
+        List<Integer> distributedRanks = new ArrayList<>();
+
+        list.stream()
+            .distinct()
+            .sorted(Comparator.comparing(Function.identity(), (ele1, ele2) -> ele2 - ele1))
+            .map(ele -> asList(Collections.frequency(list, ele), ele))
+            .sorted(Comparator.comparing(freqAndEle -> freqAndEle.get(0).intValue(), (freq1, freq2) -> freq2 - freq1))
+            .forEach(freqAndEle -> {
+                rankDistribution.add(freqAndEle.get(0));
+                distributedRanks.add(freqAndEle.get(1));
+            });
+
+        return asList(rankDistribution, distributedRanks);
+    }
+```
+
+#### 5.3.3.2 Calculate When Four of Kind
+poker.distribution.HandRankCalculatorTest
+```java
+    public void test_calculate_when_four_kind()
+    {
+        HandRank actual = calculate(asList(card(2, D), card(2, H), card(2, C), card(2, S), card(9, C)));
+
+        assertEquals(TYPE_RANK_FOUR_KIND, actual.getTypeRank());
+        assertEquals(asList(2, 9), actual.getDistributedRanks());
+    }
+```
+
+poker.distribution.HandRankCalculator
+```java
+    static
+    {
+        predAndCalcFuncMap = new LinkedHashMap<>();
+        predAndCalcFuncMap.put(HandRankCalculator::isStraightFlush, HandRankCalculator::calcStraightFlush);
+        predAndCalcFuncMap.put(HandRankCalculator::isFourKind, HandRankCalculator::calcFourKind);
+    }
+
+    private static boolean isFourKind(List<Integer> rankDistributionPattern, List<Integer> distributedRanks, List<Card> hand)
+    {
+        return asList(4, 1).equals(rankDistributionPattern);
+    }
+
+    private static HandRank calcFourKind(List<Integer> distributedRanks)
+    {
+        return handRank(TYPE_RANK_FOUR_KIND, distributedRanks);
+    }
+```
+
+#### 5.3.3.3 Calculate When Full House
+poker.distribution.HandRankCalculatorTest
+```java
+    public void test_calculate_when_full_house()
+    {
+        HandRank actual = calculate(asList(card(3, D), card(3, H), card(3, C), card(4, S), card(4, D)));
+
+        assertEquals(TYPE_RANK_FULL_HOUSE, actual.getTypeRank());
+        assertEquals(asList(3, 4), actual.getDistributedRanks());
+    }
+```
+
+poker.distribution.HandRankCalculator
+```java
+    static
+    {
+        predAndCalcFuncMap = new LinkedHashMap<>();
+        predAndCalcFuncMap.put(HandRankCalculator::isStraightFlush, HandRankCalculator::calcStraightFlush);
+        predAndCalcFuncMap.put(HandRankCalculator::isFourKind, HandRankCalculator::calcFourKind);
+        predAndCalcFuncMap.put(HandRankCalculator::isFullHouse, HandRankCalculator::calcFullHouse);
+    }
+
+    private static boolean isFullHouse(List<Integer> rankDistributionPattern, List<Integer> distributedRanks, List<Card> hand)
+    {
+        return asList(3, 2).equals(rankDistributionPattern);
+    }
+
+    private static HandRank calcFullHouse(List<Integer> distributedRanks)
+    {
+        return handRank(TYPE_RANK_FULL_HOUSE, distributedRanks);
+    }
+```
+
+#### 5.3.3.4 Calculate When Straight
+poker.distribution.HandRankCalculatorTest
+```java
+    public void test_calculate_when_straight()
+    {
+        HandRank actual = calculate(asList(card(3, S), card(4, D), card(5, C), card(6, D), card(7, C)));
+
+        assertEquals(TYPE_RANK_STRAIGHT, actual.getTypeRank());
+        assertEquals(asList(7, 6, 5, 4, 3), actual.getDistributedRanks());
+    }
+```
+
+poker.distribution.HandRankCalculator
+```java
+    static
+    {
+        predAndCalcFuncMap = new LinkedHashMap<>();
+        predAndCalcFuncMap.put(HandRankCalculator::isStraightFlush, HandRankCalculator::calcStraightFlush);
+        predAndCalcFuncMap.put(HandRankCalculator::isFourKind, HandRankCalculator::calcFourKind);
+        predAndCalcFuncMap.put(HandRankCalculator::isFullHouse, HandRankCalculator::calcFullHouse);
+        predAndCalcFuncMap.put(HandRankCalculator::isFlush, HandRankCalculator::calcFlush);
+        predAndCalcFuncMap.put(HandRankCalculator::isStraight, HandRankCalculator::calcStraight);
+    }
+
+    private static boolean isStraight(List<Integer> rankDistributionPattern, List<Integer> distributedRanks, List<Card> hand)
+    {
+        return isStraight(distributedRanks);
+    }
+
+    private static HandRank calcStraight(List<Integer> distributedRanks)
+    {
+        return handRank(TYPE_RANK_STRAIGHT, distributedRanks);
+    }
+```
+
+#### 5.3.3.5 Calculate When Three of a Kind
+poker.distribution.HandRankCalculatorTest
+```java
+    public void test_calculate_when_three_kind()
+    {
+        HandRank actual = calculate(asList(card(3, D), card(3, C), card(3, S), card(2, D), card(7, C)));
+
+        assertEquals(TYPE_RANK_THREE_KIND, actual.getTypeRank());
+        assertEquals(asList(3, 7, 2), actual.getDistributedRanks());
+    }
+```
+
+poker.distribution.HandRankCalculator
+```java
+    static
+    {
+        predAndCalcFuncMap = new LinkedHashMap<>();
+        predAndCalcFuncMap.put(HandRankCalculator::isStraightFlush, HandRankCalculator::calcStraightFlush);
+        predAndCalcFuncMap.put(HandRankCalculator::isFourKind, HandRankCalculator::calcFourKind);
+        predAndCalcFuncMap.put(HandRankCalculator::isFullHouse, HandRankCalculator::calcFullHouse);
+        predAndCalcFuncMap.put(HandRankCalculator::isFlush, HandRankCalculator::calcFlush);
+        predAndCalcFuncMap.put(HandRankCalculator::isStraight, HandRankCalculator::calcStraight);
+        predAndCalcFuncMap.put(HandRankCalculator::isThreeKind, HandRankCalculator::calcThreeKind);
+    }
+
+    private static boolean isThreeKind(List<Integer> rankDistributionPattern, List<Integer> distributedRanks, List<Card> hand)
+    {
+        return asList(3, 1, 1).equals(rankDistributionPattern);
+    }
+
+    private static HandRank calcThreeKind(List<Integer> distributedRanks)
+    {
+        return handRank(TYPE_RANK_THREE_KIND, distributedRanks);
+    }
+```
+
+#### 5.3.3.6 Calculate When Two Pairs
+poker.distribution.HandRankCalculatorTest
+```java
+    public void test_calculate_when_two_pairs()
+    {
+        HandRank actual = calculate(asList(card(3, D), card(3, C), card(4, H), card(4, S), card(6, D)));
+
+        assertEquals(TYPE_RANK_TWO_PAIRS, actual.getTypeRank());
+        assertEquals(asList(4, 3, 6), actual.getDistributedRanks());
+    }
+```
+
+poker.distribution.HandRankCalculator
+```java
+    static
+    {
+        predAndCalcFuncMap = new LinkedHashMap<>();
+        predAndCalcFuncMap.put(HandRankCalculator::isStraightFlush, HandRankCalculator::calcStraightFlush);
+        predAndCalcFuncMap.put(HandRankCalculator::isFourKind, HandRankCalculator::calcFourKind);
+        predAndCalcFuncMap.put(HandRankCalculator::isFullHouse, HandRankCalculator::calcFullHouse);
+        predAndCalcFuncMap.put(HandRankCalculator::isFlush, HandRankCalculator::calcFlush);
+        predAndCalcFuncMap.put(HandRankCalculator::isStraight, HandRankCalculator::calcStraight);
+        predAndCalcFuncMap.put(HandRankCalculator::isThreeKind, HandRankCalculator::calcThreeKind);
+        predAndCalcFuncMap.put(HandRankCalculator::isTwoPairs, HandRankCalculator::calcTwoPairs);
+    }
+
+    private static boolean isTwoPairs(List<Integer> rankDistributionPattern, List<Integer> distributedRanks, List<Card> hand)
+    {
+        return asList(2, 2, 1).equals(rankDistributionPattern);
+    }
+
+    private static HandRank calcTwoPairs(List<Integer> distributedRanks)
+    {
+        return handRank(TYPE_RANK_TWO_PAIRS, distributedRanks);
+    }
+```
+
+#### 5.3.3.7 Calculate When One Pair
+poker.distribution.HandRankCalculatorTest
+```java
+    public void test_calculate_when_one_pair()
+    {
+        HandRank actual = calculate(asList(card(2, D), card(3, C), card(3, H), card(9, D), card(7, C)));
+
+        assertEquals(TYPE_RANK_ONE_PAIR, actual.getTypeRank());
+        assertEquals(asList(3, 9, 7, 2), actual.getDistributedRanks());
+    }
+```
+
+poker.distribution.HandRankCalculator
+```java
+    static
+    {
+        predAndCalcFuncMap = new LinkedHashMap<>();
+        predAndCalcFuncMap.put(HandRankCalculator::isStraightFlush, HandRankCalculator::calcStraightFlush);
+        predAndCalcFuncMap.put(HandRankCalculator::isFourKind, HandRankCalculator::calcFourKind);
+        predAndCalcFuncMap.put(HandRankCalculator::isFullHouse, HandRankCalculator::calcFullHouse);
+        predAndCalcFuncMap.put(HandRankCalculator::isFlush, HandRankCalculator::calcFlush);
+        predAndCalcFuncMap.put(HandRankCalculator::isStraight, HandRankCalculator::calcStraight);
+        predAndCalcFuncMap.put(HandRankCalculator::isThreeKind, HandRankCalculator::calcThreeKind);
+        predAndCalcFuncMap.put(HandRankCalculator::isTwoPairs, HandRankCalculator::calcTwoPairs);
+        predAndCalcFuncMap.put(HandRankCalculator::isOnePair, HandRankCalculator::calcOnePair);
+    }
+
+    private static boolean isOnePair(List<Integer> rankDistributionPattern, List<Integer> distributedRanks, List<Card> hand)
+    {
+        return asList(2, 1, 1, 1).equals(rankDistributionPattern);
+    }
+
+    private static HandRank calcOnePair(List<Integer> distributedRanks)
+    {
+        return handRank(TYPE_RANK_ONE_PAIR, distributedRanks);
+    }
+```
+
+#### 5.3.3.8 Calculate When High Card
+poker.distribution.HandRankCalculatorTest
+```java
+    public void test_calculate_when_high_card()
+    {
+        HandRank actual = calculate(asList(card(7, D), card(2, C), card(3, H), card(4, C), card(9, S)));
+
+        assertEquals(TYPE_RANK_HIGH_CARD, actual.getTypeRank());
+        assertEquals(asList(9, 7, 4, 3, 2), actual.getDistributedRanks());
+    }
+```
+
+poker.distribution.HandRankCalculator
+```java
+    static
+    {
+        predAndCalcFuncMap = new LinkedHashMap<>();
+        predAndCalcFuncMap.put(HandRankCalculator::isStraightFlush, HandRankCalculator::calcStraightFlush);
+        predAndCalcFuncMap.put(HandRankCalculator::isFourKind, HandRankCalculator::calcFourKind);
+        predAndCalcFuncMap.put(HandRankCalculator::isFullHouse, HandRankCalculator::calcFullHouse);
+        predAndCalcFuncMap.put(HandRankCalculator::isFlush, HandRankCalculator::calcFlush);
+        predAndCalcFuncMap.put(HandRankCalculator::isStraight, HandRankCalculator::calcStraight);
+        predAndCalcFuncMap.put(HandRankCalculator::isThreeKind, HandRankCalculator::calcThreeKind);
+        predAndCalcFuncMap.put(HandRankCalculator::isTwoPairs, HandRankCalculator::calcTwoPairs);
+        predAndCalcFuncMap.put(HandRankCalculator::isOnePair, HandRankCalculator::calcOnePair);
+        predAndCalcFuncMap.put(HandRankCalculator::isHighCard, HandRankCalculator::calcHighCard);
+    }
+
+    private static boolean isHighCard(List<Integer> rankDistributionPattern, List<Integer> distributedRanks, List<Card> hand)
+    {
+        return true;
+    }
+
+    private static HandRank calcHighCard(List<Integer> distributedRanks)
+    {
+        return handRank(TYPE_RANK_HIGH_CARD, distributedRanks);
+    }
+```
+
+#### 5.3.3.9 Special Case - About "A"
+poker.distribution.HandRankCalculatorTest
+```java
+    public void test_calculate_when_straight_with_A()
+    {
+        HandRank actual = calculate(asList(card(2, C), card(3, S), card(4, D), card(5, C), card(14, D)));
+
+        assertEquals(TYPE_RANK_STRAIGHT, actual.getTypeRank());
+        assertEquals(asList(5, 4, 3, 2, 1), actual.getDistributedRanks());
+    }
+```
+
+poker.distribution.HandRankCalculator
+```java
+    private static List<List<Integer>> calcRankDistribution(List<Card> hand)
+    {
+        List<List<Integer>> rankDistribution = Lists.calcDistribution(extractRanks(hand));
+
+        if(asList(14, 5, 4, 3, 2).equals(rankDistribution.get(1)))
+        {
+            rankDistribution.set(1, asList(5, 4, 3, 2, 1));
+        }
+
+        return rankDistribution;
+    }
+```
+
+## 5.4 Improvement of Implementation - HandRankComparator
+### 5.4.1 Compare When Different Hand Type Ranks
+poker.distribution.HandRankComparatorTest
+```java
+public class HandRankComparatorTest extends TestCase
+{
+    public void test_compare_when_different_hand_type_ranks()
+    {
+        HandRank straightFlushHandRank = handRank(TYPE_RANK_STRAIGHT_FLUSH, asList(6, 5, 4, 3, 2));
+        HandRank fourKindHandRank = handRank(TYPE_RANK_FOUR_KIND, asList(2, 9));
+        HandRank fullHouseHandRank = handRank(TYPE_RANK_FULL_HOUSE, asList(3, 4));
+        HandRank flushHandRank = handRank(TYPE_RANK_FLUSH, asList(9, 7, 5, 3, 2));
+        HandRank straightHandRank = handRank(TYPE_RANK_STRAIGHT, asList(7, 6, 5, 4, 3));
+        HandRank threeKindHandRank = handRank(TYPE_RANK_THREE_KIND, asList(3, 7, 2));
+        HandRank twoPairsHandRank = handRank(TYPE_RANK_TWO_PAIRS, asList(4, 3, 6));
+        HandRank onePairHandRank = handRank(TYPE_RANK_ONE_PAIR, asList(3, 9, 7, 2));
+        HandRank highCardHandRank = handRank(TYPE_RANK_HIGH_CARD, asList(9, 7, 4, 3, 2));
+
+        assertTrue(compare(straightFlushHandRank, fourKindHandRank) > 0);
+        assertTrue(compare(fourKindHandRank, fullHouseHandRank) > 0);
+        assertTrue(compare(fullHouseHandRank, flushHandRank) > 0);
+        assertTrue(compare(flushHandRank, straightHandRank) > 0);
+        assertTrue(compare(straightHandRank, threeKindHandRank) > 0);
+        assertTrue(compare(threeKindHandRank, twoPairsHandRank) > 0);
+        assertTrue(compare(twoPairsHandRank, onePairHandRank) > 0);
+        assertTrue(compare(onePairHandRank, highCardHandRank) > 0);
+    }
+}
+```
+主要修改了构造HandRank的代码。
+
+poker.distribution.HandRankComparator
+```java
+public class HandRankComparator
+{
+    public static int compare(HandRank handRank1, HandRank handRank2)
+    {
+        return handRank1.getTypeRank() - handRank2.getTypeRank();
+    }
+}
+```
+
+### 5.4.2 Compare Straight Flush Hand Ranks
+poker.distribution.HandRankComparatorTest
+```java
+    public void test_compare_straight_flush_hand_ranks()
+    {
+        HandRank straightFlushHandRank1 = handRank(TYPE_RANK_STRAIGHT_FLUSH, asList(5, 4, 3, 2, 1));
+        HandRank straightFlushHandRank2 = handRank(TYPE_RANK_STRAIGHT_FLUSH, asList(6, 5, 4, 3, 2));
+        HandRank straightFlushHandRank3 = handRank(TYPE_RANK_STRAIGHT_FLUSH, asList(7, 6, 5, 4, 3));
+
+        assertTrue(compare(straightFlushHandRank1, straightFlushHandRank2) < 0);
+        assertTrue(compare(straightFlushHandRank2, straightFlushHandRank2) == 0);
+        assertTrue(compare(straightFlushHandRank3, straightFlushHandRank2) > 0);
+    }
+```
+
+poker.distribution.HandRankComparator
+```java
+    public static int compare(HandRank handRank1, HandRank handRank2)
+    {
+        return handRank1.getTypeRank() != handRank2.getTypeRank()
+                ? handRank1.getTypeRank() - handRank2.getTypeRank()
+                : Lists.compare(handRank1.getDistributedRanks(), handRank2.getDistributedRanks());
+    }
+```
+由于HandRank的简化，HandRank的比较逻辑也得到了极大的简化。
+
+### 5.4.3 Compare Four of a Kind Hand Ranks
+poker.distribution.HandRankComparatorTest
+```java
+    public void test_compare_four_kind_hand_ranks()
+    {
+        HandRank fourKindHandRank1 = handRank(TYPE_RANK_FOUR_KIND, asList(4, 4, 4, 4, 3));
+        HandRank fourKindHandRank2 = handRank(TYPE_RANK_FOUR_KIND, asList(5, 5, 5, 5, 3));
+        HandRank fourKindHandRank3 = handRank(TYPE_RANK_FOUR_KIND, asList(6, 6, 6, 6, 4));
+        HandRank fourKindHandRank4 = handRank(TYPE_RANK_FOUR_KIND, asList(4, 4, 4, 4, 6));
+
+        assertTrue(compare(fourKindHandRank1, fourKindHandRank2) < 0);
+        assertTrue(compare(fourKindHandRank2, fourKindHandRank2) == 0);
+        assertTrue(compare(fourKindHandRank3, fourKindHandRank2) > 0);
+
+        assertTrue(compare(fourKindHandRank4, fourKindHandRank2) < 0);
+        assertTrue(compare(fourKindHandRank2, fourKindHandRank4) > 0);
+
+        assertTrue(compare(fourKindHandRank1, fourKindHandRank4) < 0);
+        assertTrue(compare(fourKindHandRank4, fourKindHandRank1) > 0);
+    }
+```
+
+### 5.4.4 Compare Full House Hand Ranks
+poker.distribution.HandRankComparatorTest
+```java
+    public void test_compare_full_house_hand_ranks()
+    {
+        HandRank fullHouseHandRank1 = handRank(TYPE_RANK_FULL_HOUSE, asList(4, 4, 4, 3, 3));
+        HandRank fullHouseHandRank2 = handRank(TYPE_RANK_FULL_HOUSE, asList(5, 5, 5, 3, 3));
+        HandRank fullHouseHandRank3 = handRank(TYPE_RANK_FULL_HOUSE, asList(4, 4, 4, 6, 6));
+
+        assertTrue(compare(fullHouseHandRank1, fullHouseHandRank2) < 0);
+        assertTrue(compare(fullHouseHandRank2, fullHouseHandRank2) == 0);
+        assertTrue(compare(fullHouseHandRank2, fullHouseHandRank1) > 0);
+
+        assertTrue(compare(fullHouseHandRank3, fullHouseHandRank2) < 0);
+        assertTrue(compare(fullHouseHandRank2, fullHouseHandRank3) > 0);
+
+        assertTrue(compare(fullHouseHandRank1, fullHouseHandRank3) < 0);
+        assertTrue(compare(fullHouseHandRank3, fullHouseHandRank1) > 0);
+    }
+```
+
+### 5.4.5 Compare Flush Hand Ranks
+poker.distribution.HandRankComparatorTest
+```java
+    public void test_compare_flush_hand_ranks()
+    {
+        HandRank flushHandRank1 = handRank(TYPE_RANK_FLUSH, asList(7, 5, 4, 3, 2));
+        HandRank flushHandRank2 = handRank(TYPE_RANK_FLUSH, asList(8, 6, 5, 4, 3));
+
+        assertTrue(compare(flushHandRank1, flushHandRank2) < 0);
+        assertTrue(compare(flushHandRank2, flushHandRank2) == 0);
+        assertTrue(compare(flushHandRank2, flushHandRank1) > 0);
+    }
+```
+
+### 5.4.6 Compare Straight Hand Ranks
+poker.distribution.HandRankComparatorTest
+```java
+    public void test_compare_straight_hand_ranks()
+    {
+        HandRank straightHandRank1 = handRank(TYPE_RANK_STRAIGHT, asList(5, 4, 3, 2, 1));
+        HandRank straightHandRank2 = handRank(TYPE_RANK_STRAIGHT, asList(6, 5, 4, 3, 2));
+        HandRank straightHandRank3 = handRank(TYPE_RANK_STRAIGHT, asList(7, 6, 5, 4, 3));
+
+        assertTrue(compare(straightHandRank1, straightHandRank2) < 0);
+        assertTrue(compare(straightHandRank2, straightHandRank2) == 0);
+        assertTrue(compare(straightHandRank3, straightHandRank2) > 0);
+    }
+```
+
+### 5.4.7 Compare Three of a Kind Hand Ranks
+poker.distribution.HandRankComparatorTest
+```java
+    public void test_compare_three_kind_hand_ranks()
+    {
+        HandRank threeKindHandRank1 = handRank(TYPE_RANK_THREE_KIND, asList(4, 4, 4, 3, 2));
+        HandRank threeKindHandRank2 = handRank(TYPE_RANK_THREE_KIND, asList(5, 5, 5, 3, 2));
+        HandRank threeKindHandRank3 = handRank(TYPE_RANK_THREE_KIND, asList(4, 4, 4, 6, 5));
+        HandRank threeKindHandRank4 = handRank(TYPE_RANK_THREE_KIND, asList(4, 4, 4, 3, 5));
+
+        assertTrue(compare(threeKindHandRank1, threeKindHandRank2) < 0);
+        assertTrue(compare(threeKindHandRank2, threeKindHandRank2) == 0);
+        assertTrue(compare(threeKindHandRank2, threeKindHandRank1) > 0);
+
+        assertTrue(compare(threeKindHandRank3, threeKindHandRank2) < 0);
+        assertTrue(compare(threeKindHandRank2, threeKindHandRank3) > 0);
+
+        assertTrue(compare(threeKindHandRank1, threeKindHandRank3) < 0);
+        assertTrue(compare(threeKindHandRank3, threeKindHandRank1) > 0);
+        assertTrue(compare(threeKindHandRank4, threeKindHandRank1) > 0);
+    }
+```
+
+### 5.4.8 Compare Two Pairs Hand Ranks
+poker.distribution.HandRankComparatorTest
+```java
+    public void test_compare_two_pairs_hand_ranks()
+    {
+        HandRank twoPairsHandRank1 = handRank(TYPE_RANK_TWO_PAIRS, asList(5, 5, 4, 4, 2));
+        HandRank twoPairsHandRank2 = handRank(TYPE_RANK_TWO_PAIRS, asList(6, 6, 5, 5, 2));
+        HandRank twoPairsHandRank3 = handRank(TYPE_RANK_TWO_PAIRS, asList(5, 5, 4, 4, 3));
+
+        assertTrue(compare(twoPairsHandRank1, twoPairsHandRank2) < 0);
+        assertTrue(compare(twoPairsHandRank2, twoPairsHandRank2) == 0);
+        assertTrue(compare(twoPairsHandRank2, twoPairsHandRank1) > 0);
+
+        assertTrue(compare(twoPairsHandRank3, twoPairsHandRank2) < 0);
+        assertTrue(compare(twoPairsHandRank2, twoPairsHandRank3) > 0);
+
+        assertTrue(compare(twoPairsHandRank1, twoPairsHandRank3) < 0);
+        assertTrue(compare(twoPairsHandRank3, twoPairsHandRank1) > 0);
+    }
+```
+
+### 5.4.9 Compare One Pair Hand Ranks
+poker.distribution.HandRankComparatorTest
+```java
+    public void test_compare_one_pair_hand_ranks()
+    {
+        HandRank onePairHandRank1 = handRank(TYPE_RANK_ONE_PAIR, asList(5, 5, 4, 3, 2));
+        HandRank onePairHandRank2 = handRank(TYPE_RANK_ONE_PAIR, asList(6, 6, 4, 3, 2));
+        HandRank onePairHandRank3 = handRank(TYPE_RANK_ONE_PAIR, asList(5, 5, 7, 6, 4));
+
+        assertTrue(compare(onePairHandRank1, onePairHandRank2) < 0);
+        assertTrue(compare(onePairHandRank2, onePairHandRank2) == 0);
+        assertTrue(compare(onePairHandRank2, onePairHandRank1) > 0);
+
+        assertTrue(compare(onePairHandRank3, onePairHandRank2) < 0);
+        assertTrue(compare(onePairHandRank2, onePairHandRank3) > 0);
+
+        assertTrue(compare(onePairHandRank1, onePairHandRank3) < 0);
+        assertTrue(compare(onePairHandRank3, onePairHandRank1) > 0);
+    }
+```
+
+### 5.4.10 Compare High Card Hand Ranks
+poker.distribution.HandRankComparatorTest
+```java
+    public void test_compare_high_card_hand_ranks()
+    {
+        HandRank highCardHandRank1 = handRank(TYPE_RANK_HIGH_CARD, asList(7, 5, 4, 3, 2));
+        HandRank highCardHandRank2 = handRank(TYPE_RANK_HIGH_CARD, asList(8, 7, 5, 4, 3));
+
+        assertTrue(compare(highCardHandRank1, highCardHandRank2) < 0);
+        assertTrue(compare(highCardHandRank2, highCardHandRank2) == 0);
+        assertTrue(compare(highCardHandRank2, highCardHandRank1) > 0);
+    }
+```
+
+## 5.5 PokerEngine & PokerEngineUI
+除了包路径，PokerEngine和PokerEngineUI的测试代码和产品代码不用做任何修改。
+
+# 6 Summary
+## 6.1 Wishful Thinking
+在这个课程里，我们看到了无处不在的Wishful Thinking。
+
+我们试着用这样的句式：我有一个想法，如果能有X，我就能搞定了。
+
+我们将需要解决的问题用声明性的、简短的话来描述，然后看看我们手边、使用的语言中是不是有称手的工具来帮助我们表述这个问题，有就拿来用，没有就自己制造。
+
+Wishful Thinking可以帮助我们从问题本身层面而不是从实现层面思考如何表达问题。
+
+以**Problem-solving**为导向，识别出问题的核心，围绕核心问题的解决来演化以及延伸出整个解决方案。
+
+## 6.2 What is Design?
+**设计**就是把问题变成可计算的。
+
+![design computable](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_computable.jpg)
+
+## 6.3 What is Good Design?
+设计出的计算模型所提供的语义和问题领域的根本需求是否匹配，匹配就是**好的设计**，不匹配就是不好的设计。
+
+![good design](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/good_design.jpg)
+
+将Poker Engine这个问题领域映射到了数学的数值分布领域。数据结构也是计算模型很重要的一部分。
+
+## 6.4 How to do Design?
+![how to do design](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/how_to_do_design.jpg)
+
+* 对问题领域进行深入分析，发现问题领域的核心需求；
+* 通过核心需求驱动出计算模型和语义；
+* 再围绕这个计算模型提供一套语言，给外面的人使用这个计算模型提供一个接口，这个接口可以是API、可以是数据表达、也可以是语言；
+* 最终要实现这个计算模型，实现的方法有解释器和编译器两种。
+
+这就是DDD！这才是DDD！
+这就是DSL！这才是DSL！
+
+## 6.5 What is Programming?
+|                                      |                                      |
+|:-------------------------------------|:-------------------------------------|
+|“编程”不过是在某个计算模型上用某种语言去表达计算。|用DSL编程不过是在问题领域的计算模型上用DSL来表达计算。|
+|计算模型是相应领域中的“通用机器”。|问题领域的计算模型是问题领域的通用机器。|
+|编程语言不过是描述计算机器的一种方法。|DSL描述的是DSL语言的计算机器。|
+|程序是对特定机器的描述，这个特定机器可以被通用机器仿真。|用DSL程序实现了问题领域中的某个功能，这个DSL程序就是对这个功能(特定机器)的描述。|
+
+## 6.6 Design & Programming
+![design and programming](https://github.com/xiaoxianfaye/Courses/blob/master/DDD%20DSL/Let's%20Talk%20About%20Design/Images/design_and_programming.jpg)
+
+* 从问题领域导出核心需求，得到领域的计算模型(通用计算机器)，在上面可以包装一个DSL语言或者数据或者API，基于这些开发程序和应用。
+* 领域的计算模型和通用语言的计算模型之间存在鸿沟，可以用解释器或者编译器来填补。
+* 解释器和编译器听起来很复杂，其实思想很简单，而且我们没有必要实现一个工业级别的、非常全面的解释器和编译器，只要借鉴这个思想实现我们的计算模型就够了。
+
+**Common Languages(Java/C) UML**对应Java/C/Python通用语言。
+**Common Languages(Java/C) UM**对应Java/C/Python通用语言提供的计算模型(通用计算机器)。
+
+## 6.7 How to improve Design Capability?
+**提升设计能力**的根本在于提升计算模型构造和语义定义能力。
+
+Thinking, thinking, thinking …
+Practice, practice and practice …
+No shortcuts.
+
+# 7 Homework
+改进Poker Engine以支持平局。
+
+# 8 My Homework
+所谓支持平局，意思就是：给定多手牌，按照规则找出所有分值最高的获胜者。
+
+思路：通过Collection.max()找到多手牌中分值最高的那手牌，得到最高的分值，再遍历多手牌，找出所有分值等于最高分值的几手牌。
+
+PokerEngine的run()方法签名需要改为返回多手分值最高的牌。
+```java
+```
