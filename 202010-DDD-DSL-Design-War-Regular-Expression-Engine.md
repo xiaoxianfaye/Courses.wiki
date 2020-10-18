@@ -1,119 +1,141 @@
-- [1 Problem](#1-Problem)
-- [2 Showcase & Discuss](#2-Showcase--Discuss)
-- [3 Analysis](#3-Analysis)
-  - [3.1 List of Concepts](#31-List-of-Concepts)
-  - [3.2 Understanding of Rules](#32-Understanding-of-Rules)
-- [4 Design & Implementation](#4-Design--Implementation)
-  - [4.1 Computing](#41-Computing)
-  - [4.2 Where Shall We Start?](#42-Where-Shall-We-Start)
-    - [4.2.1 How to Formalize a Hand User-friendly?](#421-How-to-Formalize-a-Hand-User-friendly)
-    - [4.2.2 How to Formalize a Hand Program-friendly?](#422-How-to-Formalize-a-Hand-Program-friendly)
-    - [4.2.3 Poker Engine UI & Poker Engine](#423-Poker-Engine-UI--Poker-Engine)
-  - [4.3 Wishful Thinking](#43-Wishful-Thinking)
-  - [4.4 Poker Engine UI or Poker Engine, Which One First?](#44-Poker-Engine-UI-or-Poker-Engine-Which-One-First)
-  - [4.5 Poker Engine](#45-Poker-Engine)
-    - [4.5.1 Wishful Thinking - "run" Method](#451-Wishful-Thinking---%22run%22-Method)
-    - [4.5.2 Wishful Thinking - "max" Method](#452-Wishful-Thinking---%22max%22-Method)
-    - [4.5.3 Wishful Thinking - HandRankCalculator and HandRankComparator](#453-Wishful-Thinking---HandRankCalculator-and-HandRankComparator)
-    - [4.5.4 What Does "???" Mean?](#454-What-Does-%22%22-Mean)
-    - [4.5.5 How to Formalize "Hand Rank"?](#455-How-to-Formalize-%22Hand-Rank%22)
-    - [4.5.6 How to Calculate "Hand Rank"?](#456-How-to-Calculate-%22Hand-Rank%22)
-    - [4.5.7 How to Compare "Hand Rank"?](#457-How-to-Compare-%22Hand-Rank%22)
-    - [4.5.8 How to Improve the Formalization of "?HandRank"?](#458-How-to-Improve-the-Formalization-of-%22HandRank%22)
-      - [4.5.8.1 Inheritance](#4581-Inheritance)
-      - [4.5.8.2 Composition](#4582-Composition)
-    - [4.5.9 HandRankCalculator or HandRankComparator, Which One First?](#459-HandRankCalculator-or-HandRankComparator-Which-One-First)
-    - [4.5.10 Implementation - HandRankCalculator](#4510-Implementation---HandRankCalculator)
-      - [4.5.10.1 Card](#45101-Card)
-      - [4.5.10.2 HandRank](#45102-HandRank)
-      - [4.5.10.3 Calculate When Straight Flush](#45103-Calculate-When-Straight-Flush)
-      - [4.5.10.4 Calculate When Four of a Kind](#45104-Calculate-When-Four-of-a-Kind)
-      - [4.5.10.5 Calculate When Full House](#45105-Calculate-When-Full-House)
-      - [4.5.10.6 Calculate When Flush](#45106-Calculate-When-Flush)
-      - [4.5.10.7 Calculate When Straight](#45107-Calculate-When-Straight)
-      - [4.5.10.8 Calculate When Three of a Kind](#45108-Calculate-When-Three-of-a-Kind)
-      - [4.5.10.9 Calculate When Two Pairs](#45109-Calculate-When-Two-Pairs)
-      - [4.5.10.10 Calculate When One Pair](#451010-Calculate-When-One-Pair)
-      - [4.5.10.11 Calculate When High Card](#451011-Calculate-When-High-Card)
-    - [4.5.11 Implementation - HandRankComparator](#4511-Implementation---HandRankComparator)
-      - [4.5.11.1 Compare When Different Hand Type Ranks](#45111-Compare-When-Different-Hand-Type-Ranks)
-      - [4.5.11.2 Compare Straight Flush Hand Ranks](#45112-Compare-Straight-Flush-Hand-Ranks)
-      - [4.5.11.3 Compare Four of a Kind Hand Ranks](#45113-Compare-Four-of-a-Kind-Hand-Ranks)
-      - [4.5.11.4 Compare Full House Hand Ranks](#45114-Compare-Full-House-Hand-Ranks)
-      - [4.5.11.5 Compare Flush Hand Ranks](#45115-Compare-Flush-Hand-Ranks)
-      - [4.5.11.6 Compare Straight Hand Ranks](#45116-Compare-Straight-Hand-Ranks)
-      - [4.5.11.7 Compare Three of a Kind Hand Ranks](#45117-Compare-Three-of-a-Kind-Hand-Ranks)
-      - [4.5.11.8 Compare Two Pairs Hand Ranks](#45118-Compare-Two-Pairs-Hand-Ranks)
-      - [4.5.11.9 Compare One Pair Hand Ranks](#45119-Compare-One-Pair-Hand-Ranks)
-      - [4.5.11.10 Compare High Card Hand Ranks](#451110-Compare-High-Card-Hand-Ranks)
-    - [4.5.12 Implementation - PokerEngine](#4512-Implementation---PokerEngine)
-  - [4.6 Poker Engine UI](#46-Poker-Engine-UI)
-    - [4.6.1 Wishful Thinking - "play" Method](#461-Wishful-Thinking---%22play%22-Method)
-    - [4.6.2 Implementation - PokerEngineUI](#462-Implementation---PokerEngineUI)
-      - [4.6.2.1 First Test Case](#4621-First-Test-Case)
-      - [4.6.2.2 All Ordinary Test Cases](#4622-All-Ordinary-Test-Cases)
-      - [4.6.2.3 Some Special Cases](#4623-Some-Special-Cases)
-        - [4.6.2.3.1 About "A"](#46231-About-%22A%22)
-        - [4.6.2.3.2 About "Tie"](#46232-About-%22Tie%22)
-- [5 Improvement of Design & Implementation](#5-Improvement-of-Design--Implementation)
-  - [5.1 Duplication in HandRankCalculator](#51-Duplication-in-HandRankCalculator)
-  - [5.2 How to Eliminate Duplication in HandRankCalculator](#52-How-to-Eliminate-Duplication-in-HandRankCalculator)
-    - [5.2.1 What Does the Type of a Hand Mean?](#521-What-Does-the-Type-of-a-Hand-Mean)
-    - [5.2.3 How to Formalize "Hand Rank" of a Hand with Rank Distribution?](#523-How-to-Formalize-%22Hand-Rank%22-of-a-Hand-with-Rank-Distribution)
-  - [5.3 Improvement of Implementation - HandRankCalculator](#53-Improvement-of-Implementation---HandRankCalculator)
-    - [5.3.1 Card](#531-Card)
-    - [5.3.2 HandRank](#532-HandRank)
-    - [5.3.3 HandRankCalculator](#533-HandRankCalculator)
-      - [5.3.3.1 Calculate When Straight Flush](#5331-Calculate-When-Straight-Flush)
-      - [5.3.3.2 Calculate When Four of Kind](#5332-Calculate-When-Four-of-Kind)
-      - [5.3.3.3 Calculate When Full House](#5333-Calculate-When-Full-House)
-      - [5.3.3.4 Calculate When Straight](#5334-Calculate-When-Straight)
-      - [5.3.3.5 Calculate When Three of a Kind](#5335-Calculate-When-Three-of-a-Kind)
-      - [5.3.3.6 Calculate When Two Pairs](#5336-Calculate-When-Two-Pairs)
-      - [5.3.3.7 Calculate When One Pair](#5337-Calculate-When-One-Pair)
-      - [5.3.3.8 Calculate When High Card](#5338-Calculate-When-High-Card)
-      - [5.3.3.9 Special Case - About "A"](#5339-Special-Case---About-%22A%22)
-  - [5.4 Improvement of Implementation - HandRankComparator](#54-Improvement-of-Implementation---HandRankComparator)
-    - [5.4.1 Compare When Different Hand Type Ranks](#541-Compare-When-Different-Hand-Type-Ranks)
-    - [5.4.2 Compare Straight Flush Hand Ranks](#542-Compare-Straight-Flush-Hand-Ranks)
-    - [5.4.3 Compare Four of a Kind Hand Ranks](#543-Compare-Four-of-a-Kind-Hand-Ranks)
-    - [5.4.4 Compare Full House Hand Ranks](#544-Compare-Full-House-Hand-Ranks)
-    - [5.4.5 Compare Flush Hand Ranks](#545-Compare-Flush-Hand-Ranks)
-    - [5.4.6 Compare Straight Hand Ranks](#546-Compare-Straight-Hand-Ranks)
-    - [5.4.7 Compare Three of a Kind Hand Ranks](#547-Compare-Three-of-a-Kind-Hand-Ranks)
-    - [5.4.8 Compare Two Pairs Hand Ranks](#548-Compare-Two-Pairs-Hand-Ranks)
-    - [5.4.9 Compare One Pair Hand Ranks](#549-Compare-One-Pair-Hand-Ranks)
-    - [5.4.10 Compare High Card Hand Ranks](#5410-Compare-High-Card-Hand-Ranks)
-  - [5.5 PokerEngine & PokerEngineUI](#55-PokerEngine--PokerEngineUI)
-- [6 Summary](#6-Summary)
-  - [6.1 Wishful Thinking](#61-Wishful-Thinking)
-  - [6.2 What is Design?](#62-What-is-Design)
-  - [6.3 What is Good Design?](#63-What-is-Good-Design)
-  - [6.4 How to do Design?](#64-How-to-do-Design)
-  - [6.5 What is Programming?](#65-What-is-Programming)
-  - [6.6 Design & Programming](#66-Design--Programming)
-  - [6.7 How to improve Design Capability?](#67-How-to-improve-Design-Capability)
-- [7 Homework](#7-Homework)
-- [8 My Homework](#8-My-Homework)
+- [1 Problem](#1-problem)
+  - [需求一](#需求一)
+  - [需求二](#需求二)
+  - [需求三](#需求三)
+- [2 Showcase & Discuss](#2-showcase--discuss)
+- [3 Analysis](#3-analysis)
+  - [3.1 List of Concepts](#31-list-of-concepts)
+  - [3.2 Understanding of Rules](#32-understanding-of-rules)
+- [4 Design & Implementation](#4-design--implementation)
+  - [4.1 Computing](#41-computing)
+  - [4.2 Where Shall We Start?](#42-where-shall-we-start)
+    - [4.2.1 How to Formalize a Hand User-friendly?](#421-how-to-formalize-a-hand-user-friendly)
+    - [4.2.2 How to Formalize a Hand Program-friendly?](#422-how-to-formalize-a-hand-program-friendly)
+    - [4.2.3 Poker Engine UI & Poker Engine](#423-poker-engine-ui--poker-engine)
+  - [4.3 Wishful Thinking](#43-wishful-thinking)
+  - [4.4 Poker Engine UI or Poker Engine, Which One First?](#44-poker-engine-ui-or-poker-engine-which-one-first)
+  - [4.5 Poker Engine](#45-poker-engine)
+    - [4.5.1 Wishful Thinking - "run" Method](#451-wishful-thinking---run-method)
+    - [4.5.2 Wishful Thinking - "max" Method](#452-wishful-thinking---max-method)
+    - [4.5.3 Wishful Thinking - HandRankCalculator and HandRankComparator](#453-wishful-thinking---handrankcalculator-and-handrankcomparator)
+    - [4.5.4 What Does "???" Mean?](#454-what-does--mean)
+    - [4.5.5 How to Formalize "Hand Rank"?](#455-how-to-formalize-hand-rank)
+    - [4.5.6 How to Calculate "Hand Rank"?](#456-how-to-calculate-hand-rank)
+    - [4.5.7 How to Compare "Hand Rank"?](#457-how-to-compare-hand-rank)
+    - [4.5.8 How to Improve the Formalization of "?HandRank"?](#458-how-to-improve-the-formalization-of-handrank)
+      - [4.5.8.1 Inheritance](#4581-inheritance)
+      - [4.5.8.2 Composition](#4582-composition)
+    - [4.5.9 HandRankCalculator or HandRankComparator, Which One First?](#459-handrankcalculator-or-handrankcomparator-which-one-first)
+    - [4.5.10 Implementation - HandRankCalculator](#4510-implementation---handrankcalculator)
+      - [4.5.10.1 Card](#45101-card)
+      - [4.5.10.2 HandRank](#45102-handrank)
+      - [4.5.10.3 Calculate When Straight Flush](#45103-calculate-when-straight-flush)
+      - [4.5.10.4 Calculate When Four of a Kind](#45104-calculate-when-four-of-a-kind)
+      - [4.5.10.5 Calculate When Full House](#45105-calculate-when-full-house)
+      - [4.5.10.6 Calculate When Flush](#45106-calculate-when-flush)
+      - [4.5.10.7 Calculate When Straight](#45107-calculate-when-straight)
+      - [4.5.10.8 Calculate When Three of a Kind](#45108-calculate-when-three-of-a-kind)
+      - [4.5.10.9 Calculate When Two Pairs](#45109-calculate-when-two-pairs)
+      - [4.5.10.10 Calculate When One Pair](#451010-calculate-when-one-pair)
+      - [4.5.10.11 Calculate When High Card](#451011-calculate-when-high-card)
+    - [4.5.11 Implementation - HandRankComparator](#4511-implementation---handrankcomparator)
+      - [4.5.11.1 Compare When Different Hand Type Ranks](#45111-compare-when-different-hand-type-ranks)
+      - [4.5.11.2 Compare Straight Flush Hand Ranks](#45112-compare-straight-flush-hand-ranks)
+      - [4.5.11.3 Compare Four of a Kind Hand Ranks](#45113-compare-four-of-a-kind-hand-ranks)
+      - [4.5.11.4 Compare Full House Hand Ranks](#45114-compare-full-house-hand-ranks)
+      - [4.5.11.5 Compare Flush Hand Ranks](#45115-compare-flush-hand-ranks)
+      - [4.5.11.6 Compare Straight Hand Ranks](#45116-compare-straight-hand-ranks)
+      - [4.5.11.7 Compare Three of a Kind Hand Ranks](#45117-compare-three-of-a-kind-hand-ranks)
+      - [4.5.11.8 Compare Two Pairs Hand Ranks](#45118-compare-two-pairs-hand-ranks)
+      - [4.5.11.9 Compare One Pair Hand Ranks](#45119-compare-one-pair-hand-ranks)
+      - [4.5.11.10 Compare High Card Hand Ranks](#451110-compare-high-card-hand-ranks)
+    - [4.5.12 Implementation - PokerEngine](#4512-implementation---pokerengine)
+  - [4.6 Poker Engine UI](#46-poker-engine-ui)
+    - [4.6.1 Wishful Thinking - "play" Method](#461-wishful-thinking---play-method)
+    - [4.6.2 Implementation - PokerEngineUI](#462-implementation---pokerengineui)
+      - [4.6.2.1 First Test Case](#4621-first-test-case)
+      - [4.6.2.2 All Ordinary Test Cases](#4622-all-ordinary-test-cases)
+      - [4.6.2.3 Some Special Cases](#4623-some-special-cases)
+        - [4.6.2.3.1 About "A"](#46231-about-a)
+        - [4.6.2.3.2 About "Tie"](#46232-about-tie)
+- [5 Improvement of Design & Implementation](#5-improvement-of-design--implementation)
+  - [5.1 Duplication in HandRankCalculator](#51-duplication-in-handrankcalculator)
+  - [5.2 How to Eliminate Duplication in HandRankCalculator](#52-how-to-eliminate-duplication-in-handrankcalculator)
+    - [5.2.1 What Does the Type of a Hand Mean?](#521-what-does-the-type-of-a-hand-mean)
+    - [5.2.3 How to Formalize "Hand Rank" of a Hand with Rank Distribution?](#523-how-to-formalize-hand-rank-of-a-hand-with-rank-distribution)
+  - [5.3 Improvement of Implementation - HandRankCalculator](#53-improvement-of-implementation---handrankcalculator)
+    - [5.3.1 Card](#531-card)
+    - [5.3.2 HandRank](#532-handrank)
+    - [5.3.3 HandRankCalculator](#533-handrankcalculator)
+      - [5.3.3.1 Calculate When Straight Flush](#5331-calculate-when-straight-flush)
+      - [5.3.3.2 Calculate When Four of Kind](#5332-calculate-when-four-of-kind)
+      - [5.3.3.3 Calculate When Full House](#5333-calculate-when-full-house)
+      - [5.3.3.4 Calculate When Straight](#5334-calculate-when-straight)
+      - [5.3.3.5 Calculate When Three of a Kind](#5335-calculate-when-three-of-a-kind)
+      - [5.3.3.6 Calculate When Two Pairs](#5336-calculate-when-two-pairs)
+      - [5.3.3.7 Calculate When One Pair](#5337-calculate-when-one-pair)
+      - [5.3.3.8 Calculate When High Card](#5338-calculate-when-high-card)
+      - [5.3.3.9 Special Case - About "A"](#5339-special-case---about-a)
+  - [5.4 Improvement of Implementation - HandRankComparator](#54-improvement-of-implementation---handrankcomparator)
+    - [5.4.1 Compare When Different Hand Type Ranks](#541-compare-when-different-hand-type-ranks)
+    - [5.4.2 Compare Straight Flush Hand Ranks](#542-compare-straight-flush-hand-ranks)
+    - [5.4.3 Compare Four of a Kind Hand Ranks](#543-compare-four-of-a-kind-hand-ranks)
+    - [5.4.4 Compare Full House Hand Ranks](#544-compare-full-house-hand-ranks)
+    - [5.4.5 Compare Flush Hand Ranks](#545-compare-flush-hand-ranks)
+    - [5.4.6 Compare Straight Hand Ranks](#546-compare-straight-hand-ranks)
+    - [5.4.7 Compare Three of a Kind Hand Ranks](#547-compare-three-of-a-kind-hand-ranks)
+    - [5.4.8 Compare Two Pairs Hand Ranks](#548-compare-two-pairs-hand-ranks)
+    - [5.4.9 Compare One Pair Hand Ranks](#549-compare-one-pair-hand-ranks)
+    - [5.4.10 Compare High Card Hand Ranks](#5410-compare-high-card-hand-ranks)
+  - [5.5 PokerEngine & PokerEngineUI](#55-pokerengine--pokerengineui)
+- [6 Summary](#6-summary)
+  - [6.1 Wishful Thinking](#61-wishful-thinking)
+  - [6.2 What is Design?](#62-what-is-design)
+  - [6.3 What is Good Design?](#63-what-is-good-design)
+  - [6.4 How to do Design?](#64-how-to-do-design)
+  - [6.5 What is Programming?](#65-what-is-programming)
+  - [6.6 Design & Programming](#66-design--programming)
+  - [6.7 How to improve Design Capability?](#67-how-to-improve-design-capability)
+- [7 Homework](#7-homework)
+- [8 My Homework](#8-my-homework)
 
 # 1 Problem
-给定多手牌，按照规则找出获胜者。
+正则表达式可以认为是一种领域特定语言(DSL)。正则表达式语言可以用字符串表示。例如：a\*b\*c\*，描述了一种语言，该语言包含了这样的字符串：任意数目的a，后面跟着任意数目的b，后面跟着任意数目的c。所以，这个语言的元素包含：'a'、'ab'、'abc'、'b'、'' ...。在这里，a\*b\*c\*就是语法，而描述的字符串集合就是语言。对于正则表达式来说，语法就是对一种语言的描述，语言就是符合这个语法的字符串集合。
 
-一手牌(hand)由5张牌组成，每张牌有自己的花色(suit)和分值(rank)。根据下表的规则计算出每手牌的分值(hand rank)，分值最高的那手牌即为获胜者。
+使用字符串来表示正则表达式的语法，虽说方便，但是却不易操作。语法表达式会变得越来越长，需要一种更易组合的方式来描述。换句话说，就是要定义一套API来描述语法。
 
-一手牌的类型 | 中文别名 | 一手牌的分值
-:- | :- | :-: |
-High Card | 散牌 | 0 |
-One Pair (two-kind) | 一个对子 | 1 |
-Two Pairs (Two two-kinds) | 两个对子 | 2 |
-Three of a Kind | 三张一样 | 3 |
-Straight | 顺子 | 4 |
-Flush | 同花 | 5 |
-Full House (three-kind + two-kind) | 三带二 | 6 |
-Four of a Kind | 四张一样 | 7 |
-Straight Flush | 同花顺 | 8 |
+## 需求一
+不使用编程语言自身提供的正则表达式库，自己实现一套基于如下语法定义的正则表达式库。
 
-请编写一个程序来模拟这个游戏。
+| 语法              | 对应的API       | 语言示例                                                   |
+| ----------------- | --------------- | ---------------------------------------------------------- |
+| 字串字面值        | lit(s)          | lit('abc')定义的语言只包含'abc'                            |
+| seq               | seq(arg1, arg2) | seq(lit('a'), lit('b'))定义的语言只包含'ab'                |
+| . (any character) | dot()           | dot()定义的语言包含任意字符                                |
+| $ (end of line)   | eol()           | eol只能在字符串末尾，eol()定义的语言只包含''               |
+| \| (二选一)       | alt(arg1, arg2) | alt(lit('a'), lit('b'))定义的语言包含'a'、'b'              |
+| ?                 | opt(arg)        | opt(lit('a'))定义的语言包含''、'a'                         |
+| *                 | star(arg)       | star(lit('a'))定义的语言包含''、'a'、...                   |
+| []                | oneof(s)        | oneof只接受字符串，oneof('abc')定义的语言包含'a'、'b'、'c' |
+| +                 | plus(arg)       | star(lit('a'))定义的语言包含'a'、'aa'、...                 |
+
+## 需求二
+基于上述API，实现search接口。search接受两个参数，一个是pattern，一个是待搜索文本。返回待搜索文本中最早匹配pattern的结果字符串。如果在同一个位置有多种匹配，返回最长的那个匹配(即"贪婪"匹配)。如果没有找到合适的匹配，返回为空。
+
+示例(仅为示意，非接口形态)：
+```
+r = search(lit('def'), 'abcdef')
+r = 'def'
+```
+
+## 需求三
+基于上述API，实现match接口。match接受两个参数，一个是pattern，一个是待匹配文本。match和search的区别在于：match只能从文本的起始开始匹配，且为贪婪匹配。比如字符串"abcdef"，如果pattern是lit('def')，search返回"def"，而match则返回空。
+
+示例(仅为示意，非接口形态)：
+```
+r = match(lit('abc'), 'abcdef')
+r = 'abc'
+```
 
 # 2 Showcase & Discuss
 请学员展示自己之前的设计思路和实现方式，大家可以互相点评、讨论。以学员为主，讲师为辅。
