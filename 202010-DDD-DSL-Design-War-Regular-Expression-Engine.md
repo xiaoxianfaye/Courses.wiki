@@ -14,7 +14,7 @@
 # 1 Problem
 正则表达式可以认为是一种领域特定语言(DSL)。正则表达式语言可以用字符串表示。例如："a\*b\*c\*"，描述了一种语言，该语言包含了这样的字符串：任意数目的a，后面跟着任意数目的b，后面跟着任意数目的c。所以，这个语言包含："a"、"ab"、"abc"、"b"、"" ...。在这里，"a\*b\*c\*"就是语法，而描述的字符串集合就是语言。对于正则表达式来说，语法就是对一种语言的描述，语言就是符合这个语法的字符串集合。
 
-使用字符串来表示正则表达式的语法，虽说方便，但是却不易操作。语法表达式会变得越来越长，需要一种更易组合的方式来描述。换句话说，就是要定义一套API来描述语法。
+使用字符串来表示正则表达式的语法，虽说方便，但是却不易操作。语法表达式会变得越来越长，需要一种更易组合的方式来描述。可以定义一套API来描述语法。
 
 **需求一**
 不使用编程语言自身提供的正则表达式库，自己实现一套基于如下语法定义的正则表达式库。
@@ -112,9 +112,9 @@ a_star_b_star_c_star_eol = seq(a_star_b_star_c_star, eol())
 "abc" == match(a_star_b_star_c_star_eol, "abc")
 "aaaabbccc" == match(a_star_b_star_c_star_eol, "aaaabbccc")
 "aaaabcccc" == match(a_star_b_star_c_star_eol, "aaaabcccc")
-null = match(a_star_b_star_c_star_eol, "cab")
-null = match(a_star_b_star_c_star_eol, "aaabbcccd")
-null = match(a_star_b_star_c_star_eol, "aaaa-b-cccc")
+null == match(a_star_b_star_c_star_eol, "cab")
+null == match(a_star_b_star_c_star_eol, "aaabbcccd")
+null == match(a_star_b_star_c_star_eol, "aaaa-b-cccc")
 
 dot_star = star(dot())
 c_dot_star_b = seq(lit("c"), seq(dot_star, lit("b")))
@@ -177,7 +177,7 @@ null == match(c_dot_b, "scab")
 
 **不用可能的匹配结果集合、而直接用剩余文本集合来表示部分匹配结果**。匹配到最后得得到最终的剩余文本集合以后，因为需要贪婪匹配，所以要在最终的剩余文本集合中找到长度最短的剩余文本，再用text去除这个剩余文本，从而得到最长的匹配结果，即最终的匹配结果。
 
-还是上面的例子，star(lit("a"))匹配"aaab"的剩余文本集合为{"aaab", "aab", "ab", "b"}，再用lit("ab")遍历匹配这个剩余文本集合，注意针对剩余文本集合中的每个剩余文本，lit("ab")匹配的结果还是一个集合，所以得到的是一个嵌套的剩余文本集合{{}, {}, {""}, {}}，拉平(flatten)后，得到lit("ab")自己的剩余文本集合为{""}，这个集合只有一个元素""，长度最短的也是它，再用"aaab"去除这个元素""，得到最终的匹配结果"aaab"。
+还是上面的例子，star(lit("a"))匹配"aaab"的剩余文本集合为{"aaab", "aab", "ab", "b"}，再用lit("ab")遍历匹配这个剩余文本集合，注意针对剩余文本集合中的每个剩余文本，lit("ab")的匹配结果还是一个集合，所以得到的是一个嵌套的剩余文本集合{{}, {}, {""}, {}}，拉平(flatten)后，得到lit("ab")自己的剩余文本集合为{""}，这个集合只有一个元素""，长度最短的也是它，再用"aaab"去除这个元素""，得到最终的匹配结果"aaab"。
 
 
 
